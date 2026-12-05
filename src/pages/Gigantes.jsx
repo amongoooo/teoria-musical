@@ -1,5 +1,7 @@
-import { LayoutGroup, motion } from 'motion/react'
-import { useState } from 'react'
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { pararProgramado, programar } from '../audio/engine.js'
+import Piano from '../components/Piano.jsx'
 import Radar from '../components/Radar.jsx'
 import {
   ARTISTAS,
@@ -17,10 +19,11 @@ import {
   valor,
 } from '../content/gigantes.js'
 import { guardarNota, useNotas } from '../progress/gigantes.js'
+import { eventosProgresion, leerProgresion } from '../theory/progresion.js'
 import { navegar, rutas } from '../router.js'
-import { claro, tinta } from '../ui/color.js'
+import { claro, oscuro, tinta } from '../ui/color.js'
 import Hoja from '../ui/Hoja.jsx'
-import { Atras, Check, Pluma } from '../ui/Iconos.jsx'
+import { Atras, Bombilla, Check, Pluma, Reproducir } from '../ui/Iconos.jsx'
 import { RESORTE, itemLista, lista } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { VIDRIO } from '../ui/vidrio.js'
@@ -374,14 +377,75 @@ function Generos() {
 // Ficha de una canción
 // ---------------------------------------------------------------------------
 
-function CabeceraFicha({ href, etiqueta }) {
+/**
+ * Cabecera de una ficha (pedido del usuario: «que su nombre se vea todo el tiempo arriba»): la flechita ‹ y, en cuanto
+ * el título grande se mete bajo la cabecera, a su lado una píldora de vidrio con el nombre (y en la canción, el artista
+ * en su color), como en iOS. Lo que va pasando por debajo del título grande se desvanece (nunca se ven los dos).
+ */
+function CabeceraFicha({ href, etiqueta, titulo, subtitulo, color }) {
+  const visible = useTituloFicha(titulo)
   return (
-    <header className="pointer-events-none sticky top-0 z-20">
-      <div className="mx-auto flex max-w-2xl px-4 pt-3 pb-2">
+    <header className="pointer-events-none sticky top-0 z-20" data-cabecera-ficha>
+      <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 pt-3 pb-2">
         <BotonAtras href={href} etiqueta={etiqueta} />
+        <AnimatePresence>
+          {visible && (
+            <motion.div
+              key="nombre"
+              data-nombre-fijo
+              initial={{ opacity: 0, y: -6, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.96 }}
+              transition={{ ...RESORTE.suave, opacity: { duration: 0.15 } }}
+              className={`flex h-11 min-w-0 flex-1 flex-col justify-center rounded-full px-4 ${VIDRIO}`}
+            >
+              <span className="truncate font-titulo text-base font-bold leading-tight text-zinc-900">{titulo}</span>
+              {subtitulo && (
+                <span className="truncate text-sm font-semibold leading-tight" style={{ color: tinta(color) }}>
+                  {subtitulo}
+                </span>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </header>
   )
+}
+
+/** true cuando el título grande de la ficha ([data-titulo-ficha]) ya tocó la cabecera; esconde lo que pasa debajo. */
+function useTituloFicha(clave) {
+  const [escondido, setEscondido] = useState(false)
+  useEffect(() => {
+    let frame = 0
+    const revisar = () => {
+      const h1 = document.querySelector('[data-titulo-ficha]')
+      const bloque = h1?.parentElement
+      if (!h1 || !bloque) return setEscondido(false)
+      const lim = document.querySelector('[data-cabecera-ficha]')?.getBoundingClientRect().bottom ?? 64
+      let tapado = false
+      for (const hijo of bloque.children) {
+        const esconder = hijo.getBoundingClientRect().top < lim - 2
+        hijo.style.transition = 'opacity 180ms ease-out'
+        hijo.style.opacity = esconder ? '0' : ''
+        if (hijo === h1) tapado = esconder
+      }
+      setEscondido(tapado)
+    }
+    const alDesplazar = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(revisar)
+    }
+    revisar()
+    window.addEventListener('scroll', alDesplazar, { passive: true })
+    window.addEventListener('resize', alDesplazar)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', alDesplazar)
+      window.removeEventListener('resize', alDesplazar)
+    }
+  }, [clave])
+  return escondido
 }
 
 function Dato({ titulo, children, dato = false }) {
@@ -417,13 +481,15 @@ function FichaCancion({ id }) {
   const links = enlaces(c)
   return (
     <div className="flex min-h-dvh flex-col" data-ficha-cancion={id}>
-      <CabeceraFicha href={hrefGigantes()} etiqueta="Volver a Canciones" />
+      <CabeceraFicha href={hrefGigantes()} etiqueta="Volver a Canciones" titulo={c.title} subtitulo={a.name} color={a.color} />
       <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 pt-2 pb-24">
         <motion.header variants={itemLista} className="flex flex-col gap-1">
           <a href={hrefGigantes('artista', c.artistId)} className="self-start text-base font-bold" style={{ color: tinta(a.color) }}>
             {a.name} ›
           </a>
-          <h1 className="font-titulo text-4xl font-extrabold leading-none tracking-tight text-balance sm:text-5xl">{c.title}</h1>
+          <h1 data-titulo-ficha className="font-titulo text-4xl font-extrabold leading-none tracking-tight text-balance sm:text-5xl">
+            {c.title}
+          </h1>
           <p className="text-lg text-zinc-600">
             {c.album} · <span className="font-dato font-medium tabular-nums">{c.year}</span>
           </p>
@@ -444,6 +510,8 @@ function FichaCancion({ id }) {
           <ChipGenero id={c.genre} />
           {c.genre2 && <ChipGenero id={c.genre2} principal={false} />}
         </motion.div>
+
+        {c.progresion && <Tocala prog={c.progresion} color={a.color} tonalidad={c.key} />}
 
         <Bloque titulo="Su radar">
           <Leyenda
@@ -585,6 +653,106 @@ function Notas({ id }) {
   )
 }
 
+/**
+ * «Tócala» (pedido del usuario): la progresión de la canción (`progresion` en content/gigantes.js, leída con
+ * theory/progresion.js) con el piano de la app. Una ficha por acorde (cifrado y grado): la que suena se enciende en el
+ * color del artista y el Piano marca sus teclas (todo el acorde cabe en la octava de Do4: en el celular se ve entero);
+ * tocar una ficha la toca sola. «Tocar la progresión» la toca dos vueltas, con el bajo abajo; un sonido a la vez
+ * (engine.js → `programar`). Si la progresión no es segura, «Aproximada» en oro.
+ */
+function Tocala({ prog, color, tonalidad }) {
+  const p = useMemo(() => leerProgresion(prog), [prog])
+  const [sonando, setSonando] = useState(null) // índice del acorde que suena
+  const [entera, setEntera] = useState(false) // suena la progresión entera
+  const [marcado, setMarcado] = useState(0) // el acorde que muestra el piano
+  const [senal, setSenal] = useState(null)
+  const sesion = useRef(null)
+  // Al salir de la ficha, si sigue sonando, se para.
+  useEffect(() => () => sesion.current?.activa && sesion.current.parar(), [])
+  if (!p) return null
+
+  const encender = (i) => {
+    setSonando(i)
+    setMarcado(i)
+    setSenal((s) => ({ notas: p.acordes[i].notas, n: (s?.n ?? 0) + 1 }))
+  }
+  const sonar = (eventos, alTerminar) => {
+    const yo = { activa: true }
+    const { parar } = programar(eventos, {
+      alSonar: (e) => encender(e.acorde),
+      alParar: () => {
+        yo.activa = false
+        setSonando(null)
+        alTerminar?.()
+      },
+    })
+    yo.parar = parar
+    sesion.current = yo
+  }
+  const tocarTodo = () => {
+    if (entera) return pararProgramado()
+    sonar(eventosProgresion(p), () => setEntera(false))
+    setEntera(true)
+  }
+  const tocarUno = (i) => {
+    const a = p.acordes[i]
+    sonar([{ t: 0, nota: [a.bajo, ...a.notas], duracion: Math.min(2, p.compas), velocidad: 0.75, acorde: i }])
+  }
+  const aviso = prog.aprox === 'boceto' ? 'Boceto' : prog.aprox ? 'Aproximada' : null
+
+  return (
+    <Bloque data-tocala>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 className="font-titulo text-2xl font-bold tracking-tight">Tócala</h2>
+        {aviso && (
+          <span data-aproximada className="inline-flex items-center gap-1 rounded-full bg-fijate-suave px-3 py-1 text-sm font-semibold text-fijate-tinta">
+            <Bombilla className="size-4" />
+            {aviso}
+          </span>
+        )}
+      </div>
+      <p className="text-base text-zinc-600">
+        {tonalidad} · <span className="font-dato font-medium tabular-nums">{p.bpm} BPM</span>
+        {prog.parte && <> · {prog.parte}</>}
+      </p>
+      <ul className="flex flex-wrap gap-2">
+        {p.acordes.map((a, i) => {
+          const luz = sonando === i
+          return (
+            <li key={i} className="flex min-w-[4.5rem] flex-grow">
+              <Pulsable
+                onClick={() => tocarUno(i)}
+                aria-pressed={luz}
+                aria-label={`${a.cifrado}${a.grado ? `, ${a.grado}` : ''}`}
+                data-ficha-acorde={i}
+                data-sonando={luz || undefined}
+                animate={{ scale: luz ? 1.06 : 1 }}
+                className={`flex min-h-16 w-full flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-3 py-2 transition-colors duration-100 ${luz ? 'border-transparent text-blanco' : 'border-zinc-200 bg-white text-zinc-900'}`}
+                style={luz ? { backgroundColor: oscuro(color) } : undefined}
+              >
+                <span className="font-dato text-lg font-medium leading-tight whitespace-nowrap">{a.cifrado}</span>
+                {a.grado && <span className={`text-sm font-semibold leading-tight whitespace-nowrap ${luz ? 'text-blanco' : 'text-zinc-500'}`}>{a.grado}</span>}
+              </Pulsable>
+            </li>
+          )
+        })}
+      </ul>
+      <Piano startOctave={4} octaves={1} marcadas={p.acordes[marcado].notas} senalar={senal} />
+      <Pulsable
+        onClick={tocarTodo}
+        data-tocar-progresion
+        data-sonando={entera || undefined}
+        className="flex min-h-14 items-center justify-center gap-2.5 rounded-2xl px-5 text-lg font-bold text-blanco"
+        style={{ backgroundColor: oscuro(color) }}
+      >
+        {entera ? <span aria-hidden className="size-4 rounded-[3px] bg-current" /> : <Reproducir className="size-5" />}
+        {entera ? 'Parar' : 'Tocar la progresión'}
+      </Pulsable>
+      {prog.fuente && <p className="text-sm leading-relaxed text-zinc-500">Fuente: {prog.fuente}</p>}
+    </Bloque>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Ficha de un artista
 // ---------------------------------------------------------------------------
@@ -599,11 +767,11 @@ function FichaArtista({ id }) {
   const suyas = listaCanciones(id)
   return (
     <div className="flex min-h-dvh flex-col" data-ficha-artista={id}>
-      <CabeceraFicha href={hrefGigantes('artistas')} etiqueta="Volver a Artistas" />
+      <CabeceraFicha href={hrefGigantes('artistas')} etiqueta="Volver a Artistas" titulo={a.name} />
       <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 pt-2 pb-24">
         <motion.header variants={itemLista} className="flex flex-col gap-1">
           <span className="font-juego text-base uppercase tracking-wide text-zinc-500">Artista</span>
-          <h1 className="font-titulo text-4xl font-extrabold leading-none tracking-tight sm:text-5xl" style={{ color: tinta(a.color) }}>
+          <h1 data-titulo-ficha className="font-titulo text-4xl font-extrabold leading-none tracking-tight sm:text-5xl" style={{ color: tinta(a.color) }}>
             {a.name}
           </h1>
           <p className="text-lg text-zinc-600">{a.origen}</p>
@@ -667,11 +835,13 @@ function FichaGenero({ id }) {
   const suyas = cancionesDeGenero(id)
   return (
     <div className="flex min-h-dvh flex-col" data-ficha-genero={id}>
-      <CabeceraFicha href={hrefGigantes('generos')} etiqueta="Volver a Géneros" />
+      <CabeceraFicha href={hrefGigantes('generos')} etiqueta="Volver a Géneros" titulo={g.nombre} />
       <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 pt-2 pb-24">
         <motion.header variants={itemLista} className="flex flex-col gap-1">
           <span className="font-juego text-base uppercase tracking-wide text-zinc-500">Perfil típico</span>
-          <h1 className="font-titulo text-4xl font-extrabold leading-none tracking-tight text-balance sm:text-5xl">{g.nombre}</h1>
+          <h1 data-titulo-ficha className="font-titulo text-4xl font-extrabold leading-none tracking-tight text-balance sm:text-5xl">
+            {g.nombre}
+          </h1>
         </motion.header>
 
         <Bloque titulo="Su radar">

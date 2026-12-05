@@ -13,6 +13,21 @@
 //    letra { tema, perspectiva, imagenes, rima, gancho }, porQuePega, vsGenero, robar (4 técnicas) y
 //    radar { armonia, gancho, rima, narrativa, energia, experimento } de 0 a 10.
 //    Opcional: genius y spotify con el link directo (si no, se abre la búsqueda con artista + título).
+// 3. Opcional, el bloque «Tócala» (la progresión que suena con el piano de la app): añade "progresion" así:
+//      "progresion": {
+//        "acordes": "E G#7/D# C#m B A",   ← un acorde por compás, separados por espacios. b = ♭, # = ♯ (Ab, F#m);
+//                                           con otro bajo: barra (G#7/D#); repetir un acorde = dura más compases.
+//                                           Valen: C, Cm, C7, Cmaj7, Cm7, Cdim, Caug, Csus2, Csus4, C6, C6/9, C9…
+//        "grados": "I V7/vi vi V IV",     ← opcional: el grado de cada acorde, en el mismo orden (de la fuente).
+//        "bpm": 87,                       ← tempo para tocarla (un número; si la fuente da el doble, la mitad).
+//        "parte": "Intro",                ← qué parte de la canción es (Intro, Verso, Coro…).
+//        "fuente": "Hooktheory (TheoryTab): …",  ← de dónde sale, con la progresión como la escribe la fuente.
+//        "aprox": true                    ← SOLO si no es segura: sale «Aproximada» en oro (o "boceto" = sin fuente).
+//      }
+//    Fuentes, de mejor a peor: Hooktheory (TheoryTab, hooktheory.com/theorytab/view/ARTISTA/CANCION: la progresión
+//    sale como grados en «About the Chord Progressions»), partituras oficiales y, al final, hojas de acordes de la
+//    comunidad (Ultimate Guitar…): esas, siempre con "aprox": true. Si un acorde es raro (Tonal no lo conoce), pon
+//    sus notas en "notas": { "Ab7(no3,5)": "Ab Gb" } (la primera nota va en el bajo). Si no hay fuente, mejor sin «Tócala».
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Artistas (los colores son de la paleta con nombre de la app: siempre van junto a su nombre). */
@@ -93,6 +108,13 @@ export const CANCIONES = {
     "bpm": "≈80",
     "feel": "Balanceo en tresillos",
     "fuente": "Tonalidad y tempo coinciden en varias fuentes (Klang, PaidTabs, NoiseChest); acordes aproximados.",
+    "progresion": {
+      "acordes": "Cmaj7 Bm7 Amaj7",
+      "grados": "♭IIImaj7 ii7 Imaj7",
+      "bpm": 80,
+      "parte": "Verso",
+      "fuente": "Hooktheory (TheoryTab): III7 – ii7 – I7 en La dórico, el mismo ciclo en verso, pre-outro y outro; el Amaj7 viene prestado del modo lidio."
+    },
     "musica": {
       "tonalidad": "Está en La mayor, pero el loop arranca con un acorde de Do que no pertenece a La mayor: está prestado de su lado menor. Ese ingrediente ajeno le pone un toque agridulce a una canción que suena luminosa.",
       "acordes": "Un ciclo que baja paso a paso: Do → Si menor → La, y vuelve a empezar. Es como bajar una escalera despacio: cada escalón te acerca a casa (La), por eso se siente en paz aunque se repita toda la canción.",
@@ -137,6 +159,13 @@ export const CANCIONES = {
     "bpm": "≈80–90, cambia entre partes",
     "feel": "Dos canciones en una",
     "fuente": "Tempo y tonalidad cambian dentro de la canción; las fuentes (Hooktheory, Klang, SongBPM) no coinciden en un solo valor.",
+    "progresion": {
+      "acordes": "Bb6/9 Cm7 Abmaj7 Gm Ab",
+      "grados": "V6/9 vi7 IVmaj7 iii IV",
+      "bpm": 80,
+      "parte": "Verso (antes del cambio de beat)",
+      "fuente": "Hooktheory (TheoryTab): V(add6 add9) – vi7 – IV7 – iii – IV en Mi♭ mayor a 80. El ritmo de los cambios es aproximado: aquí, uno por compás."
+    },
     "musica": {
       "tonalidad": "La primera mitad gira alrededor de Mi♭ y suena urgente; después del cambio de beat la armonía se vuelve difusa y soñadora. Es como si cambiara el clima.",
       "acordes": "Usa acordes de séptima (cuatro notas en vez de tres), que suenan abiertos y sin terminar. Por eso nunca se siente del todo resuelta.",
@@ -181,6 +210,13 @@ export const CANCIONES = {
     "bpm": "≈87 (174 contando doble)",
     "feel": "Lenta, de cuna",
     "fuente": "Tonalidad, acordes y rango según Hooktheory; tempo según Hooktheory y SFR Beats.",
+    "progresion": {
+      "acordes": "E G#7/D# C#m B A",
+      "grados": "I V7/vi vi V IV",
+      "bpm": 87,
+      "parte": "Intro",
+      "fuente": "Hooktheory (TheoryTab): I – V⁴₃/vi – vi – V – IV en Mi mayor (174 = 87 contando doble). El G♯7 con Re♯ en el bajo es el acorde con el bajo cambiado."
+    },
     "musica": {
       "tonalidad": "Está en Mi mayor, pero el acorde que más usa es su gemelo triste, Do♯ menor. Es como una casa luminosa donde siempre estás en el cuarto con la luz apagada: esperanzadora y melancólica a la vez.",
       "acordes": "Mi → (acorde con el bajo cambiado) → Do♯ menor → Si → La. El bajo camina de nota en nota, como pasos, y por eso todo fluye sin saltos bruscos.",
@@ -225,6 +261,19 @@ export const CANCIONES = {
     "bpm": "≈77 (154 contando doble)",
     "feel": "Jazz relajado",
     "fuente": "Tonalidad, tempo y métricas según Hooktheory: complejidad de acordes 96/100 y novedad de progresión 97/100.",
+    "progresion": {
+      "acordes": "Bbsus4/Eb Dm#5 Db7sus2/Cb Ab7(no3,5) G5(add6)",
+      "grados": "i(sus4) ♯iii(♯5) V7/VI vii7 V/ii",
+      "notas": {
+        "Dm#5": "D F A#",
+        "Db7sus2/Cb": "Cb Db Eb Ab",
+        "Ab7(no3,5)": "Ab Gb",
+        "G5(add6)": "G D E"
+      },
+      "bpm": 77,
+      "parte": "Outro",
+      "fuente": "Hooktheory (TheoryTab), outro en Si♭ menor: i6sus4 – ♯iii(♯5) – V⁴₂sus2/VI – vii7(sin 3.ª ni 5.ª) – V(add6)(sin 3.ª ni 5.ª)/iiø. Acordes poco comunes: algunos son solo dos o tres notas."
+    },
     "musica": {
       "tonalidad": "Si♭ menor, pero con acordes tan llenos de notas extra que la casa se siente borrosa, como en el jazz. Nunca sabes del todo dónde estás.",
       "acordes": "Según Hooktheory es de las progresiones más complejas y menos comunes de su base de datos. Acordes suspendidos, aumentados y de séptima: cada uno deja una pregunta abierta.",
@@ -269,6 +318,13 @@ export const CANCIONES = {
     "bpm": "≈111–114",
     "feel": "De íntima a fiesta",
     "fuente": "Tonalidad y tempo coinciden en Beatport, Hooktheory y Klang.",
+    "progresion": {
+      "acordes": "A E A F#m E",
+      "grados": "IV I IV ii I",
+      "bpm": 114,
+      "parte": "Coro",
+      "fuente": "Hooktheory (TheoryTab): IV – I – IV – ii – I en Mi mayor a 114. El ritmo de los cambios es aproximado: aquí, uno por compás."
+    },
     "musica": {
       "tonalidad": "Mi mayor, brillante. Es una canción nostálgica que NO usa tonalidad menor: la nostalgia viene de la letra, mientras la música te invita a bailar.",
       "acordes": "Acordes sencillos, todos del mismo barrio (de la tonalidad). La simpleza deja el protagonismo a la voz y al coro.",
@@ -313,9 +369,16 @@ export const CANCIONES = {
     "bpm": "≈106, cambia por secciones",
     "feel": "Collage de fiesta",
     "fuente": "Tonalidad y tempo según Music Gateway, Karaoke Version y Beatport; el tempo varía entre secciones.",
+    "progresion": {
+      "acordes": "Fm Eb Db C",
+      "grados": "i VII VI V",
+      "bpm": 104,
+      "parte": "Intro",
+      "fuente": "Hooktheory (TheoryTab): i – VII – VI – V en Fa menor a 104: la cadencia andaluza."
+    },
     "musica": {
       "tonalidad": "Fa menor, pero no suena triste: la energía del ritmo vuelve pícaro el tono menor.",
-      "acordes": "Pocos acordes que se repiten; en este género la armonía es el fondo y el ritmo es el protagonista.",
+      "acordes": "Cuatro acordes que bajan uno a uno: Fa menor → Mi♭ → Re♭ → Do. Es la cadencia andaluza, la del flamenco, y aquí se repite como fondo: en este género el ritmo es el protagonista.",
       "ritmo": "Arranca con un sample de bachata (No Te Puedo Olvidar, de Antony Santos), salta a dembow dominicano a toda velocidad y luego a trap. Tres mundos en una canción.",
       "forma": "Collage de secciones con cambios de beat. Nunca te deja acostumbrarte.",
       "melodia": "Frases repetitivas y percusivas, casi de tambor; luego partes más melódicas y un final más lento.",
