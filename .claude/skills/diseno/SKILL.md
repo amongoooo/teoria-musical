@@ -50,7 +50,7 @@ Todos con la **misma intensidad** (ninguno apagado; el morado `#8c78a5` de antes
 **Ritmo** `#e98537` naranja · **Melodía** `#00a3a3` turquesa vivo · **Armonía** `#7c4dff` violeta intenso · **Letras** `#c878af` rosa · **Producción** `#ec273f` rojo coral (con Sound design y Mezcla y máster como rutas suyas). Interpretación, reservada.
 - Registro: **`src/content/areas.js`** (`AREAS_CONOCIMIENTO`, `color(area)`, `RITMO`, `MELODIA`, `ARMONIA`, `LETRAS`, `PRODUCCION`). Cada módulo lleva `area` y `acento: 'var(--color-AREA)'`: M1, M3 y M6 → Melodía; M2 → Ritmo; M4, M5, M7, M8, M9 → Armonía; M12, M13, M14 y M10 → Producción (se ven como Producción 1–4).
 - **Dentro de una ruta todo lleva el color de la ruta**: el tramo **no tiene color propio**, toma el de la ruta en la que va («Notas y teclado» sale turquesa en Melodía y violeta en Acordes). En el Curso completo cada isla va del color del **área de su paso** (la lección, la de su área principal del catálogo; la meta, la de su modo): Melodía, Armonía, Ritmo, Letras y el reto final en neutro.
-- **Oído no es un área**: cada modo toma el color de lo que entrena (Intervalos y Oído absoluto → Melodía, Acordes → Armonía); el bloque Oído de Inicio, Melodía. Herramientas: Círculo → Armonía, Piano libre → Melodía, Flow → Letras, Caja de ritmos → Producción.
+- **Oído no es un área**: cada modo toma el color de lo que entrena (Intervalos y Oído absoluto → Melodía, Acordes → Armonía); el bloque Oído de Inicio, Melodía. Herramientas: Círculo → Armonía, Piano libre → Melodía, Flow → Letras, Caja de ritmos → Producción, Laboratorio de Gigantes → neutro (mira música y letra a la vez).
 - Como el rojo, el naranja y el rosa quedan cerca para quien no distingue rojos, **el área va siempre con su nombre o ícono**.
 - Agregar un área = sus 4 variables en `src/index.css` (también en `.dark`) + su entrada en `areas.js` + el nombre en el regex de `src/ui/color.js`.
 
@@ -363,6 +363,8 @@ Todas las distancias son fracciones de **X** (la distancia de un paso, punto 7).
 - **Piano Roll con compás** (`roll.compas`): los números de arriba vuelven a 1 en cada compás (el 1 en negrita) y la línea de inicio de compás es más oscura (`border-zinc-500`).
 - **Selector de tempos**: tarjetas `Pulsable tipo="tarjeta"` en 2 columnas (BPM grande + género en `text-sm`); activa en negro. Arriba, tarjeta con el BPM en `text-4xl` y un círculo del acento que late en cada tiempo (más intenso en el 1).
 - **`useSobreBarra(ref)`** (`src/ui/useSobreBarra.js`): si la barra inferior crece y tapa el piano o el roll, desplaza la página lo justo. Úsalo en cualquier elemento interactivo que viva cerca de la barra.
+
+- **Radar** (`components/Radar.jsx`, Laboratorio de Gigantes): 6 ejes en el sentido del reloj desde arriba, anillos de 2 en 2 en `zinc-200`, borde `zinc-300`. La referencia (perfil típico de un género) va **gris `zinc-500` y punteada**, debajo; lo que estudias, **sólido** encima (relleno al 22 %, trazo de 2 px, vértices con aro de la superficie). Siempre con **leyenda** (muestra de línea sólida o punteada + nombre) y, debajo, **las filas de barras con números** en DM Mono (la vista en tabla; nada solo por color). En Comparar el color va con el **lugar**: A `azul`, B `naranja`. `mini` (sin etiquetas ni anillos interiores) en las tarjetas de las listas.
 
 ## 5. Evitar
 

@@ -5,6 +5,24 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-05-gigantes',
+    fecha: '5 dic 2026',
+    titulo: 'Laboratorio de Gigantes',
+    cosas: [
+      {
+        texto: 'Herramienta nueva: el **Laboratorio de Gigantes**. Qué hace grandes a Frank Ocean, Mac Miller, Bad Bunny, Nsqk y rusowsky, canción por canción: **música**, **letra**, **por qué pega** y **qué robarle** para tu música.',
+        donde: { etiqueta: 'Abrir el laboratorio', href: '#/gigantes' },
+      },
+      {
+        texto: 'Cada canción trae su **radar** de 6 dimensiones encima del perfil **típico de su género** (línea punteada), y **Tus notas**: pega fragmentos de letra y apuntes; se guardan solo en tu teléfono.',
+      },
+      {
+        texto: '**Comparar**: dos canciones, el promedio de un artista o un género, lado a lado, con la **mayor diferencia** dicha en una frase. Y 7 **perfiles de género** con su tempo, armonía, letra y forma.',
+        donde: { etiqueta: 'Comparar', href: '#/gigantes/comparar' },
+      },
+    ],
+  },
+  {
     id: '2026-11-19-808',
     fecha: '19 nov 2026',
     titulo: 'El 808',
