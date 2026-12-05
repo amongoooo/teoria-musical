@@ -24,6 +24,7 @@ import useTemblor from '../ui/useTemblor.js'
 import BarraProgreso from '../ui/BarraProgreso.jsx'
 import { useCurso } from './cursoModulo.js'
 import { AREAS, ETAPAS, ORDEN_AREAS } from '../content/curso.js'
+import Radar from './Radar.jsx'
 
 /** Título de sección con aire de videojuego (como en el arranque del entrenador). */
 export function Titulo({ children }) {
@@ -526,6 +527,42 @@ export function TarjetaCaja({ abierta }) {
         <span className="font-juego text-lg uppercase tracking-wide text-zinc-800">Caja de ritmos</span>
         <span className="font-titulo text-xl font-bold leading-tight" style={{ color: tinta(acento) }}>
           Tu beat en el Channel rack
+        </span>
+      </span>
+      <span className="text-2xl text-zinc-400" aria-hidden>
+        ›
+      </span>
+    </Pulsable>
+  )
+}
+
+/**
+ * Tarjetita del Laboratorio de Gigantes (Herramientas; siempre abierta): un radar de muestra sobre el perfil típico
+ * de su género, en el neutro de «Todo junto» (el laboratorio mira música y letra a la vez).
+ */
+export function TarjetaGigantes() {
+  const acento = 'var(--color-neutro)'
+  return (
+    <Pulsable
+      href={rutas.gigantes()}
+      tipo="tarjeta"
+      data-tarjeta-gigantes
+      aria-label="Laboratorio de Gigantes: qué hace grande a una canción"
+      className="flex items-center gap-4 rounded-3xl border-2 border-zinc-200 bg-white p-3 pr-4 text-left"
+      style={{ boxShadow: RELIEVE }}
+    >
+      <Radar
+        mini
+        className="size-20 shrink-0"
+        series={[
+          { valores: { armonia: 7, gancho: 5, rima: 4, narrativa: 6, energia: 4, experimento: 6 }, color: 'var(--color-zinc-500)', punteada: true },
+          { valores: { armonia: 7, gancho: 4, rima: 6, narrativa: 8, energia: 6, experimento: 9 }, color: acento },
+        ]}
+      />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-juego text-lg uppercase tracking-wide text-zinc-800">Laboratorio de Gigantes</span>
+        <span className="font-titulo text-xl font-bold leading-tight" style={{ color: tinta(acento) }}>
+          Qué hace grande a una canción
         </span>
       </span>
       <span className="text-2xl text-zinc-400" aria-hidden>

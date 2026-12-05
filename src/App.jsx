@@ -14,6 +14,7 @@ import Circulo from './pages/Circulo.jsx'
 import PianoLibre from './pages/PianoLibre.jsx'
 import CajaRitmos from './pages/CajaRitmos.jsx'
 import Generos from './pages/Generos.jsx'
+import Gigantes from './pages/Gigantes.jsx'
 import Ruta from './pages/Ruta.jsx'
 import Curso from './pages/Curso.jsx'
 import { ORDEN_RUTAS } from './content/rutas.js'
@@ -41,6 +42,7 @@ function Pagina({ ruta }) {
   if (ruta.pagina === 'piano') return <PianoLibre />
   if (ruta.pagina === 'caja') return <CajaRitmos />
   if (ruta.pagina === 'generos') return <Generos id={ruta.id} />
+  if (ruta.pagina === 'gigantes') return <Gigantes id={ruta.id} />
   if (ruta.pagina === 'ruta') return <Ruta id={ruta.id} />
   if (ruta.pagina === 'curso') return <Curso bloque={ruta.id} />
   if (ruta.pagina === 'prueba') return <Prueba id={ruta.id} />
@@ -93,7 +95,14 @@ export default function App() {
   }, [ruta.pagina, enPractica])
   const metaCumplida = guia?.cumplida && enPractica
   // Rutas | Biblioteca son la misma página (el selector se desliza): sin transición de pantalla entre ellas.
-  const clave = metaCumplida ? 'meta-cumplida' : ruta.pagina === 'aprender' || ruta.pagina === 'practicar' ? ruta.pagina : `${ruta.pagina}:${ruta.id ?? ''}${ruta.reto ? ':reto' : ''}`
+  // En el Laboratorio de Gigantes, sus 4 apartados (Canciones | Artistas | Comparar | Géneros) también son una sola página;
+  // las fichas (canción, artista, género) sí entran como pantalla.
+  const fichaGigantes = ruta.pagina === 'gigantes' && /^(cancion|artista|genero)\//.test(ruta.id ?? '')
+  const clave = metaCumplida
+    ? 'meta-cumplida'
+    : ruta.pagina === 'aprender' || ruta.pagina === 'practicar' || (ruta.pagina === 'gigantes' && !fichaGigantes)
+      ? ruta.pagina
+      : `${ruta.pagina}:${ruta.id ?? ''}${ruta.reto ? ':reto' : ''}`
 
   // Dirección: 1 = avanzar (entra por la derecha), -1 = volver.
   // Entre módulos (swipe de página o pestaña de Módulos): el siguiente entra por la derecha y el anterior por la izquierda.
