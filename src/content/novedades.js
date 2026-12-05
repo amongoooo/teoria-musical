@@ -5,6 +5,23 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-05-tocala',
+    fecha: '5 dic 2026',
+    titulo: 'Tócala y el nombre arriba',
+    cosas: [
+      {
+        texto: 'En el **Laboratorio de Gigantes**, cada canción con su progresión trae **«Tócala»**: una ficha por acorde con su grado; la que suena se enciende y el piano marca sus teclas. Toca una ficha para oír ese acorde solo.',
+        donde: { etiqueta: 'Tocar Pink + White', href: '#/gigantes/cancion/frank-ocean--pink-white' },
+      },
+      {
+        texto: 'Las progresiones salen de **Hooktheory** (6 canciones). misa y malibU aún no tienen: las sumaremos cuando haya una fuente segura.',
+      },
+      {
+        texto: 'Al bajar en una canción, un artista o un género, su **nombre se queda arriba** junto a la flechita (en la canción, también el artista).',
+      },
+    ],
+  },
+  {
     id: '2026-12-05-gigantes',
     fecha: '5 dic 2026',
     titulo: 'Laboratorio de Gigantes',
