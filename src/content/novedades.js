@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-12-acorde-piano',
+    fecha: '12 dic 2026',
+    titulo: 'Acordes en el Piano libre',
+    cosas: [
+      {
+        texto: 'En el **Piano libre**, debajo del teclado: **Acorde** para escribirlo (con la misma hoja de la barra de acordes: de la tonalidad, nota + tipo o escrito) y **Escuchar** para tocarlo. Sus teclas quedan marcadas en el piano.',
+        donde: { etiqueta: 'Abrir el piano', href: '#/piano' },
+      },
+    ],
+  },
+  {
     id: '2026-12-12-barra-acordes',
     fecha: '12 dic 2026',
     titulo: 'Progresiones en el círculo',
