@@ -383,6 +383,7 @@ export default function Piano({
                   data-note={note}
                   data-bloqueada={cerrada || undefined}
                   data-estado={estado}
+                  data-marcada={marcadasSet.has(note) || undefined}
                   className={`flex flex-1 flex-col items-center justify-end gap-1.5 rounded-b-lg pb-3 text-sm font-medium transition-colors ${fundido(note)} ${
                     encendida(note)
                       ? 'bg-sky-200 text-sky-900'
@@ -420,6 +421,7 @@ export default function Piano({
                 data-note={note}
                 data-bloqueada={cerrada || undefined}
                 data-estado={estado}
+                data-marcada={marcadasSet.has(note) || undefined}
                 className={`absolute top-0 flex h-[60%] items-end justify-center rounded-b-md pb-2 transition-colors ${fundido(note)} ${
                   encendida(note)
                     ? 'bg-sky-500'

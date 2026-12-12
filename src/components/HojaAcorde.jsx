@@ -41,11 +41,13 @@ const partes = (norm) => {
 }
 
 /**
- * Hoja para escribir el acorde de un compás de la barra: los 7 de la tonalidad (un toque), nota + tipo, o escribirlo
- * («F#07», «Bb7», «C/E»). Cada cambio va directo a la casilla y suena; ‹ › pasan al compás de al lado sin cerrar.
+ * Hoja para escribir un acorde: los 7 de la tonalidad (un toque), nota + tipo, o escribirlo («F#07», «Bb7», «C/E»).
+ * Cada cambio va directo a quien la abrió y suena.
+ *  - En la barra de acordes: `indice` (el compás, o null = cerrada), `n` y `onIr` (‹ › pasan al compás de al lado).
+ *  - Suelta (Piano libre): `abierta` y sin `onIr` (sin flechas ni «Compás N»).
  */
-export default function HojaAcorde({ indice, n, acorde, t, color, onCambiar, onIr, onCerrar }) {
-  const abierta = indice != null
+export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, onCambiar, onIr, onCerrar }) {
+  const abierta = abiertaProp ?? indice != null
   const tonalidad = { tonica: t.tonica, menor: t.menor }
   const [texto, setTexto] = useState(acorde)
   const [malo, setMalo] = useState(false)
@@ -53,7 +55,7 @@ export default function HojaAcorde({ indice, n, acorde, t, color, onCambiar, onI
   useEffect(() => {
     setTexto(acorde)
     setMalo(false)
-  }, [indice]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [indice, abierta]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const elegir = (norm) => {
     setTexto(norm)
@@ -83,13 +85,15 @@ export default function HojaAcorde({ indice, n, acorde, t, color, onCambiar, onI
   const fuera = numero && !numero.dentro
 
   return (
-    <Hoja abierta={abierta} onCerrar={onCerrar} etiqueta={abierta ? `Compás ${indice + 1}` : 'Acorde'}>
-      <div className="flex items-center justify-between gap-2" data-hoja-acorde>
-        <Pulsable onClick={() => onIr(-1)} aria-label="Compás anterior" className="grid size-11 shrink-0 place-items-center rounded-full bg-zinc-100 text-2xl font-semibold text-zinc-700">
-          ‹
-        </Pulsable>
+    <Hoja abierta={abierta} onCerrar={onCerrar} etiqueta={indice != null ? `Compás ${indice + 1}` : 'Acorde'}>
+      <div className={`flex items-center gap-2 ${onIr ? 'justify-between' : 'justify-center'}`} data-hoja-acorde>
+        {onIr && (
+          <Pulsable onClick={() => onIr(-1)} aria-label="Compás anterior" className="grid size-11 shrink-0 place-items-center rounded-full bg-zinc-100 text-2xl font-semibold text-zinc-700">
+            ‹
+          </Pulsable>
+        )}
         <div className="flex min-w-0 flex-col items-center">
-          <span className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Compás {abierta ? indice + 1 : ''} de {n}</span>
+          {onIr && <span className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Compás {indice != null ? indice + 1 : ''} de {n}</span>}
           <motion.span
             key={acorde || 'silencio'}
             initial={{ opacity: 0, y: 6 }}
@@ -109,13 +113,15 @@ export default function HojaAcorde({ indice, n, acorde, t, color, onCambiar, onI
                 </span>
               </>
             ) : (
-              <span className="font-titulo text-2xl font-bold text-zinc-500">Silencio</span>
+              <span className="font-titulo text-2xl font-bold text-zinc-500">{onIr ? 'Silencio' : 'Sin acorde'}</span>
             )}
           </motion.span>
         </div>
-        <Pulsable onClick={() => onIr(1)} aria-label="Compás siguiente" className="grid size-11 shrink-0 place-items-center rounded-full bg-zinc-100 text-2xl font-semibold text-zinc-700">
-          ›
-        </Pulsable>
+        {onIr && (
+          <Pulsable onClick={() => onIr(1)} aria-label="Compás siguiente" className="grid size-11 shrink-0 place-items-center rounded-full bg-zinc-100 text-2xl font-semibold text-zinc-700">
+            ›
+          </Pulsable>
+        )}
       </div>
 
       <Grupo titulo={`De ${t.nombre}`}>

@@ -4,6 +4,7 @@
 //  - Pantalla: 4 · 8 · 16 compases, plantilla I–V–vi–IV → C G Am F y su línea; escribir F#07 en la hoja; nota + tipo;
 //    los 7 de la tonalidad; ‹ › entre compases; Vaciar = silencio; cambiar a Sol mayor cambia los números y ofrece
 //    «Llevar a Sol mayor»; La menor lee i VI III VII; Reproducir mueve el cabezal y prende nodos; el tempo.
+//  - Piano libre (#/piano): «Acorde» abre la misma hoja (sin flechas), el acorde marca sus teclas y «Escuchar» las señala.
 // Uso: npm run dev -- --port 5199   y   node docs/pruebas/barra-acordes.mjs [carpeta-de-capturas]
 import { createRequire } from 'node:module'
 import { acordeDeRomano, llenarConPlantilla, mostrarCifrado, normalizarCifrado, romanoEn, transportar } from '../../src/theory/progresion.js'
@@ -157,6 +158,32 @@ for (const tema of ['claro', 'oscuro']) {
   await page.click('[data-vaciar-todo]')
   await espera(300)
   comprobar(r, 'Vaciar todo', (await casillas()).every((x) => !x) && (await page.locator('[data-progresion]').count()) === 0)
+
+  // Piano libre: escribir un acorde y escucharlo.
+  await page.goto(BASE + '#/piano')
+  await espera(700)
+  comprobar(r, 'piano: sin acorde al entrar', (await page.getAttribute('[data-acorde-libre]', 'data-acorde-libre')) === '')
+  await page.click('[data-escuchar-acorde]')
+  await espera(500)
+  comprobar(r, 'piano: Escuchar sin acorde abre la hoja', (await page.locator('[data-hoja-acorde]').count()) === 1)
+  comprobar(r, 'piano: la hoja sin flechas ni compás', (await page.locator('[aria-label="Compás siguiente"]').count()) === 0 && (await page.textContent('[data-hoja-acorde]')).includes('Sin acorde'))
+  await page.fill('[data-escribir]', 'Cmaj7')
+  await espera(300)
+  await page.click('[data-listo]')
+  await espera(500)
+  const marcadas = await page.$$eval('[data-marcada]', (ts) => ts.map((t) => t.dataset.note).join(' '))
+  comprobar(r, 'piano: Cmaj7 marca Do Mi Sol Si', marcadas === 'C4 E4 G4 B4', marcadas)
+  await foto('piano')
+  await page.click('[data-meter-acorde]')
+  await espera(500)
+  // La hoja usa la última tonalidad del círculo (Mi menor, con ♯): ahí Si♭ se escribe La♯.
+  await page.click('[data-raiz="A#"]')
+  await page.click('[data-tipo="7"]')
+  await espera(200)
+  await page.click('[data-listo]')
+  await espera(500)
+  comprobar(r, 'piano: nota + tipo = A#7', (await page.getAttribute('[data-acorde-libre]', 'data-acorde-libre')) === 'A#7')
+  comprobar(r, 'piano: Escuchar no falla', (await page.locator('[data-escuchar-acorde]').click().then(() => true)))
   comprobar(r, 'sin errores en la consola', !errores.length, errores.join(' | '))
   await browser.close()
 }
