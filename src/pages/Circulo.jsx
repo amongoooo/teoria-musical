@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Note } from 'tonal'
 import { playNotes } from '../audio/engine.js'
+import BarraAcordes from '../components/BarraAcordes.jsx'
 import BotonSonido from '../components/BotonSonido.jsx'
 import CirculoNodos, { CentroNodos, tonalidad } from '../components/CirculoNodos.jsx'
 import { datosCasilla, es, escalaDe } from '../components/CirculoQuintas.jsx'
@@ -41,13 +42,13 @@ export default function Circulo() {
   }, [cambio])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
-  /** Prende un momento el nodo y la tecla de las notas que suenan. */
-  const prender = (cromas) => {
+  /** Prende un momento (o `ms`) el nodo y la tecla de las notas que suenan. */
+  const prender = (cromas, ms = BRILLO_MS) => {
     setSonando((s) => [...new Set([...s, ...cromas])])
     const timer = setTimeout(() => {
       timers.current.delete(timer)
       setSonando((s) => s.filter((c) => !cromas.includes(c)))
-    }, BRILLO_MS)
+    }, ms)
     timers.current.add(timer)
   }
 
@@ -98,6 +99,10 @@ export default function Circulo() {
           etiqueta={`Escuchar ${t.nombre}`}
           onNotas={(notas) => prender(notas.map(Note.chroma))}
         />
+      </motion.div>
+
+      <motion.div variants={itemLista} className="pt-4">
+        <BarraAcordes t={t} color={COLOR} onSuena={prender} />
       </motion.div>
     </motion.main>
   )
