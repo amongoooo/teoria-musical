@@ -1,0 +1,339 @@
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+import { Note } from 'tonal'
+import { bucleCompases, latenciaAudio, playNotes, tiempoAudio } from '../audio/engine.js'
+import { PLANTILLAS, llenarConPlantilla, mostrarCifrado, notasDeCifrado, romanoEn, transportar } from '../theory/progresion.js'
+import { claro, oscuro, tinta } from '../ui/color.js'
+import { Bombilla } from '../ui/Iconos.jsx'
+import { RESORTE, SUBE } from '../ui/movimiento.js'
+import Pulsable from '../ui/Pulsable.jsx'
+import { IconoPlay } from './BotonSonido.jsx'
+import HojaAcorde from './HojaAcorde.jsx'
+import { fondoFuncion } from './MapaFunciones.jsx'
+
+const COMPASES = [4, 8, 16]
+const BPM_MIN = 60
+const BPM_MAX = 160
+const vacia = () => Array(16).fill('')
+
+/**
+ * Barra de acordes del explorador del círculo (#/circulo; propuesta aprobada: https://claude.ai/artifact/LBaYfaeknPBWDN3Vz3KUwE):
+ * 4, 8 o 16 compases, un acorde por compás (vacío = silencio). Debajo de cada acorde, su número romano y su función
+ * EN LA TONALIDAD ELEGIDA EN EL CÍRCULO (fuera de ella, en oro con bombilla); abajo, la progresión entera.
+ * Suena en bucle con un cabezal; lo que cambias se oye en el compás siguiente. Plantillas de un toque y tempo.
+ * No se guarda: es para escuchar ideas en el momento (pedido del usuario).
+ *  - t: la tonalidad del círculo (`tonalidad(id)` de CirculoNodos)
+ *  - onSuena(cromas, ms): prender esas notas en el círculo y el teclado
+ */
+export default function BarraAcordes({ t, color, onSuena }) {
+  const [acordes, setAcordes] = useState(vacia)
+  const [n, setN] = useState(8)
+  const [bpm, setBpm] = useState(90)
+  const [editando, setEditando] = useState(null)
+  const [sonando, setSonando] = useState(false)
+  const [cabezal, setCabezal] = useState(null)
+  // Tonalidad en la que se escribieron los acordes, si después se eligió otra (para ofrecer «Llevar a…»).
+  const [origen, setOrigen] = useState(null)
+  const tonalidad = { tonica: t.tonica, menor: t.menor }
+
+  const bucle = useRef(null)
+  const reloj = useRef(0)
+  const actual = useRef({ acordes, n, onSuena })
+  actual.current = { acordes, n, onSuena }
+
+  // Al elegir otra tonalidad en el círculo, los acordes se quedan (cambian sus números); si sus notas son otras,
+  // aparece «Llevar a…» (desde la tonalidad en la que se escribieron).
+  const anterior = useRef(t)
+  useEffect(() => {
+    const prev = anterior.current
+    anterior.current = t
+    if (prev.id === t.id) return
+    setOrigen((o) => {
+      const base = o ?? prev
+      return actual.current.acordes.some(Boolean) && base.mayor !== t.mayor ? base : null
+    })
+  }, [t.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const parar = () => bucle.current?.parar()
+  useEffect(() => () => parar(), [])
+  // El tempo cambia: el bucle vuelve a empezar con el nuevo (solo si ya sonaba).
+  useEffect(() => {
+    if (bucle.current) empezar()
+  }, [bpm]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const empezar = () => {
+    cancelAnimationFrame(reloj.current)
+    const compas = (60 / bpm) * 4
+    const b = bucleCompases(
+      (k) => {
+        const { acordes: a, n: m } = actual.current
+        const c = notasDeCifrado(a[k % m])
+        return c ? [{ nota: [c.bajo, ...c.notas], t: 0, duracion: compas * 0.95, velocity: 0.7 }] : []
+      },
+      {
+        bpm,
+        alParar: () => {
+          if (bucle.current === b) bucle.current = null
+          cancelAnimationFrame(reloj.current)
+          setSonando(false)
+          setCabezal(null)
+        },
+      },
+    )
+    bucle.current = b
+    setSonando(true)
+    let ultimo = -1
+    const tic = () => {
+      if (bucle.current !== b) return
+      const pos = (tiempoAudio() - b.inicio - latenciaAudio()) / b.compas
+      if (pos >= 0 && Math.floor(pos) !== ultimo) {
+        ultimo = Math.floor(pos)
+        const { acordes: a, n: m, onSuena: prender } = actual.current
+        const i = ultimo % m
+        setCabezal(i)
+        const c = notasDeCifrado(a[i])
+        if (c) prender?.([c.bajo, ...c.notas].map(Note.chroma), b.compas * 900)
+      }
+      reloj.current = requestAnimationFrame(tic)
+    }
+    reloj.current = requestAnimationFrame(tic)
+  }
+
+  /** Oír un acorde suelto (al elegirlo); con el bucle sonando, ya se oirá en su compás. */
+  const oir = (norm) => {
+    const c = notasDeCifrado(norm)
+    if (!c || bucle.current) return
+    playNotes([c.bajo, ...c.notas], { modo: 'acorde', duracion: 1.4, velocidad: 0.75 })
+    onSuena?.([c.bajo, ...c.notas].map(Note.chroma), 700)
+  }
+
+  const cambiar = (i, norm) => setAcordes((a) => a.map((x, j) => (j === i ? norm : x)))
+  const plantilla = (p) => {
+    setAcordes(() => {
+      const nuevos = llenarConPlantilla(p, n, tonalidad)
+      return [...nuevos, ...vacia()].slice(0, 16)
+    })
+    setOrigen(null)
+  }
+  const vaciar = () => {
+    setAcordes(vacia())
+    setOrigen(null)
+  }
+  const llevar = () => {
+    setAcordes((a) => a.map((x) => transportar(x, origen.mayor, t.mayor)))
+    setOrigen(null)
+  }
+  const tempo = (d) => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))
+
+  const visibles = acordes.slice(0, n)
+  const numeros = visibles.map((a) => romanoEn(a, tonalidad))
+
+  return (
+    <section className="flex flex-col gap-3" data-barra-acordes aria-label="Barra de acordes">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-titulo text-2xl font-bold tracking-tight">Progresión</h2>
+        <Segmentado opciones={COMPASES} actual={n} onCambiar={setN} />
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-3">
+        <div className="flex items-center justify-between gap-2">
+          <Pulsable
+            onClick={() => (sonando ? parar() : empezar())}
+            data-barra-play
+            aria-pressed={sonando}
+            className={`flex min-h-12 w-[9.5rem] shrink-0 items-center gap-3 rounded-2xl border py-1.5 pl-2 pr-3 text-base font-medium transition-colors duration-200 ${
+              sonando ? 'border-sky-300 bg-sky-50 text-sky-900' : 'border-zinc-200 bg-white text-zinc-800'
+            }`}
+          >
+            <IconoPlay sonando={sonando} />
+            {sonando ? 'Parar' : 'Reproducir'}
+          </Pulsable>
+          <div className="flex items-center gap-0.5">
+            <Pulsable onClick={() => tempo(-5)} disabled={bpm <= BPM_MIN} aria-label="Más lento" className="grid size-11 place-items-center rounded-full bg-zinc-100 text-2xl font-semibold text-zinc-700 disabled:text-zinc-400">
+              −
+            </Pulsable>
+            <span className="flex min-w-12 flex-col items-center font-dato font-medium leading-tight tabular-nums text-zinc-700" data-bpm={bpm}>
+              <span className="text-base">{bpm}</span>
+              <span className="text-xs text-zinc-500">BPM</span>
+            </span>
+            <Pulsable onClick={() => tempo(5)} disabled={bpm >= BPM_MAX} aria-label="Más rápido" className="grid size-11 place-items-center rounded-full bg-zinc-100 text-2xl font-semibold text-zinc-700 disabled:text-zinc-400">
+              +
+            </Pulsable>
+          </div>
+        </div>
+
+        <motion.div layout className="grid grid-cols-4 gap-1.5" role="list">
+          <AnimatePresence initial={false}>
+            {visibles.map((a, i) => (
+              <Casilla key={i} i={i} acorde={a} numero={numeros[i]} suena={cabezal === i} color={color} onTocar={() => setEditando(i)} />
+            ))}
+          </AnimatePresence>
+        </motion.div>
+
+        <Linea numeros={numeros} />
+      </div>
+
+      <AnimatePresence>
+        {origen && (
+          <motion.div {...SUBE} key="llevar">
+            <Pulsable
+              onClick={llevar}
+              data-llevar
+              className="flex min-h-12 w-full items-center justify-center rounded-2xl px-4 text-base font-bold"
+              style={{ background: claro(color), color: tinta(color) }}
+            >
+              Llevar a {t.nombre}
+            </Pulsable>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="flex flex-wrap gap-2" data-plantillas>
+        {PLANTILLAS[t.menor ? 'menor' : 'mayor'].map((p) => (
+          <Pulsable
+            key={p}
+            onClick={() => plantilla(p)}
+            data-plantilla={p}
+            className="min-h-11 rounded-full border-2 border-zinc-200 bg-white px-3.5 font-dato text-base font-medium text-zinc-800"
+          >
+            {p.replaceAll(' ', '–')}
+          </Pulsable>
+        ))}
+        {acordes.some(Boolean) && (
+          <Pulsable onClick={vaciar} data-vaciar-todo className="min-h-11 rounded-full bg-zinc-100 px-4 text-base font-bold text-zinc-600">
+            Vaciar
+          </Pulsable>
+        )}
+      </div>
+
+      <HojaAcorde
+        indice={editando}
+        n={n}
+        acorde={editando == null ? '' : acordes[editando]}
+        t={t}
+        color={color}
+        onCambiar={(norm) => {
+          cambiar(editando, norm)
+          oir(norm)
+        }}
+        onIr={(d) => setEditando((i) => (i + d + n) % n)}
+        onCerrar={() => setEditando(null)}
+      />
+    </section>
+  )
+}
+
+/** Un compás: su número, el acorde, su número romano y su función (T · S · D) o la bombilla si está fuera de la tonalidad. */
+function Casilla({ i, acorde, numero, suena, color, onTocar }) {
+  const texto = mostrarCifrado(acorde)
+  const fuera = numero && !numero.dentro
+  const fondo = !acorde ? 'transparent' : suena ? oscuro(color) : fuera ? 'var(--color-fijate-suave)' : fondoFuncion(color, numero?.funcion)
+  const borde = !acorde ? (suena ? 'var(--color-sky-500)' : 'var(--color-zinc-300)') : suena ? oscuro(color) : fuera ? 'var(--color-fijate)' : 'transparent'
+  return (
+    <motion.div role="listitem" layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={RESORTE.suave} className="min-w-0">
+      <Pulsable
+        tipo="tarjeta"
+        onClick={onTocar}
+        aria-label={acorde ? `Compás ${i + 1}: ${texto}, ${numero?.romano ?? ''}` : `Compás ${i + 1}: silencio`}
+        data-compas={i + 1}
+        data-acorde={acorde || undefined}
+        data-suena={suena ? '' : undefined}
+        className="w-full"
+      >
+        <motion.span
+          animate={{ scale: suena ? 1.06 : 1 }}
+          transition={RESORTE.pulsar}
+          className={`relative flex min-h-[4.75rem] flex-col items-center justify-center rounded-2xl border-2 px-1 pb-1.5 pt-3 transition-colors duration-150 ${acorde ? '' : 'border-dashed'}`}
+          style={{ background: fondo, borderColor: borde }}
+        >
+          <span className={`absolute left-1.5 top-1 font-dato text-xs leading-none ${suena && acorde ? 'text-blanco' : 'text-zinc-500'}`}>{i + 1}</span>
+          {acorde && (
+            <span className="absolute right-1.5 top-1 text-xs font-bold leading-none" data-funcion={numero?.funcion ?? 'fuera'}>
+              {fuera ? (
+                <Bombilla className={`size-3.5 ${suena ? 'text-blanco' : 'text-fijate-tinta'}`} aria-label="Fuera de la tonalidad" />
+              ) : (
+                <span className={suena ? 'text-blanco' : ''} style={suena ? undefined : { color: tinta(color) }}>
+                  {numero?.funcion}
+                </span>
+              )}
+            </span>
+          )}
+          {acorde ? (
+            <>
+              <span
+                className={`max-w-full truncate font-titulo font-extrabold leading-tight ${texto.length > 5 ? 'text-base' : 'text-xl'} ${suena ? 'text-blanco' : fuera ? 'text-fijate-tinta' : ''}`}
+                style={suena || fuera ? undefined : { color: tinta(color) }}
+              >
+                {texto}
+              </span>
+              <Romano numero={numero} className={`text-sm ${suena ? 'text-blanco' : fuera ? 'text-fijate-tinta' : 'text-zinc-700'}`} />
+            </>
+          ) : (
+            <span className="text-2xl leading-none text-zinc-400" aria-hidden>
+              +
+            </span>
+          )}
+        </motion.span>
+      </Pulsable>
+    </motion.div>
+  )
+}
+
+/** Número romano con las cifras de la inversión pequeñas a la derecha (6, 6/4, 6/5, 4/3, 4/2, una encima de otra). */
+export function Romano({ numero, className = '' }) {
+  if (!numero) return null
+  const [a, b] = numero.cifras.split('')
+  return (
+    <span className={`inline-flex items-start whitespace-nowrap font-dato font-medium leading-tight ${className}`} data-romano={numero.romano + numero.cifras}>
+      {numero.romano}
+      {a && (
+        <span className="ml-px inline-flex flex-col text-xs leading-[0.85]" aria-label={` inversión ${numero.cifras}`}>
+          <span>{a}</span>
+          {b && <span>{b}</span>}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** La progresión en una línea (solo los compases con acorde); lo de fuera de la tonalidad, en oro. */
+function Linea({ numeros }) {
+  const lista = numeros.map((x, i) => [x, i]).filter(([x]) => x)
+  if (!lista.length) return null
+  return (
+    <p className="flex flex-wrap items-start justify-center gap-x-2.5 gap-y-1 px-1 text-xl" data-progresion aria-label="Progresión en números">
+      {lista.map(([x, i]) => (
+        <Romano key={i} numero={x} className={x.dentro ? 'text-zinc-900' : 'rounded-lg bg-fijate-suave px-1 text-fijate-tinta'} />
+      ))}
+    </p>
+  )
+}
+
+/** Control segmentado pequeño (4 · 8 · 16 compases). */
+function Segmentado({ opciones, actual, onCambiar }) {
+  return (
+    <LayoutGroup id="segmentado-compases">
+      <div role="tablist" aria-label="Compases" className="flex h-12 w-44 shrink-0 gap-1 rounded-full bg-zinc-100 p-1">
+        {opciones.map((o) => {
+          const activa = o === actual
+          return (
+            <button
+              key={o}
+              type="button"
+              role="tab"
+              aria-selected={activa}
+              aria-label={`${o} compases`}
+              data-compases={o}
+              onClick={() => onCambiar(o)}
+              className={`relative flex-1 rounded-full font-dato text-base font-medium transition-colors ${activa ? 'text-zinc-900' : 'text-zinc-500'}`}
+              style={{ touchAction: 'manipulation' }}
+            >
+              {activa && <motion.span layoutId="marca-compases" className="absolute inset-0 rounded-full bg-white shadow-[0_1px_4px_rgb(16_18_28/0.14)] dark:bg-zinc-300" transition={RESORTE.pulsar} />}
+              <span className="relative">{o}</span>
+            </button>
+          )
+        })}
+      </div>
+    </LayoutGroup>
+  )
+}

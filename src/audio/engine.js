@@ -376,8 +376,7 @@ export function iniciarPista(porCompas, { bpm = 90, tiempos = 4 } = {}) {
  * `paso`: segundos por semicorchea), para que el cabezal siga lo que se oye.
  */
 export function bucleRack(golpesDe, { bpm = 90, pasos = 16, alParar, swing = () => 0 } = {}) {
-  pararProgramado()
-  const pista = iniciarPista(
+  const b = bucleExclusivo(
     (k) => {
       const base = (k * 4) % pasos
       const eventos = []
@@ -393,8 +392,25 @@ export function bucleRack(golpesDe, { bpm = 90, pasos = 16, alParar, swing = () 
       }
       return eventos
     },
-    { bpm, tiempos: 1 },
+    { bpm, tiempos: 1, alParar },
   )
+  return { inicio: b.inicio, paso: b.pulso / 4, parar: b.parar }
+}
+
+/**
+ * Bucle de ACORDES por compases (la barra de acordes del círculo, components/BarraAcordes.jsx): en cada compás k pregunta
+ * qué suena (`eventosDe(k)` → [{ nota, t (en tiempos), duracion (s), velocity }] o []), así un acorde que se cambia se oye
+ * en el compás siguiente sin cortar el bucle. Exclusivo como el del rack. Devuelve { inicio, compas, parar }.
+ */
+export function bucleCompases(eventosDe, { bpm = 90, tiempos = 4, alParar } = {}) {
+  const b = bucleExclusivo(eventosDe, { bpm, tiempos, alParar })
+  return { inicio: b.inicio, compas: b.compas, parar: b.parar }
+}
+
+/** Una pista sin fin (`iniciarPista`) que cuenta como LA reproducción del momento: otro sonido la para y avisa con alParar. */
+function bucleExclusivo(porCompas, { bpm, tiempos, alParar }) {
+  pararProgramado()
+  const pista = iniciarPista(porCompas, { bpm, tiempos })
   let vivo = true
   const pararPista = pista.parar
   const parar = () => {
@@ -408,7 +424,7 @@ export function bucleRack(golpesDe, { bpm = 90, pasos = 16, alParar, swing = () 
   pista.parar = parar
   const yo = { parar }
   sesion = yo
-  return { inicio: pista.inicio, paso: pista.pulso / 4, parar }
+  return pista
 }
 
 /** Una nota del 808 AHORA mismo (al dibujarla en el Piano roll o tocar su fila). */

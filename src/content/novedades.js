@@ -5,6 +5,23 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-12-barra-acordes',
+    fecha: '12 dic 2026',
+    titulo: 'Progresiones en el círculo',
+    cosas: [
+      {
+        texto: 'En el **Círculo de quintas**, abajo, una **barra de acordes**: 4, 8 o 16 compases, un acorde en cada uno (C, Am, G♯, F♯°7…). Elige uno de la tonalidad con un toque, arma nota + tipo o escríbelo.',
+        donde: { etiqueta: 'Abrir el círculo', href: '#/circulo' },
+      },
+      {
+        texto: 'Debajo sale **la progresión en números** (I vi IV V) con su función T · S · D, en la tonalidad que elijas en el círculo. Lo que queda **fuera de la tonalidad** sale en oro (♭VII, ♯iv°7…).',
+      },
+      {
+        texto: 'Suena en bucle con su **tempo**, trae **plantillas** de un toque y, si cambias de tonalidad, **«Llevar a…»** la transporta.',
+      },
+    ],
+  },
+  {
     id: '2026-12-05-tocala',
     fecha: '5 dic 2026',
     titulo: 'Tócala y el nombre arriba',

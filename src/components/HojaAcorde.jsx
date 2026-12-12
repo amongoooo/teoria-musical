@@ -1,0 +1,226 @@
+import { motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { Note } from 'tonal'
+import { acordesDeTonalidad, mostrarCifrado, normalizarCifrado, romanoEn } from '../theory/progresion.js'
+import { claro, oscuro, tinta } from '../ui/color.js'
+import Hoja from '../ui/Hoja.jsx'
+import { Bombilla } from '../ui/Iconos.jsx'
+import { RESORTE } from '../ui/movimiento.js'
+import Pulsable from '../ui/Pulsable.jsx'
+import { Romano } from './BarraAcordes.jsx'
+import { es } from './CirculoQuintas.jsx'
+
+/** Los tipos de acorde de un toque: [lo que se añade a la nota (normalizado), cómo se ve]. */
+const TIPOS = [
+  ['', 'mayor'],
+  ['m', 'm'],
+  ['dim', '°'],
+  ['aug', '+'],
+  ['7', '7'],
+  ['maj7', 'maj7'],
+  ['m7', 'm7'],
+  ['m7b5', 'ø7'],
+  ['dim7', '°7'],
+  ['sus2', 'sus2'],
+  ['sus4', 'sus4'],
+]
+const SOSTENIDOS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+const BEMOLES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
+const NEUTRAS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
+
+/** Cómo se escribe cada una de las 12 notas en esta tonalidad: como en su escala; las de fuera, con ♯ o ♭ según la armadura. */
+function deletreo(t) {
+  const fuera = t.armadura.signo === '♯' ? SOSTENIDOS : t.armadura.signo === '♭' ? BEMOLES : NEUTRAS
+  return fuera.map((n, c) => t.notas.find((x) => Note.chroma(x) === c) ?? n)
+}
+
+/** 'F#m7/A' → ['F#', 'm7'] (la nota y el tipo, sin el bajo). */
+const partes = (norm) => {
+  const m = /^([A-G][#b]*)([^/]*)/.exec(norm ?? '')
+  return m ? [m[1], m[2] === 'M' ? '' : m[2]] : [null, null]
+}
+
+/**
+ * Hoja para escribir el acorde de un compás de la barra: los 7 de la tonalidad (un toque), nota + tipo, o escribirlo
+ * («F#07», «Bb7», «C/E»). Cada cambio va directo a la casilla y suena; ‹ › pasan al compás de al lado sin cerrar.
+ */
+export default function HojaAcorde({ indice, n, acorde, t, color, onCambiar, onIr, onCerrar }) {
+  const abierta = indice != null
+  const tonalidad = { tonica: t.tonica, menor: t.menor }
+  const [texto, setTexto] = useState(acorde)
+  const [malo, setMalo] = useState(false)
+  // Al abrir la hoja o pasar a otro compás, el campo muestra su acorde.
+  useEffect(() => {
+    setTexto(acorde)
+    setMalo(false)
+  }, [indice]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const elegir = (norm) => {
+    setTexto(norm)
+    setMalo(false)
+    onCambiar(norm)
+  }
+  const [raiz, tipo] = partes(acorde)
+  const notas = deletreo(t)
+  const diatonicos = acordesDeTonalidad(tonalidad)
+
+  // Una nota sin acorde todavía: el acorde de la tonalidad sobre ella (si es suya); si ya hay acorde, conserva su tipo.
+  const conRaiz = (nota) => {
+    if (tipo != null) return elegir(normalizarCifrado(`${nota}${tipo}`) ?? nota)
+    const propio = diatonicos.find((d) => Note.chroma(partes(d)[0]) === Note.chroma(nota))
+    elegir(propio ?? nota)
+  }
+  const conTipo = (suf) => elegir(normalizarCifrado(`${raiz ?? t.tonica}${suf}`) ?? acorde)
+  const escribir = (v) => {
+    setTexto(v)
+    const norm = normalizarCifrado(v)
+    if (norm == null) return setMalo(true)
+    setMalo(false)
+    if (norm !== acorde) onCambiar(norm)
+  }
+
+  const numero = romanoEn(acorde, tonalidad)
+  const fuera = numero && !numero.dentro
+
+  return (
+    <Hoja abierta={abierta} onCerrar={onCerrar} etiqueta={abierta ? `Compás ${indice + 1}` : 'Acorde'}>
+      <div className="flex items-center justify-between gap-2" data-hoja-acorde>
+        <Pulsable onClick={() => onIr(-1)} aria-label="Compás anterior" className="grid size-11 shrink-0 place-items-center rounded-full bg-zinc-100 text-2xl font-semibold text-zinc-700">
+          ‹
+        </Pulsable>
+        <div className="flex min-w-0 flex-col items-center">
+          <span className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Compás {abierta ? indice + 1 : ''} de {n}</span>
+          <motion.span
+            key={acorde || 'silencio'}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={RESORTE.suave}
+            className={`flex min-h-[4.5rem] flex-col items-center justify-center ${fuera ? 'text-fijate-tinta' : ''}`}
+            data-acorde-hoja={acorde || ''}
+          >
+            {acorde ? (
+              <>
+                <span className="font-titulo text-4xl font-extrabold leading-tight" style={fuera ? undefined : { color: tinta(color) }}>
+                  {mostrarCifrado(acorde)}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Romano numero={numero} className="text-lg" />
+                  {fuera ? <Bombilla className="size-4" aria-label="Fuera de la tonalidad" /> : <span className="text-sm font-bold text-zinc-500">{numero?.funcion}</span>}
+                </span>
+              </>
+            ) : (
+              <span className="font-titulo text-2xl font-bold text-zinc-500">Silencio</span>
+            )}
+          </motion.span>
+        </div>
+        <Pulsable onClick={() => onIr(1)} aria-label="Compás siguiente" className="grid size-11 shrink-0 place-items-center rounded-full bg-zinc-100 text-2xl font-semibold text-zinc-700">
+          ›
+        </Pulsable>
+      </div>
+
+      <Grupo titulo={`De ${t.nombre}`}>
+        <div className="grid grid-cols-4 gap-1.5" data-diatonicos>
+          {diatonicos.map((d) => {
+            const activo = d === acorde
+            return (
+              <Pulsable
+                key={d}
+                onClick={() => elegir(d)}
+                aria-pressed={activo}
+                data-diatonico={d}
+                className="flex min-h-14 flex-col items-center justify-center rounded-2xl border-2 px-1"
+                style={activo ? { background: oscuro(color), borderColor: oscuro(color) } : { background: claro(color), borderColor: 'transparent' }}
+              >
+                <span className={`font-dato text-lg font-medium leading-tight ${activo ? 'text-blanco' : ''}`} style={activo ? undefined : { color: tinta(color) }}>
+                  {mostrarCifrado(d)}
+                </span>
+                <Romano numero={romanoEn(d, tonalidad)} className={`text-sm ${activo ? 'text-blanco' : 'text-zinc-600'}`} />
+              </Pulsable>
+            )
+          })}
+        </div>
+      </Grupo>
+
+      <Grupo titulo="Nota">
+        <div className="grid grid-cols-6 gap-1.5" data-raices>
+          {notas.map((nota, c) => {
+            const activa = raiz != null && Note.chroma(raiz) === c
+            const propia = t.notas.some((x) => Note.chroma(x) === c)
+            return (
+              <Pulsable
+                key={c}
+                onClick={() => conRaiz(nota)}
+                aria-pressed={activa}
+                data-raiz={nota}
+                className={`min-h-11 rounded-xl px-0.5 text-[15px] font-semibold ${activa ? 'text-blanco' : propia ? '' : 'bg-zinc-100 text-zinc-600'}`}
+                style={activa ? { background: oscuro(color) } : propia ? { background: claro(color), color: tinta(color) } : undefined}
+              >
+                {es(nota)}
+              </Pulsable>
+            )
+          })}
+        </div>
+      </Grupo>
+
+      <Grupo titulo="Tipo">
+        <div className="flex flex-wrap gap-1.5" data-tipos>
+          {TIPOS.map(([suf, ver]) => {
+            const activo = acorde && tipo === suf
+            return (
+              <Pulsable
+                key={ver}
+                onClick={() => conTipo(suf)}
+                aria-pressed={Boolean(activo)}
+                data-tipo={ver}
+                className={`min-h-11 min-w-12 rounded-full border-2 px-3 font-dato text-base font-medium ${activo ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 bg-white text-zinc-800'}`}
+              >
+                {ver}
+              </Pulsable>
+            )
+          })}
+        </div>
+      </Grupo>
+
+      <Grupo titulo="Escríbelo">
+        <input
+          type="text"
+          value={texto}
+          onChange={(e) => escribir(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && onCerrar()}
+          autoCapitalize="none"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck={false}
+          enterKeyHint="done"
+          aria-label="Acorde escrito"
+          aria-invalid={malo}
+          data-escribir
+          className={`min-h-12 w-full rounded-2xl border-2 bg-white px-4 font-dato text-base font-medium text-zinc-900 outline-none transition-colors ${malo ? 'border-fijate' : 'border-zinc-200 focus:border-zinc-500'}`}
+        />
+        {malo && (
+          <p className="flex items-center gap-1.5 text-sm font-medium text-fijate-tinta" data-no-entiendo>
+            <Bombilla className="size-4 shrink-0" /> Así: C, Am, G7, F#07, Bbmaj7, C/E
+          </p>
+        )}
+      </Grupo>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Pulsable onClick={() => elegir('')} data-vaciar className="min-h-14 rounded-2xl bg-zinc-100 text-base font-bold text-zinc-700">
+          Vaciar
+        </Pulsable>
+        <Pulsable onClick={onCerrar} data-listo className="min-h-14 rounded-2xl bg-zinc-900 text-base font-bold text-white">
+          Listo
+        </Pulsable>
+      </div>
+    </Hoja>
+  )
+}
+
+function Grupo({ titulo, children }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-sm font-semibold uppercase tracking-wider text-zinc-500">{titulo}</span>
+      {children}
+    </div>
+  )
+}

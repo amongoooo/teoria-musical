@@ -2,7 +2,8 @@
 //   acordes: 'Cmaj7 Bm7 Amaj7'  → un acorde por compás, separados por espacios (b = ♭, # = ♯; «G#7/D#» = con el bajo)
 //   notas:   { 'Ab7(no3,5)': 'Ab Gb' } → acordes que Tonal no conoce, con sus notas (la primera va en el bajo)
 //   grados:  'IIImaj7 ii7 Imaj7' → opcional, el grado de cada acorde (copiado de la fuente)
-import { Chord, Note } from 'tonal'
+import { Chord, Interval, Note } from 'tonal'
+import { notasTonalidad } from './escalas.js'
 import { notaDesdeMidi } from './notas.js'
 
 /** «Bbsus4/Eb» → «B♭sus4/E♭»: los bemoles y sostenidos con su signo (solo tras una nota: «sus», «add» no cambian). */
@@ -63,4 +64,155 @@ export function eventosProgresion(p, { vueltas = 2 } = {}) {
   return Array.from({ length: vueltas }, (_, v) =>
     p.acordes.map((a, i) => ({ t: (v * p.acordes.length + i) * p.compas, nota: [a.bajo, ...a.notas], duracion: p.compas * 0.96, velocidad: 0.7, acorde: i })),
   ).flat()
+}
+
+// ——— Barra de acordes del explorador del círculo (#/circulo, components/BarraAcordes.jsx) ———
+// Un acorde se guarda «normalizado» (texto que Tonal entiende: 'F#dim7', 'Bm7b5', 'C/E') y se MUESTRA bonito
+// ('F♯°7', 'Bø7', 'C/E'). Su número romano se calcula en la tonalidad elegida en el círculo.
+
+const LETRAS = 'CDEFGAB'
+const ESCALA_MAYOR = [0, 2, 4, 5, 7, 9, 11]
+const ESCALA_MENOR = [0, 2, 3, 5, 7, 8, 10]
+const NUMEROS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
+/** Función de cada grado (1.º…7.º) dentro de la tonalidad: T = 1, 3, 6 · S = 2, 4 · D = 5, 7 (como el mapa de la A2.1). */
+const FUNCION_GRADO = ['T', 'S', 'T', 'S', 'D', 'T', 'D']
+
+/**
+ * Lo que alguien escribe → el cifrado que entiende Tonal, o null si no se entiende ('' si está vacío).
+ * Acepta ♯ ♭ # b, minúsculas en la nota ('am'), «°», «o» y «0» = disminuido ('F#07' = F♯°7), «ø» = semidisminuido,
+ * «-» = menor, «Δ» = maj7 y el bajo con barra ('C/E').
+ */
+export function normalizarCifrado(texto) {
+  const t = String(texto ?? '').replace(/\s+/g, '').replace(/♯/g, '#').replace(/♭/g, 'b')
+  if (!t) return ''
+  const m = /^([A-Ga-g])([#b]*)([^/]*)(?:\/([A-Ga-g])([#b]*))?$/.exec(t)
+  if (!m) return null
+  const [, letra, alt, resto, letraBajo, altBajo] = m
+  const sufijo = resto
+    .replace(/^ø7?/, 'm7b5')
+    .replace(/^[°º0o]7/, 'dim7')
+    .replace(/^[°º0o]$/, 'dim')
+    .replace(/^-/, 'm')
+    .replace(/^Δ7?/, 'maj7')
+  const cifrado = `${letra.toUpperCase()}${alt}${sufijo}${letraBajo ? `/${letraBajo.toUpperCase()}${altBajo}` : ''}`
+  return Chord.get(cifrado).empty ? null : cifrado
+}
+
+/** El cifrado normalizado, para leerlo: 'F#dim7' → 'F♯°7', 'Bm7b5' → 'Bø7', 'Caug' → 'C+', 'Bbmaj7/D' → 'B♭maj7/D'. */
+export function mostrarCifrado(norm) {
+  const m = /^([A-G][#b]*)([^/]*)(\/.*)?$/.exec(norm ?? '')
+  if (!m) return ''
+  const sufijo = m[2].replace(/^dim7/, '°7').replace(/^dim$/, '°').replace(/^m7b5$/, 'ø7').replace(/^aug$/, '+').replace(/^M$/, '')
+  return cifradoBonito(`${m[1]}${sufijo}${m[3] ?? ''}`)
+}
+
+/** El acorde normalizado para tocarlo: { bajo, notas } (voicing de leerAcorde) o null. */
+export const notasDeCifrado = (norm) => (norm ? leerAcorde(norm) : null)
+
+// Mayúscula o minúscula y lo que va pegado al número, según el tipo de acorde de Tonal.
+const SUFIJOS = {
+  major: ['M', ''],
+  minor: ['m', ''],
+  diminished: ['m', '°'],
+  augmented: ['M', '+'],
+  'dominant seventh': ['M', '7'],
+  'major seventh': ['M', 'maj7'],
+  'minor seventh': ['m', '7'],
+  'half-diminished': ['m', 'ø7'],
+  'diminished seventh': ['m', '°7'],
+  'minor/major seventh': ['m', '(maj7)'],
+  'suspended fourth': ['M', 'sus4'],
+  'suspended second': ['M', 'sus2'],
+  sixth: ['M', '6'],
+  'minor sixth': ['m', '6'],
+  'dominant ninth': ['M', '9'],
+  'major ninth': ['M', 'maj9'],
+  'minor ninth': ['m', '9'],
+  fifth: ['M', '5'],
+}
+// Cifras de la inversión (la nota del bajo): tríada 6 · 6/4; con séptima 6/5 · 4/3 · 4/2.
+const CIFRAS = { 3: ['6', '64'], 4: ['65', '43', '42'] }
+
+/** Las 7 notas de una tonalidad y su tónica: { tonica: 'A', menor: true }. En menor también vale el 7.º que sube (V, vii°). */
+function cromasDe({ tonica, menor }) {
+  const cromas = new Set(notasTonalidad(tonica, menor).map(Note.chroma))
+  if (menor) cromas.add((Note.chroma(tonica) + 11) % 12)
+  return cromas
+}
+
+/**
+ * El número romano de un acorde (normalizado) en una tonalidad { tonica: 'C', menor: false }:
+ * → { romano: '♭VII', base: 'VII', alteracion: '♭', sufijo: '', cifras: '', grado: 7, dentro: false, funcion: null }.
+ * El grado sale de la LETRA (G♯ en Do = ♯V, A♭ = ♭VI) y el ♭ / ♯ de comparar con la escala (mayor o menor natural).
+ * `dentro` = todas sus notas son de la tonalidad (en menor, también con la sensible); solo entonces lleva función.
+ * `cifras` = inversión si el bajo es una nota del acorde ('6', '64', '65', '43', '42').
+ */
+export function romanoEn(norm, tonalidad) {
+  const ch = norm ? Chord.get(norm) : null
+  if (!ch || ch.empty) return null
+  const { tonica, menor } = tonalidad
+  const raiz = ch.tonic
+  const g = (LETRAS.indexOf(raiz[0]) - LETRAS.indexOf(tonica[0]) + 7) % 7
+  const semis = (((Note.chroma(raiz) - Note.chroma(tonica)) % 12) + 12) % 12
+  let d = semis - (menor ? ESCALA_MENOR : ESCALA_MAYOR)[g]
+  if (d > 6) d -= 12
+  if (d < -6) d += 12
+  // En menor, la sensible (el 7.º que sube: vii° de La menor = G♯°) se escribe sin ♯, como en la A2.2.
+  if (menor && g === 6 && d === 1) d = 0
+  const alteracion = d > 0 ? '♯'.repeat(d) : '♭'.repeat(-d)
+  const [caso, sufijo] = SUFIJOS[ch.type] ?? [['Minor', 'Diminished'].includes(ch.quality) ? 'm' : 'M', (ch.aliases[0] ?? '').replace(/^[mM](?!aj)/, '')]
+  const base = caso === 'm' ? NUMEROS[g].toLowerCase() : NUMEROS[g]
+  // Inversión: `rootDegree` de Tonal dice qué nota del acorde va en el bajo (2 = la 3.ª, 3 = la 5.ª, 4 = la 7.ª).
+  const tonos = Chord.get(`${raiz}${ch.aliases[0] === 'M' ? '' : ch.aliases[0]}`).notes.length
+  const cifras = (ch.bass && ch.rootDegree > 1 && CIFRAS[tonos]?.[ch.rootDegree - 2]) || ''
+  const escala = cromasDe(tonalidad)
+  const dentro = ch.notes.every((n) => escala.has(Note.chroma(n)))
+  return { romano: `${alteracion}${base}${sufijo}`, base, alteracion, sufijo, cifras, grado: g + 1, dentro, funcion: dentro ? FUNCION_GRADO[g] : null }
+}
+
+/**
+ * Un número romano escrito → el acorde normalizado en esa tonalidad: acordeDeRomano('vi', { tonica: 'C' }) → 'Am';
+ * 'V7' → 'G7', 'ii7' → 'Dm7', 'Imaj7' → 'Cmaj7', 'vii°' → 'Bdim', 'ii°' → 'Bdim' en La menor, '♭VII' → 'Bb'.
+ */
+export function acordeDeRomano(romano, { tonica, menor = false }) {
+  const m = /^([♭♯b#]*)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(.*)$/.exec(romano)
+  if (!m) return null
+  const [, alt, num, suf] = m
+  const g = NUMEROS.indexOf(num.toUpperCase())
+  const subir = [...alt].reduce((s, c) => s + (c === '♯' || c === '#' ? 1 : -1), 0)
+  let raiz = notasTonalidad(tonica, menor)[g]
+  for (let k = 0; k < Math.abs(subir); k++) raiz = Note.transpose(raiz, subir > 0 ? '1A' : '-1A')
+  const menorAcorde = num === num.toLowerCase()
+  const calidad =
+    { '°': 'dim', '°7': 'dim7', ø7: 'm7b5', maj7: 'maj7', '+': 'aug' }[suf] ?? (suf === '7' ? (menorAcorde ? 'm7' : '7') : menorAcorde ? 'm' : '')
+  return normalizarCifrado(`${raiz}${calidad}`)
+}
+
+/** Los 7 acordes de la tonalidad (tríadas), como cifrados normalizados, en orden de grado. */
+export const acordesDeTonalidad = (tonalidad) =>
+  (tonalidad.menor ? ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII'] : ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']).map((r) => acordeDeRomano(r, tonalidad))
+
+/** Plantillas de un toque (en números: se escriben en la tonalidad elegida). Mayores y menores aparte. */
+export const PLANTILLAS = {
+  mayor: ['I V vi IV', 'I vi IV V', 'vi IV I V', 'ii7 V7 Imaj7 Imaj7', 'I IV V IV', 'I ♭VII IV I'],
+  menor: ['i VI III VII', 'i iv v i', 'i VII VI V7', 'i VI iv V7', 'ii° V7 i i'],
+}
+
+/** Una plantilla repetida hasta llenar `n` compases (en la tonalidad dada). */
+export function llenarConPlantilla(plantilla, n, tonalidad) {
+  const acordes = plantilla.split(' ').map((r) => acordeDeRomano(r, tonalidad))
+  return Array.from({ length: n }, (_, i) => acordes[i % acordes.length] ?? '')
+}
+
+/** Transporta un acorde normalizado por el intervalo de una tónica a otra ('C' → 'G': 'Bb' → 'F', 'F#dim7' → 'C#dim7'). */
+export function transportar(norm, de, a) {
+  if (!norm) return norm
+  const iv = Interval.distance(de, a)
+  const mover = (n) => {
+    const x = Note.transpose(n, iv)
+    return /##|bb/.test(x) ? Note.simplify(x) : x
+  }
+  const m = /^([A-G][#b]*)([^/]*)(?:\/([A-G][#b]*))?$/.exec(norm)
+  if (!m) return norm
+  return normalizarCifrado(`${mover(m[1])}${m[2]}${m[3] ? `/${mover(m[3])}` : ''}`) ?? norm
 }
