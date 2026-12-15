@@ -56,17 +56,17 @@ const TECLAS_ARRIBA = {
 }
 
 /** Número de octavas visibles según el ancho del contenedor. */
-function useVisibleOctaves(ref, max) {
+function useVisibleOctaves(ref, max, todas = false) {
   const [visible, setVisible] = useState(max)
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const update = () => setVisible(Math.min(max, el.clientWidth < 560 ? 1 : max))
+    const update = () => setVisible(Math.min(max, el.clientWidth < 560 && !todas ? 1 : max))
     update()
     const ro = new ResizeObserver(update)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [ref, max])
+  }, [ref, max, todas])
   return visible
 }
 
@@ -92,6 +92,8 @@ function useVisibleOctaves(ref, max) {
  *  - inactivo (false): ninguna tecla responde (p. ej. mientras suena el «borrador» del oído absoluto).
  *  - estados ({ 'C4': 'bien' | 'fijate' | 'mal' }): tecla en verde con ✓ (la respuesta), oro con bombilla (lo que elegiste)
  *    o roja con el ícono Repaso (la respuesta tras fallar dos veces en una lección).
+ *  - todas (false): todas las octavas a la vista también en el celular (sin tira ni barra de octavas; p. ej. las dos
+ *    octavas de «Toca el acorde»).
  *  - sinEstado (false): sin la línea de arriba («Sonido sintetizado», «Teclado: Z–M»), p. ej. en el juego de oído absoluto.
  * Si no caben todas las octavas, el teclado completo va en una TIRA que se recorre con un resorte hasta la octava
  * elegida (pedido del usuario) y debajo va la barra de octavas (SelectorOctava): tocar una o deslizar; mientras
@@ -114,10 +116,11 @@ export default function Piano({
   inactivo = false,
   estados = {},
   sinEstado = false,
+  todas = false,
 }) {
   const wrapperRef = useRef(null)
   const raizRef = useRef(null)
-  const visibleOctaves = useVisibleOctaves(wrapperRef, octaves)
+  const visibleOctaves = useVisibleOctaves(wrapperRef, octaves, todas)
   const [offset, setOffset] = useState(() => Math.max(0, (octavaInicial ?? startOctave) - startOctave)) // octava desplazada cuando no caben todas
   const [active, setActive] = useState(() => new Set())
   const [brillo, setBrillo] = useState(() => new Set()) // teclas iluminadas por `senalar`

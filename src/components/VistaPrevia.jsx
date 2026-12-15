@@ -217,7 +217,7 @@ function Intervalos({ activo, n }) {
  */
 const BLANCAS = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16]
 const NEGRAS = [1, 3, 6, 8, 10, 13, 15]
-function MiniPiano({ activo, suenan = [], de = 0.06, hasta = 0.4, tocada = null, correcta = tocada, en = 0.56 }) {
+function MiniPiano({ activo, suenan = [], de = 0.06, hasta = 0.4, tocada = null, correcta = tocada, en = 0.56, toques = [] }) {
   const blancas = BLANCAS.length
   const ultima = BLANCAS[blancas - 1]
   const ancho = 100 / blancas
@@ -233,6 +233,15 @@ function MiniPiano({ activo, suenan = [], de = 0.06, hasta = 0.4, tocada = null,
       {tocada === st && tocada !== correcta && <Fallo activo={activo} de={en + 0.04} redondo="rounded-b-md" solido />}
       {correcta === st && tocada !== correcta && <Acierto activo={activo} de={en + 0.14} redondo="rounded-b-md" chico={negra} />}
       {tocada === st && <Dedo activo={activo} en={en} className={`left-1/2 -ml-3.5 ${negra ? 'bottom-1' : 'bottom-2'}`} />}
+      {/* `toques` («Toca el acorde»): varias teclas, una tras otra, cada una se queda en verde (o en oro si no era). */}
+      {toques
+        .filter((t) => t.st === st)
+        .map((t) => (
+          <span key={t.en}>
+            {t.mal ? <Fallo activo={activo} de={t.en + 0.04} redondo="rounded-b-md" solido /> : <Acierto activo={activo} de={t.en + 0.04} redondo="rounded-b-md" chico={negra} />}
+            <Dedo activo={activo} en={t.en} className={`left-1/2 -ml-3.5 ${negra ? 'bottom-1' : 'bottom-2'}`} />
+          </span>
+        ))}
     </>
   )
   return (
@@ -290,6 +299,56 @@ function Acordes({ activo, n }) {
     <ConPiano activo={activo} suenan={v.notas} de={0.08} hasta={0.42}>
       <Respuestas activo={activo} opciones={['Mayor', 'Menor']} bien={v.bien} en={0.5 + retraso} falla={falla} k={k} />
     </ConPiano>
+  )
+}
+
+/**
+ * Toca el acorde: el acorde escrito a la derecha y en el piano se tocan sus notas una tras otra (cada una se queda en
+ * verde); a veces una tecla que no está (en oro). Uno distinto en cada vuelta.
+ */
+const TOCAR = [
+  { simbolo: 'C', notas: [0, 4, 7] },
+  { simbolo: 'Fm', notas: [5, 8, 12] },
+  { simbolo: 'A♯', notas: [10, 14, 5] },
+  { simbolo: 'G♯m', notas: [8, 11, 15] },
+  { simbolo: 'Dm7', notas: [2, 5, 9, 12] },
+  { simbolo: 'Cmaj7', notas: [0, 4, 7, 11] },
+  { simbolo: 'E°', notas: [4, 7, 10] },
+  { simbolo: 'G7', notas: [7, 11, 14, 5] },
+]
+
+function Tocar({ activo, acento, n }) {
+  const v = cual(TOCAR, n)
+  const { retraso, falla, k } = useAzar(activo)
+  const paso = 0.13
+  const desde = 0.18 + retraso / 2
+  // Al fallar, la última tecla se va un semitono (una que no está en el acorde).
+  const malo = falla ? v.notas.length - 1 - Math.floor(k * 2) : -1
+  const toques = v.notas.map((st, i) => {
+    const otra = Math.min(16, st + 1)
+    return i === malo && !v.notas.includes(otra) ? { st: otra, en: desde + i * paso, mal: true } : { st, en: desde + i * paso }
+  })
+  const fin = toques.findIndex((t) => t.mal)
+  const vistos = fin >= 0 ? toques.slice(0, fin + 1) : toques
+  const listo = desde + (vistos.length - 1) * paso + 0.08
+  return (
+    <div className="flex h-full gap-3">
+      <MiniPiano activo={activo} toques={vistos} />
+      <div className="relative grid w-[38%] shrink-0 place-items-center overflow-hidden rounded-xl border-2 border-zinc-200 bg-white">
+        <span className="font-titulo text-4xl font-extrabold tracking-tight" style={{ color: tinta(acento) }}>
+          {v.simbolo}
+        </span>
+        {fin >= 0 ? (
+          <Fallo activo={activo} de={listo} redondo="rounded-[0.6rem]">
+            <span className="font-titulo text-4xl font-extrabold tracking-tight">{v.simbolo}</span>
+          </Fallo>
+        ) : (
+          <Correcta activo={activo} de={listo} redondo="rounded-[0.6rem]">
+            <span className="font-titulo text-4xl font-extrabold tracking-tight">{v.simbolo}</span>
+          </Correcta>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -602,6 +661,7 @@ function Generos({ activo, acento, n }) {
 const ESCENAS = {
   intervalos: Intervalos,
   acordes: Acordes,
+  tocar: Tocar,
   funciones: Funciones,
   absoluto: Absoluto,
   seguir: Seguir,

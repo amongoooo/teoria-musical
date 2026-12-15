@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { initPiano, limpiarOido, releaseAll } from '../audio/engine.js'
 import { reproducir, seguirNotas } from '../audio/sonido.js'
 import Piano from '../components/Piano.jsx'
+import PianoAcorde from '../components/PianoAcorde.jsx'
 import ArranqueOido from '../components/ArranqueOido.jsx'
 import FinPartida, { useMarcador } from '../components/FinPartida.jsx'
 import { PildoraXP, useXPPartida } from '../components/XP.jsx'
@@ -28,6 +29,7 @@ import {
   notasInicialesRapido,
   octavasDe,
   quitarNotaAlAzar,
+  segundosDe,
   sumarNotas,
   vidasDe,
 } from '../theory/oido.js'
@@ -73,12 +75,12 @@ function Entrenador({ modo }) {
   const estado = useOido()
   const datos = datosModo(modo.id, estado)
   // Oído absoluto: modo de juego (Normal, Rápido, Contrarreloj) y respuesta con el piano.
-  const juego = modo.juegos ? getJuego(datos.ajustes.juego) : null
+  const juego = modo.juegos ? getJuego(datos.ajustes.juego, modo.juegos) : null
   // Modo Rápido: el nivel es un multiplicador y la partida lleva sus propias notas (ver JUEGOS_ABSOLUTO).
   const rapido = Boolean(juego?.multiplicador)
   const multiplicador = ajusteAbsoluto(datos.ajustes, 'multiplicador')
   const cadaAciertos = ajusteAbsoluto(datos.ajustes, 'cadaAciertos')
-  const segundosPorNota = juego?.segundos ? ajusteAbsoluto(datos.ajustes, 'segundos') : null
+  const segundosPorNota = juego?.segundos ? segundosDe(datos.ajustes, juego) : null
   // { notas, aciertos }: las notas de la partida y los aciertos que lleva (cada `cadaAciertos` se suman notas).
   const [partida, setPartida] = useState(null)
   const partidaRef = useRef(null)
@@ -185,7 +187,8 @@ function Entrenador({ modo }) {
     } else {
       setLimpiando(false)
     }
-    escuchar(p.sonido, retraso)
+    // «Toca el acorde» no suena al preguntar (se lee y se toca): suena al responder.
+    if (!modo.sinBocina) escuchar(p.sonido, retraso)
     if (segundosPorNota) {
       const desde = performance.now() + retraso * 1000
       setReloj({ desde, hasta: desde + segundosPorNota * 1000 })
@@ -290,6 +293,8 @@ function Entrenador({ modo }) {
       if (actual < vv.actual) setGolpes((g) => g + 1) // perder una vida: los vidrios de arriba brillan en rojo y tiemblan
       r.vidas = { antes: vv.actual, despues: actual, fin }
     }
+    // «Toca el acorde»: al responder suena el acorde entero (bien o mal: así se oye cómo era).
+    if (modo.tocarAcorde) escuchar(pregunta.sonido, 0.35)
     marcador.apuntar(bien, rapido ? partidaRef.current.notas.length : r.nuevoNivel)
     apuntarXP(bien, r, superadoAntes)
     setResultado(r)
@@ -345,13 +350,19 @@ function Entrenador({ modo }) {
   } else if (limpiando) {
     accion = { label: 'Continuar', disabled: true, onClick: () => {}, ayuda: 'Borrando la referencia… escucha: ahora viene la nota' }
   } else if (!respuesta) {
-    accion = { label: 'Continuar', disabled: true, onClick: () => {}, ayuda: conPiano ? 'Toca la nota en el piano' : 'Toca tu respuesta arriba' }
+    accion = {
+      label: 'Continuar',
+      disabled: true,
+      onClick: () => {},
+      ayuda: modo.tocarAcorde ? 'Toca sus notas en el piano' : conPiano ? 'Toca la nota en el piano' : 'Toca tu respuesta arriba',
+    }
   } else {
     const fin = Boolean(resultado?.vidas?.fin)
     const bien = respuesta === pregunta.item
     const sinTiempo = respuesta === SIN_TIEMPO
-    let texto = bien || sinTiempo ? pregunta.explicacion : `Elegiste ${modo.nombreItem(respuesta, datos.ajustes)}. ${pregunta.explicacion}`
-    if (!bien) texto += conPiano ? ' Toca las teclas para compararlas.' : ' Toca las opciones para compararlas.'
+    let texto =
+      bien || sinTiempo || modo.tocarAcorde ? pregunta.explicacion : `Elegiste ${modo.nombreItem(respuesta, datos.ajustes)}. ${pregunta.explicacion}`
+    if (!bien && !modo.tocarAcorde) texto += conPiano ? ' Toca las teclas para compararlas.' : ' Toca las opciones para compararlas.'
     const cambio = resultado?.partida
     if (cambio?.sumadas.length) {
       texto += ` **¡+${cambio.sumadas.length} ${cambio.sumadas.length === 1 ? 'nota' : 'notas'}!** ${cambio.sumadas.map((c) => nombreClase(c, datos.ajustes.cifrado)).join(', ')}.`
@@ -366,7 +377,14 @@ function Entrenador({ modo }) {
       onClick: fin ? terminar : nueva,
       feedback: bien
         ? { tipo: 'bien', titulo: '¡Correcto!', texto }
-        : { tipo: 'mal', titulo: `${sinTiempo ? 'Se acabó el tiempo. ' : ''}Era ${modo.nombreItem(pregunta.item, datos.ajustes)}.`, texto },
+        : {
+            tipo: 'mal',
+            titulo:
+              pregunta.tituloFallo && !sinTiempo
+                ? pregunta.tituloFallo(respuesta)
+                : `${sinTiempo ? 'Se acabó el tiempo. ' : ''}${modo.tocarAcorde ? '' : `Era ${modo.nombreItem(pregunta.item, datos.ajustes)}.`}`.trim(),
+            texto,
+          },
     }
   }
 
@@ -419,7 +437,8 @@ function Entrenador({ modo }) {
         golpes={golpes}
         barra={{ clave: `${modo.id}-${jugando}`, avance, lleno, reloj: jugando ? reloj : null, parado: Boolean(respuesta), acento: colorDif }}
         vidas={vidasVista || null}
-        bocina={jugando ? { onClick: () => escuchar(pregunta.sonido), disabled: limpiando, sonando } : null}
+        // «Toca el acorde»: la bocina sale ya respondida (para oír otra vez el acorde).
+        bocina={jugando && (!modo.sinBocina || respuesta) ? { onClick: () => escuchar(pregunta.sonido), disabled: limpiando, sonando } : null}
       />
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-5 pb-64 pt-4">
@@ -457,9 +476,19 @@ function Entrenador({ modo }) {
               </motion.span>
             </div>
 
-            <h1 className="font-titulo text-2xl font-bold leading-tight tracking-tight sm:text-4xl">{modo.pregunta}</h1>
+            {!modo.tocarAcorde && <h1 className="font-titulo text-2xl font-bold leading-tight tracking-tight sm:text-4xl">{modo.pregunta}</h1>}
 
-            {conPiano ? (
+            {modo.tocarAcorde ? (
+              <PianoAcorde
+                key={pregunta.n}
+                pregunta={pregunta}
+                respuesta={respuesta}
+                inactivo={limpiando}
+                pista={admin}
+                acento={modo.acento}
+                onResponder={responder}
+              />
+            ) : conPiano ? (
               <PianoRespuesta
                 pregunta={pregunta}
                 respuesta={respuesta}
@@ -491,7 +520,7 @@ function Entrenador({ modo }) {
               </div>
             )}
 
-            {!conPiano && respuesta && (
+            {!conPiano && !modo.tocarAcorde && respuesta && (
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}

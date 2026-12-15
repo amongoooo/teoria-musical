@@ -41,6 +41,7 @@ const TIPOS = [
     modos: [
       { id: 'intervalos', nombre: 'Intervalos', descripcion: 'Escucha dos notas y elige la distancia.', acento: MELODIA, href: rutas.oido('intervalos') },
       { id: 'acordes', nombre: 'Acordes', descripcion: 'Escucha un acorde y di qué tipo es.', acento: ARMONIA, href: rutas.oido('acordes') },
+      { id: 'tocar', nombre: 'Toca el acorde', descripcion: 'Lee el acorde y toca sus notas en el piano.', acento: ARMONIA, href: rutas.oido('tocar') },
       { id: 'funciones', nombre: 'Funciones', descripcion: '¿Ese acorde es casa, salida o tensión?', acento: ARMONIA, href: rutas.oido('funciones'), requiere: '5.1' },
       { id: 'absoluto', nombre: 'Oído absoluto', descripcion: 'Adivina la nota sin ninguna referencia.', acento: MELODIA, href: rutas.oido('absoluto') },
     ],
