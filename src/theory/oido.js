@@ -11,6 +11,9 @@
 import { Note } from 'tonal'
 import { FUNCIONES, FUNCION_GRADO, ORDEN_FUNCIONES, ROMANOS, acordeDeGrado, cifrado } from './acordes.js'
 import { frecuencia, hz, midi, nombre, notaDesdeMidi } from './notas.js'
+// «Toca el acorde» vive en su archivo y usa elegirPesado y ajusteAbsoluto de aquí: impórtalo siempre a través de
+// este archivo (MODOS_OIDO), no antes.
+import { modoTocar } from './tocarAcordes.js'
 
 function azar(lista) {
   return lista[Math.floor(Math.random() * lista.length)]
@@ -299,21 +302,29 @@ export function ajusteAbsoluto(ajustes, clave) {
   return Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : defecto
 }
 
-/** Texto de cada modo de juego según los ajustes (los números van en negrita). */
-export function textoJuego(id, ajustes) {
+/** Segundos del Contrarreloj: los elegidos o, si no, los del juego (5 por nota; 10 por acorde en «Toca el acorde»). */
+export function segundosDe(ajustes, juego) {
+  return ajusteAbsoluto({ segundos: juego?.segundos, ...ajustes }, 'segundos')
+}
+
+/** Texto de cada modo de juego según los ajustes (los números van en negrita). `modo.unidad`: «nota» o «acorde». */
+export function textoJuego(id, ajustes, modo) {
+  const unidad = modo?.unidad ?? 'nota'
   if (id === 'rapido') {
     const n = ajusteAbsoluto(ajustes, 'multiplicador')
     const k = ajusteAbsoluto(ajustes, 'cadaAciertos')
     return `Tu nivel multiplica: empiezas con **${n} ${n === 1 ? 'nota extra' : 'notas extra'}** y cada **${k} aciertos** se suman ${n} más. Cada fallo quita una nota al azar.`
   }
   if (id === 'contrarreloj') {
-    return `Tienes **${ajusteAbsoluto(ajustes, 'segundos')} segundos** por nota. Si se acaba el tiempo, cuenta como fallo.`
+    return `Tienes **${segundosDe(ajustes, modo?.juegos?.find((j) => j.id === id))} segundos** por ${unidad}. Si se acaba el tiempo, cuenta como fallo.`
   }
+  if (unidad === 'acorde') return 'Acierta **8 de las últimas 10**, con los acordes nuevos bien **2 veces**, y entran acordes más complejos.'
   return 'Acierta **8 de las últimas 10**, con la nota nueva bien **2 veces**, y se suma otra nota.'
 }
 
-export function getJuego(id) {
-  return JUEGOS_ABSOLUTO.find((j) => j.id === id) ?? JUEGOS_ABSOLUTO[0]
+/** El modo de juego elegido (`juegos`: los del modo; por defecto, los del oído absoluto). */
+export function getJuego(id, juegos = JUEGOS_ABSOLUTO) {
+  return juegos.find((j) => j.id === id) ?? juegos[0]
 }
 
 // Octavas (pedido del usuario): se van sumando una arriba, una abajo y así: 4 → 4–5 → 3–5 → 3–6 → 2–6.
@@ -530,7 +541,7 @@ export const modoFunciones = {
   },
 }
 
-export const MODOS_OIDO = [modoIntervalos, modoAcordes, modoFunciones, modoAbsoluto]
+export const MODOS_OIDO = [modoIntervalos, modoAcordes, modoTocar, modoFunciones, modoAbsoluto]
 
 export function getModoOido(id) {
   return MODOS_OIDO.find((m) => m.id === id) ?? null

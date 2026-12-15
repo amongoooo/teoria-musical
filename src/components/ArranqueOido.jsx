@@ -13,6 +13,7 @@ import {
   ajusteAbsoluto,
   octavasDe,
   getJuego,
+  segundosDe,
   textoJuego,
   vidasDe,
 } from '../theory/oido.js'
@@ -40,7 +41,7 @@ export default function ArranqueOido({ modo, datos, tienda = tiendaOido, Icono =
   const { elegirNivel, guardarAjustes } = tienda
   // Dónde se guarda la dificultad: en oído son las octavas; cada entrenamiento puede usar otra clave.
   const claveDif = modo.claveDificultad ?? 'octavas'
-  const juego = modo.juegos ? getJuego(datos.ajustes.juego) : null
+  const juego = modo.juegos ? getJuego(datos.ajustes.juego, modo.juegos) : null
   // Modo administrador (pedido del usuario): todos los niveles desbloqueados.
   const { admin } = useOpciones()
   // Niveles con candado de lección (Acordes: las séptimas) no se pueden elegir aunque los hayas alcanzado.
@@ -510,7 +511,7 @@ function Descripcion({ texto, info }) {
 const ICONO_JUEGO = { normal: Circulo8, rapido: Rayo, contrarreloj: Cronometro }
 
 function ModosJuego({ modo, datos, acento, guardarAjustes }) {
-  const actual = getJuego(datos.ajustes.juego)
+  const actual = getJuego(datos.ajustes.juego, modo.juegos)
   const [abierto, setAbierto] = useState(false)
   const n = modo.juegos.length
   const i = modo.juegos.findIndex((j) => j.id === actual.id)
@@ -577,7 +578,7 @@ function ModosJuego({ modo, datos, acento, guardarAjustes }) {
                   className="flex flex-col items-center gap-3"
                 >
                   <p className="text-lg font-medium leading-snug [&_strong]:font-bold [&_strong]:text-current">
-                    <Rich>{textoJuego(actual.id, datos.ajustes)}</Rich>
+                    <Rich>{textoJuego(actual.id, datos.ajustes, modo)}</Rich>
                   </p>
                 </motion.div>
               </AnimatePresence>
@@ -608,9 +609,9 @@ function ModosJuego({ modo, datos, acento, guardarAjustes }) {
             ) : (
               <AjusteRueda
                 clave="segundos"
-                valor={ajusteAbsoluto(datos.ajustes, 'segundos')}
+                valor={segundosDe(datos.ajustes, actual)}
                 onCambiar={(v) => guardarAjustes(modo.id, { segundos: v })}
-                etiqueta="Segundos por nota"
+                etiqueta={`Segundos por ${modo.unidad ?? 'nota'}`}
                 acento={acento}
               />
             )}

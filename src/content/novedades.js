@@ -5,6 +5,20 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-15-toca-acorde',
+    fecha: '15 dic 2026',
+    titulo: 'Toca el acorde',
+    cosas: [
+      {
+        texto: 'Ejercicio nuevo en **Entrenar › Oído**: sale un acorde escrito (**C**, **Fm**, **A♯**, **G♯m**…) y tocas sus notas en el piano, en cualquier orden y octava. En la computadora, con el **teclado** (Z…M y Q…U, como en FL Studio); en el celular se ven las **dos octavas** enteras.',
+        donde: { etiqueta: 'Jugar', href: '#/oido/tocar' },
+      },
+      {
+        texto: '**13 niveles**: de mayor y menor a disminuidos, suspendidos, séptimas, sextas, m7♭5, add9, novenas, oncenas, trecenas y **alterados** (7♭9, 7♯9…). La dificultad suma raíces con ♯ y ♭, acordes **con bajo** (C/E) y al final quita las ayudas. Con vidas y **Contrarreloj**.',
+      },
+    ],
+  },
+  {
     id: '2026-12-12-acorde-piano',
     fecha: '12 dic 2026',
     titulo: 'Acordes en el Piano libre',
