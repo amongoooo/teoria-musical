@@ -133,6 +133,7 @@ for (const ancho of [1280, 375]) {
     comprobar(r, '¡Correcto!', (await page.getByText('¡Correcto!').count()) > 0)
     comprobar(r, 'todas las casillas', (await page.locator('[data-hallada]').count()) === casillas)
     comprobar(r, 'bocina al responder', (await page.getByRole('button', { name: /escuchar/i }).count()) > 0)
+    comprobar(r, '¿Por qué? también al acertar', (await page.locator('[data-boton-feedback]').count()) === 1)
     await foto('bien')
 
     // Siguiente: una tecla que no está en el acorde.
@@ -147,6 +148,24 @@ for (const ancho of [1280, 375]) {
     comprobar(r, 'tecla en oro', (await page.locator('[data-estado="fijate"]').count()) === 1)
     comprobar(r, 'respuesta en verde', (await page.locator('[data-estado="bien"]').count()) === marcadas2.length)
     await foto('mal')
+
+    // «¿Por qué?»: la hoja con la receta, la tecla en oro, escuchar y «Repasar en la A1.1» (el ✕ vuelve aquí).
+    await page.locator('[data-boton-feedback]').click()
+    await espera(700)
+    const simbolo2 = await page.locator('[data-acorde]').getAttribute('data-acorde')
+    comprobar(r, 'hoja ¿Por qué?', (await page.locator(`[data-explicacion="${simbolo2}"]`).count()) === 1)
+    comprobar(r, 'receta con saltos', (await page.locator('[data-salto]').count()) === marcadas2.length - 1)
+    comprobar(r, 'la tecla en oro, explicada', (await page.locator('[data-error-acorde]').innerText()).includes('no va en'))
+    comprobar(r, 'escuchar los dos', (await page.locator('[data-escuchar-acorde]').count()) === 1 && (await page.locator('[data-escuchar-armado]').count()) === 1)
+    await page.locator('[data-escuchar-armado]').click()
+    await foto('porque')
+    comprobar(r, 'Repasar en la A1.1', (await page.locator('[data-repasar="4.1"]').innerText()).includes('A1.1'))
+    await page.locator('[data-repasar="4.1"]').click()
+    await espera(900)
+    comprobar(r, 'abre la lección', page.url().endsWith('#/leccion/4.1'), page.url())
+    await page.getByRole('button', { name: 'Salir de la lección' }).first().click()
+    await espera(900)
+    comprobar(r, '✕ vuelve al entrenador', page.url().endsWith('#/oido/tocar'), page.url())
 
     comprobar(r, 'sin errores', errores.length === 0, errores.join(' | '))
     await browser.close()

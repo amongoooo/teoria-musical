@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-16-por-que',
+    fecha: '16 dic 2026',
+    titulo: '¿Por qué? en Toca el acorde',
+    cosas: [
+      {
+        texto: 'Al responder en **Toca el acorde**, el botón **¿Por qué?** abre la **receta** del acorde (sus notas apiladas con el salto entre cada una: 3.ª M, 3.ª m…), qué fue la nota que no iba y cuál estaba a medio tono, **escuchar** el acorde y lo que tocaste y **Repasar en la lección** donde se ve (al salir de ella vuelves al juego).',
+        donde: { etiqueta: 'Jugar', href: '#/oido/tocar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-15-toca-acorde',
     fecha: '15 dic 2026',
     titulo: 'Toca el acorde',

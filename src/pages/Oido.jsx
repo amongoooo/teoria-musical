@@ -4,6 +4,8 @@ import { initPiano, limpiarOido, releaseAll } from '../audio/engine.js'
 import { reproducir, seguirNotas } from '../audio/sonido.js'
 import Piano from '../components/Piano.jsx'
 import PianoAcorde from '../components/PianoAcorde.jsx'
+import ExplicacionAcorde from '../components/ExplicacionAcorde.jsx'
+import Hoja from '../ui/Hoja.jsx'
 import ArranqueOido from '../components/ArranqueOido.jsx'
 import FinPartida, { useMarcador } from '../components/FinPartida.jsx'
 import { PildoraXP, useXPPartida } from '../components/XP.jsx'
@@ -102,6 +104,9 @@ function Entrenador({ modo }) {
   // Piano de respuesta: la octava que se está viendo (se conserva entre preguntas) y la tecla que se tocó.
   const [octavaVista, setOctavaVista] = useState(4)
   const [pulsada, setPulsada] = useState(null)
+  // «Toca el acorde»: las teclas que tocaste y la hoja «¿Por qué?».
+  const [teclasTocadas, setTeclasTocadas] = useState([])
+  const [explicar, setExplicar] = useState(false)
 
   const [jugando, setJugando] = useState(false)
   // Fin de la partida (pedido del usuario): al quedarse sin vidas, su pantalla con el resumen.
@@ -175,6 +180,7 @@ function Entrenador({ modo }) {
     setRespuesta(null)
     setResultado(null)
     setSono(false)
+    setExplicar(false)
     window.scrollTo(0, 0)
     clearTimeout(temporizador.current)
     // Modos sin referencia (oído absoluto): entre pregunta y pregunta suena un
@@ -233,7 +239,7 @@ function Entrenador({ modo }) {
     window.scrollTo(0, 0)
   }
 
-  const responder = (id, tecla = null) => {
+  const responder = (id, tecla = null, teclas = []) => {
     if (limpiando) return
     if (respuesta) {
       // Con el piano, la tecla ya suena sola. Con botones: tocar una opción la hace sonar para comparar
@@ -248,6 +254,7 @@ function Entrenador({ modo }) {
     const bien = id === pregunta.item
     setRespuesta(id)
     setPulsada(tecla)
+    setTeclasTocadas(teclas)
     const superadoAntes = datosModo(modo.id).superado?.[pregunta.nivel] ?? 0
     const r = registrarRespuesta(modo.id, {
       item: pregunta.item,
@@ -372,11 +379,13 @@ function Entrenador({ modo }) {
     if (resultado?.metaCumplida) texto += ' **¡Cumpliste tus 5 minutos de hoy!**'
     if (resultado?.vidas?.despues > resultado?.vidas?.antes && !vidas?.escalada) texto += ' **¡+1 vida!**'
     if (fin) texto += vidas?.escalada ? ' **Volviste al inicio: se acabó la escalada.**' : ' **¡Se acabaron las vidas!**'
+    // «Toca el acorde»: botón «¿Por qué?» en la tarjeta (la receta del acorde y la lección donde se ve).
+    const boton = modo.tocarAcorde ? { etiqueta: '¿Por qué?', onClick: () => setExplicar(true) } : undefined
     accion = {
       label: 'Continuar',
       onClick: fin ? terminar : nueva,
       feedback: bien
-        ? { tipo: 'bien', titulo: '¡Correcto!', texto }
+        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton }
         : {
             tipo: 'mal',
             titulo:
@@ -384,6 +393,7 @@ function Entrenador({ modo }) {
                 ? pregunta.tituloFallo(respuesta)
                 : `${sinTiempo ? 'Se acabó el tiempo. ' : ''}${modo.tocarAcorde ? '' : `Era ${modo.nombreItem(pregunta.item, datos.ajustes)}.`}`.trim(),
             texto,
+            boton,
           },
     }
   }
@@ -545,6 +555,17 @@ function Entrenador({ modo }) {
       </main>
 
       <BarraAccion accion={accion} navegacion={navegacion} />
+      {modo.tocarAcorde && pregunta && (
+        <Hoja abierta={explicar} onCerrar={() => setExplicar(false)} etiqueta={`Receta de ${pregunta.acorde.simbolo}`}>
+          <ExplicacionAcorde
+            pregunta={pregunta}
+            tecla={respuesta?.startsWith?.('nota:') ? respuesta.slice(5) : null}
+            teclas={teclasTocadas}
+            acento={modo.acento}
+            onCerrar={() => setExplicar(false)}
+          />
+        </Hoja>
+      )}
     </div>
   )
 }
