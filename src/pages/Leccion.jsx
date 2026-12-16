@@ -774,6 +774,7 @@ export function BarraAccion({ accion, navegacion = null }) {
 }
 
 /**
+ * `feedback.boton` ({ etiqueta, onClick }): botón chico a la derecha del título.
  * El mensaje de bien (verde, ✓), fíjate (oro, bombilla: se puede intentar otra vez) o error (rojo, ícono Repaso: falló
  * dos veces, cuenta como mal). Con `plegable` (pedido del usuario: al tocar una nota equivocada solo «Esa es Fa4.»), la
  * explicación se despliega al tocar la tarjeta y se recoge al tocarla otra vez o al tocar cualquier otra parte.
@@ -799,6 +800,16 @@ function Retroalimentacion({ feedback }) {
       <p className="flex items-center gap-2 text-base font-bold leading-snug">
         <Icono className="size-5" />
         <span className="flex-1">{feedback.titulo}</span>
+        {/* Botón chico a la derecha (p. ej. «¿Por qué?» de «Toca el acorde»): abre una explicación. */}
+        {feedback.boton && !plegable && (
+          <Pulsable
+            onClick={feedback.boton.onClick}
+            data-boton-feedback
+            className="-my-1 min-h-9 shrink-0 rounded-full border-2 border-current/25 bg-white/70 px-3 text-sm font-bold"
+          >
+            {feedback.boton.etiqueta}
+          </Pulsable>
+        )}
         {plegable && (
           <motion.span aria-hidden initial={false} animate={{ rotate: abierta ? 180 : 0 }} transition={RESORTE.pulsar} className="grid size-6 place-items-center">
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">

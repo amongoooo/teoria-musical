@@ -21,16 +21,19 @@ export default function PianoAcorde({ pregunta, respuesta, inactivo, pista, acen
   const [encontradas, setEncontradas] = useState([])
   const encontradasRef = useRef([])
   const listo = useRef(false)
+  // Las teclas que tocaste, con octava y sin repetir (para «¿Por qué?»: escuchar lo que armaste).
+  const teclas = useRef([])
 
   const tocar = (n) => {
     if (respuesta || listo.current || inactivo) return
+    if (!teclas.current.includes(n)) teclas.current = [...teclas.current, n]
     const c = Note.chroma(n)
     const primera = encontradasRef.current.length === 0
     const malBajo = acorde.bajo && primera && c !== Note.chroma(acorde.bajo)
     if (malBajo || !chromas.includes(c)) {
       listo.current = true
       setTocadas((t) => ({ ...t, [n]: 'fijate' }))
-      onResponder(`nota:${n}`, n)
+      onResponder(`nota:${n}`, n, teclas.current)
       return
     }
     setTocadas((t) => ({ ...t, [n]: 'bien' }))
@@ -39,7 +42,7 @@ export default function PianoAcorde({ pregunta, respuesta, inactivo, pista, acen
     setEncontradas(encontradasRef.current)
     if (encontradasRef.current.length === chromas.length) {
       listo.current = true
-      onResponder(pregunta.item, n)
+      onResponder(pregunta.item, n, teclas.current)
     }
   }
 
