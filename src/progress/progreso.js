@@ -11,8 +11,11 @@
 //   },
 //   pruebas: {            // prueba rápida «¿Ya lo sabes?» (content/pruebas/): el último resultado de cada una
 //     'M3': { fecha: '2026-11-14', aciertos: 5, total: 7 }
-//   }
+//   },
+//   metas: { 'seguir:5:2': true }   // metas de rutas abiertas con el código de tu camino (content/rutas.js → claveMeta)
 // }
+// Una lección que llegó con el CÓDIGO DE TU CAMINO: { completada: true, otroDispositivo: true, fecha } (sin aciertos;
+// si luego se hace aquí, `completarLeccion` le quita `otroDispositivo`).
 // Una lección SALTADA con la prueba rápida: { completada: true, saltada: true, fecha } (cuenta como hecha para el
 // desbloqueo, las rutas y las herramientas; si luego se hace de verdad, `completarLeccion` le quita `saltada`).
 import { useSyncExternalStore } from 'react'
@@ -113,7 +116,7 @@ export function completarLeccion(id, { aciertos = 0, total = 0 } = {}) {
   })
 }
 
-function sinSaltada({ saltada, falladas, ...resto }) {
+function sinSaltada({ saltada, falladas, otroDispositivo, ...resto }) {
   return resto
 }
 
@@ -154,6 +157,36 @@ export function guardarReto(id, cambios) {
   const next = { ...actual, ...cambios }
   if (cambios.hecho && !actual.hecho) next.fecha = hoy()
   escribir({ ...p, retos: { ...p.retos, [id]: next } })
+}
+
+/**
+ * Código de tu camino (progress/codigoCamino.js): marca como hechas las lecciones, retos y metas que llegan de otro
+ * dispositivo. Nunca quita nada. Las lecciones quedan completadas (con `otroDispositivo`, sin aciertos: no estaban aquí).
+ * Devuelve cuántas cosas eran NUEVAS aquí: { lecciones, retos, metas }.
+ */
+export function abrirCamino({ lecciones = [], retos = [], metas = [] }) {
+  const p = leer()
+  const nuevas = { lecciones: 0, retos: 0, metas: 0 }
+  const ls = { ...p.lecciones }
+  for (const id of lecciones) {
+    if (ls[id]?.completada) continue
+    ls[id] = { ...sinSaltada(ls[id] ?? {}), paso: 0, completada: true, fecha: hoy(), otroDispositivo: true }
+    nuevas.lecciones++
+  }
+  const rs = { ...p.retos }
+  for (const id of retos) {
+    if (rs[id]?.hecho) continue
+    rs[id] = { ...rs[id], hecho: true, fecha: hoy() }
+    nuevas.retos++
+  }
+  const ms = { ...(p.metas ?? {}) }
+  for (const k of metas) {
+    if (ms[k]) continue
+    ms[k] = true
+    nuevas.metas++
+  }
+  escribir({ ...p, lecciones: ls, retos: rs, metas: ms })
+  return nuevas
 }
 
 /** Reemplaza el progreso entero (lo usa la importación, ya combinado). */

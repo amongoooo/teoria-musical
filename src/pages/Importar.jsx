@@ -148,7 +148,7 @@ export default function Importar({ codigo }) {
   )
 }
 
-export function Resumen({ titulo, r, celebrar = false }) {
+function Resumen({ titulo, r, celebrar = false }) {
   const filas = [
     { nombre: 'Lecciones completadas', valor: r.completadas },
     { nombre: 'Lecciones a medias', valor: r.aMedias },
