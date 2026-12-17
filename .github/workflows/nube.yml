@@ -1,0 +1,26 @@
+# Mantiene despierta la nube del progreso (docs/NUBE.md): el plan gratis de Supabase pausa un proyecto tras 7 días sin
+# uso. Cada 3 días hace una lectura vacía. Si src/progress/nubeConfig.js aún no tiene la URL, no hace nada.
+name: Nube despierta
+
+on:
+  schedule:
+    - cron: '17 9 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer un código vacío
+        run: |
+          URL=$(sed -n "s/^ *url: '\(.*\)',/\1/p" src/progress/nubeConfig.js)
+          CLAVE=$(sed -n "s/^ *clave: '\(.*\)',/\1/p" src/progress/nubeConfig.js)
+          if [ -z "$URL" ] || [ -z "$CLAVE" ]; then echo "La nube aún no está configurada."; exit 0; fi
+          AUTH=()
+          case "$CLAVE" in eyJ*) AUTH=(-H "Authorization: Bearer $CLAVE");; esac
+          curl -fsS -X POST "$URL/rest/v1/rpc/leer_progreso" -H "apikey: $CLAVE" "${AUTH[@]}" \
+            -H 'Content-Type: application/json' -d '{"c":"despierta"}'

@@ -10,32 +10,13 @@ import { RESORTE, SALTO, SUBE } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { Bombilla, Check } from '../ui/Iconos.jsx'
 import CodigoQR from './CodigoQR.jsx'
+import SincronizarNube from './SincronizarNube.jsx'
+import { nubeDisponible } from '../progress/nube.js'
+import { copiar } from '../ui/copiar.js'
 
 /** Con un link más largo que esto, el QR sale demasiado denso para escanearlo bien. */
 const MAX_QR = 1400
 
-async function copiar(texto) {
-  try {
-    await navigator.clipboard.writeText(texto)
-    return true
-  } catch {
-    // Respaldo (navegadores viejos o sin permiso).
-    const area = document.createElement('textarea')
-    area.value = texto
-    area.setAttribute('readonly', '')
-    area.style.cssText = 'position:fixed;opacity:0;top:0'
-    document.body.appendChild(area)
-    area.select()
-    let ok = false
-    try {
-      ok = document.execCommand('copy')
-    } catch {
-      ok = false
-    }
-    area.remove()
-    return ok
-  }
-}
 
 /**
  * Sección «Tu progreso» de Opciones: pasar el progreso a otro dispositivo sin servidor.
@@ -118,10 +99,14 @@ export default function TuProgreso({ onCerrar }) {
       <h3 id="opciones-progreso" className="px-1 text-sm font-semibold uppercase tracking-wider text-zinc-500">
         Tu progreso
       </h3>
+      {/* La nube (progress/nube.js): se guarda solo. Debajo, lo de siempre: pasarlo a mano con un código. */}
+      {nubeDisponible() && <SincronizarNube onCerrar={onCerrar} />}
       {/* Tarjeta como los grupos de Opciones (Grupo en Opciones.jsx). */}
       <div className="flex flex-col gap-3 rounded-3xl border border-zinc-200 p-4">
         <p className="text-sm leading-snug text-zinc-500">
-          Pásalo a otro teléfono o computadora, sin cuenta: lecciones, retos, entrenamiento de oído y opciones.
+          {nubeDisponible()
+            ? 'O pásalo una vez a mano, sin internet: lecciones, retos, entrenamientos y opciones.'
+            : 'Pásalo a otro teléfono o computadora, sin cuenta: lecciones, retos, entrenamiento de oído y opciones.'}
         </p>
 
         <div className="grid grid-cols-3 gap-2">

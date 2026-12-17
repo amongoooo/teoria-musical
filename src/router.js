@@ -8,6 +8,8 @@ function parse(hash) {
   if (partes[0] === 'modulo' && partes[1]) return { pagina: 'modulo', id: partes[1] }
   if (partes[0] === 'leccion' && partes[1]) return { pagina: 'leccion', id: partes[1], reto: partes[2] === 'reto', guiada: partes[2] === 'guiada' }
   if (partes[0] === 'importar') return { pagina: 'importar', id: partes[1] ?? '' }
+  // Conectar este dispositivo a la nube del progreso (link o QR de «Conectar otro dispositivo»).
+  if (partes[0] === 'nube') return { pagina: 'nube', id: partes[1] ?? '' }
   if (partes[0] === 'oido') return { pagina: 'oido', id: partes[1] ?? null }
   if (partes[0] === 'ritmo') return { pagina: 'ritmo', id: partes[1] ?? null }
   if (partes[0] === 'letras' && partes[1] === 'vocabulario') return { pagina: 'vocabulario', id: partes[2] ?? null }
@@ -82,6 +84,8 @@ export const rutas = {
   /** Prueba rápida «¿Ya lo sabes?»: 'modulo/3', 'ruta/acordes/triadas' o 'leccion/4.1' (lo que pide; content/pruebas/). */
   prueba: (id) => `#/prueba/${id}`,
   importar: (codigo) => `#/importar/${codigo}`,
+  /** Conectar este dispositivo a la nube con un código de 8 palabras. */
+  nube: (codigo) => `#/nube/${codigo}`,
   oido: (modo) => (modo ? `#/oido/${modo}` : '#/oido'),
   ritmo: (modo) => (modo ? `#/ritmo/${modo}` : '#/ritmo'),
   /** Cuaderno de letras; con id, una letra. */
