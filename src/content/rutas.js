@@ -317,8 +317,8 @@ export const RUTAS = {
 
 /** Rutas de un área que aún no existen: salen en Aprender › Rutas, punteadas y con «Próximamente». */
 export const RUTAS_PROXIMAS = [
+  { id: 'mezcla', area: 'produccion', nombre: 'Efectos y mezcla' },
   { id: 'sound-design', area: 'produccion', nombre: 'Sound design' },
-  { id: 'mezcla', area: 'produccion', nombre: 'Mezcla y máster' },
 ]
 
 // Las paradas de cada ruta, en orden, con el tramo al que pertenecen.

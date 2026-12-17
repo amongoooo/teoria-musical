@@ -45,7 +45,16 @@ Donde se pida un sonido:
 { frecuencia: 440, duracion: 1.2, etiqueta: '440 Hz' }   // onda pura
 { groove: 'basico', bpm: 90, compases: 2 }              // groove de theory/bateria.js (lista abajo)
 { groove: [{ nota: 'click', inicio: 0, velocity: 1 }, …], tiempos: 3, porTiempo: 2 }  // patrón propio
+{ ...cualquierSonido, efectos: [{ tipo: 'reverb', mezcla: 0.3, decay: 2.5 }] }        // pasa por una cadena de efectos (P2.x)
 ```
+
+**Efectos** (`audio/efectos.js`, Producción 2): cualquier sonido puede llevar `efectos`, una lista **en orden** (como los
+inserts de un canal): `filtro` (`modo: 'lowpass' | 'highpass'`, `frecuencia`, `q`), `eq` (`graves`, `medios`, `agudos` en dB),
+`compresor` (`umbral`, `ratio`, `ataque`, `release`), `saturacion` (`cantidad` 0–1), `reverb` (`mezcla` 0–1, `decay` s),
+`delay` (`tiempo`, `feedback`, `mezcla`), `ganancia` y `fader` (en dB). Suenan en una cadena que se pone a la salida de
+todo (solo suena una cosa a la vez) y se quita ~2,5 s después (para oír la cola). Al final hay un **techo** en 0 dB: lo que
+se pasa se recorta (clipping de verdad). El loop de trap de la P1.4 ya llega cerca de 0 dB: para un medidor, recórtalo
+antes con `{ tipo: 'ganancia', ganancia: -6 }`.
 
 En los pasos `texto` y `siente`, cada sonido sale con **lo que suena** a la vista (`components/VerSonido.jsx`): un groove
 trae su metrónomo (`bpm`) y un pad por instrumento; las notas, un teclado que las enciende; una frecuencia, su onda. En las
@@ -131,6 +140,7 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `flow` | `components/exercises/FlowEjercicio.jsx` | Acomodar las sílabas de un verso para que las tónicas caigan en el pulso |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
+| `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor): un loop pasa por efectos y se giran sus perillas |
 
 ### `marcar`
 
@@ -269,6 +279,8 @@ fila dice si está bien (✓) o cuál era (bombilla) y muestra su `detalle`. Pun
   tipo: 'clasificar',
   cajas: ['T', 'S', 'D'],                  // ids de FUNCIONES (theory/acordes.js): fondo y letra de cada función
                                            // o de CADENCIAS: ['autentica', 'plagal', 'semi', 'rota'] (5.3; rejilla 2 × 2)
+                                           // o cajas con nombre: [{ id: 'insert', nombre: 'Insert', detalle: 'Dentro del canal' }]
+                                           //   (P2.1; fondo suave del color de la lección; 2 o 4 cajas = 2 columnas)
   ayuda: 'Toca un final y luego su caja',  // opcional: lo que dice la barra antes de empezar
   rondas: [
     {
@@ -520,6 +532,32 @@ uno de cada (`cuantos(patron, 'roll' | 's')`).
 Un patrón también sirve como **sonido** de cualquier paso: `sonidoRack(patron, { bpm, compases, etiqueta, mudas })` (un groove
 de 16 casillas; `sinFila(patron, 'hat')` = el mismo sin una fila, para «¿Qué le falta?»). Ejemplos en `PATRONES` de
 `theory/rack.js` (`boomBap`, `pop`) y `CORCHEAS` / `SEMICORCHEAS` para los hats.
+
+### `efecto` (Panel de efecto, Producción 2)
+
+```js
+{
+  tipo: 'efecto',
+  titulo: 'Tu primera perilla',
+  fuente: con808(GENEROS.trap.patron, LINEA, { bpm: 140, acordes }),  // lo que suena en bucle (un groove)
+  efectos: [{ tipo: 'filtro', modo: 'lowpass', frecuencia: 2000 }],    // la cadena (en orden)
+  efecto: 0,                       // cuál de la cadena es el del panel (su dibujo y sus perillas); los demás, fijos
+  perillas: ['frecuencia'],        // PERILLAS de audio/efectos.js: frecuencia, fader, ganancia, mezcla, decay, cantidad
+  comparar: true,                  // control «Con efecto · Sin efecto» (bypass)
+  igualar: false,                  // true = igualar el volumen con y sin efecto (auto gain)
+  objetivo: {
+    tipo: 'explorar',              // oír cada zona 1 s mientras suena (casillas que se ponen verdes)
+    instruccion: '…',
+    zonas: [{ nombre: 'Oscuro', clave: 'frecuencia', hasta: 500 }, { nombre: 'Sin efecto', ab: 'sin' }],
+    tituloBien: '¡Tu primer filtro!', mensaje: '…',
+  },
+  // o: objetivo: { tipo: 'ajustar', zona: [-6, -3], … }: dejar los picos del medidor en la zona (2,5 s sin pasarse)
+}
+```
+
+El dibujo depende del efecto: **curva** del filtro (se arrastra), **medidor** de picos (`fader`, `ganancia`: verde, oro
+pasando −3 dB, rojo y «Clip» pasando 0 dB; la zona en el color de la lección) o **cola** de la reverb (seco y mojado).
+No puntúan.
 
 ## Crear un tipo de paso nuevo
 

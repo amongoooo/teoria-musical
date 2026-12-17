@@ -17,9 +17,10 @@ import modulo3 from './modulo-3.js'
 import modulo4 from './modulo-4.js'
 import modulo5 from './modulo-5.js'
 import modulo12 from './modulo-12.js'
+import modulo14 from './modulo-14.js'
 
 /** id de lección → sus preguntas (rondas de `elegir`, o de `circulo` con `tipo: 'circulo'`). */
-export const PREGUNTAS = { ...modulo1, ...modulo2, ...modulo3, ...modulo4, ...modulo5, ...modulo12, ...letras }
+export const PREGUNTAS = { ...modulo1, ...modulo2, ...modulo3, ...modulo4, ...modulo5, ...modulo12, ...modulo14, ...letras }
 
 /** ¿Esta lección entra en las pruebas? (existe y tiene preguntas). */
 const conPreguntas = (id) => leccionDisponible(id) && PREGUNTAS[id]?.length > 0

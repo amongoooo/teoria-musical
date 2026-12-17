@@ -1,5 +1,5 @@
 // Prueba el área Producción (propuesta aprobada: https://claude.ai/artifact/EqP6ik7JikQGsfGUnek2uT) a 375 px en claro y oscuro:
-//  - node: módulos de Producción (P1 = 12, P2 = 13, P3 = 14, P4 = 10), códigos P1.1 y P4.1, catálogo de la 12.1, banco de la
+//  - node: módulos de Producción (P1 = 12, P2 = 14, P3 = 13, P4 = 15, P5 = 10; reorden de Efectos), códigos P1.1 y P5.1, catálogo de la 12.1, banco de la
 //    prueba rápida, ruta de Beats (4 tramos, 22 paradas, al final del bucle), la Caja de ritmos se abre con la 12.1, código S1;
 //  - los 12 pasos de la P1.1 se ven, sin errores ni scroll de lado;
 //  - paso 1 (capas): Reproducir, silenciar con las luces hasta oír cada sonido solo → «Continuar»;
@@ -7,7 +7,7 @@
 //  - paso 5 (hats): arrastrar el dedo pinta la fila; dos errores → «Así queda.» con la solución;
 //  - paso 7 (dictado): «Escuchar el original» y el bombo de oído → «¡Así suena!»;
 //  - Herramientas: la Caja de ritmos con candado y, con la P1.1 hecha, abierta; en #/caja el tempo se guarda;
-//  - Aprender › Rutas: Beats y, punteadas, Sound design y Mezcla y máster; #/ruta/beats con la 12.2 «Próximamente».
+//  - Aprender › Rutas: Beats y, punteadas, Efectos y mezcla y Sound design; #/ruta/beats con la 12.2 «Próximamente».
 // Uso: npm run dev -- --port 5199   y   node docs/pruebas/beats.mjs [carpeta-de-capturas]
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -28,8 +28,8 @@ const PASOS = 12
   const r = (resultados.datos = {})
   const { MODULOS_POR_AREA, codigoLeccion, nombreModulo, getModulo } = await import('../../src/content/index.js')
   const prod = MODULOS_POR_AREA.filter((m) => m.area === 'produccion').map((m) => `${nombreModulo(m)}=${m.numero}`).join(' ')
-  comprobar(r, 'Producción 1–4 = módulos 12, 13, 14 y 10', prod === 'Producción 1=12 Producción 2=13 Producción 3=14 Producción 4=10', prod)
-  comprobar(r, 'códigos P1.1 y P4.1', codigoLeccion('12.1') === 'P1.1' && codigoLeccion('10.1') === 'P4.1', `${codigoLeccion('12.1')} ${codigoLeccion('10.1')}`)
+  comprobar(r, 'Producción 1–5 = módulos 12, 14, 13, 15 y 10', prod === 'Producción 1=12 Producción 2=14 Producción 3=13 Producción 4=15 Producción 5=10', prod)
+  comprobar(r, 'códigos P1.1 y P5.1', codigoLeccion('12.1') === 'P1.1' && codigoLeccion('10.1') === 'P5.1', `${codigoLeccion('12.1')} ${codigoLeccion('10.1')}`)
   comprobar(r, 'Producción 1 con 5 lecciones', getModulo(12)?.lecciones.length === 5)
   const { CATALOGO } = await import('../../src/content/catalogo.js')
   const c = CATALOGO['12.1']
@@ -40,7 +40,7 @@ const PASOS = 12
   const beats = RUTAS.beats
   comprobar(r, 'ruta de Beats: 4 tramos y 22 paradas', beats.tramos.length === 4 && beats.paradas.length === 22, `${beats.tramos.length} ${beats.paradas.length}`)
   comprobar(r, 'Beats al final del bucle de rutas', ORDEN_RUTAS.at(-1) === 'beats')
-  comprobar(r, 'Sound design y Mezcla y máster próximamente', RUTAS_PROXIMAS.map((x) => x.nombre).join() === 'Sound design,Mezcla y máster')
+  comprobar(r, 'Efectos y mezcla y Sound design próximamente', RUTAS_PROXIMAS.map((x) => x.nombre).join() === 'Efectos y mezcla,Sound design')
   comprobar(r, 'Caja de ritmos ← 12.1', HERRAMIENTAS.caja?.leccion === '12.1')
   const tramo3 = beats.paradas.filter((p) => p.tramo === 'acordes-beat' && p.tipo === 'leccion').map((p) => p.id).join(' ')
   comprobar(r, 'tramo 3 con 4.5, 5.4 y 5.6', tramo3 === '4.5 5.4 5.6', tramo3)

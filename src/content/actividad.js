@@ -51,6 +51,8 @@ export const INTERACCIONES = {
   E2: ['practicar', 'Marcar sílabas'],
   E3: ['practicar', 'Acomodar el flow'],
   S1: ['practicar', 'Channel rack'],
+  S3: ['practicar', 'Panel de efecto'],
+  S4: ['practicar', 'Ajustar al medidor'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
 
@@ -105,6 +107,8 @@ export function codigoPaso(paso, indice = -1) {
       return 'E3'
     case 'rack':
       return 'S1'
+    case 'efecto':
+      return paso.objetivo?.tipo === 'ajustar' ? 'S4' : 'S3'
     case 'reto':
       return 'X1'
     default:

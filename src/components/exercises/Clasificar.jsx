@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { pararProgramado } from '../../audio/engine.js'
 import { reproducir } from '../../audio/sonido.js'
 import { acentoLeccion } from '../../content/index.js'
-import { tinta } from '../../ui/color.js'
+import { claro, tinta } from '../../ui/color.js'
 import { Check, Repaso } from '../../ui/Iconos.jsx'
 import { ENTRA_DERECHA, RESORTE, SALTO } from '../../ui/movimiento.js'
 import Pulsable from '../../ui/Pulsable.jsx'
@@ -42,7 +42,10 @@ function mezclar(n) {
  */
 export default function Clasificar({ paso, leccionId, setAccion, siguiente, completar, fallo }) {
   const color = acentoLeccion(leccionId)
-  const cajas = paso.cajas ?? ['T', 'S', 'D']
+  // Cajas: ids de funciones o de cadencias, o cajas propias { id, nombre, detalle } (P2.1: Insert · Envío).
+  const listaCajas = (paso.cajas ?? ['T', 'S', 'D']).map((c) => (typeof c === 'string' ? { id: c } : c))
+  const cajas = listaCajas.map((c) => c.id)
+  const infoCaja = Object.fromEntries(listaCajas.map((c) => [c.id, c]))
   const rondas = paso.rondas
   const [r, setR] = useState(0)
   const [ordenes] = useState(() => rondas.map((ronda) => mezclar(ronda.fichas.length)))
@@ -192,7 +195,7 @@ export default function Clasificar({ paso, leccionId, setAccion, siguiente, comp
           </p>
         )}
 
-        <div className={`grid gap-2 ${cajas.length === 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+        <div className={`grid gap-2 ${cajas.length === 4 || cajas.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
           {cajas.map((c) => {
             const dentro = orden.filter((i) => cajaDe(i) === c)
             const invita = elegida !== null && !respondida
@@ -213,11 +216,17 @@ export default function Clasificar({ paso, leccionId, setAccion, siguiente, comp
                 }}
                 whileTap={invita ? { scale: 0.98 } : undefined}
                 transition={RESORTE.pulsar}
-                aria-label={`Caja ${CADENCIAS[c]?.nombre ?? c}`}
+                aria-label={`Caja ${CADENCIAS[c]?.nombre ?? infoCaja[c].nombre ?? c}`}
                 className={`flex ${cajas.length === 4 ? 'min-h-24' : 'min-h-36'} min-w-0 flex-col items-center gap-2 rounded-3xl border-2 px-1.5 pb-2 pt-3 transition-colors duration-200 ${invita ? '' : 'border-transparent'}`}
-                style={{ touchAction: 'manipulation', background: fondoCaja(color, c), ...(invita ? { borderColor: tinta(color), borderStyle: 'dashed' } : null) }}
+                style={{ touchAction: 'manipulation', background: infoCaja[c].nombre ? claro(color) : fondoCaja(color, c), ...(invita ? { borderColor: tinta(color), borderStyle: 'dashed' } : null) }}
               >
-                {CADENCIAS[c] ? <LetraCadencia c={c} color={color} /> : <LetraFuncion f={c} color={color} compacta />}
+                {CADENCIAS[c] ? (
+                  <LetraCadencia c={c} color={color} />
+                ) : infoCaja[c].nombre ? (
+                  <LetraCaja info={infoCaja[c]} color={color} />
+                ) : (
+                  <LetraFuncion f={c} color={color} compacta />
+                )}
                 <span className="flex w-full flex-col gap-1.5">{dentro.map((i) => ficha(i, true))}</span>
               </motion.div>
             )
@@ -243,6 +252,18 @@ function LetraCadencia({ c, color }) {
         {formula}
       </span>
       <span className="mt-1 text-sm font-semibold text-zinc-900">{nombre}</span>
+    </span>
+  )
+}
+
+/** Cabecera de una caja propia: su nombre en grande y, debajo, una frase corta. */
+function LetraCaja({ info, color }) {
+  return (
+    <span className="flex flex-col items-center px-1 text-center leading-tight">
+      <span className="font-titulo text-xl font-extrabold" style={{ color: tinta(color) }}>
+        {info.nombre}
+      </span>
+      {info.detalle && <span className="mt-1 text-sm font-medium text-zinc-700">{info.detalle}</span>}
     </span>
   )
 }
