@@ -5,6 +5,24 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-17-efectos',
+    fecha: '17 dic 2026',
+    titulo: 'Producción 2: Efectos',
+    cosas: [
+      {
+        texto: 'Módulo nuevo **Producción 2 · Efectos**: qué hace cada perilla (EQ, compresión, reverb, delay, saturación, sidechain…), sin casarse con ninguna marca. Empieza con la **P2.1 «Cómo funciona un efecto»**: decibeles y el techo, seco y mojado, insert y envío y el orden de la cadena.',
+        donde: { etiqueta: 'Abrir la P2.1', href: '#/leccion/14.1' },
+      },
+      {
+        texto: 'El **panel de efecto**: un loop suena en bucle y giras la perilla mientras ves lo que pasa (la **curva** del filtro, el **medidor** que se pone rojo al pasar de 0 dB, la **cola** de la reverb) y comparas **con y sin efecto**.',
+      },
+      {
+        texto: 'Producción se reordena: **1** Beats · **2** Efectos · **3** Sound design · **4** Mezcla y máster (módulo nuevo) · **5** De la teoría a la canción.',
+        donde: { etiqueta: 'Ver los módulos', href: '#/aprender/modulos' },
+      },
+    ],
+  },
+  {
     id: '2026-12-16-por-que',
     fecha: '16 dic 2026',
     titulo: '¿Por qué? en Toca el acorde',

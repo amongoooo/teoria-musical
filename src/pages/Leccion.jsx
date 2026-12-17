@@ -9,6 +9,7 @@ import EscuchaElige from '../components/exercises/EscuchaElige.jsx'
 import ExploraFrecuencia from '../components/exercises/ExploraFrecuencia.jsx'
 import PianoRollEjercicio from '../components/exercises/PianoRollEjercicio.jsx'
 import RackEjercicio from '../components/exercises/RackEjercicio.jsx'
+import EfectoEjercicio from '../components/exercises/EfectoEjercicio.jsx'
 import PasoGeneros from '../components/pasos/PasoGeneros.jsx'
 import Pulso from '../components/exercises/Pulso.jsx'
 import RetoFL from '../components/exercises/RetoFL.jsx'
@@ -57,6 +58,7 @@ const PASOS = {
   flow: FlowEjercicio,
   rack: RackEjercicio,
   generos: PasoGeneros,
+  efecto: EfectoEjercicio,
 }
 
 /**

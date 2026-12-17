@@ -6,7 +6,10 @@
 //   { groove: 'basico', bpm: 90, compases: 2 }   (patrón de batería de theory/bateria.js)
 //   { groove: [{ nota: 'click', inicio: 0 }, …], tiempos: 3, porTiempo: 2 }  (patrón propio)
 // Solo suena UNO a la vez (pedido del usuario): tocar otro sonido para el que estaba sonando (engine.js → `programar`).
+// Cualquier sonido puede llevar `efectos` (Producción 2): [{ tipo: 'reverb', mezcla: 0.3 }, …] (audio/efectos.js): suena
+// a través de esa cadena; uno sin `efectos` suena seco (quita la cadena que hubiera).
 import { formaGroove } from '../theory/bateria.js'
+import { cadenaActual, ponerCadena } from './efectos.js'
 import { playFrequency, programar, toneStop } from './engine.js'
 
 /**
@@ -44,7 +47,21 @@ export function eventosSonido(sonido, { retraso = 0 } = {}) {
  *  - alSonar(evento, i): justo cuando se oye cada nota, acorde o golpe (ver `eventosSonido`), para encenderlo.
  *  - alParar(): al terminar o al cortarlo otro sonido.
  */
-export function reproducir(sonido, { retraso = 0, alSonar, alParar } = {}) {
+export function reproducir(sonido, opciones = {}) {
+  // La cadena de efectos del sonido (o ninguna). Al terminar se quita un poco después, para que se oiga la cola de una
+  // reverb o un delay (si otro sonido ya puso la suya, no se toca).
+  const cadena = ponerCadena(sonido.efectos?.map((e) => ({ ...e })))
+  if (!cadena) return sonar(sonido, opciones)
+  return sonar(sonido, {
+    ...opciones,
+    alParar: () => {
+      setTimeout(() => cadenaActual() === cadena && cadena.quitar(), 2500)
+      opciones.alParar?.()
+    },
+  })
+}
+
+function sonar(sonido, { retraso = 0, alSonar, alParar } = {}) {
   if (sonido.frecuencia) {
     const dur = sonido.duracion ?? 1.2
     // La onda pura también es una reproducción: la corta (y la cortan) las demás.

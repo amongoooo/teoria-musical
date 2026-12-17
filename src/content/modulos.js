@@ -159,9 +159,10 @@ export const MODULOS = [
       { id: '9.7', titulo: 'Rearmonización' },
     ],
   },
-  // ÁREA PRODUCCIÓN (propuesta aprobada: https://claude.ai/artifact/EqP6ik7JikQGsfGUnek2uT): tres módulos nuevos que
-  // van ANTES del 10 en esta lista (el orden de la lista es el que se ve: Producción 1, 2, 3), y el 10 «De la teoría a
-  // la canción» queda como Producción 4. Sus `numero` (12, 13, 14) son ids internos y no cambian.
+  // ÁREA PRODUCCIÓN (propuesta aprobada: https://claude.ai/artifact/EqP6ik7JikQGsfGUnek2uT; reordenada con el plan de
+  // Efectos: https://claude.ai/artifact/QjZjc3snSWkmUaxRknYbgE). El orden de esta lista es el que se ve: Producción 1
+  // Beats (12), 2 Efectos (14), 3 Sound design (13), 4 Mezcla y máster (15) y 5 «De la teoría a la canción» (10).
+  // Los `numero` son ids internos y no cambian.
   {
     numero: 12, // se ve como «Producción 1» (lecciones P1.1…P1.5)
     titulo: 'Beats en FL Studio',
@@ -179,7 +180,29 @@ export const MODULOS = [
     ],
   },
   {
-    numero: 13, // se ve como «Producción 2»
+    numero: 14, // se ve como «Producción 2» (plan aprobado: https://claude.ai/artifact/QjZjc3snSWkmUaxRknYbgE)
+    titulo: 'Efectos',
+    descripcion: 'Qué hace cada perilla: EQ, compresión, reverb, delay, saturación, sidechain y modulación.',
+    siente: 'Un efecto no arregla un sonido: lo empuja hacia donde tú quieres.',
+    reto: 'Un beat tuyo mezclado con 6 efectos como máximo, comparando siempre al mismo volumen.',
+    area: 'produccion',
+    acento: 'var(--color-produccion)',
+    lecciones: [
+      { id: '14.1', titulo: 'Cómo funciona un efecto' },
+      { id: '14.2', titulo: 'EQ: quitar lo que sobra' },
+      { id: '14.3', titulo: 'EQ: carácter y espacio' },
+      { id: '14.4', titulo: 'Compresión: los cuatro controles' },
+      { id: '14.5', titulo: 'Compresión en la práctica' },
+      { id: '14.6', titulo: 'Dinámica fina' },
+      { id: '14.7', titulo: 'Reverb' },
+      { id: '14.8', titulo: 'Delay' },
+      { id: '14.9', titulo: 'Saturación y distorsión' },
+      { id: '14.10', titulo: 'Sidechain' },
+      { id: '14.11', titulo: 'Modulación y efectos creativos' },
+    ],
+  },
+  {
+    numero: 13, // se ve como «Producción 3» (antes la 2; con Serum 2 en los retos)
     titulo: 'Sound design',
     descripcion: 'Ondas y timbre, filtro, envolvente, LFO, samples y tu propio 808.',
     siente: 'El timbre es la cara del sonido: brillante, oscuro, suave o agresivo.',
@@ -196,26 +219,26 @@ export const MODULOS = [
     ],
   },
   {
-    numero: 14, // se ve como «Producción 3»
+    numero: 15, // se ve como «Producción 4»
     titulo: 'Mezcla y máster',
-    descripcion: 'Volumen, paneo, EQ, compresión, reverb, sidechain, máster y publicar.',
+    descripcion: 'Balance y paneo, buses, la batería, la cadena de voz, estéreo, referencias, el máster y publicar.',
     siente: 'Una buena mezcla no se nota: todo se oye y nada estorba.',
     reto: 'Tu canción mezclada, masterizada y exportada.',
     area: 'produccion',
     acento: 'var(--color-produccion)',
     lecciones: [
-      { id: '14.1', titulo: 'Volumen y headroom' },
-      { id: '14.2', titulo: 'Paneo y estéreo' },
-      { id: '14.3', titulo: 'EQ: cortar antes que subir' },
-      { id: '14.4', titulo: 'Compresión' },
-      { id: '14.5', titulo: 'Reverb y delay' },
-      { id: '14.6', titulo: 'Sidechain' },
-      { id: '14.7', titulo: 'El máster' },
-      { id: '14.8', titulo: 'Exportar y publicar' },
+      { id: '15.1', titulo: 'Balance y paneo' },
+      { id: '15.2', titulo: 'Buses y envíos' },
+      { id: '15.3', titulo: 'Mezclar la batería' },
+      { id: '15.4', titulo: 'La cadena de voz' },
+      { id: '15.5', titulo: 'Estéreo y mono' },
+      { id: '15.6', titulo: 'Referencias y escucha' },
+      { id: '15.7', titulo: 'El máster y los LUFS' },
+      { id: '15.8', titulo: 'Exportar y publicar' },
     ],
   },
   {
-    numero: 10, // se ve como «Producción 4»
+    numero: 10, // se ve como «Producción 5»
     titulo: 'De la teoría a la canción',
     descripcion: 'Forma, arco de tensión, arreglo por capas, dinámica, sonido y emoción.',
     siente: 'La canción entera cuenta una historia emocional.',

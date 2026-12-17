@@ -1,0 +1,214 @@
+// EFECTOS (Producción 2 «Efectos»; plan aprobado: https://claude.ai/artifact/QjZjc3snSWkmUaxRknYbgE).
+// Una CADENA de efectos que se pone en la salida general de Tone.js: todo lo que suena (batería, 808, piano) pasa por
+// ella mientras está puesta. Como solo suena una cosa a la vez (engine.js → `programar`), hay UNA cadena a la vez:
+// poner otra quita la anterior. La usan el Panel de efecto (components/PanelEfecto.jsx, paso `efecto`) y los sonidos de
+// las lecciones con `efectos` (audio/sonido.js → reproducir).
+//
+//   entrada ─┬─ seco ──────────────────────────┬─ suma ─┬─ techo (0 dBFS) ─ salida
+//            └─ efecto 1 → … → efecto N ─ mojado ┘        └─ medidor de picos (antes del techo)
+//
+// «Con efecto» = mojado; «Sin efecto» = seco. `igualar` ajusta el mojado para que los dos suenen igual de fuerte (más
+// fuerte siempre parece mejor: se compara al mismo volumen). El TECHO es el de un DAW: lo que pasa de 0 dB se recorta
+// (clipping) y suena roto.
+import * as Tone from 'tone'
+
+/** dB ↔ ganancia. */
+export const dbAGanancia = (db) => Math.pow(10, db / 20)
+export const gananciaADb = (g) => (g > 0 ? 20 * Math.log10(g) : -Infinity)
+
+/** Cómo se muestra una frecuencia: 250 Hz, 1.2 kHz, 12 kHz. */
+export function textoHz(hz) {
+  if (hz >= 10000) return `${Math.round(hz / 1000)} kHz`
+  if (hz >= 1000) return `${(hz / 1000).toFixed(1).replace('.0', '')} kHz`
+  return `${Math.round(hz)} Hz`
+}
+const textoDb = (db) => `${db > 0 ? '+' : db < 0 ? '−' : ''}${Math.abs(Math.round(db))} dB`
+
+/**
+ * Las PERILLAS: su nombre (el de casi todos los plugins), su recorrido y cómo se escribe su valor. La perilla siempre va
+ * de 0 a 1 (components/Perilla.jsx); `aValor` / `aPerilla` la pasan a Hz, dB, segundos… (`escala: 'log'` para Hz y tiempos).
+ */
+export const PERILLAS = {
+  frecuencia: { nombre: 'Frecuencia', min: 80, max: 18000, escala: 'log', texto: textoHz },
+  fader: { nombre: 'Volumen', min: -24, max: 12, paso: 1, texto: textoDb },
+  ganancia: { nombre: 'Ganancia', min: -24, max: 12, paso: 1, texto: textoDb },
+  mezcla: { nombre: 'Mix', min: 0, max: 1, texto: (v) => `${Math.round(v * 100)} %` },
+  decay: { nombre: 'Decay', min: 0.3, max: 8, escala: 'log', texto: (s) => `${s.toFixed(1)} s` },
+  cantidad: { nombre: 'Drive', min: 0, max: 1, texto: (v) => `${Math.round(v * 100)} %` },
+}
+
+/** Perilla (0–1) → valor real. */
+export function aValor(id, x) {
+  const p = PERILLAS[id]
+  const v = Math.max(0, Math.min(1, x))
+  const r = p.escala === 'log' ? p.min * Math.pow(p.max / p.min, v) : p.min + (p.max - p.min) * v
+  return p.paso ? Math.round(r / p.paso) * p.paso : r
+}
+
+/** Valor real → perilla (0–1). */
+export function aPerilla(id, valor) {
+  const p = PERILLAS[id]
+  const v = Math.max(p.min, Math.min(p.max, valor))
+  return p.escala === 'log' ? Math.log(v / p.min) / Math.log(p.max / p.min) : (v - p.min) / (p.max - p.min)
+}
+
+/**
+ * Los EFECTOS que sabe hacer la app. Cada uno: { tipo, …sus valores } → nodo de Tone.js; `perillas` = los valores que
+ * se pueden girar (ids de PERILLAS) y `poner(nodo, valores)` los aplica en vivo.
+ *  - filtro      { modo: 'lowpass' | 'highpass', frecuencia, q }
+ *  - eq          { graves, medios, agudos } en dB (EQ de 3 bandas)
+ *  - compresor   { umbral, ratio, ataque, release } (dB, x:1, segundos)
+ *  - saturacion  { cantidad } (0–1)
+ *  - reverb      { mezcla, decay }
+ *  - delay       { tiempo, feedback, mezcla } (tiempo en segundos o '8n')
+ *  - ganancia    { ganancia } en dB · fader { fader } en dB (el volumen del canal: lo que pasa de 0 dB, al techo)
+ */
+const EFECTOS = {
+  filtro: {
+    crear: (v) => new Tone.Filter({ type: v.modo ?? 'lowpass', frequency: v.frecuencia ?? 18000, Q: v.q ?? 0.8, rolloff: -24 }),
+    poner: (n, v) => v.frecuencia !== undefined && n.frequency.rampTo(v.frecuencia, 0.05),
+  },
+  eq: {
+    crear: (v) => new Tone.EQ3({ low: v.graves ?? 0, mid: v.medios ?? 0, high: v.agudos ?? 0, lowFrequency: 250, highFrequency: 3500 }),
+    poner: (n, v) => {
+      if (v.graves !== undefined) n.low.rampTo(v.graves, 0.05)
+      if (v.medios !== undefined) n.mid.rampTo(v.medios, 0.05)
+      if (v.agudos !== undefined) n.high.rampTo(v.agudos, 0.05)
+    },
+  },
+  compresor: {
+    crear: (v) => new Tone.Compressor({ threshold: v.umbral ?? -24, ratio: v.ratio ?? 4, attack: v.ataque ?? 0.01, release: v.release ?? 0.2, knee: 6 }),
+    poner: (n, v) => {
+      if (v.umbral !== undefined) n.threshold.rampTo(v.umbral, 0.05)
+      if (v.ratio !== undefined) n.ratio.rampTo(v.ratio, 0.05)
+      if (v.ataque !== undefined) n.attack.rampTo(v.ataque, 0.05)
+      if (v.release !== undefined) n.release.rampTo(v.release, 0.05)
+    },
+  },
+  saturacion: {
+    crear: (v) => new Tone.Distortion({ distortion: v.cantidad ?? 0.4, oversample: '2x' }),
+    poner: (n, v) => {
+      if (v.cantidad !== undefined) n.distortion = v.cantidad
+    },
+  },
+  reverb: {
+    crear: (v) => new Tone.Reverb({ decay: v.decay ?? 2.5, preDelay: 0.02, wet: v.mezcla ?? 0.3 }),
+    poner: (n, v) => {
+      if (v.mezcla !== undefined) n.wet.rampTo(v.mezcla, 0.05)
+      if (v.decay !== undefined && Math.abs(n.decay - v.decay) > 0.05) n.decay = v.decay
+    },
+  },
+  delay: {
+    crear: (v) => new Tone.FeedbackDelay({ delayTime: v.tiempo ?? '8n', feedback: v.feedback ?? 0.35, wet: v.mezcla ?? 0.3 }),
+    poner: (n, v) => {
+      if (v.mezcla !== undefined) n.wet.rampTo(v.mezcla, 0.05)
+      if (v.feedback !== undefined) n.feedback.rampTo(v.feedback, 0.05)
+    },
+  },
+  ganancia: {
+    crear: (v) => new Tone.Gain(dbAGanancia(v.ganancia ?? 0)),
+    poner: (n, v) => v.ganancia !== undefined && n.gain.rampTo(dbAGanancia(v.ganancia), 0.05),
+  },
+  fader: {
+    crear: (v) => new Tone.Gain(dbAGanancia(v.fader ?? 0)),
+    poner: (n, v) => v.fader !== undefined && n.gain.rampTo(dbAGanancia(v.fader), 0.05),
+  },
+}
+
+export const TIPOS_EFECTO = Object.keys(EFECTOS)
+
+let actual = null
+
+/** La cadena que está puesta ahora (o null). */
+export const cadenaActual = () => actual
+
+/**
+ * Pone una cadena de efectos en la salida general (y quita la que hubiera). `efectos`: [{ tipo, …valores }]. Con
+ * `efectos` vacío o null, solo quita la que hubiera. Devuelve la cadena: { poner(i, valores), conEfecto(sí), pico(),
+ * igualar(), quitar() }.
+ */
+export function ponerCadena(efectos) {
+  actual?.quitar()
+  if (!efectos?.length) return null
+  const destino = Tone.getDestination()
+  const entrada = new Tone.Gain()
+  const seco = new Tone.Gain(0)
+  const mojado = new Tone.Gain(1)
+  const suma = new Tone.Gain()
+  // El techo digital: lo que pasa de ±1 (0 dBFS) se recorta, como en un DAW.
+  const techo = new Tone.WaveShaper((x) => Math.max(-1, Math.min(1, x)), 4096)
+  const analizador = new Tone.Analyser('waveform', 1024)
+  const medidorEntrada = new Tone.Meter({ smoothing: 0.92 })
+  const medidorEfecto = new Tone.Meter({ smoothing: 0.92 })
+  const nodos = efectos.map((e) => EFECTOS[e.tipo].crear(e))
+
+  entrada.connect(seco)
+  entrada.connect(medidorEntrada)
+  seco.connect(suma)
+  let previo = entrada
+  for (const n of nodos) {
+    previo.connect(n)
+    previo = n
+  }
+  previo.connect(mojado)
+  previo.connect(medidorEfecto)
+  mojado.connect(suma)
+  suma.connect(analizador)
+  suma.connect(techo)
+  // A la salida general: lo que entraba directo al altavoz ahora pasa por la cadena.
+  destino.input.disconnect()
+  destino.input.connect(entrada)
+  techo.connect(destino.output)
+
+  let quitada = false
+  const cadena = {
+    efectos,
+    /** Cambia los valores del efecto i (en vivo). */
+    poner(i, valores) {
+      if (quitada) return
+      efectos[i] = { ...efectos[i], ...valores }
+      EFECTOS[efectos[i].tipo].poner(nodos[i], valores)
+    },
+    /** Con o sin efecto (A/B). */
+    conEfecto(si) {
+      if (quitada) return
+      seco.gain.rampTo(si ? 0 : 1, 0.03)
+      mojado.gain.rampTo(si ? cadena.compensa : 0, 0.03)
+      cadena.activo = si
+    },
+    activo: true,
+    compensa: 1,
+    /** El pico de lo que sale ahora (antes del techo), en dB: 0 = el techo. */
+    pico() {
+      if (quitada) return -Infinity
+      let m = 0
+      for (const x of analizador.getValue()) m = Math.max(m, Math.abs(x))
+      return gananciaADb(m)
+    },
+    /** Iguala el volumen del efecto con el de la entrada (llamar seguido mientras suena). */
+    igualar() {
+      if (quitada || !cadena.activo) return
+      const a = medidorEntrada.getValue()
+      const b = medidorEfecto.getValue()
+      if (typeof a !== 'number' || typeof b !== 'number' || a < -50 || b < -70) return
+      const objetivo = dbAGanancia(Math.max(-12, Math.min(12, a - b)))
+      cadena.compensa = cadena.compensa + (objetivo - cadena.compensa) * 0.08
+      mojado.gain.rampTo(cadena.compensa, 0.05)
+    },
+    quitar() {
+      if (quitada) return
+      quitada = true
+      if (actual === cadena) actual = null
+      // La salida general vuelve a ir directo al altavoz.
+      destino.chain()
+      for (const n of [entrada, seco, mojado, suma, techo, analizador, medidorEntrada, medidorEfecto, ...nodos]) n.dispose()
+    },
+  }
+  actual = cadena
+  return cadena
+}
+
+/** Quita la cadena que esté puesta (la salida vuelve a ir directo). */
+export function quitarCadena() {
+  actual?.quitar()
+}

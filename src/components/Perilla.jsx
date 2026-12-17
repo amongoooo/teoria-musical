@@ -15,16 +15,18 @@ const PASO = 0.05
  * izquierda baja (como en FL Studio); con teclado, ← → ↑ ↓. Sin `onCambio`, solo enseña el valor.
  *
  * Props: valor (0–1), onCambio(v), etiqueta ('Swing'), color.
+ *  - texto: el valor como se escribe en su unidad ('250 Hz', '−6 dB'; Panel de efecto, Producción 2). Sin él, «55 %».
+ *  - paso: cada cuánto se ajusta (0–1; por defecto 5 %). `id`: el `data-perilla` (si no, la etiqueta en minúsculas).
  */
-export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color = 'var(--color-produccion)' }) {
+export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color = 'var(--color-produccion)', texto = null, paso = PASO, id = null }) {
   const arrastre = useRef(null)
   const editable = Boolean(onCambio)
   const v = Math.max(0, Math.min(1, valor))
   const porcentaje = Math.round(v * 100)
 
   const fijar = (x) => {
-    const nuevo = Math.round(Math.max(0, Math.min(1, x)) / PASO) * PASO
-    if (Math.abs(nuevo - v) > 1e-6) onCambio(Math.round(nuevo * 100) / 100)
+    const nuevo = Math.round(Math.max(0, Math.min(1, x)) / paso) * paso
+    if (Math.abs(nuevo - v) > 1e-6) onCambio(Math.round(nuevo * 1000) / 1000)
   }
   const onDown = (e) => {
     if (!editable) return
@@ -45,14 +47,14 @@ export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color
     const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]
     if (!d) return
     e.preventDefault()
-    fijar(v + d * PASO)
+    fijar(v + d * paso)
   }
 
   // Arco de fondo (todo el recorrido) y arco del valor, en un círculo de radio 17 dentro de 44 × 44.
   const R = 17
   const largo = 2 * Math.PI * R * (2 * GIRO / 360)
   return (
-    <div className="flex items-center gap-2" data-perilla={etiqueta.toLowerCase()} data-valor={porcentaje}>
+    <div className="flex items-center gap-2" data-perilla={id ?? etiqueta.toLowerCase()} data-valor={porcentaje}>
       <div
         role="slider"
         tabIndex={editable ? 0 : -1}
@@ -60,7 +62,7 @@ export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={porcentaje}
-        aria-valuetext={`${porcentaje} %`}
+        aria-valuetext={texto ?? `${porcentaje} %`}
         aria-readonly={!editable || undefined}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -90,7 +92,7 @@ export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color
       <span className="flex flex-col leading-tight">
         <span className="text-sm font-semibold text-zinc-600">{etiqueta}</span>
         <span className="font-dato text-base font-medium tabular-nums text-zinc-700" data-swing>
-          {porcentaje} %
+          {texto ?? `${porcentaje} %`}
         </span>
       </span>
     </div>
