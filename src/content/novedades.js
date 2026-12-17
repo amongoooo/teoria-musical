@@ -5,6 +5,20 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-17-camino',
+    fecha: '17 dic 2026',
+    titulo: 'Tu camino en otro dispositivo',
+    cosas: [
+      {
+        texto: '**Código de tu camino**: un código corto con tus lecciones, metas y retos. Escríbelo (o escanea el QR) en tu otro dispositivo y se abre el mismo camino.',
+        donde: { etiqueta: 'Ver mi código', href: '#/configuracion' },
+      },
+      {
+        texto: 'En iPhone, un aviso para **instalar la app** y que no se borre lo que llevas.',
+      },
+    ],
+  },
+  {
     id: '2026-12-17-eq',
     fecha: '17 dic 2026',
     titulo: 'P2.2: EQ y la práctica Frecuencias',

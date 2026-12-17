@@ -21,7 +21,7 @@ import { ORDEN_RUTAS } from './content/rutas.js'
 import { MODULOS_POR_AREA } from './content/index.js'
 import { useRuta } from './router.js'
 import Importar from './pages/Importar.jsx'
-import ConectarNube from './pages/ConectarNube.jsx'
+import AbrirCamino from './pages/AbrirCamino.jsx'
 import Inicio from './pages/Inicio.jsx'
 import Leccion from './pages/Leccion.jsx'
 import Letras from './pages/Letras.jsx'
@@ -48,7 +48,7 @@ function Pagina({ ruta }) {
   if (ruta.pagina === 'curso') return <Curso bloque={ruta.id} />
   if (ruta.pagina === 'prueba') return <Prueba id={ruta.id} />
   if (ruta.pagina === 'importar') return <Importar codigo={ruta.id} />
-  if (ruta.pagina === 'nube') return <ConectarNube codigo={ruta.id} />
+  if (ruta.pagina === 'camino') return <AbrirCamino codigo={ruta.id} />
   if (ruta.pagina === 'aprender') return <Aprender vista={ruta.id} />
   if (ruta.pagina === 'practicar') return <Practicar vista={ruta.id} />
   if (ruta.pagina === 'herramientas') return <Herramientas />

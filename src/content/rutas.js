@@ -352,10 +352,24 @@ export function tituloLeccion(id) {
  * `medirMeta(p)` → { valor, meta }: cuánto llevas de una meta (nivel más alto del modo, letras en el cuaderno,
  * palabras del tema…) y cuánto pide. Sin él, `nivelMax(modo)` = nivel más alto alcanzado en ese modo.
  */
+/**
+ * La clave de una meta: la misma condición en varias rutas o bloques da la misma clave ('seguir:5:2', 'vocab:amor:10',
+ * 'letra:1' o su `id`). Con ella se guardan las metas que llegan con el código de tu camino (progress/codigoCamino.js).
+ */
+export function claveMeta(p) {
+  if (p.id) return p.id
+  if (p.clave === 'vocab') return `vocab:${p.tema}:${p.palabras}`
+  if (p.clave === 'letra') return `letra:${p.letras ?? 1}`
+  if (p.clave) return p.clave
+  return `${p.modo}:${p.nivel}:${p.dificultad ?? 1}`
+}
+
 /** ¿Se cumple la condición de una parada (sin mirar el orden)? `medir(p)` → { valor, meta } de una meta. */
 export function cumplidaParada(p, progreso, medir) {
   if (p.tipo === 'leccion') return Boolean(progreso.lecciones[p.id]?.completada)
   if (p.tipo === 'meta') {
+    // Abierta con el código de tu camino (hecha en otro dispositivo).
+    if (progreso.metas?.[claveMeta(p)]) return true
     const m = medir(p)
     return m.valor >= m.meta
   }
