@@ -40,6 +40,7 @@ import leccion123 from './modulo-12/leccion-12-3.js'
 import leccion124 from './modulo-12/leccion-12-4.js'
 // Producción 2 «Efectos» (módulo 14; se ve como P2.x).
 import leccion141 from './modulo-14/leccion-14-1.js'
+import leccion142 from './modulo-14/leccion-14-2.js'
 // Lecciones de la ruta de letras: llevan `ruta: 'letras'` y también `modulo: 11` (el Módulo de Letras).
 import letrasL1 from './ruta-letras/leccion-L1.js'
 import letrasL2 from './ruta-letras/leccion-L2.js'
@@ -81,6 +82,7 @@ const LECCIONES = {
   [leccion123.id]: leccion123,
   [leccion124.id]: leccion124,
   [leccion141.id]: leccion141,
+  [leccion142.id]: leccion142,
   [letrasL1.id]: letrasL1,
   [letrasL2.id]: letrasL2,
   [letrasL3.id]: letrasL3,

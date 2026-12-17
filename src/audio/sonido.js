@@ -3,14 +3,16 @@
 //   En 'secuencia', un elemento puede ser un array para tocar varias notas a la vez:
 //   { notas: [['C3', 'C4'], ['E3', 'E4']] }  (melodía doblada a la octava)
 //   { frecuencia: 440, duracion: 1.2 }
+//   { ruido: 'rosa', duracion: 1.2, veces: 2, pausa: 0.35 }   (ruido rosa: práctica Frecuencias, P2.2)
 //   { groove: 'basico', bpm: 90, compases: 2 }   (patrón de batería de theory/bateria.js)
 //   { groove: [{ nota: 'click', inicio: 0 }, …], tiempos: 3, porTiempo: 2 }  (patrón propio)
 // Solo suena UNO a la vez (pedido del usuario): tocar otro sonido para el que estaba sonando (engine.js → `programar`).
 // Cualquier sonido puede llevar `efectos` (Producción 2): [{ tipo: 'reverb', mezcla: 0.3 }, …] (audio/efectos.js): suena
-// a través de esa cadena; uno sin `efectos` suena seco (quita la cadena que hubiera).
+// a través de esa cadena; uno sin `efectos` suena seco (quita la cadena que hubiera). Con `cambio: segundos`, empieza SIN
+// efecto y lo enciende en ese momento: «normal → cambiado» en un solo sonido (práctica Frecuencias).
 import { formaGroove } from '../theory/bateria.js'
 import { cadenaActual, ponerCadena } from './efectos.js'
-import { playFrequency, programar, toneStop } from './engine.js'
+import { playFrequency, programar, tocarRuido, toneStop } from './engine.js'
 
 /**
  * Los eventos de un sonido: [{ t, nota, duracion, velocidad, casilla?, compas? }] (t en segundos desde que empieza;
@@ -52,6 +54,10 @@ export function reproducir(sonido, opciones = {}) {
   // reverb o un delay (si otro sonido ya puso la suya, no se toca).
   const cadena = ponerCadena(sonido.efectos?.map((e) => ({ ...e })))
   if (!cadena) return sonar(sonido, opciones)
+  if (sonido.cambio != null) {
+    cadena.conEfecto(false)
+    cadena.conEfecto(true, 0.05 + (opciones.retraso ?? 0) + sonido.cambio)
+  }
   return sonar(sonido, {
     ...opciones,
     alParar: () => {
@@ -62,6 +68,7 @@ export function reproducir(sonido, opciones = {}) {
 }
 
 function sonar(sonido, { retraso = 0, alSonar, alParar } = {}) {
+  if (sonido.ruido) return tocarRuido({ duracion: sonido.duracion, veces: sonido.veces, pausa: sonido.pausa, retraso, alParar })
   if (sonido.frecuencia) {
     const dur = sonido.duracion ?? 1.2
     // La onda pura también es una reproducción: la corta (y la cortan) las demás.

@@ -1,7 +1,8 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { acentoLeccion } from '../../content/index.js'
-import { Check } from '../../ui/Iconos.jsx'
+import { textoHz } from '../../audio/efectos.js'
+import { Bombilla, Check } from '../../ui/Iconos.jsx'
 import { POP } from '../../ui/movimiento.js'
 import PanelEfecto from '../PanelEfecto.jsx'
 import Rich from '../Rich.jsx'
@@ -12,6 +13,9 @@ const OIR_ZONA = 1000
 const VENTANA = 2500
 /** Tras mover el fader, lo que se ignora mientras el volumen llega (ms). */
 const GRACIA = 200
+/** Encontrar: tiempo sonando con la campana sobre la resonancia (ms) y lo cerca que cuenta (octavas). */
+const OIR_PITIDO = 700
+const CERCA = 1 / 3
 
 /**
  * Paso `efecto` (Producción 2 «Efectos»: el PANEL DE EFECTO, components/PanelEfecto.jsx). Un loop suena a través de un
@@ -24,12 +28,17 @@ const GRACIA = 200
  *      → oír cada zona (1 s sonando con la perilla ahí, o con «Sin efecto»): casillas que se llenan en verde.
  *  - { tipo: 'ajustar', instruccion, zona: [-6, -3], mensaje }
  *      → que los picos de un compás entero queden dentro de la zona del medidor (dB).
+ *  - { tipo: 'encontrar', resonancia: 1600 | [1000, 1600, 2500], instruccion, mensaje } (S5 «Barrer y cortar»)
+ *      → efectos: [la resonancia escondida (filtro peaking), la campana del usuario (filtro peaking)], efecto: 1.
+ *        Barrer con la campana SUBIDA hasta pasar por encima de la resonancia (a ⅓ de octava, +6 dB o más, 0,7 s)
+ *        = «Encuéntralo» en oro con la frecuencia; luego bajarla ahí (−6 dB o menos, 0,7 s) = «Córtalo» en verde.
  * No puntúa (como explorar en el resto de la app).
  */
 export default function EfectoEjercicio({ paso, leccionId, setAccion, siguiente }) {
   const { objetivo } = paso
   const color = acentoLeccion(leccionId)
   if (objetivo.tipo === 'ajustar') return <Ajustar paso={paso} color={color} setAccion={setAccion} siguiente={siguiente} />
+  if (objetivo.tipo === 'encontrar') return <Encontrar paso={paso} color={color} setAccion={setAccion} siguiente={siguiente} />
   return <Explorar paso={paso} color={color} setAccion={setAccion} siguiente={siguiente} />
 }
 
@@ -191,6 +200,105 @@ function Ajustar({ paso, color, setAccion, siguiente }) {
         color={color}
         onValores={reiniciar}
         onSonando={(si) => !si && reiniciar()}
+        onPico={alPico}
+      />
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Encontrar: barrer con la campana subida y cortar la resonancia (S5)
+// ---------------------------------------------------------------------------
+
+function Encontrar({ paso, color, setAccion, siguiente }) {
+  const { objetivo } = paso
+  // Una resonancia de la lista, al azar al abrir el paso (así repetirlo no es de memoria); va en el efecto 0.
+  const [{ meta, efectos }] = useState(() => {
+    const lista = [].concat(objetivo.resonancia)
+    const f = lista[Math.floor(Math.random() * lista.length)]
+    return { meta: f, efectos: paso.efectos.map((e, i) => (i === 0 ? { ...e, frecuencia: f } : e)) }
+  })
+  const [fase, setFase] = useState('buscar') // buscar | encontrado | cortado
+  const estado = useRef({ valores: valoresDe(paso), antes: null, tiempo: 0, fase: 'buscar' })
+
+  const alPico = (_, t) => {
+    const e = estado.current
+    const dt = e.antes === null ? 0 : Math.min(100, t - e.antes)
+    e.antes = t
+    if (e.fase === 'cortado') return
+    const { frecuencia, realce = 0 } = e.valores
+    const cerca = Math.abs(Math.log2(frecuencia / meta)) <= CERCA
+    const bien = cerca && (e.fase === 'buscar' ? realce >= 6 : realce <= -6)
+    e.tiempo = bien ? e.tiempo + dt : 0
+    if (e.tiempo < OIR_PITIDO) return
+    e.tiempo = 0
+    e.fase = e.fase === 'buscar' ? 'encontrado' : 'cortado'
+    setFase(e.fase)
+  }
+
+  const listo = fase === 'cortado'
+  const ayuda = {
+    buscar: 'Barre con la campana subida hasta que chille',
+    encontrado: 'Ahora baja la ganancia ahí mismo',
+  }[fase]
+
+  useEffect(() => {
+    setAccion({
+      label: 'Continuar',
+      avanza: true,
+      disabled: !listo,
+      ayuda: listo ? null : ayuda,
+      feedback: listo ? { tipo: 'bien', titulo: objetivo.tituloBien ?? '¡Limpio!', texto: objetivo.mensaje } : null,
+      onClick: siguiente,
+    })
+  }, [listo, ayuda, objetivo, setAccion, siguiente])
+
+  const encontrado = fase !== 'buscar'
+  return (
+    <div className="flex flex-col gap-4" data-encontrar={fase} data-resonancia={meta}>
+      <Instruccion texto={objetivo.instruccion} />
+      <ul className="grid grid-cols-2 gap-2" aria-label="Lo que falta">
+        <li>
+          <motion.div
+            initial={false}
+            animate={encontrado ? POP : { scale: 1 }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+            data-chip-encontrar={encontrado ? 'si' : 'no'}
+            className={`flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border-2 px-2 text-center text-base font-semibold transition-colors duration-200 ${
+              encontrado ? 'border-fijate bg-fijate-suave text-fijate-tinta' : 'border-zinc-200 bg-white text-zinc-700'
+            }`}
+          >
+            {encontrado && <Bombilla className="size-4 shrink-0" />}
+            {encontrado ? `Aquí: ${textoHz(meta)}` : 'Encuéntralo'}
+          </motion.div>
+        </li>
+        <li>
+          <motion.div
+            initial={false}
+            animate={listo ? POP : { scale: 1 }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+            data-chip-cortar={listo ? 'si' : 'no'}
+            className={`flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border-2 px-2 text-center text-base font-semibold transition-colors duration-200 ${
+              listo
+                ? 'border-bien-relleno bg-bien-relleno text-blanco'
+                : encontrado
+                  ? 'border-zinc-300 bg-white text-zinc-800'
+                  : 'border-dashed border-zinc-200 bg-white text-zinc-400'
+            }`}
+          >
+            {listo && <Check className="size-4 shrink-0" />}
+            {listo ? 'Cortado' : 'Córtalo'}
+          </motion.div>
+        </li>
+      </ul>
+      <PanelEfecto
+        fuente={paso.fuente}
+        efectos={efectos}
+        efecto={paso.efecto ?? 1}
+        perillas={paso.perillas ?? ['frecuencia', 'realce']}
+        color={color}
+        onValores={(v) => (estado.current.valores = v)}
+        onSonando={(si) => !si && (estado.current.antes = null)}
         onPico={alPico}
       />
     </div>

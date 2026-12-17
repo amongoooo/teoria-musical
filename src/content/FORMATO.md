@@ -46,10 +46,14 @@ Donde se pida un sonido:
 { groove: 'basico', bpm: 90, compases: 2 }              // groove de theory/bateria.js (lista abajo)
 { groove: [{ nota: 'click', inicio: 0, velocity: 1 }, …], tiempos: 3, porTiempo: 2 }  // patrón propio
 { ...cualquierSonido, efectos: [{ tipo: 'reverb', mezcla: 0.3, decay: 2.5 }] }        // pasa por una cadena de efectos (P2.x)
+{ ...cualquierSonido, efectos: […], cambio: 1.55 }       // la cadena se enciende a los 1,55 s (normal → cambiado, práctica Frecuencias)
+{ ruido: 'rosa', duracion: 1.2, veces: 2, pausa: 0.35 }   // ruido rosa (todas las frecuencias), sin archivos (P2.2)
 ```
 
 **Efectos** (`audio/efectos.js`, Producción 2): cualquier sonido puede llevar `efectos`, una lista **en orden** (como los
-inserts de un canal): `filtro` (`modo: 'lowpass' | 'highpass'`, `frecuencia`, `q`), `eq` (`graves`, `medios`, `agudos` en dB),
+inserts de un canal): `filtro` (`modo: 'lowpass' | 'highpass'` —24 dB/oct— o, desde la P2.2, `'peaking'` (campana),
+`'lowshelf' | 'highshelf'` (estanterías) y `'bandpass'` (una banda sola); `frecuencia`, `q`, `realce` = ganancia en dB de la
+campana o la estantería; `theory/frecuencias.js` → `efectosBanda(BANDA.barro)` deja sonar solo una banda), `eq` (`graves`, `medios`, `agudos` en dB),
 `compresor` (`umbral`, `ratio`, `ataque`, `release`), `saturacion` (`cantidad` 0–1), `reverb` (`mezcla` 0–1, `decay` s),
 `delay` (`tiempo`, `feedback`, `mezcla`), `ganancia` y `fader` (en dB). Suenan en una cadena que se pone a la salida de
 todo (solo suena una cosa a la vez) y se quita ~2,5 s después (para oír la cola). Al final hay un **techo** en 0 dB: lo que
@@ -124,7 +128,7 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 
 | tipo | Componente | Para qué |
 |---|---|---|
-| `texto` | `components/pasos/PasoTexto.jsx` | Explicación: `parrafos: []`, `sonidos: []`, `nota` |
+| `texto` | `components/pasos/PasoTexto.jsx` | Explicación: `parrafos: []`, `sonidos: []`, `nota`; extras: `roll`, `circulo`, `funciones`, `rejilla`, `fichas`, `letra`, **`bandas`** (mapa de bandas, P2.2: `{ fuente }`) y **`curvas`** (curvas de filtro que suenan, P2.2: `{ fuente, sinFiltro, lista: [{ nombre, detalle, filtro }] }`) |
 | `siente` | `components/pasos/PasoSiente.jsx` | Tarjeta "¿Qué se siente?": `lados: [{ etiqueta, emociones, ejemplos, sonido }]`, `nota` |
 | `elegir` | `components/exercises/EscuchaElige.jsx` | Escucha y elige / quiz, por rondas |
 | `emparejar` | `components/exercises/Emparejar.jsx` | Emparejar varios sonidos con su nombre a la vez, por rondas |
@@ -140,7 +144,7 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `flow` | `components/exercises/FlowEjercicio.jsx` | Acomodar las sílabas de un verso para que las tónicas caigan en el pulso |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
-| `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor): un loop pasa por efectos y se giran sus perillas |
+| `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar): un loop pasa por efectos y se giran sus perillas |
 
 ### `marcar`
 
@@ -542,7 +546,7 @@ de 16 casillas; `sinFila(patron, 'hat')` = el mismo sin una fila, para «¿Qué 
   fuente: con808(GENEROS.trap.patron, LINEA, { bpm: 140, acordes }),  // lo que suena en bucle (un groove)
   efectos: [{ tipo: 'filtro', modo: 'lowpass', frecuencia: 2000 }],    // la cadena (en orden)
   efecto: 0,                       // cuál de la cadena es el del panel (su dibujo y sus perillas); los demás, fijos
-  perillas: ['frecuencia'],        // PERILLAS de audio/efectos.js: frecuencia, fader, ganancia, mezcla, decay, cantidad
+  perillas: ['frecuencia'],        // PERILLAS de audio/efectos.js: frecuencia, q, realce, fader, ganancia, mezcla, decay, cantidad
   comparar: true,                  // control «Con efecto · Sin efecto» (bypass)
   igualar: false,                  // true = igualar el volumen con y sin efecto (auto gain)
   objetivo: {
@@ -552,10 +556,16 @@ de 16 casillas; `sinFila(patron, 'hat')` = el mismo sin una fila, para «¿Qué 
     tituloBien: '¡Tu primer filtro!', mensaje: '…',
   },
   // o: objetivo: { tipo: 'ajustar', zona: [-6, -3], … }: dejar los picos del medidor en la zona (2,5 s sin pasarse)
+  // o (S5, P2.2): efectos: [campana(1600, 11, 9) = la resonancia escondida, campana(250, 10, 6) = la que se barre],
+  //   efecto: 1, perillas: ['frecuencia', 'realce'],
+  //   objetivo: { tipo: 'encontrar', resonancia: [1000, 1600, 2500] (una al azar), instruccion, mensaje }
+  //   → barrer con la campana subida hasta ⅓ de octava de la resonancia (+6 dB, 0,7 s): «Aquí: 1,6 kHz» en oro;
+  //     luego bajarla ahí (−6 dB o menos, 0,7 s): «Cortado» en verde.
 }
 ```
 
-El dibujo depende del efecto: **curva** del filtro (se arrastra), **medidor** de picos (`fader`, `ganancia`: verde, oro
+El dibujo depende del efecto: **curva** del filtro (la respuesta real, `respuestaFiltro`; se arrastra de lado y, en una campana
+o una estantería, también arriba y abajo = la ganancia), **medidor** de picos (`fader`, `ganancia`: verde, oro
 pasando −3 dB, rojo y «Clip» pasando 0 dB; la zona en el color de la lección) o **cola** de la reverb (seco y mojado).
 No puntúan.
 

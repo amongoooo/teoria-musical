@@ -376,6 +376,45 @@ function Funciones({ activo, n }) {
   )
 }
 
+/**
+ * Frecuencias: el espectro suena parejo y luego una banda sube (la barra crece); se toca cuál fue, de graves a
+ * agudos. Una banda distinta en cada vuelta.
+ */
+const FRECUENCIAS = [2, 0, 1, 2, 1, 0]
+const TRES_BANDAS = [
+  { nombre: 'Graves', color: '#5b3fb0' },
+  { nombre: 'Medios', color: '#d0464f' },
+  { nombre: 'Agudos', color: '#e0703a' },
+]
+
+function Frecuencias({ activo, n }) {
+  const bien = cual(FRECUENCIAS, n)
+  const { retraso, falla, k } = useAzar(activo)
+  return (
+    <div className="flex h-full items-stretch gap-3">
+      <div className="relative flex flex-1 items-end justify-center gap-2 rounded-xl bg-white px-3 pb-2 pt-3">
+        {TRES_BANDAS.map((b, i) => (
+          <span key={b.nombre} className="relative flex h-full flex-1 items-end">
+            <motion.span
+              className="w-full origin-bottom rounded-md"
+              style={{ background: b.color, height: '88%' }}
+              initial={false}
+              animate={
+                activo
+                  ? { scaleY: i === bien ? [0.4, 0.4, 0.4, 1, 1, 0.4] : 0.4 }
+                  : { scaleY: i === bien ? 1 : 0.4 }
+              }
+              transition={activo ? { duration: VUELTA, times: [0, 0.04, 0.22, 0.28, 0.9, 0.98], repeat: Infinity, ease: 'easeOut' } : { duration: 0 }}
+            />
+          </span>
+        ))}
+        <Suena activo={activo} de={0.04} hasta={0.44} redondo="rounded-xl opacity-15" />
+      </div>
+      <Respuestas activo={activo} opciones={TRES_BANDAS.map((b) => b.nombre)} bien={bien} en={0.56 + retraso} falla={falla} k={k} />
+    </div>
+  )
+}
+
 /** Oído absoluto: suena una nota (oreja que late) y se toca su tecla; luego sale su nombre. Una nota por vuelta. */
 const ABSOLUTO = [9, 2, 6, 11, 4, 13, 7, 10, 16, 3, 0, 8, 14, 5, 1]
 const NOMBRES = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si']
@@ -663,6 +702,7 @@ const ESCENAS = {
   acordes: Acordes,
   tocar: Tocar,
   funciones: Funciones,
+  frecuencias: Frecuencias,
   absoluto: Absoluto,
   seguir: Seguir,
   eco: Eco,

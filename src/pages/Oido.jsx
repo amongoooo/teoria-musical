@@ -4,6 +4,7 @@ import { initPiano, limpiarOido, releaseAll } from '../audio/engine.js'
 import { reproducir, seguirNotas } from '../audio/sonido.js'
 import Piano from '../components/Piano.jsx'
 import PianoAcorde from '../components/PianoAcorde.jsx'
+import OpcionesBandas from '../components/OpcionesBandas.jsx'
 import ExplicacionAcorde from '../components/ExplicacionAcorde.jsx'
 import Hoja from '../ui/Hoja.jsx'
 import ArranqueOido from '../components/ArranqueOido.jsx'
@@ -510,6 +511,14 @@ function Entrenador({ modo }) {
                 pista={admin && sono}
                 onResponder={responder}
               />
+            ) : modo.bandas ? (
+              <OpcionesBandas
+                opciones={pregunta.opciones}
+                clase={(id) => claseOpcion(id, pregunta.item, respuesta)}
+                pista={admin && sono && !respuesta ? pregunta.item : null}
+                disabled={limpiando}
+                onResponder={responder}
+              />
             ) : (
               <div className={`grid gap-3 ${pregunta.opciones.length > 4 ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 {pregunta.opciones.map((op) => (
@@ -530,7 +539,7 @@ function Entrenador({ modo }) {
               </div>
             )}
 
-            {!conPiano && !modo.tocarAcorde && respuesta && (
+            {!conPiano && !modo.tocarAcorde && !modo.sinTeclado && respuesta && (
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}

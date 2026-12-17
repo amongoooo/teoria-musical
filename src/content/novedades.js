@@ -5,6 +5,24 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-17-eq',
+    fecha: '17 dic 2026',
+    titulo: 'P2.2: EQ y la práctica Frecuencias',
+    cosas: [
+      {
+        texto: 'Lección **P2.2 «EQ: quitar lo que sobra»**: el **mapa de las bandas** (Sub, Graves, Barro, Medios, Presencia y Aire; tócalas y suenan solas), los tipos de filtro, el pasa-altos, la **Q** y el barro.',
+        donde: { etiqueta: 'Abrir la P2.2', href: '#/leccion/14.2' },
+      },
+      {
+        texto: '**Encuentra el pitido**: barre con una campana subida hasta que algo chille y córtalo ahí, como en cualquier EQ. La curva ahora es la de verdad y se arrastra también hacia arriba y abajo.',
+      },
+      {
+        texto: 'Práctica nueva **Frecuencias** en Entrenar › Oído: suena normal y luego con una banda cambiada, ¿cuál fue? Se abre al terminar la P2.2.',
+        donde: { etiqueta: 'Ir a Entrenar', href: '#/practicar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-17-efectos',
     fecha: '17 dic 2026',
     titulo: 'Producción 2: Efectos',

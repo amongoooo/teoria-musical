@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { PERILLAS, aPerilla, aValor, cadenaActual, ponerCadena, textoHz } from '../audio/efectos.js'
+import { PERILLAS, aPerilla, aValor, cadenaActual, ponerCadena, respuestaFiltro, textoHz } from '../audio/efectos.js'
 import { bucleCompases } from '../audio/engine.js'
 import { formaGroove } from '../theory/bateria.js'
 import { claro, tinta } from '../ui/color.js'
@@ -103,7 +103,9 @@ export default function PanelEfecto({ fuente, efectos, efecto = 0, perillas = []
   const alternar = () => (sonando ? parar() : empezar())
 
   const cambiar = (clave, valor) => {
-    const nuevos = { ...valores, [clave]: valor }
+    // Desde lo último puesto (no desde el render): la curva cambia frecuencia y ganancia en el mismo gesto.
+    const nuevos = { ...actual.current.valores, [clave]: valor }
+    actual.current.valores = nuevos
     setValores(nuevos)
     cadena.current?.poner(efecto, { [clave]: valor })
     onValores?.(nuevos)
@@ -134,7 +136,7 @@ export default function PanelEfecto({ fuente, efectos, efecto = 0, perillas = []
 
       <div className="flex flex-col gap-4 rounded-3xl border border-zinc-200 bg-white p-4">
         {tipo === 'filtro' && (
-          <CurvaFiltro frecuencia={valores.frecuencia} modo={valores.modo ?? 'lowpass'} color={color} apagada={!conEfecto} onFrecuencia={(hz) => cambiar('frecuencia', hz)} />
+          <CurvaFiltro valores={valores} color={color} apagada={!conEfecto} onCambio={cambiar} />
         )}
         {(tipo === 'fader' || tipo === 'ganancia') && <Medidor refMedidor={medidor} zona={zona} color={color} />}
         {tipo === 'reverb' && <ColaReverb mezcla={valores.mezcla ?? 0.3} decay={valores.decay ?? 2.5} color={color} apagada={!conEfecto} />}
@@ -201,49 +203,66 @@ const F_MAX = 20000
 const xDe = (hz) => Math.log(hz / F_MIN) / Math.log(F_MAX / F_MIN)
 const hzDe = (x) => F_MIN * Math.pow(F_MAX / F_MIN, Math.max(0, Math.min(1, x)))
 const DB_ABAJO = -36
+/** Las formas que cortan (pasa-bajos, pasa-altos, pasa-banda) se dibujan hacia abajo; las que suben o bajan, alrededor de 0 dB. */
+const CORTA = { lowpass: true, highpass: true, bandpass: true }
+const NOMBRE_FILTRO = { lowpass: 'Pasa-bajos', highpass: 'Pasa-altos', bandpass: 'Pasa-banda', peaking: 'Campana', lowshelf: 'Estantería de graves', highshelf: 'Estantería de agudos' }
+const DB_CAMPANA = 18
 
-/** Cuánto deja pasar un filtro de 24 dB por octava (con un pelito de resonancia en el corte), en dB. */
-function respuesta(hz, fc, modo) {
-  const oct = Math.log2(hz / fc)
-  const fuera = modo === 'highpass' ? -oct : oct
-  if (fuera <= -0.5) return 0
-  if (fuera <= 0) return 1.5 * Math.cos(((fuera + 0.5) / 0.5) * (Math.PI / 2) - Math.PI / 2) // lomito antes del corte
-  return Math.max(DB_ABAJO, -3 - 24 * fuera)
-}
-
-function CurvaFiltro({ frecuencia, modo, color, apagada, onFrecuencia }) {
+/**
+ * La curva de un filtro o una banda de EQ, calculada como la que suena (`respuestaFiltro`). Se arrastra de lado (la
+ * frecuencia) y, en una campana o una estantería, también arriba y abajo (la ganancia). Sin `onCambio` solo se ve
+ * (`chica`: más baja, para las tarjetas de components/CurvasFiltro.jsx).
+ */
+export function CurvaFiltro({ valores, color, apagada = false, onCambio, chica = false }) {
+  const { modo = 'lowpass', frecuencia, realce = 0 } = valores
   const svg = useRef(null)
   const arrastre = useRef(null)
-  const W = 300
-  const H = 120
+  const W = chica ? 200 : 300
+  const H = chica ? 100 : 120
   const arriba = 18
-  // 0 dB un poco abajo del borde (cabe el lomito de la resonancia); DB_ABAJO, en el piso.
-  const y0 = arriba + 6
-  const yDe = (db) => y0 - db * ((H - 22 - y0) / -DB_ABAJO)
+  const piso = chica ? H - 8 : H - 22
+  const corta = CORTA[modo]
+  // Cortes: 0 dB arriba y DB_ABAJO en el piso. Campana y estanterías: 0 dB en medio, ±DB_CAMPANA a los bordes.
+  const y0 = corta ? arriba + 6 : (arriba - 6 + piso) / 2
+  const yDe = corta ? (db) => y0 - db * ((piso - y0) / -DB_ABAJO) : (db) => y0 - (db * (piso - arriba + 6)) / 2 / DB_CAMPANA
+  const dbEn = (hz) => {
+    if (apagada) return 0
+    const db = respuestaFiltro(valores, hz)
+    return corta ? Math.max(DB_ABAJO, db) : Math.max(-DB_CAMPANA, Math.min(DB_CAMPANA, db))
+  }
   const puntos = []
-  for (let i = 0; i <= 120; i++) {
-    const x = i / 120
-    puntos.push([x * W, yDe(apagada ? 0 : respuesta(hzDe(x), frecuencia, modo))])
+  for (let i = 0; i <= 150; i++) {
+    const x = i / 150
+    puntos.push([x * W, yDe(dbEn(hzDe(x)))])
   }
   const linea = puntos.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
-  const area = `${linea} L${W} ${H - 22} L0 ${H - 22} Z`
+  const area = corta ? `${linea} L${W} ${piso} L0 ${piso} Z` : `${linea} L${W} ${y0} L0 ${y0} Z`
   const xc = xDe(frecuencia) * W
+  const yc = yDe(modo === 'peaking' ? realce : modo === 'lowshelf' || modo === 'highshelf' ? realce / 2 : dbEn(frecuencia))
+  const conGanancia = !corta
 
   const desdeDedo = (e) => {
     const r = svg.current.getBoundingClientRect()
     const hz = hzDe((e.clientX - r.left) / r.width)
-    onFrecuencia(Math.max(PERILLAS.frecuencia.min, Math.min(PERILLAS.frecuencia.max, hz)))
+    onCambio('frecuencia', Math.max(PERILLAS.frecuencia.min, Math.min(PERILLAS.frecuencia.max, hz)))
+    if (conGanancia) {
+      const y = ((e.clientY - r.top) / r.height) * H
+      const db = ((y0 - y) * 2 * DB_CAMPANA) / (piso - arriba + 6) / (modo === 'peaking' ? 1 : 0.5)
+      onCambio('realce', Math.round(Math.max(PERILLAS.realce.min, Math.min(PERILLAS.realce.max, db))))
+    }
   }
   return (
     <svg
       ref={svg}
       viewBox={`0 0 ${W} ${H}`}
-      className="h-32 w-full select-none"
-      style={{ touchAction: 'pan-y' }}
+      className={`${chica ? 'h-auto' : 'h-32'} w-full select-none`}
+      style={onCambio ? { touchAction: conGanancia ? 'none' : 'pan-y' } : undefined}
       role="img"
-      aria-label={`Filtro ${modo === 'highpass' ? 'pasa-altos' : 'pasa-bajos'} en ${textoHz(frecuencia)}`}
+      aria-label={`${NOMBRE_FILTRO[modo]} en ${textoHz(frecuencia)}${conGanancia ? `, ${realce > 0 ? '+' : ''}${realce} dB` : ''}`}
       data-curva-filtro={Math.round(frecuencia)}
+      data-modo={modo}
       onPointerDown={(e) => {
+        if (!onCambio) return
         arrastre.current = e.pointerId
         e.currentTarget.setPointerCapture?.(e.pointerId)
         desdeDedo(e)
@@ -254,18 +273,19 @@ function CurvaFiltro({ frecuencia, modo, color, apagada, onFrecuencia }) {
     >
       {[100, 1000, 10000].map((hz) => (
         <g key={hz}>
-          <line x1={xDe(hz) * W} x2={xDe(hz) * W} y1={arriba - 6} y2={H - 22} style={{ stroke: 'var(--color-zinc-200)' }} strokeDasharray="3 4" />
-          <text x={xDe(hz) * W} y={H - 6} textAnchor="middle" className="font-dato" style={{ fill: 'var(--color-zinc-500)', fontSize: 11 }}>
+          <line x1={xDe(hz) * W} x2={xDe(hz) * W} y1={arriba - 6} y2={piso} style={{ stroke: 'var(--color-zinc-200)' }} strokeDasharray="3 4" />
+          {!chica && <text x={xDe(hz) * W} y={H - 6} textAnchor="middle" className="font-dato" style={{ fill: 'var(--color-zinc-500)', fontSize: 11 }}>
             {textoHz(hz)}
-          </text>
+          </text>}
         </g>
       ))}
+      {!corta && <line x1={0} x2={W} y1={y0} y2={y0} style={{ stroke: 'var(--color-zinc-300)' }} strokeWidth="1.5" />}
       <path d={area} style={{ fill: apagada ? 'var(--color-zinc-100)' : claro(color), transition: 'fill 200ms' }} />
       <path d={linea} fill="none" strokeWidth="3" strokeLinejoin="round" style={{ stroke: apagada ? 'var(--color-zinc-400)' : tinta(color) }} />
       {!apagada && (
         <>
-          <line x1={xc} x2={xc} y1={arriba - 6} y2={H - 22} strokeWidth="2" style={{ stroke: tinta(color) }} />
-          <circle cx={xc} cy={yDe(-3)} r="9" style={{ fill: 'var(--color-white)', stroke: tinta(color) }} strokeWidth="3" />
+          <line x1={xc} x2={xc} y1={arriba - 6} y2={piso} strokeWidth="2" style={{ stroke: tinta(color) }} />
+          <circle cx={xc} cy={yc} r="9" style={{ fill: 'var(--color-white)', stroke: tinta(color) }} strokeWidth="3" />
         </>
       )}
     </svg>

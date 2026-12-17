@@ -56,6 +56,7 @@ export const CATALOGO = {
   '12.4': l(['produccion', 'armonia'], 'principiante', ['12.3', '5.4']),
   // Producción 2 · Efectos (módulo 14): la P2.1 no pide nada (se puede empezar por aquí)
   '14.1': l(['produccion'], 'principiante'),
+  '14.2': l(['produccion'], 'principiante', ['14.1']),
   // Ruta de letras
   L1: l(['letras'], 'principiante'),
   L2: l(['letras'], 'principiante', ['L1']),
