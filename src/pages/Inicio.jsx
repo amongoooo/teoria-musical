@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import AvisoInstalar from '../components/AvisoInstalar.jsx'
 import BotonNovedades from '../components/Novedades.jsx'
 import { BotonCurso, TarjetaHoy } from '../components/Tarjetas.jsx'
 import { InsigniaNivel } from '../components/XP.jsx'
@@ -44,6 +45,10 @@ export default function Inicio() {
         <h1 className="font-titulo text-4xl font-extrabold leading-none tracking-tight">Teoría Musical</h1>
       </motion.div>
 
+      {/* Solo en iPhone sin instalar: Safari borra los datos tras 7 días sin abrirla. */}
+      <motion.div variants={itemLista} className="empty:hidden">
+        <AvisoInstalar />
+      </motion.div>
       <motion.div variants={itemLista}>
         <SigueAqui curso={curso} />
       </motion.div>
