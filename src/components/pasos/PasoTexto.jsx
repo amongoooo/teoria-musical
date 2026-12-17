@@ -4,13 +4,15 @@ import BotonSonido from '../BotonSonido.jsx'
 import { CirculoSonoro } from '../CirculoQuintas.jsx'
 import Fichas from './Fichas.jsx'
 import LetraAnalizada from '../LetraAnalizada.jsx'
+import MapaBandas from '../MapaBandas.jsx'
 import MapaFunciones from '../MapaFunciones.jsx'
 import PianoRoll, { conIds } from '../PianoRoll.jsx'
 import Rejilla from '../Rejilla.jsx'
 import Rich from '../Rich.jsx'
 import Nota from './Nota.jsx'
+import CurvasFiltro from '../CurvasFiltro.jsx'
 
-/** Paso de explicación: párrafos, una letra analizada (colores de rima, esquema, sílabas), Piano Roll de ejemplo, círculo de quintas, mapa de funciones (T · S · D), rejilla de compases (blues), fichas que suenan y botones de sonido opcionales, y una nota al pie. */
+/** Paso de explicación: párrafos, una letra analizada (colores de rima, esquema, sílabas), Piano Roll de ejemplo, círculo de quintas, mapa de funciones (T · S · D), rejilla de compases (blues), mapa de bandas (P2.2), curvas de filtro que suenan (P2.2), fichas que suenan y botones de sonido opcionales, y una nota al pie. */
 export default function PasoTexto({ paso, leccionId }) {
   const [notasRoll] = useState(() => (paso.roll ? conIds(paso.roll.notas) : null))
   const color = acentoLeccion(leccionId)
@@ -33,6 +35,10 @@ export default function PasoTexto({ paso, leccionId }) {
       {paso.funciones && <MapaFunciones funciones={paso.funciones} color={color} />}
 
       {paso.rejilla && <Rejilla rejilla={paso.rejilla} color={color} />}
+
+      {paso.bandas && <MapaBandas bandas={paso.bandas} />}
+
+      {paso.curvas && <CurvasFiltro curvas={paso.curvas} color={color} />}
 
       {paso.fichas && <Fichas fichas={paso.fichas} />}
 

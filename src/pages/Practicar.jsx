@@ -28,7 +28,7 @@ const RELIEVE = '0 5px 0 var(--color-zinc-200)'
 
 /**
  * Los tipos de entrenamiento y sus ejercicios. Oído no es un área: el tipo va en Melodía y cada ejercicio en el color
- * de lo que entrena (Intervalos y Oído absoluto → Melodía, Acordes y Funciones → Armonía). `modo` = el de la teoría
+ * de lo que entrena (Intervalos y Oído absoluto → Melodía, Acordes y Funciones → Armonía, Frecuencias → Producción). `modo` = el de la teoría
  * (para su nivel), `descripcion` = qué se hace, en una línea.
  */
 const TIPOS = [
@@ -43,6 +43,8 @@ const TIPOS = [
       { id: 'acordes', nombre: 'Acordes', descripcion: 'Escucha un acorde y di qué tipo es.', acento: ARMONIA, href: rutas.oido('acordes') },
       { id: 'tocar', nombre: 'Toca el acorde', descripcion: 'Lee el acorde y toca sus notas en el piano.', acento: ARMONIA, href: rutas.oido('tocar') },
       { id: 'funciones', nombre: 'Funciones', descripcion: '¿Ese acorde es casa, salida o tensión?', acento: ARMONIA, href: rutas.oido('funciones'), requiere: '5.1' },
+      // Frecuencias (Producción, en coral): ¿qué banda del EQ cambió? Se abre con la P2.2.
+      { id: 'frecuencias', nombre: 'Frecuencias', descripcion: 'Suena normal y luego con una banda cambiada: ¿cuál?', acento: PRODUCCION, href: rutas.oido('frecuencias'), requiere: '14.2' },
       { id: 'absoluto', nombre: 'Oído absoluto', descripcion: 'Adivina la nota sin ninguna referencia.', acento: MELODIA, href: rutas.oido('absoluto') },
     ],
   },

@@ -517,3 +517,39 @@ export function limpiarOido({ cantidad = 7 } = {}) {
   getRuido().triggerAttackRelease(0.45, t0 + fin)
   return fin + 0.45 + 0.9 // ráfaga + ruido + silencio
 }
+
+// ---------------------------------------------------------------------------
+// Ruido rosa (práctica Frecuencias y lecciones de EQ, P2.2): parejo en cada octava, como el que se usa para afinar
+// una mezcla. Sale por la salida general, así que pasa por la cadena de efectos que esté puesta.
+// ---------------------------------------------------------------------------
+
+let rosa = null
+function getRosa() {
+  if (!rosa) {
+    rosa = new Tone.NoiseSynth({
+      noise: { type: 'pink' },
+      envelope: { attack: 0.02, decay: 0, sustain: 1, release: 0.06 },
+    }).toDestination()
+    rosa.volume.value = -10
+  }
+  return rosa
+}
+
+/**
+ * Toca `veces` ráfagas de ruido rosa de `duracion` segundos con `pausa` entre ellas (un sonido más: corta y lo cortan
+ * los demás). Devuelve la duración total.
+ */
+export function tocarRuido({ duracion = 1.2, veces = 1, pausa = 0.35, retraso = 0, alParar } = {}) {
+  startAudio()
+  const r = getRosa()
+  const total = veces * duracion + (veces - 1) * pausa
+  programar([{ t: retraso, nota: [], duracion: total }], {
+    alParar: () => {
+      r.triggerRelease(Tone.now())
+      alParar?.()
+    },
+  })
+  const t0 = Tone.now() + 0.05 + retraso
+  for (let i = 0; i < veces; i++) r.triggerAttackRelease(duracion, t0 + i * (duracion + pausa))
+  return retraso + total
+}

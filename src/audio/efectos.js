@@ -35,6 +35,9 @@ export const PERILLAS = {
   mezcla: { nombre: 'Mix', min: 0, max: 1, texto: (v) => `${Math.round(v * 100)} %` },
   decay: { nombre: 'Decay', min: 0.3, max: 8, escala: 'log', texto: (s) => `${s.toFixed(1)} s` },
   cantidad: { nombre: 'Drive', min: 0, max: 1, texto: (v) => `${Math.round(v * 100)} %` },
+  // EQ (P2.2): la ganancia de una campana o una estantería y su Q (ancho: baja = ancha, alta = angosta).
+  realce: { nombre: 'Ganancia', min: -15, max: 15, paso: 1, texto: textoDb },
+  q: { nombre: 'Q', min: 0.3, max: 12, escala: 'log', texto: (v) => v.toFixed(1).replace('.', ',') },
 }
 
 /** Perilla (0–1) → valor real. */
@@ -55,7 +58,9 @@ export function aPerilla(id, valor) {
 /**
  * Los EFECTOS que sabe hacer la app. Cada uno: { tipo, …sus valores } → nodo de Tone.js; `perillas` = los valores que
  * se pueden girar (ids de PERILLAS) y `poner(nodo, valores)` los aplica en vivo.
- *  - filtro      { modo: 'lowpass' | 'highpass', frecuencia, q }
+ *  - filtro      { modo, frecuencia, q, realce }: modo 'lowpass' | 'highpass' (24 dB/oct), 'peaking' (campana),
+ *                'lowshelf' | 'highshelf' (estanterías) o 'bandpass' (una banda sola); `realce` = la ganancia en dB de
+ *                la campana o la estantería (P2.2)
  *  - eq          { graves, medios, agudos } en dB (EQ de 3 bandas)
  *  - compresor   { umbral, ratio, ataque, release } (dB, x:1, segundos)
  *  - saturacion  { cantidad } (0–1)
@@ -63,10 +68,22 @@ export function aPerilla(id, valor) {
  *  - delay       { tiempo, feedback, mezcla } (tiempo en segundos o '8n')
  *  - ganancia    { ganancia } en dB · fader { fader } en dB (el volumen del canal: lo que pasa de 0 dB, al techo)
  */
+const qInicial = (modo) => (modo === 'peaking' ? 1 : modo === 'bandpass' ? 1.4 : 0.8)
+
 const EFECTOS = {
   filtro: {
-    crear: (v) => new Tone.Filter({ type: v.modo ?? 'lowpass', frequency: v.frecuencia ?? 18000, Q: v.q ?? 0.8, rolloff: -24 }),
-    poner: (n, v) => v.frecuencia !== undefined && n.frequency.rampTo(v.frecuencia, 0.05),
+    crear: (v) => {
+      const modo = v.modo ?? 'lowpass'
+      // Los pasa-bajos y pasa-altos, de 24 dB/oct (dos biquads); los demás, de uno (si no, la campana subiría el doble).
+      const corte = modo === 'lowpass' || modo === 'highpass'
+      return new Tone.Filter({ type: modo, frequency: v.frecuencia ?? 18000, Q: v.q ?? qInicial(modo), gain: v.realce ?? 0, rolloff: corte ? -24 : -12 })
+    },
+    poner: (n, v) => {
+      if (v.frecuencia !== undefined) n.frequency.rampTo(v.frecuencia, 0.05)
+      if (v.q !== undefined) n.Q.rampTo(v.q, 0.05)
+      // Lineal: la rampa en dB de Tone (exponencial) da NaN al cruzar 0 dB mientras se arrastra.
+      if (v.realce !== undefined) n.gain.linearRampTo(v.realce, 0.05)
+    },
   },
   eq: {
     crear: (v) => new Tone.EQ3({ low: v.graves ?? 0, mid: v.medios ?? 0, high: v.agudos ?? 0, lowFrequency: 250, highFrequency: 3500 }),
@@ -169,11 +186,12 @@ export function ponerCadena(efectos) {
       efectos[i] = { ...efectos[i], ...valores }
       EFECTOS[efectos[i].tipo].poner(nodos[i], valores)
     },
-    /** Con o sin efecto (A/B). */
-    conEfecto(si) {
+    /** Con o sin efecto (A/B). `en`: dentro de cuántos segundos (para «normal → cambiado» en un mismo sonido). */
+    conEfecto(si, en = 0) {
       if (quitada) return
-      seco.gain.rampTo(si ? 0 : 1, 0.03)
-      mojado.gain.rampTo(si ? cadena.compensa : 0, 0.03)
+      const cuando = Tone.now() + en
+      seco.gain.rampTo(si ? 0 : 1, en ? 0.015 : 0.03, cuando)
+      mojado.gain.rampTo(si ? cadena.compensa : 0, en ? 0.015 : 0.03, cuando)
       cadena.activo = si
     },
     activo: true,
@@ -211,4 +229,44 @@ export function ponerCadena(efectos) {
 /** Quita la cadena que esté puesta (la salida vuelve a ir directo). */
 export function quitarCadena() {
   actual?.quitar()
+}
+
+/**
+ * La respuesta en frecuencia de un filtro del motor, en dB, calculada como la de un biquad (fórmulas RBJ; el pasa-bajos y
+ * el pasa-altos van dos veces, como en `filtro`). Para dibujar la curva sin que tenga que estar sonando.
+ *  respuestaFiltro({ modo, frecuencia, q, realce }, hz) → dB
+ */
+export function respuestaFiltro({ modo = 'lowpass', frecuencia = 1000, q, realce = 0 }, hz, sampleRate = 48000) {
+  const Q = q ?? qInicial(modo)
+  const w0 = (2 * Math.PI * Math.min(frecuencia, sampleRate * 0.49)) / sampleRate
+  const cos = Math.cos(w0)
+  const alfa = Math.sin(w0) / (2 * Q)
+  const A = Math.pow(10, realce / 40)
+  let b0, b1, b2, a0, a1, a2
+  if (modo === 'lowpass') [b0, b1, b2, a0, a1, a2] = [(1 - cos) / 2, 1 - cos, (1 - cos) / 2, 1 + alfa, -2 * cos, 1 - alfa]
+  else if (modo === 'highpass') [b0, b1, b2, a0, a1, a2] = [(1 + cos) / 2, -(1 + cos), (1 + cos) / 2, 1 + alfa, -2 * cos, 1 - alfa]
+  else if (modo === 'bandpass') [b0, b1, b2, a0, a1, a2] = [alfa, 0, -alfa, 1 + alfa, -2 * cos, 1 - alfa]
+  else if (modo === 'peaking') [b0, b1, b2, a0, a1, a2] = [1 + alfa * A, -2 * cos, 1 - alfa * A, 1 + alfa / A, -2 * cos, 1 - alfa / A]
+  else {
+    const raiz = 2 * Math.sqrt(A) * alfa
+    if (modo === 'lowshelf')
+      [b0, b1, b2, a0, a1, a2] = [
+        A * (A + 1 - (A - 1) * cos + raiz), 2 * A * (A - 1 - (A + 1) * cos), A * (A + 1 - (A - 1) * cos - raiz),
+        A + 1 + (A - 1) * cos + raiz, -2 * (A - 1 + (A + 1) * cos), A + 1 + (A - 1) * cos - raiz,
+      ]
+    else
+      [b0, b1, b2, a0, a1, a2] = [
+        A * (A + 1 + (A - 1) * cos + raiz), -2 * A * (A - 1 + (A + 1) * cos), A * (A + 1 + (A - 1) * cos - raiz),
+        A + 1 - (A - 1) * cos + raiz, 2 * (A - 1 - (A + 1) * cos), A + 1 - (A - 1) * cos - raiz,
+      ]
+  }
+  const w = (2 * Math.PI * hz) / sampleRate
+  // |H(e^jw)| con números complejos a mano.
+  const parte = (c0, c1, c2) => {
+    const re = c0 + c1 * Math.cos(w) + c2 * Math.cos(2 * w)
+    const im = -(c1 * Math.sin(w) + c2 * Math.sin(2 * w))
+    return Math.hypot(re, im)
+  }
+  const db = 20 * Math.log10(parte(b0, b1, b2) / parte(a0, a1, a2))
+  return modo === 'lowpass' || modo === 'highpass' ? 2 * db : db
 }
