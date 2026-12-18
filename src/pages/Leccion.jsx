@@ -23,7 +23,7 @@ import Rich from '../components/Rich.jsx'
 import { TarjetaXP } from '../components/XP.jsx'
 import { areaDe, xpLeccion } from '../components/useXP.js'
 import { XP, sumarXP } from '../progress/xp.js'
-import { etiquetaPaso, puedeFallar } from '../content/actividad.js'
+import { etiquetaPaso, puedeFallar, soloRonda } from '../content/actividad.js'
 import { RondaActual } from '../components/exercises/rondaActual.js'
 import { alternarBandera, bandera as banderaDe, claveRonda, ponerBandera, useBanderas } from '../progress/banderas.js'
 import { acentoLeccion, codigoLeccion, faltanRequisitos, getLeccion, getModulo, leccionDisponible } from '../content/index.js'
@@ -44,7 +44,7 @@ import { REFLEJO_BOTON, VIDRIO, VIDRIO_BOTON } from '../ui/vidrio.js'
 /** Pasos que nunca muestran retroalimentación (el recuadro del foquito): su botón flota solo, sin panel. */
 const SIN_INFORMACION = new Set(['texto', 'siente', 'reto'])
 
-const PASOS = {
+export const PASOS = {
   texto: PasoTexto,
   siente: PasoSiente,
   elegir: EscuchaElige,
@@ -585,20 +585,16 @@ function pasoActual(leccion, indice, enRepaso) {
   return (porRonda[r] ??= soloRonda(original, r))
 }
 
-export function soloRonda(paso, r) {
-  if (paso.rondas) return { ...paso, rondas: [paso.rondas[r] ?? paso.rondas[0]] }
-  if (paso.objetivo?.rondas) return { ...paso, objetivo: { ...paso.objetivo, rondas: [paso.objetivo.rondas[r] ?? paso.objetivo.rondas[0]] } }
-  return paso
-}
 
 /**
  * Etiqueta del paso: ícono de su actividad + nombre del ejercicio (catálogo de INTERACCIONES.md),
  * p. ej. «Oído · Escuchar y elegir». Las explicaciones no llevan etiqueta.
- * En el repaso del final, delante va «Repaso» con su ícono, en rojo.
+ * En el repaso del final, delante va «Repaso» con su ícono, en rojo; en el repaso de Apuntes (`repaso: 'apuntes'`), con la
+ * bandera.
  * `paso.pista` (pedido del usuario): al lado, un botoncito de bombilla (oro = pista) que despliega el texto debajo;
  * tocarlo otra vez lo recoge.
  */
-function Etiqueta({ paso, indice, repaso = false, bandera = null }) {
+export function Etiqueta({ paso, indice, repaso = false, bandera = null }) {
   const [verPista, setVerPista] = useState(false)
   const e = etiquetaPaso(paso, indice)
   if (!e) return null
@@ -609,7 +605,7 @@ function Etiqueta({ paso, indice, repaso = false, bandera = null }) {
         <p className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 py-1 pr-3 pl-2.5 text-sm font-bold text-zinc-700">
           {repaso && (
             <span className="inline-flex items-center gap-1 text-mal-tinta" data-etiqueta-repaso>
-              <Repaso className="size-[18px]" />
+              {repaso === 'apuntes' ? <Bandera llena className="size-[18px]" /> : <Repaso className="size-[18px]" />}
               Repaso ·
             </span>
           )}

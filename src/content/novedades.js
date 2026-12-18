@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-18-repasar',
+    fecha: '18 dic 2026',
+    titulo: 'Repasar lo marcado',
+    cosas: [
+      {
+        texto: '**Repasar lo marcado** en Aprender › Apuntes (y «Repasar» en cada lección): por cada bandera, una **pregunta parecida**, nunca la misma. Acierta **2 veces seguidas** y la bandera baja sola.',
+        donde: { etiqueta: 'Abrir Apuntes', href: '#/aprender/apuntes' },
+      },
+    ],
+  },
+  {
     id: '2026-12-18-apuntes',
     fecha: '18 dic 2026',
     titulo: 'Banderas y Apuntes',

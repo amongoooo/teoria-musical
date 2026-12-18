@@ -23,12 +23,12 @@ export const HUNDIR = { boton: 0.96, tarjeta: 0.98 }
 /** Profundidad de cada ruta: sirve para saber si se avanza (entra por la derecha) o se vuelve. */
 export function profundidad(ruta) {
   if (['inicio', 'aprender', 'practicar', 'herramientas', 'configuracion'].includes(ruta.pagina)) return 0 // las 4 pestañas
-  if (ruta.pagina === 'leccion' || ruta.pagina === 'prueba') return 2
+  if (ruta.pagina === 'leccion' || ruta.pagina === 'prueba' || ruta.pagina === 'repasar') return 2
   if (ruta.pagina === 'oido' || ruta.pagina === 'ritmo' || ruta.pagina === 'letras') return ruta.id ? 2 : 1
   if (ruta.pagina === 'vocabulario') return ruta.id ? 3 : 2
   if (ruta.pagina === 'gigantes') return /^(cancion|artista|genero)\//.test(ruta.id ?? '') ? 2 : 1 // apartados y, más adentro, cada ficha
   if (ruta.pagina === 'curso' || ruta.pagina === 'generos') return ruta.id ? 2 : 1
-  if (ruta.pagina === 'apuntes') return 1 // los apuntes de una lección (desde Aprender › Apuntes) // el curso y, más adentro, cada bloque
+  if (ruta.pagina === 'apuntes') return 1 // los apuntes de una lección (desde Aprender › Apuntes)
   return 1 // módulo y explorador del círculo
 }
 
