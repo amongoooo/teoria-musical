@@ -74,8 +74,8 @@ export default function EligeEnCirculo({ paso, leccionId, setAccion, siguiente, 
       avanza: ultima,
       feedback:
         resultado === 'bien'
-          ? { tipo: 'bien', titulo: '¡Correcto!', texto: ronda.explicacion }
-          : { tipo: resultado === 'rojo' ? 'error' : 'mal', titulo: `La respuesta era: ${correcta.nombre}`, texto: ronda.explicacion },
+          ? { tipo: 'bien', titulo: '¡Correcto!', texto: ronda.explicacion, piano: ronda.piano }
+          : { tipo: resultado === 'rojo' ? 'error' : 'mal', titulo: `La respuesta era: ${correcta.nombre}`, texto: ronda.explicacion, piano: ronda.piano },
       onClick: () => {
         if (ultima) return siguiente()
         setR(r + 1)

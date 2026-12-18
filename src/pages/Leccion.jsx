@@ -20,6 +20,7 @@ import MarcaPalabras from '../components/exercises/MarcaPalabras.jsx'
 import FlowEjercicio from '../components/exercises/FlowEjercicio.jsx'
 import PasoTexto from '../components/pasos/PasoTexto.jsx'
 import Rich from '../components/Rich.jsx'
+import MiniPianoRespuesta from '../components/MiniPianoRespuesta.jsx'
 import { TarjetaXP } from '../components/XP.jsx'
 import { areaDe, xpLeccion } from '../components/useXP.js'
 import { XP, sumarXP } from '../progress/xp.js'
@@ -397,7 +398,7 @@ function Visor({ leccion, soloReto, guiada, onRepetir }) {
         )}
       </motion.main>
 
-      <BarraAccion accion={boton} navegacion={navegacion} />
+      <BarraAccion accion={boton} navegacion={navegacion} acento={acento} />
     </div>
   )
 }
@@ -683,7 +684,7 @@ function BotonBandera({ marcada, onAlternar }) {
  * verde (siguiente), y la palabra del centro gira como un carrusel a «Atrás» o «Continuar». Al soltar en «suelta
  * para ir», pasa y el color del paso nuevo se extiende desde ese lado. { puede(dir) → bool, ir(dir), invertido }.
  */
-export function BarraAccion({ accion, navegacion = null }) {
+export function BarraAccion({ accion, navegacion = null, acento = null }) {
   const { feedback } = accion
   // Sin retroalimentación posible (explicaciones, «Empezar»…): solo el botón de vidrio, flotando, sin el panel
   // (pedido del usuario). Su color es un poco translúcido y desenfoca lo de detrás: se nota que es vidrio.
@@ -774,7 +775,7 @@ export function BarraAccion({ accion, navegacion = null }) {
             transition={RESORTE.suave}
             className="pointer-events-auto relative flex flex-col gap-2 rounded-[1.625rem] border border-zinc-200 bg-white p-2 shadow-[0_8px_28px_rgb(16_18_28/0.14)] dark:shadow-[0_8px_28px_rgb(0_0_0/0.5)]"
           >
-        {feedback && <Retroalimentacion key={feedback.tipo + feedback.titulo + feedback.texto} feedback={feedback} />}
+        {feedback && <Retroalimentacion key={feedback.tipo + feedback.titulo + feedback.texto} feedback={feedback} acento={acento} />}
         {accion.ayuda && <p className="relative px-2 py-1 text-center text-sm font-medium text-zinc-600">{accion.ayuda}</p>}
           </motion.div>
         )}
@@ -833,7 +834,7 @@ export function BarraAccion({ accion, navegacion = null }) {
  * dos veces, cuenta como mal). Con `plegable` (pedido del usuario: al tocar una nota equivocada solo «Esa es Fa4.»), la
  * explicación se despliega al tocar la tarjeta y se recoge al tocarla otra vez o al tocar cualquier otra parte.
  */
-function Retroalimentacion({ feedback }) {
+function Retroalimentacion({ feedback, acento = null }) {
   const { tipo } = feedback
   const plegable = Boolean(feedback.plegable && feedback.texto)
   const [abierta, setAbierta] = useState(false)
@@ -891,6 +892,9 @@ function Retroalimentacion({ feedback }) {
     </>
   )
   const clase = `relative flex max-h-36 w-full flex-col gap-0.5 overflow-y-auto rounded-2xl px-4 py-3 text-left ${color}`
+  // MINI PIANO de la respuesta (`feedback.piano`, components/MiniPianoRespuesta.jsx): debajo de la explicación, en la
+  // misma tarjeta de color. Solo lo mandan los ejercicios cuando la respuesta ya se ve (bien o rojo).
+  const piano = plegable ? null : (feedback.piano ?? null)
   return (
     <motion.div
       ref={ref}
@@ -905,6 +909,11 @@ function Retroalimentacion({ feedback }) {
         <Pulsable tipo="tarjeta" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} className={clase}>
           {contenido}
         </Pulsable>
+      ) : piano ? (
+        <div className={`flex flex-col gap-2.5 rounded-2xl px-4 pt-3 pb-3 ${color}`}>
+          <div className="flex max-h-28 flex-col gap-0.5 overflow-y-auto text-left">{contenido}</div>
+          <MiniPianoRespuesta piano={piano} acento={acento ?? 'var(--color-zinc-900)'} />
+        </div>
       ) : (
         <div className={clase}>{contenido}</div>
       )}

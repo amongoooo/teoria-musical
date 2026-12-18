@@ -197,7 +197,7 @@ function Visor({ id, onOtraVez }) {
         )}
       </motion.main>
 
-      <BarraAccion accion={boton} navegacion={navegacion} />
+      <BarraAccion accion={boton} navegacion={navegacion} acento={acento} />
     </div>
   )
 }
