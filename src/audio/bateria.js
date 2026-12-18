@@ -1,7 +1,9 @@
-// Batería sintetizada con Tone.js (sin samples): bombo, caja, hi-hat (cerrado y abierto), palmas, clic de metrónomo, un tom agudo
+// Batería sintetizada con Tone.js (sin samples). Cada sonido sale por su CANAL (audio/canales.js: bombo, caja, hats,
+// perc y 808), como en el Mixer de FL: bombo, caja, hi-hat (cerrado y abierto), palmas, clic de metrónomo, un tom agudo
 // (el patrón del entrenamiento de ritmo; `toque` es el mismo tom en otra voz, para lo que se toca en vivo en el pad), el
 // CENCERRO del phonk y el 808 (P1.4: un bombo largo con nota, `nota808`).
 import * as Tone from 'tone'
+import { canal } from './canales.js'
 
 let kit = null
 
@@ -10,29 +12,29 @@ function crearKit() {
     pitchDecay: 0.04,
     octaves: 6,
     envelope: { attack: 0.001, decay: 0.35, sustain: 0, release: 0.1 },
-  }).toDestination()
+  }).connect(canal('bombo'))
   kick.volume.value = -2
 
-  const filtroCaja = new Tone.Filter(1800, 'bandpass').toDestination()
+  const filtroCaja = new Tone.Filter(1800, 'bandpass').connect(canal('caja'))
   const snare = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.16, sustain: 0 } }).connect(filtroCaja)
   snare.volume.value = 2
-  const cuerpo = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.1, sustain: 0 } }).toDestination()
+  const cuerpo = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.1, sustain: 0 } }).connect(canal('caja'))
   cuerpo.volume.value = -12
 
-  const filtroHat = new Tone.Filter(8000, 'highpass').toDestination()
+  const filtroHat = new Tone.Filter(8000, 'highpass').connect(canal('hats'))
   const hat = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.045, sustain: 0 } }).connect(filtroHat)
   hat.volume.value = -10
 
   // Hat abierto (Producción, P1.2): el mismo ruido con cola larga. Un hat cerrado lo corta, como en una batería real.
-  const filtroAbierto = new Tone.Filter(7000, 'highpass').toDestination()
+  const filtroAbierto = new Tone.Filter(7000, 'highpass').connect(canal('hats'))
   const ohat = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.32, sustain: 0, release: 0.03 } }).connect(filtroAbierto)
   ohat.volume.value = -11
 
-  const filtroClap = new Tone.Filter(1200, 'bandpass').toDestination()
+  const filtroClap = new Tone.Filter(1200, 'bandpass').connect(canal('caja'))
   const clap = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.001, decay: 0.12, sustain: 0 } }).connect(filtroClap)
   clap.volume.value = 2
 
-  const click = new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 } }).toDestination()
+  const click = new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 } }).connect(canal('perc'))
   click.volume.value = -6
 
   // Tom agudo («toc»): se distingue del bombo (grave), de la caja y el hi-hat (ruido) y del clic (agudo). Dos voces
@@ -42,14 +44,14 @@ function crearKit() {
       pitchDecay: 0.015,
       octaves: 2.5,
       envelope: { attack: 0.001, decay: 0.14, sustain: 0, release: 0.05 },
-    }).toDestination()
+    }).connect(canal('perc'))
     t.volume.value = -3
     return t
   }
 
   // Cencerro (P1.4, la firma del phonk): dos ondas cuadradas desafinadas (540 y 800 Hz, como el de la TR-808) por un
   // filtro de banda, con un golpe corto y una cola breve.
-  const filtroCencerro = new Tone.Filter(2600, 'bandpass').toDestination()
+  const filtroCencerro = new Tone.Filter(2600, 'bandpass').connect(canal('perc'))
   const envCencerro = new Tone.AmplitudeEnvelope({ attack: 0.001, decay: 0.28, sustain: 0, release: 0.05 }).connect(filtroCencerro)
   const tonoCencerro = new Tone.Gain(0.35).connect(envCencerro)
   for (const f of [540, 800]) new Tone.Oscillator(f, 'square').connect(tonoCencerro).start()
@@ -102,7 +104,7 @@ const COLA = 1.6 // segundos en que la cola se apaga sola
 const GLIDE = 0.12 // segundos del deslizamiento
 
 function crearBajo() {
-  const salida = new Tone.Gain(1).toDestination()
+  const salida = new Tone.Gain(1).connect(canal('808'))
   const saturacion = new Tone.Distortion({ distortion: 0.7, wet: 0.3 }).connect(salida)
   const vca = new Tone.Gain(0).connect(saturacion)
   const osc = new Tone.Oscillator(55, 'sine').connect(vca).start()

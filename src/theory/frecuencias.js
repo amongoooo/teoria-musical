@@ -52,3 +52,106 @@ export const BEAT = {
 }
 /** Lo que dura un compás de un loop (s): ahí empieza la segunda vuelta. */
 export const compasDe = (f) => ((f.tiempos ?? 4) * 60) / f.bpm
+
+// ---------------------------------------------------------------------------
+// CANALES Y ESPACIO (P2.3 «EQ: carácter y espacio»; propuesta: https://claude.ai/artifact/H6T2RnBtTx45GZyC2zYzY1)
+// ---------------------------------------------------------------------------
+
+const gauss = (hz, centro, ancho, pico = 0) => pico - 12 * (Math.log2(hz / centro) / ancho) ** 2
+const PISO = -40
+
+/**
+ * Los SONIDOS de la mezcla, cada uno en su canal (audio/canales.js): nombre, color (para distinguirlos en el mapa y en el
+ * espectro), sus FRANJAS (dónde vive, en Hz: lo que dibuja el mapa de canales, L14) y su HUELLA = cuánto tiene en cada
+ * frecuencia (dB, 0 = lo más fuerte; un modelo para dibujar, no una medida). Con un EQ encima, la huella se mueve con la
+ * curva real del filtro (respuestaFiltro).
+ */
+export const SONIDOS_MEZCLA = [
+  { id: 'bombo', nombre: 'Bombo', color: '#ec6a3f', franjas: [[50, 120], [3000, 5000]], papel: 'El golpe (~100 Hz) y el clic (3–5 kHz).', huella: (hz) => Math.max(gauss(hz, 85, 0.75), gauss(hz, 4000, 0.5, -14), PISO) },
+  { id: '808', nombre: '808', color: '#8b6cf0', franjas: [[35, 200]], papel: 'El sub (40–60 Hz) y sus armónicos.', huella: (hz) => Math.max(gauss(hz, 52, 0.85), gauss(hz, 110, 0.9, -6) - (hz > 250 ? 10 * Math.log2(hz / 250) : 0), PISO) },
+  { id: 'caja', nombre: 'Caja', color: '#3f9fd8', franjas: [[150, 250], [1000, 5000]], papel: 'El cuerpo (200 Hz) y el chasquido.', huella: (hz) => Math.max(gauss(hz, 200, 0.6, -6), gauss(hz, 2200, 1.2, -4), PISO) },
+  { id: 'hats', nombre: 'Hats', color: '#c8962e', franjas: [[6000, 16000]], papel: 'Puro aire y brillo.', huella: (hz) => Math.max(gauss(hz, 10000, 0.9, -6), PISO) },
+  { id: 'acordes', nombre: 'Acordes', color: '#2fa58a', franjas: [[150, 3000]], papel: 'Llenan los medios: cuerpo y presencia.', huella: (hz) => Math.max(gauss(hz, 500, 1.6, -3), gauss(hz, 2800, 0.9, -8), PISO) },
+  { id: 'melodia', nombre: 'Melodía', color: '#d94f8a', franjas: [[500, 5000]], papel: 'Vive en los medios y la presencia (2–4 kHz).', huella: (hz) => Math.max(gauss(hz, 1600, 1.4, -2), PISO) },
+]
+export const SONIDO_MEZCLA = Object.fromEntries(SONIDOS_MEZCLA.map((s) => [s.id, s]))
+
+/** Las frecuencias (Hz) con las que se dibuja y se mide un espectro: de `desde` a `hasta`, repartidas en escala log. */
+export const rejillaHz = (n = 120, desde = 25, hasta = 12000) => Array.from({ length: n }, (_, i) => desde * (hasta / desde) ** (i / (n - 1)))
+
+/**
+ * Cuánto se TAPAN dos huellas (0–1, relativo a sin EQ): suma, en las frecuencias de `hz`, la parte donde las dos están
+ * fuertes (el mínimo de las dos, sobre −20 dB). `eqA` / `eqB`: (hz) → dB que el EQ le suma a cada una.
+ */
+export function solape(a, b, { eqA = () => 0, eqB = () => 0, hz = rejillaHz(80, 30, 8000) } = {}) {
+  const fuerte = (x) => Math.max(0, x + 20)
+  let con = 0
+  let sin = 0
+  for (const f of hz) {
+    con += fuerte(Math.min(a.huella(f) + eqA(f), b.huella(f) + eqB(f)))
+    sin += fuerte(Math.min(a.huella(f), b.huella(f)))
+  }
+  return sin ? con / sin : 0
+}
+
+/** ¿Dónde se enciman dos franjas? [[desde, hasta], …] */
+export function encimadas(a, b) {
+  const out = []
+  for (const [x0, x1] of a.franjas) for (const [y0, y1] of b.franjas) if (Math.min(x1, y1) > Math.max(x0, y0)) out.push([Math.max(x0, y0), Math.min(x1, y1)])
+  return out
+}
+
+// El BEAT DE LA MEZCLA (P2.3): trap a 140 con bombo, caja, hats y 808 (saturado: llena 100–300 Hz y tapa el golpe del
+// bombo), acordes de piano en el registro medio y una MELODÍA de sinte (`inst: 'melodia'`, su propio canal) en la
+// presencia. Dos compases: La menor y Fa.
+const MELODIA = [
+  ['E5', 0, 2], ['C5', 2, 2], ['D5', 4, 3], ['E5', 7, 1], ['G5', 8, 4], ['E5', 12, 4],
+  ['A5', 16, 2], ['G5', 18, 2], ['E5', 20, 3], ['D5', 23, 1], ['C5', 24, 4], ['D5', 28, 4],
+]
+
+/**
+ * El beat de la mezcla. `velMelodia`: fuerza de la melodía (bajita = la tapan los acordes); `velAcordes`: la de los
+ * acordes; `saturado`: el 808 sucio que tapa al bombo; `melodia: false` = sin melodía; `acordesGraves`: acordes con
+ * graves de sobra; `compases`: vueltas. `efectos` (por canal) y `solo` pasan tal cual al sonido.
+ */
+export function beatMezcla({ saturado = true, velMelodia = 0.55, velAcordes = 0.5, melodia = true, acordesGraves = false, compases = 2, etiqueta, efectos, solo } = {}) {
+  const base = con808(
+    GENEROS.trap.patron,
+    [
+      { nota: 'A1', paso: 0, pasos: 7 },
+      { nota: 'A1', paso: 7, pasos: 3 },
+      { nota: 'A1', paso: 10, pasos: 6 },
+      { nota: 'F1', paso: 16, pasos: 7 },
+      { nota: 'F1', paso: 23, pasos: 3 },
+      { nota: 'F1', paso: 26, pasos: 6 },
+    ],
+    {
+      bpm: 140,
+      vueltas: compases,
+      saturado,
+      velocidadAcordes: velAcordes,
+      // Con `acordesGraves`, la mano izquierda baja dos octavas: barro y graves que chocan con el 808.
+      acordes: [
+        { notas: [...(acordesGraves ? ['A1', 'A2', 'E3'] : []), 'A3', 'C4', 'E4', 'A4', 'C5'], paso: 0, pasos: 16 },
+        { notas: [...(acordesGraves ? ['F1', 'F2', 'C3'] : []), 'F3', 'A3', 'C4', 'F4', 'A4'], paso: 16, pasos: 16 },
+      ],
+    },
+  )
+  const groove = melodia ? [...base.groove, ...MELODIA.map(([nota, inicio, duracion]) => ({ nota, inicio, duracion, velocity: velMelodia, inst: 'melodia' }))] : base.groove
+  return { ...base, groove, ...(etiqueta ? { etiqueta } : {}), ...(efectos ? { efectos } : {}), ...(solo ? { solo } : {}) }
+}
+
+/** Solo los ACORDES de la mezcla (sin batería): para darles carácter con un EQ en la salida general. */
+export const acordesMezcla = ({ etiqueta, efectos } = {}) => ({
+  ...con808(null, [], {
+    bpm: 140,
+    vueltas: 2,
+    velocidadAcordes: 0.5,
+    acordes: [
+      { notas: ['A3', 'C4', 'E4', 'A4', 'C5'], paso: 0, pasos: 16 },
+      { notas: ['F3', 'A3', 'C4', 'F4', 'A4'], paso: 16, pasos: 16 },
+    ],
+  }),
+  ...(etiqueta ? { etiqueta } : {}),
+  ...(efectos ? { efectos } : {}),
+})

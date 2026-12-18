@@ -28,10 +28,11 @@ export const ORDEN = [
   'meta:vocab:amor:20', 'meta:seguir:9:2', 'reto:ruta-progresiones', 'meta:letra:2', 'reto:curso-cancion-completa',
   'meta:absoluto:2:1', '3.6', 'reto:ruta-melodia', '12.1', '12.2', 'meta:eco:5:2', 'reto:ruta-beats-generos', '12.3',
   '12.4', 'reto:ruta-beats-trap', 'reto:ruta-beats-loop', 'reto:ruta-beats-completo', '3.7', '14.1', '14.2',
+  '14.3',
 ]
 
 /** Cuántos de ORDEN entraban en cada versión del código (la versión es su posición). Solo se añaden al final. */
-export const VERSIONES = [82]
+export const VERSIONES = [82, 83]
 
 const ALFABETO = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 const N = 32

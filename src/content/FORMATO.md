@@ -47,6 +47,8 @@ Donde se pida un sonido:
 { groove: [{ nota: 'click', inicio: 0, velocity: 1 }, …], tiempos: 3, porTiempo: 2 }  // patrón propio
 { ...cualquierSonido, efectos: [{ tipo: 'reverb', mezcla: 0.3, decay: 2.5 }] }        // pasa por una cadena de efectos (P2.x)
 { ...cualquierSonido, efectos: […], cambio: 1.55 }       // la cadena se enciende a los 1,55 s (normal → cambiado, práctica Frecuencias)
+{ ...cualquierSonido, efectos: { '808': [campana], acordes: [pasaAltos] } }   // efectos POR CANAL (P2.3, audio/canales.js)
+{ ...cualquierSonido, solo: ['808'] }                    // solo suenan esos canales (bombo, caja, hats, perc, 808, acordes, melodia)
 { ruido: 'rosa', duracion: 1.2, veces: 2, pausa: 0.35 }   // ruido rosa (todas las frecuencias), sin archivos (P2.2)
 ```
 
@@ -145,6 +147,7 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar): un loop pasa por efectos y se giran sus perillas |
+| `espacio` | `components/exercises/EspacioEjercicio.jsx` | Hacer espacio (S6): el EQ en un solo canal del beat, con el solape de dos sonidos en oro |
 
 ### `marcar`
 
@@ -568,6 +571,31 @@ El dibujo depende del efecto: **curva** del filtro (la respuesta real, `respuest
 o una estantería, también arriba y abajo = la ganancia), **medidor** de picos (`fader`, `ganancia`: verde, oro
 pasando −3 dB, rojo y «Clip» pasando 0 dB; la zona en el color de la lección) o **cola** de la reverb (seco y mojado).
 No puntúan.
+
+### `espacio` (Hacer espacio, P2.3)
+
+```js
+{
+  tipo: 'espacio',
+  titulo: 'Hazle espacio al bombo',
+  fuente: beatMezcla({ melodia: false }),   // theory/frecuencias.js: bombo, caja, hats, 808, acordes y melodía (inst: 'melodia')
+  canal: '808',                             // dónde va el EQ (solo ahí: ponerCadena(efectos, { canal }))
+  contra: 'bombo',                          // el que se tapa (suena igual)
+  efecto: { tipo: 'filtro', modo: 'peaking', frecuencia: 100, realce: 0, q: 1.3 },
+  perillas: ['frecuencia', 'realce'],
+  rango: { frecuencia: [40, 400], realce: [-12, 6] },   // opcional: el recorrido de las perillas y del arrastre
+  objetivo: {
+    instruccion: '…',
+    meta: { frecuencia: [80, 140], realce: [-6, -3] },          // 1 s sonando dentro = listo
+    pasado: { clave: 'realce', menor: -7, texto: '…' },          // o { clave: 'frecuencia', mayor: 90 }: aviso en oro
+    tituloBien: '¡Se oyen los dos!', mensaje: '…',
+  },
+}
+```
+
+El espectro usa la **huella** de cada sonido (`SONIDOS_MEZCLA` de `theory/frecuencias.js`) movida por la curva real del EQ;
+el solape (`solape`) se calcula de ahí. Mientras suena, encima va una línea fina con el espectro de verdad (`espectro` de
+`audio/canales.js`). En un sonido, un filtro con `dinamico: { canal: 'bombo', rango: -9 }` = **EQ dinámico** (baja con ese canal).
 
 ## Crear un tipo de paso nuevo
 

@@ -1,8 +1,10 @@
 // Motor de audio: un único piano compartido por toda la app.
 // Usa los samples Salamander (Tone.Sampler) y, si fallan o aún no cargan,
 // un Tone.PolySynth de respaldo para que nunca quede en silencio.
+// El piano sale por el CANAL «acordes» y el sinte de la melodía por «melodia» (audio/canales.js, P2.3).
 import * as Tone from 'tone'
 import { NOMBRES_BATERIA, callar808, golpe, nota808 } from './bateria.js'
+import { canal, haySolo, soloCanales } from './canales.js'
 import { SALAMANDER_NOTES, SALAMANDER_URL } from './salamander.js'
 
 /** Estado: 'loading' | 'ready' | 'fallback' */
@@ -22,7 +24,7 @@ function getSynth() {
     synth = new Tone.PolySynth(Tone.Synth, {
       oscillator: { type: 'triangle' },
       envelope: { attack: 0.005, decay: 0.3, sustain: 0.4, release: 1 },
-    }).toDestination()
+    }).connect(canal('acordes'))
     synth.volume.value = -8
   }
   return synth
@@ -44,7 +46,7 @@ export function initPiano() {
         console.warn('No se pudieron cargar los samples de piano, uso sintetizador.', err)
         setStatus('fallback')
       },
-    }).toDestination()
+    }).connect(canal('acordes'))
   } catch (err) {
     console.warn('Error creando el Sampler, uso sintetizador.', err)
     setStatus('fallback')
@@ -108,10 +110,27 @@ function instrument() {
   return status === 'ready' && sampler ? sampler : getSynth()
 }
 
+// El SINTE DE LA MELODÍA (P2.3): un lead de sierra aparte del piano, por su propio canal («melodia»), para poder ponerle
+// EQ sin tocar los acordes. Hace de «voz» hasta tener una voz de verdad. Un evento con `inst: 'melodia'` suena en él.
+let lead = null
+function getLead() {
+  if (!lead) {
+    const filtro = new Tone.Filter(5000, 'lowpass').connect(canal('melodia'))
+    lead = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'fatsawtooth', count: 3, spread: 16 },
+      envelope: { attack: 0.012, decay: 0.2, sustain: 0.65, release: 0.18 },
+    }).connect(filtro)
+    lead.volume.value = -17
+  }
+  return lead
+}
+
 /** Toca una nota (o un acorde, o un golpe de batería como 'kick') en el instante `t`. */
 function sonar(inst, nota, duracion, t, velocidad, evento) {
   // El 808 (P1.4): un evento con `inst: '808'` suena en su voz (con `slide` y `saturado`).
   if (evento?.inst === '808') return nota808(nota, t, duracion, velocidad, evento)
+  // La melodía (P2.3): en su sinte y su canal.
+  if (evento?.inst === 'melodia') return getLead().triggerAttackRelease(nota, duracion, t, velocidad)
   const lista = Array.isArray(nota) ? nota : [nota]
   const tonos = lista.filter((n) => !NOMBRES_BATERIA.includes(n))
   lista.filter((n) => NOMBRES_BATERIA.includes(n)).forEach((n) => golpe(n, t, velocidad))
@@ -131,6 +150,8 @@ const horaSoltar = (ataque) => Math.max(Tone.immediate(), (ataque ?? -Infinity) 
 
 export function noteOn(note, velocity = 0.8) {
   startAudio()
+  // Por si quedó un canal en solo (P2.3): lo que se toca en vivo siempre se oye.
+  if (haySolo()) soloCanales(null)
   const t = Tone.immediate()
   if (NOMBRES_BATERIA.includes(note)) return golpe(note, t, velocity)
   ataques.set(note, t)
@@ -148,6 +169,7 @@ export function noteOff(note) {
 export function releaseAll() {
   ataques.clear()
   callar808()
+  lead?.releaseAll()
   if (sampler && status === 'ready') sampler.releaseAll()
   if (synth) synth.releaseAll()
 }
@@ -436,6 +458,7 @@ export function nota808Ahora(nota, duracion = 0.5, velocity = 0.9, opciones) {
 /** Un golpe de batería AHORA mismo, sin el margen de programación de Tone (para el pad: tiene que sonar al tocar). */
 export function golpeAhora(nombre, velocity = 0.9) {
   startAudio()
+  if (haySolo()) soloCanales(null)
   golpe(nombre, tiempoAudio(), velocity)
 }
 
