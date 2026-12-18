@@ -13,6 +13,7 @@ import LetraAnalizada from '../LetraAnalizada.jsx'
 import Rich from '../Rich.jsx'
 import Rondas from './Rondas.jsx'
 import { ordenNatural } from './ordenOpciones.js'
+import { useAvisarRonda } from './rondaActual.js'
 
 const LETRAS = ['A', 'B', 'C', 'D']
 
@@ -55,6 +56,7 @@ const ordenOpciones = (ronda) => {
 export default function EscuchaElige({ paso, leccionId, setAccion, siguiente, completar, fallo, noLoSe = false }) {
   const rondas = paso.rondas
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [orden] = useState(() =>
     rondas.map((ronda) => {
       const idx = (ronda.sonidos ?? []).map((_, i) => i)
@@ -101,7 +103,7 @@ export default function EscuchaElige({ paso, leccionId, setAccion, siguiente, co
           const total = aciertos + (bien && descartadas.length === 0 ? 1 : 0)
           setAciertos(total)
           setResultado(bien ? 'bien' : noLoSe ? 'mal' : 'rojo')
-          if (!bien && !noLoSe) fallo?.(r)
+          if (!bien) fallo?.(r) // en la prueba rápida, la bandera de la pregunta del banco
           if (ultima) completar({ aciertos: total, total: rondas.length })
         },
       })

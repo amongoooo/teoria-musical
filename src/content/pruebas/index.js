@@ -90,7 +90,8 @@ export const pruebaTramo = (ruta, tramo) => `ruta/${ruta}/${tramo}`
 export function armarPreguntas(prueba, progreso, azar = Math.random) {
   return pendientes(prueba, progreso).map((id) => {
     const banco = PREGUNTAS[id]
-    const { tipo = 'elegir', ...ronda } = banco[Math.floor(azar() * banco.length)]
-    return { leccion: id, paso: { tipo, rondas: [ronda] } }
+    const i = Math.floor(azar() * banco.length)
+    const { tipo = 'elegir', ...ronda } = banco[i]
+    return { leccion: id, banco: i, paso: { tipo, rondas: [ronda] } }
   })
 }

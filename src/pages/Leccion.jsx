@@ -23,7 +23,9 @@ import Rich from '../components/Rich.jsx'
 import { TarjetaXP } from '../components/XP.jsx'
 import { areaDe, xpLeccion } from '../components/useXP.js'
 import { XP, sumarXP } from '../progress/xp.js'
-import { etiquetaPaso } from '../content/actividad.js'
+import { etiquetaPaso, puedeFallar } from '../content/actividad.js'
+import { RondaActual } from '../components/exercises/rondaActual.js'
+import { alternarBandera, bandera as banderaDe, claveRonda, ponerBandera, useBanderas } from '../progress/banderas.js'
 import { acentoLeccion, codigoLeccion, faltanRequisitos, getLeccion, getModulo, leccionDisponible } from '../content/index.js'
 import { datosPrueba, pendientes, pruebaRequisitos } from '../content/pruebas/index.js'
 import { RUTAS } from '../content/rutas.js'
@@ -32,7 +34,7 @@ import { completarLeccion, getLeccion as getProgresoLeccion, getProgreso, guarda
 import { navegar, origenDeLeccion, rutas } from '../router.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import { RESORTE, SALTO, itemLista, lista } from '../ui/movimiento.js'
-import { Bombilla, Cerrar, Check, ICONO_ACTIVIDAD, Repaso } from '../ui/Iconos.jsx'
+import { Bandera, Bombilla, Cerrar, Check, ICONO_ACTIVIDAD, Repaso } from '../ui/Iconos.jsx'
 import Hoja from '../ui/Hoja.jsx'
 import Pulsable from '../ui/Pulsable.jsx'
 import useGestoBoton from '../ui/useGestoBoton.js'
@@ -135,6 +137,10 @@ function Visor({ leccion, soloReto, guiada, onRepetir }) {
     return p && !p.completada && p.paso > 0 && p.paso < total ? p.paso : 0
   })
   const [haciaAtras, setHaciaAtras] = useState(false) // el paso nuevo entra por la izquierda
+  // La pregunta que se ve (la avisa cada ejercicio con useAvisarRonda): para la BANDERA de la etiqueta.
+  // { en: paso visto (índice o 'repaso-N'), r } — al cambiar de paso vuelve sola a 0.
+  const [rondaVista, setRondaVista] = useState({ en: null, r: 0 })
+  const banderas = useBanderas()
 
   useEffect(() => {
     initPiano()
@@ -147,7 +153,9 @@ function Visor({ leccion, soloReto, guiada, onRepetir }) {
 
   // siguiente/completar estables para que los pasos los usen en efectos.
   const estado = useRef({ indice, total, alcanzado, repaso })
-  estado.current = { indice, total, alcanzado, repaso }
+  const vistaPaso = repaso ? `repaso-${repaso.i}` : indice
+  estado.current = { indice, total, alcanzado, repaso, vistaPaso }
+  const avisarRonda = useCallback((r) => setRondaVista({ en: estado.current.vistaPaso, r }), [])
 
   const terminar = useCallback(() => {
     const suma = Object.values(puntos.current).reduce(
@@ -215,11 +223,15 @@ function Visor({ leccion, soloReto, guiada, onRepetir }) {
   const fallo = useCallback(
     (ronda = 0) => {
       const { indice: i, repaso: rep } = estado.current
+      if (soloReto) return
+      // La BANDERA se pone sola (progress/banderas.js): esta pregunta irá a Aprender › Apuntes.
+      const [pBandera, rBandera] = rep ? rep.lista[rep.i] : [i, ronda]
+      ponerBandera(leccion.id, claveRonda(pBandera, rBandera), 'fallo')
       if (rep) {
         rep.mal.add(rep.i)
         return
       }
-      if (soloReto || falladas.current.some(([p, r]) => p === i && r === ronda)) return
+      if (falladas.current.some(([p, r]) => p === i && r === ronda)) return
       falladas.current = [...falladas.current, [i, ronda]]
       guardarFalladas(leccion.id, falladas.current)
     },
@@ -249,6 +261,10 @@ function Visor({ leccion, soloReto, guiada, onRepetir }) {
   const enRepaso = repaso ? repaso.lista[repaso.i] : null
   const paso = pasoActual(leccion, indice, enRepaso)
   const Componente = PASOS[paso.tipo]
+  // La pregunta de verdad (en el repaso, la del paso original): la bandera es de [paso, ronda].
+  const claveVista = enRepaso ? claveRonda(enRepaso[0], enRepaso[1]) : claveRonda(indice, rondaVista.en === vistaPaso ? rondaVista.r : 0)
+  const conBandera = !soloReto && puedeFallar(paso)
+  const marcada = conBandera && Boolean(banderaDe(leccion.id, claveVista, banderas))
   const boton = accion ?? { label: 'Continuar', onClick: siguiente, avanza: true, flotante: SIN_INFORMACION.has(paso.tipo) }
 
   // El botón también pasa de paso con un gesto (deslizar o mantener un borde). Volver: siempre (salvo en el
@@ -353,7 +369,12 @@ function Visor({ leccion, soloReto, guiada, onRepetir }) {
         transition={{ ...RESORTE.pantalla, opacity: { duration: 0.2 } }}
         className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-5 pb-64 pt-4"
       >
-        <Etiqueta paso={paso} indice={enRepaso ? enRepaso[0] : indice} repaso={Boolean(repaso)} />
+        <Etiqueta
+          paso={paso}
+          indice={enRepaso ? enRepaso[0] : indice}
+          repaso={Boolean(repaso)}
+          bandera={conBandera ? { marcada, onAlternar: () => alternarBandera(leccion.id, claveVista) } : null}
+        />
         <h1 className="font-titulo text-2xl font-bold leading-tight tracking-tight sm:text-4xl">{paso.titulo}</h1>
         {paso.intro && (
           <p className="text-lg leading-relaxed text-zinc-600">
@@ -361,14 +382,16 @@ function Visor({ leccion, soloReto, guiada, onRepetir }) {
           </p>
         )}
         {Componente ? (
-          <Componente
-            paso={paso}
-            leccionId={leccion.id}
-            setAccion={setAccion}
-            siguiente={siguiente}
-            completar={completar}
-            fallo={fallo}
-          />
+          <RondaActual.Provider value={avisarRonda}>
+            <Componente
+              paso={paso}
+              leccionId={leccion.id}
+              setAccion={setAccion}
+              siguiente={siguiente}
+              completar={completar}
+              fallo={fallo}
+            />
+          </RondaActual.Provider>
         ) : (
           <p className="text-fijate-tinta">Tipo de paso desconocido: {paso.tipo}</p>
         )}
@@ -575,7 +598,7 @@ export function soloRonda(paso, r) {
  * `paso.pista` (pedido del usuario): al lado, un botoncito de bombilla (oro = pista) que despliega el texto debajo;
  * tocarlo otra vez lo recoge.
  */
-function Etiqueta({ paso, indice, repaso = false }) {
+function Etiqueta({ paso, indice, repaso = false, bandera = null }) {
   const [verPista, setVerPista] = useState(false)
   const e = etiquetaPaso(paso, indice)
   if (!e) return null
@@ -606,6 +629,7 @@ function Etiqueta({ paso, indice, repaso = false }) {
             <Bombilla className="size-[22px]" />
           </Pulsable>
         )}
+        {bandera && <BotonBandera {...bandera} />}
       </div>
       {paso.pista && verPista && (
         <motion.p
@@ -619,6 +643,36 @@ function Etiqueta({ paso, indice, repaso = false }) {
         </motion.p>
       )}
     </div>
+  )
+}
+
+/**
+ * BANDERA de la pregunta (progress/banderas.js; pedido del usuario, 2026-12-18): círculo `size-11` junto a la
+ * etiqueta (y a la bombilla). Sin marcar, gris con el contorno; marcada, rojo suave con la tela llena, y ondea al
+ * ponerse (también cuando se pone sola, al salir la pregunta en rojo). Tocarla la pone o la quita.
+ */
+function BotonBandera({ marcada, onAlternar }) {
+  const reducir = useReducedMotion()
+  return (
+    <Pulsable
+      onClick={onAlternar}
+      aria-pressed={marcada}
+      aria-label={marcada ? 'Quitar la bandera de esta pregunta' : 'Marcar esta pregunta para repasarla'}
+      data-boton-bandera={marcada ? 'marcada' : 'libre'}
+      className={`grid size-11 shrink-0 place-items-center rounded-full transition-colors duration-200 ${
+        marcada ? 'bg-mal-suave text-mal-tinta' : 'bg-zinc-100 text-zinc-500'
+      }`}
+    >
+      <motion.span
+        key={marcada ? 'si' : 'no'}
+        className="grid origin-bottom-left place-items-center"
+        initial={marcada && !reducir ? { rotate: -22, scale: 0.8 } : false}
+        animate={{ rotate: 0, scale: 1 }}
+        transition={RESORTE.rebote}
+      >
+        <Bandera llena={marcada} className="size-[22px]" />
+      </motion.span>
+    </Pulsable>
   )
 }
 
