@@ -252,10 +252,21 @@ Piano Roll de **solo lectura** (con botón Reproducir) junto al texto o la pregu
       mezclar: true,        // orden de los sonidos al azar
       mostrarNotas: true,   // al responder, enseña nota y Hz de cada tarjeta
       explicacion: '…',     // se muestra al comprobar (acierto o error)
+      piano: { escala: 'E', tipo: 'minor' }, // opcional: MINI PIANO en la tarjeta de la respuesta (ver abajo)
     },
   ],
 }
 ```
+
+**Mini piano de la respuesta** (`piano`, también en `circulo` y en el banco de «¿Ya lo sabes?»): en las preguntas de
+escalas, armaduras, relativas y acordes, la tarjeta de la respuesta enseña un teclado con sus notas en el color del
+área, las alteraciones en oro y la tónica o fundamental con un aro, con «Escuchar». Solo cuando la respuesta ya se ve
+(acierto o rojo), nunca con el oro. El dato (`theory/pianoRespuesta.js`):
+`{ escala: 'G' }` (tipo de Tonal: `'minor'`, `'harmonic minor'`, `'major pentatonic'`…) · `{ acorde: 'D4', tipo: 'menor',
+inversion: 1 }` · `{ notas: ['C#4'] }` · `{ de: {…}, a: {…} }` = un cambio (las nuevas en oro, las de antes punteadas).
+En una lección nueva, escríbelo en la ronda; las que ya existían lo llevan en `content/pianosRespuesta.js` (por clave
+`pN:rM` / `bN`, como las banderas). Ponlo solo si el teclado enseña la respuesta (no en las de oído sin escala clara
+ni en progresiones). `docs/pruebas/mini-piano.mjs` revisa que cada uno exista y se calcule.
 
 ### `emparejar`
 

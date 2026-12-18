@@ -118,11 +118,12 @@ export default function EscuchaElige({ paso, leccionId, setAccion, siguiente, co
       avanza: ultima, // el último «Continuar» pasa de paso
       feedback:
         resultado === 'bien'
-          ? { tipo: 'bien', titulo: '¡Correcto!', texto: explicacion }
+          ? { tipo: 'bien', titulo: '¡Correcto!', texto: explicacion, piano: ronda.piano }
           : {
               tipo: resultado === 'rojo' ? 'error' : 'mal',
               titulo: `La respuesta era: ${respuesta}`,
               texto: explicacion ?? 'Escucha otra vez los sonidos para notar la diferencia.',
+              piano: ronda.piano, // el mini piano de la respuesta: solo cuando ya se ve (nunca con el oro)
             },
       onClick: () => {
         if (ultima) return siguiente()

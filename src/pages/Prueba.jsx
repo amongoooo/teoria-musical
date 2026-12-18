@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { initPiano, releaseAll, toneStop } from '../audio/engine.js'
 import EligeEnCirculo from '../components/exercises/EligeEnCirculo.jsx'
 import EscuchaElige from '../components/exercises/EscuchaElige.jsx'
-import { codigoLeccion, getLeccion } from '../content/index.js'
+import { acentoLeccion, codigoLeccion, getLeccion } from '../content/index.js'
 import { armarPreguntas, datosPrueba } from '../content/pruebas/index.js'
 import { getProgreso, saltarLecciones } from '../progress/progreso.js'
 import { navegar, rutas } from '../router.js'
@@ -139,7 +139,7 @@ function Visor({ prueba }) {
         />
       </motion.main>
 
-      <BarraAccion accion={boton} />
+      <BarraAccion accion={boton} acento={acentoLeccion(pregunta.leccion) ?? prueba.acento} />
     </div>
   )
 }

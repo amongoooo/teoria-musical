@@ -1,6 +1,7 @@
 // Registro del contenido: módulos + lecciones disponibles.
 // Para añadir una lección: crea su archivo en src/content/modulo-XX/ y regístrala aquí.
 import { getOpciones } from '../progress/opciones.js'
+import { ponerPianos } from './pianosRespuesta.js'
 import { AREAS_CONOCIMIENTO } from './areas.js'
 import { infoLeccion } from './catalogo.js'
 import { MODULOS } from './modulos.js'
@@ -146,6 +147,9 @@ export function moduloVecino(numero, dir) {
 }
 
 /** Contenido completo de una lección (o null si aún no existe). */
+// El mini piano de la respuesta: cada pregunta marcada en content/pianosRespuesta.js lleva su `ronda.piano`.
+ponerPianos({ pasosDe: (id) => LECCIONES[id]?.pasos })
+
 export function getLeccion(id) {
   return LECCIONES[id] ?? null
 }

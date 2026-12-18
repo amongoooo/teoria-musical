@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-18-mini-piano',
+    fecha: '18 dic 2026',
+    titulo: 'La respuesta, en el piano',
+    cosas: [
+      {
+        texto: '**Mini piano** en la respuesta de las preguntas de escalas, armaduras, relativas y acordes: sus notas encendidas, las **alteraciones en oro**, la tónica con un aro y, si algo cambia (Do mayor → Do menor), la nota de antes punteada. Toca una tecla o «Escuchar».',
+        donde: { etiqueta: 'Probarlo en la M2.4', href: '#/leccion/3.4' },
+      },
+    ],
+  },
+  {
     id: '2026-12-18-repasar',
     fecha: '18 dic 2026',
     titulo: 'Repasar lo marcado',
