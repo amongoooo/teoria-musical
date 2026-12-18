@@ -2,9 +2,9 @@ import { LayoutGroup, motion } from 'motion/react'
 import { CuadritoModulo, CuadritoRuta } from '../components/Tarjetas.jsx'
 import { AREAS_CONOCIMIENTO, color } from '../content/areas.js'
 import { MODULOS } from '../content/index.js'
-import { leccionesConApuntes } from '../content/apuntes.js'
-import { useBanderas } from '../progress/banderas.js'
-import { ModuloApuntes } from './Apuntes.jsx'
+import { leccionesConApuntes, preguntaDeBandera } from '../content/apuntes.js'
+import { listaBanderas, useBanderas } from '../progress/banderas.js'
+import { BotonRepasar, ModuloApuntes } from './Apuntes.jsx'
 import { ORDEN_RUTAS, RUTAS, RUTAS_PROXIMAS } from '../content/rutas.js'
 import { useProgreso } from '../progress/progreso.js'
 import { navegar, rutas } from '../router.js'
@@ -215,6 +215,10 @@ function Apuntes() {
   return (
     <>
       <Encabezado antetitulo="Para releer" titulo="Apuntes" />
+      {/* Repasar lo marcado: preguntas hermanas de las que tienen bandera (pages/Repasar.jsx). */}
+      <motion.div variants={itemLista}>
+        <BotonRepasar n={listaBanderas(banderas).filter((b) => preguntaDeBandera(b.leccion, b.clave)).length} />
+      </motion.div>
       {Object.keys(AREAS_CONOCIMIENTO).map((area) => {
         const suyos = MODULOS.filter((m) => m.area === area && leccionesConApuntes(m).length > 0)
         if (!suyos.length) return null

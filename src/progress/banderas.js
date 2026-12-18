@@ -11,7 +11,8 @@
 //     }
 //   }
 // }
-// `racha` = aciertos a la primera seguidos en el repaso de Apuntes (con 2, la bandera baja sola).
+// `racha` = aciertos a la primera seguidos en el repaso de Apuntes (con 2, la bandera baja sola); `ultima` = la clave
+// de la pregunta hermana que salió la última vez (la siguiente es otra; content/apuntes.js → `preguntaHermana`).
 import { useSyncExternalStore } from 'react'
 
 const CLAVE = 'teoria-musical:banderas:v1'
@@ -124,19 +125,21 @@ export function alternarBandera(leccion, clave) {
 
 /**
  * Resultado de una pregunta del repaso de Apuntes: a la primera suma a la racha (con ACIERTOS_PARA_BAJAR, baja); un
- * fallo la vuelve a 0. Devuelve si la bandera bajó.
+ * fallo la vuelve a 0. `mostrada` = la clave de la pregunta hermana que salió (se guarda como `ultima`, para que la
+ * próxima vez salga otra). Devuelve { racha, bajo } (o null si ya no tenía bandera).
  */
-export function resultadoRepaso(leccion, clave, bien) {
+export function resultadoRepaso(leccion, clave, bien, mostrada = null) {
   const b = bandera(leccion, clave)
-  if (!b) return false
+  if (!b) return null
   const racha = bien ? (b.racha ?? 0) + 1 : 0
   if (racha >= ACIERTOS_PARA_BAJAR) {
     quitarBandera(leccion, clave)
-    return true
+    return { racha, bajo: true }
   }
   const datos = leer()
-  escribir({ ...datos, lecciones: { ...datos.lecciones, [leccion]: { ...datos.lecciones[leccion], [clave]: { ...b, racha } } } })
-  return false
+  const nueva = { ...b, racha, ...(mostrada ? { ultima: mostrada } : {}) }
+  escribir({ ...datos, lecciones: { ...datos.lecciones, [leccion]: { ...datos.lecciones[leccion], [clave]: nueva } } })
+  return { racha, bajo: false }
 }
 
 /** Cuántas banderas tiene una lección (o una lista de lecciones). */

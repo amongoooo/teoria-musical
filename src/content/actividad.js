@@ -146,3 +146,16 @@ export function puedeFallar(paso) {
   if (SIEMPRE_FALLAN.has(paso?.tipo)) return true
   return Boolean(FALLAN[paso?.tipo]?.includes(paso.objetivo?.tipo))
 }
+
+/**
+ * Una pregunta del paso, sola: el paso con solo la ronda `r` (en `rondas` o en `objetivo.rondas`). Un paso sin rondas
+ * se repite entero. La usan el repaso del final de la lección y el repaso de Apuntes (preguntas hermanas).
+ */
+export function soloRonda(paso, r) {
+  if (paso.rondas) return { ...paso, rondas: [paso.rondas[r] ?? paso.rondas[0]] }
+  if (paso.objetivo?.rondas) return { ...paso, objetivo: { ...paso.objetivo, rondas: [paso.objetivo.rondas[r] ?? paso.objetivo.rondas[0]] } }
+  return paso
+}
+
+/** Cuántas preguntas (rondas) tiene un paso: 1 si no tiene rondas. */
+export const rondasDe = (paso) => (paso.rondas ?? paso.objetivo?.rondas)?.length ?? 1

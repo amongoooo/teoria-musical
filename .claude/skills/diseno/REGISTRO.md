@@ -2,6 +2,8 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-18: (entrega 2 de Banderas y Apuntes) **Repasar lo marcado**: botón rojo relleno con la bandera y el número; el repaso usa el visor de la lección con segmentos por pregunta y la **racha de la bandera en puntitos** que se llenan de verde (se ve cuánto falta para bajarla sin texto); al bajar, la pildorita se vuelve verde con ✓. La tarjeta de XP del final va en el color del área (el rojo es «mal»).
+
 - 2026-12-18: (propuesta https://claude.ai/artifact/1J3oWiHKhf6J29pzSmNsZu, «todo como recomiendas») **Bandera** de las preguntas: círculo `size-11` junto a la etiqueta (y la bombilla); libre = gris con el contorno, marcada = `mal-suave` con la tela llena en `mal-tinta` (rojo = repasar, como `Repaso`) y ondea con `RESORTE.rebote` al ponerse, también sola al salir en rojo. **Apuntes** en Aprender: tarjetas de módulo que se despliegan (cuadrito de 48 px, nombre en la tinta del área, pildorita roja con la bandera y el número), lecciones hechas en el `-suave` del área y las que faltan en gris con «Hazla primero» en una segunda línea; explicaciones plegadas con › que gira 90°.
 
 - 2026-12-12: (pedido del usuario: «un botón para escuchar y otro para meter el acorde») **Acorde en el Piano libre**: dos botones a la par bajo el teclado — «Acorde» en superficie (es lo que se edita) y «Escuchar» relleno del color del área (la acción) — y la misma hoja de la barra, suelta. Sin acorde, «Escuchar» abre la hoja en lugar de quedar deshabilitado.

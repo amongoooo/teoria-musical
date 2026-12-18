@@ -90,6 +90,7 @@ export default function Apuntes({ id }) {
 
         {marcadas.length > 0 && (
           <motion.section variants={itemLista} className="flex flex-col gap-3" data-banderas-leccion>
+            <BotonRepasar id={id} n={marcadas.length} />
             <Subtitulo>
               <span className="inline-flex items-center gap-1.5 text-mal-tinta">
                 <Bandera llena className="size-[18px]" />
@@ -218,6 +219,28 @@ function Flechita({ abierta }) {
     <motion.span aria-hidden className="text-2xl leading-none text-zinc-400" animate={{ rotate: abierta ? 90 : 0 }} transition={RESORTE.pulsar}>
       ›
     </motion.span>
+  )
+}
+
+/**
+ * «Repasar lo marcado» (entrega 2): botón rojo con la bandera y cuántas hay; abre el repaso de Apuntes (pages/Repasar.jsx)
+ * de todas (`id` vacío) o de una lección. Nada si no hay banderas.
+ */
+export function BotonRepasar({ id = null, n }) {
+  if (!n) return null
+  return (
+    <Pulsable
+      href={rutas.repasar(id)}
+      data-boton-repasar={id ?? 'todo'}
+      className="flex min-h-16 w-full items-center gap-3 rounded-3xl bg-mal-relleno py-3 pr-3 pl-4 text-left text-blanco"
+    >
+      <Bandera llena className="size-7 shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-lg font-semibold leading-snug">{id ? 'Repasar' : 'Repasar lo marcado'}</span>
+        <span className="text-sm opacity-85">Con preguntas parecidas</span>
+      </span>
+      <span className="grid h-9 min-w-9 shrink-0 place-items-center rounded-full bg-blanco/20 px-2.5 font-dato text-base font-medium tabular-nums">{n}</span>
+    </Pulsable>
   )
 }
 
