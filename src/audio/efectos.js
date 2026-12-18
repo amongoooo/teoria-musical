@@ -1,7 +1,8 @@
 // EFECTOS (Producción 2 «Efectos»; plan aprobado: https://claude.ai/artifact/QjZjc3snSWkmUaxRknYbgE).
 // Una CADENA de efectos que se pone en la salida general de Tone.js: todo lo que suena (batería, 808, piano) pasa por
 // ella mientras está puesta. Como solo suena una cosa a la vez (engine.js → `programar`), hay UNA cadena a la vez:
-// poner otra quita la anterior. La usan el Panel de efecto (components/PanelEfecto.jsx, paso `efecto`) y los sonidos de
+// poner otra quita la anterior. Desde la P2.3 también va en UN CANAL (audio/canales.js, como un insert del Mixer de FL):
+// `ponerCadena(efectos, { canal: '808' })`; cada canal tiene la suya y la general sigue aparte. La usan el Panel de efecto (components/PanelEfecto.jsx, paso `efecto`) y los sonidos de
 // las lecciones con `efectos` (audio/sonido.js → reproducir).
 //
 //   entrada ─┬─ seco ──────────────────────────┬─ suma ─┬─ techo (0 dBFS) ─ salida
@@ -11,6 +12,7 @@
 // fuerte siempre parece mejor: se compara al mismo volumen). El TECHO es el de un DAW: lo que pasa de 0 dB se recorta
 // (clipping) y suena roto.
 import * as Tone from 'tone'
+import { puntoCanal, salidaCanal } from './canales.js'
 
 /** dB ↔ ganancia. */
 export const dbAGanancia = (db) => Math.pow(10, db / 20)
@@ -134,30 +136,51 @@ const EFECTOS = {
 
 export const TIPOS_EFECTO = Object.keys(EFECTOS)
 
-let actual = null
+/**
+ * EQ DINÁMICO (P2.3): un filtro con `dinamico: { canal: 'bombo', rango: -8 }` escucha ese canal y baja su ganancia
+ * (hasta `rango` dB) mientras suena: la campana del 808 se hunde en cada golpe del bombo y vuelve. Es el sidechain de la
+ * P2.10 hecho con un EQ. Su `realce` fijo no cuenta: la ganancia la manda el canal que escucha.
+ */
+function hacerDinamico(nodo, { canal, rango = -8 }) {
+  const seguidor = new Tone.Follower(0.04)
+  // El bombo pega con amplitud ~0,6: así, en el golpe, la campana llega más o menos a `rango`.
+  const escala = new Tone.Multiply(rango * 1.6)
+  salidaCanal(canal).connect(seguidor)
+  seguidor.connect(escala)
+  escala.connect(nodo.gain)
+  return [seguidor, escala]
+}
 
-/** La cadena que está puesta ahora (o null). */
-export const cadenaActual = () => actual
+/** Las cadenas puestas: '' = la de la salida general; si no, la del canal con ese id (audio/canales.js). */
+const cadenas = new Map()
+
+/** La cadena que está puesta ahora en la salida general (o en `canal`), o null. */
+export const cadenaActual = (canal = '') => cadenas.get(canal) ?? null
 
 /**
- * Pone una cadena de efectos en la salida general (y quita la que hubiera). `efectos`: [{ tipo, …valores }]. Con
- * `efectos` vacío o null, solo quita la que hubiera. Devuelve la cadena: { poner(i, valores), conEfecto(sí), pico(),
- * igualar(), quitar() }.
+ * Pone una cadena de efectos en la salida general (y quita la que hubiera ahí). Con `{ canal: '808' }`, la pone solo en
+ * ese canal (audio/canales.js), entre lo que entra al canal y su salida: puede haber varios canales con efectos a la
+ * vez, y la de la salida general sigue aparte (solo ella tiene el TECHO de 0 dB, como el máster de un DAW).
+ * `efectos`: [{ tipo, …valores }]. Con `efectos` vacío o null, solo quita la que hubiera. Devuelve la cadena:
+ * { poner(i, valores), conEfecto(sí), pico(), igualar(), quitar() }.
  */
-export function ponerCadena(efectos) {
-  actual?.quitar()
+export function ponerCadena(efectos, { canal } = {}) {
+  const clave = canal ?? ''
+  cadenas.get(clave)?.quitar()
   if (!efectos?.length) return null
   const destino = Tone.getDestination()
+  const punto = canal ? puntoCanal(canal) : { desde: destino.input, hacia: destino.output, restaurar: () => destino.chain() }
   const entrada = new Tone.Gain()
   const seco = new Tone.Gain(0)
   const mojado = new Tone.Gain(1)
   const suma = new Tone.Gain()
-  // El techo digital: lo que pasa de ±1 (0 dBFS) se recorta, como en un DAW.
-  const techo = new Tone.WaveShaper((x) => Math.max(-1, Math.min(1, x)), 4096)
+  // El techo digital: lo que pasa de ±1 (0 dBFS) se recorta, como en un DAW (solo en la salida general).
+  const techo = canal ? null : new Tone.WaveShaper((x) => Math.max(-1, Math.min(1, x)), 4096)
   const analizador = new Tone.Analyser('waveform', 1024)
   const medidorEntrada = new Tone.Meter({ smoothing: 0.92 })
   const medidorEfecto = new Tone.Meter({ smoothing: 0.92 })
   const nodos = efectos.map((e) => EFECTOS[e.tipo].crear(e))
+  const extras = efectos.flatMap((e, i) => (e.dinamico ? hacerDinamico(nodos[i], e.dinamico) : []))
 
   entrada.connect(seco)
   entrada.connect(medidorEntrada)
@@ -171,15 +194,18 @@ export function ponerCadena(efectos) {
   previo.connect(medidorEfecto)
   mojado.connect(suma)
   suma.connect(analizador)
-  suma.connect(techo)
-  // A la salida general: lo que entraba directo al altavoz ahora pasa por la cadena.
-  destino.input.disconnect()
-  destino.input.connect(entrada)
-  techo.connect(destino.output)
+  // Lo que entraba directo (al altavoz, o a la salida del canal) ahora pasa por la cadena.
+  punto.desde.disconnect()
+  punto.desde.connect(entrada)
+  if (techo) {
+    suma.connect(techo)
+    techo.connect(punto.hacia)
+  } else suma.connect(punto.hacia)
 
   let quitada = false
   const cadena = {
     efectos,
+    canal: canal ?? null,
     /** Cambia los valores del efecto i (en vivo). */
     poner(i, valores) {
       if (quitada) return
@@ -216,19 +242,47 @@ export function ponerCadena(efectos) {
     quitar() {
       if (quitada) return
       quitada = true
-      if (actual === cadena) actual = null
-      // La salida general vuelve a ir directo al altavoz.
-      destino.chain()
-      for (const n of [entrada, seco, mojado, suma, techo, analizador, medidorEntrada, medidorEfecto, ...nodos]) n.dispose()
+      if (cadenas.get(clave) === cadena) cadenas.delete(clave)
+      // Vuelve a ir directo (al altavoz, o a la salida del canal).
+      punto.restaurar()
+      for (const n of [entrada, seco, mojado, suma, techo, analizador, medidorEntrada, medidorEfecto, ...extras, ...nodos]) n?.dispose()
     },
   }
-  actual = cadena
+  cadenas.set(clave, cadena)
   return cadena
 }
 
-/** Quita la cadena que esté puesta (la salida vuelve a ir directo). */
+/** Quita la cadena de la salida general (la salida vuelve a ir directo). */
 export function quitarCadena() {
-  actual?.quitar()
+  cadenas.get('')?.quitar()
+}
+
+/** Quita TODAS las cadenas: la de la salida general y las de los canales. */
+export function quitarCadenas() {
+  for (const c of [...cadenas.values()]) c.quitar()
+}
+
+/**
+ * Los `efectos` de un sonido, de una vez (quita los que hubiera antes):
+ *  - una lista [{ tipo, … }] = una cadena en la salida general (toda la mezcla), como en la P2.1 y la P2.2;
+ *  - un objeto por canal { '808': [campana(100, −5)], acordes: [pasaAltos(150)] } = una cadena en cada canal (P2.3).
+ * Devuelve un grupo { cadenas, conEfecto(sí, en), quitar() } o null si no hay efectos.
+ */
+export function ponerEfectos(efectos) {
+  quitarCadenas()
+  if (!efectos) return null
+  const lista = Array.isArray(efectos)
+    ? [ponerCadena(efectos.map((e) => ({ ...e })))]
+    : Object.entries(efectos).map(([canal, l]) => ponerCadena(l.map((e) => ({ ...e })), { canal }))
+  const cadenasGrupo = lista.filter(Boolean)
+  if (!cadenasGrupo.length) return null
+  return {
+    cadenas: cadenasGrupo,
+    conEfecto: (si, en) => cadenasGrupo.forEach((c) => c.conEfecto(si, en)),
+    quitar: () => cadenasGrupo.forEach((c) => c.quitar()),
+    /** ¿Sigue puesta alguna? (otro sonido pudo cambiarlas). */
+    vigente: () => cadenasGrupo.some((c) => cadenas.get(c.canal ?? '') === c),
+  }
 }
 
 /**

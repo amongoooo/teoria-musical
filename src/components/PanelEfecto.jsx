@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { PERILLAS, aPerilla, aValor, cadenaActual, ponerCadena, respuestaFiltro, textoHz } from '../audio/efectos.js'
+import { soloCanales } from '../audio/canales.js'
+import { PERILLAS, aPerilla, aValor, cadenaActual, ponerCadena, quitarCadenas, respuestaFiltro, textoHz } from '../audio/efectos.js'
 import { bucleCompases } from '../audio/engine.js'
 import { formaGroove } from '../theory/bateria.js'
 import { claro, tinta } from '../ui/color.js'
@@ -41,6 +42,9 @@ export default function PanelEfecto({ fuente, efectos, efecto = 0, perillas = []
 
   const empezar = () => {
     const lista = efectos.map((e, i) => (i === efecto ? { ...e, ...actual.current.valores } : { ...e }))
+    // Solo esta cadena (en la salida general): fuera las de los canales que hubieran quedado, y todos los canales abiertos.
+    quitarCadenas()
+    soloCanales(null)
     const c = ponerCadena(lista)
     c.conEfecto(actual.current.conEfecto)
     cadena.current = c

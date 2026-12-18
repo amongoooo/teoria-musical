@@ -71,4 +71,24 @@ export default {
       explicacion: '**Barrer**: campana angosta y subida, la mueves hasta que salte y ahí la **cortas**.',
     },
   ],
+  '14.3': [
+    {
+      pregunta: 'Quieres que un sonido tenga **más presencia**, que suene natural. **¿Cómo subes?**',
+      opciones: ['Ancho y poquito: +2–3 dB con Q baja', 'Angosto y fuerte: +12 dB con Q alta', 'Con un pasa-altos', 'Subiendo el fader'],
+      correcta: 0,
+      explicacion: '**Ancho y poquito**: un realce ancho suena a color; uno angosto y fuerte, a pitido.',
+    },
+    {
+      pregunta: 'El bombo y el 808 se tapan. **¿Quién manda en 50 Hz?**',
+      opciones: ['El 808', 'El bombo', 'Los dos por igual', 'Ninguno'],
+      correcta: 0,
+      explicacion: 'El **808** manda en el sub (40–60 Hz); el bombo, en el golpe (~100 Hz). Por eso el bombo lleva un pasa-altos suave y el 808 un corte en 100 Hz.',
+    },
+    {
+      pregunta: '**¿Qué hace un EQ dinámico** en el canal del 808?',
+      opciones: ['Baja una banda solo cuando pega el bombo', 'Sube todo el 808 cuando no hay bombo', 'Corta siempre la misma banda', 'Le pone compresión a todo el beat'],
+      correcta: 0,
+      explicacion: 'Escucha al bombo y **baja la banda solo en cada golpe**; luego vuelve. Corta solo cuando hace falta.',
+    },
+  ],
 }

@@ -5,6 +5,20 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-18-espacio',
+    fecha: '18 dic 2026',
+    titulo: 'P2.3: EQ que hace espacio',
+    cosas: [
+      {
+        texto: 'Lección **P2.3 «EQ: carácter y espacio»**: realces anchos para dar carácter y, por primera vez, el EQ en **un solo canal** dentro del beat (como en el Mixer de FL).',
+        donde: { etiqueta: 'Abrir la P2.3', href: '#/leccion/14.3' },
+      },
+      {
+        texto: '**Hazle espacio al bombo**: el bombo y el 808 se tapan (en oro); corta al 808 y mira cómo el oro se achica hasta que se oyen los dos. También el **mapa de canales** y el **EQ dinámico**.',
+      },
+    ],
+  },
+  {
     id: '2026-12-17-camino',
     fecha: '17 dic 2026',
     titulo: 'Tu camino en otro dispositivo',

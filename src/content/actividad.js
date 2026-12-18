@@ -22,6 +22,7 @@ export const INTERACCIONES = {
   L9: [null, 'Texto + mapa de funciones'],
   L10: [null, 'Texto + rejilla de compases'],
   L11: [null, 'Rack que cambia de género'],
+  L14: [null, 'Texto + mapa de canales'],
   O1: ['oido', 'Elegir entre sonidos'],
   O2: ['oido', 'Escuchar y elegir'],
   O3: ['oido', 'Quiz'],
@@ -54,6 +55,7 @@ export const INTERACCIONES = {
   S3: ['practicar', 'Panel de efecto'],
   S4: ['practicar', 'Ajustar al medidor'],
   S5: ['practicar', 'Barrer y cortar'],
+  S6: ['practicar', 'Hacer espacio'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
 
@@ -69,6 +71,7 @@ export function codigoPaso(paso, indice = -1) {
       if (paso.letra) return 'L8'
       if (paso.funciones) return 'L9'
       if (paso.rejilla) return 'L10'
+      if (paso.canales) return 'L14'
       return paso.roll ? 'L3' : paso.sonidos?.length || paso.fichas?.filas?.length ? 'L2' : 'L1'
     case 'siente':
       return 'L5'
@@ -110,6 +113,8 @@ export function codigoPaso(paso, indice = -1) {
       return 'S1'
     case 'efecto':
       return paso.objetivo?.tipo === 'ajustar' ? 'S4' : paso.objetivo?.tipo === 'encontrar' ? 'S5' : 'S3'
+    case 'espacio':
+      return 'S6'
     case 'reto':
       return 'X1'
     default:

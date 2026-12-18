@@ -10,6 +10,7 @@ import ExploraFrecuencia from '../components/exercises/ExploraFrecuencia.jsx'
 import PianoRollEjercicio from '../components/exercises/PianoRollEjercicio.jsx'
 import RackEjercicio from '../components/exercises/RackEjercicio.jsx'
 import EfectoEjercicio from '../components/exercises/EfectoEjercicio.jsx'
+import EspacioEjercicio from '../components/exercises/EspacioEjercicio.jsx'
 import PasoGeneros from '../components/pasos/PasoGeneros.jsx'
 import Pulso from '../components/exercises/Pulso.jsx'
 import RetoFL from '../components/exercises/RetoFL.jsx'
@@ -59,6 +60,7 @@ const PASOS = {
   rack: RackEjercicio,
   generos: PasoGeneros,
   efecto: EfectoEjercicio,
+  espacio: EspacioEjercicio,
 }
 
 /**

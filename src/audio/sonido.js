@@ -10,9 +10,12 @@
 // Cualquier sonido puede llevar `efectos` (Producción 2): [{ tipo: 'reverb', mezcla: 0.3 }, …] (audio/efectos.js): suena
 // a través de esa cadena; uno sin `efectos` suena seco (quita la cadena que hubiera). Con `cambio: segundos`, empieza SIN
 // efecto y lo enciende en ese momento: «normal → cambiado» en un solo sonido (práctica Frecuencias).
+// Desde la P2.3, `efectos` también puede ir POR CANAL (audio/canales.js): { '808': [campana], acordes: [pasaAltos] }, y
+// `solo: ['808']` deja sonar solo esos canales (la melodía va en su canal con `inst: 'melodia'` en el groove).
 import { formaGroove } from '../theory/bateria.js'
-import { cadenaActual, ponerCadena } from './efectos.js'
-import { playFrequency, programar, tocarRuido, toneStop } from './engine.js'
+import { soloCanales } from './canales.js'
+import { ponerEfectos } from './efectos.js'
+import { bucleCompases, playFrequency, programar, tocarRuido, toneStop } from './engine.js'
 
 /**
  * Los eventos de un sonido: [{ t, nota, duracion, velocidad, casilla?, compas? }] (t en segundos desde que empieza;
@@ -49,11 +52,21 @@ export function eventosSonido(sonido, { retraso = 0 } = {}) {
  *  - alSonar(evento, i): justo cuando se oye cada nota, acorde o golpe (ver `eventosSonido`), para encenderlo.
  *  - alParar(): al terminar o al cortarlo otro sonido.
  */
+let ultimo = null
+
 export function reproducir(sonido, opciones = {}) {
   // La cadena de efectos del sonido (o ninguna). Al terminar se quita un poco después, para que se oiga la cola de una
   // reverb o un delay (si otro sonido ya puso la suya, no se toca).
-  const cadena = ponerCadena(sonido.efectos?.map((e) => ({ ...e })))
-  if (!cadena) return sonar(sonido, opciones)
+  const cadena = ponerEfectos(sonido.efectos)
+  // Los canales en solo (o todos): un sonido sin `solo` los vuelve a abrir.
+  soloCanales(sonido.solo ?? null)
+  const alParar = () => {
+    if (sonido.solo) setTimeout(() => yo === ultimo && soloCanales(null), 2500)
+    opciones.alParar?.()
+  }
+  const yo = {}
+  ultimo = yo
+  if (!cadena) return sonar(sonido, { ...opciones, alParar })
   if (sonido.cambio != null) {
     cadena.conEfecto(false)
     cadena.conEfecto(true, 0.05 + (opciones.retraso ?? 0) + sonido.cambio)
@@ -61,8 +74,8 @@ export function reproducir(sonido, opciones = {}) {
   return sonar(sonido, {
     ...opciones,
     alParar: () => {
-      setTimeout(() => cadenaActual() === cadena && cadena.quitar(), 2500)
-      opciones.alParar?.()
+      setTimeout(() => yo === ultimo && cadena.quitar(), 2500)
+      alParar()
     },
   })
 }
@@ -96,4 +109,23 @@ export function seguirNotas(sonido, onNotas, opciones) {
   if (!sonido?.notas) return () => {}
   const timers = eventosSonido(sonido, opciones).map((e, i) => setTimeout(() => onNotas(notasDe(e), i), (0.15 + e.t) * 1000))
   return () => timers.forEach(clearTimeout)
+}
+
+/**
+ * Un sonido con `groove` en BUCLE (sin fin, hasta `parar()`; lo para también cualquier otro sonido): el loop de los
+ * paneles de efectos y de «Hacer espacio» (P2.3). No pone efectos ni solos: eso lo hace quien lo pide.
+ * Devuelve { inicio, compas, parar }.
+ */
+export function bucleSonido(sonido, { alParar } = {}) {
+  const forma = formaGroove(sonido.groove, sonido)
+  const bpm = sonido.bpm ?? 90
+  const paso = 60 / bpm / forma.porTiempo
+  const eventos = forma.eventos.map((e) => ({
+    nota: e.nota,
+    t: e.inicio / forma.porTiempo,
+    duracion: Math.max(0.1, (e.duracion ?? 1) * paso * 0.95),
+    velocity: e.velocity ?? 0.8,
+    ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado } : {}),
+  }))
+  return bucleCompases(() => eventos, { bpm, tiempos: forma.casillas / forma.porTiempo, alParar })
 }
