@@ -9,6 +9,7 @@ import CirculoQuintas, { CentroTonalidad, datosCasilla } from '../CirculoQuintas
 import Rich from '../Rich.jsx'
 import { BotonNoLoSe } from './EscuchaElige.jsx'
 import Rondas from './Rondas.jsx'
+import { useAvisarRonda } from './rondaActual.js'
 
 /**
  * «Encuentra en el círculo» (O7, lección 3.5): la respuesta es una casilla del círculo de quintas.
@@ -27,6 +28,7 @@ import Rondas from './Rondas.jsx'
 export default function EligeEnCirculo({ paso, leccionId, setAccion, siguiente, completar, fallo, noLoSe = false }) {
   const rondas = paso.rondas
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [seleccion, setSeleccion] = useState(null)
   const [resultado, setResultado] = useState(null) // null | 'bien' | 'mal' (prueba rápida, oro) | 'rojo' (lección: dos fallos)
   const [descartadas, setDescartadas] = useState([]) // casillas ya intentadas mal (primer intento: oro)
@@ -61,7 +63,7 @@ export default function EligeEnCirculo({ paso, leccionId, setAccion, siguiente, 
           const total = aciertos + (bien && descartadas.length === 0 ? 1 : 0)
           setAciertos(total)
           setResultado(bien ? 'bien' : noLoSe ? 'mal' : 'rojo')
-          if (!bien && !noLoSe) fallo?.(r)
+          if (!bien) fallo?.(r) // en la prueba rápida, la bandera de la pregunta del banco
           if (ultima) completar({ aciertos: total, total: rondas.length })
         },
       })

@@ -13,6 +13,7 @@ import { RESORTE, itemLista, lista } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { VIDRIO } from '../ui/vidrio.js'
 import { BarraAccion } from './Leccion.jsx'
+import { claveBanco, ponerBandera } from '../progress/banderas.js'
 
 const PASOS = { elegir: EscuchaElige, circulo: EligeEnCirculo }
 
@@ -51,6 +52,12 @@ function Visor({ prueba }) {
     const i = estado.current.indice
     setResultados((r) => ({ ...r, [i]: aciertos === t }))
   }, [])
+
+  // Elegir mal (no «No lo sé») deja la BANDERA en esa pregunta del banco: irá a Aprender › Apuntes.
+  const fallo = useCallback(() => {
+    const p = preguntas[estado.current.indice]
+    if (p) ponerBandera(p.leccion, claveBanco(p.banco), 'fallo')
+  }, [preguntas])
 
   const siguiente = useCallback(() => {
     const { indice: i, total: t } = estado.current
@@ -127,6 +134,7 @@ function Visor({ prueba }) {
           setAccion={setAccion}
           siguiente={siguiente}
           completar={completar}
+          fallo={fallo}
           noLoSe
         />
       </motion.main>

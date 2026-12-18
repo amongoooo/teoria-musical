@@ -2,6 +2,9 @@ import { LayoutGroup, motion } from 'motion/react'
 import { CuadritoModulo, CuadritoRuta } from '../components/Tarjetas.jsx'
 import { AREAS_CONOCIMIENTO, color } from '../content/areas.js'
 import { MODULOS } from '../content/index.js'
+import { leccionesConApuntes } from '../content/apuntes.js'
+import { useBanderas } from '../progress/banderas.js'
+import { ModuloApuntes } from './Apuntes.jsx'
 import { ORDEN_RUTAS, RUTAS, RUTAS_PROXIMAS } from '../content/rutas.js'
 import { useProgreso } from '../progress/progreso.js'
 import { navegar, rutas } from '../router.js'
@@ -18,11 +21,14 @@ import { ContenidoCurso } from './Curso.jsx'
  *  - CURSO (lo recomendado para empezar): la página del Curso completo tal cual (ContenidoCurso de pages/Curso.jsx).
  *  - RUTAS: una fila por ÁREA con sus rutas (cuadritos); un área sin rutas aún, con candado.
  *  - MÓDULOS: el temario, agrupado por ÁREA con su color (el de Letras, con las L1–L5, va en Letras).
+ *  - APUNTES (2026-12-18): la teoría para releer, ordenada como los módulos (área → módulo → lección), y las preguntas
+ *    con bandera (pages/Apuntes.jsx, progress/banderas.js).
  */
 const VISTAS = [
   { id: 'curso', texto: 'Curso' },
   { id: 'rutas', texto: 'Rutas' },
   { id: 'modulos', texto: 'Módulos' },
+  { id: 'apuntes', texto: 'Apuntes' },
 ]
 
 export default function Aprender({ vista = null }) {
@@ -41,7 +47,7 @@ export default function Aprender({ vista = null }) {
         animate="visible"
         className="mx-auto flex w-full max-w-2xl flex-col gap-7 px-5 pt-3 pb-36"
       >
-        {actual === 'rutas' ? <Rutas /> : actual === 'modulos' ? <Modulos /> : <Curso />}
+        {actual === 'rutas' ? <Rutas /> : actual === 'modulos' ? <Modulos /> : actual === 'apuntes' ? <Apuntes /> : <Curso />}
       </motion.main>
     </div>
   )
@@ -191,6 +197,37 @@ function Modulos() {
                 </li>
               ))}
             </ol>
+          </motion.section>
+        )
+      })}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Apuntes
+// ---------------------------------------------------------------------------
+
+/** La teoría para releer: por área, sus módulos (los que ya tienen lecciones), y dentro, las lecciones. */
+function Apuntes() {
+  const progreso = useProgreso()
+  const banderas = useBanderas()
+  return (
+    <>
+      <Encabezado antetitulo="Para releer" titulo="Apuntes" />
+      {Object.keys(AREAS_CONOCIMIENTO).map((area) => {
+        const suyos = MODULOS.filter((m) => m.area === area && leccionesConApuntes(m).length > 0)
+        if (!suyos.length) return null
+        return (
+          <motion.section key={area} variants={itemLista} className="flex flex-col gap-3" data-area-apuntes={area}>
+            <NombreArea area={area} />
+            <ul className="flex flex-col gap-2">
+              {suyos.map((m) => (
+                <li key={m.numero}>
+                  <ModuloApuntes modulo={m} progreso={progreso} banderas={banderas} />
+                </li>
+              ))}
+            </ul>
           </motion.section>
         )
       })}

@@ -9,6 +9,7 @@ import { ENTRA_DERECHA, RESORTE } from '../../ui/movimiento.js'
 import Pulsable from '../../ui/Pulsable.jsx'
 import Rich from '../Rich.jsx'
 import Rondas from './Rondas.jsx'
+import { useAvisarRonda } from './rondaActual.js'
 
 /**
  * «Marcar en la letra» (ruta de letras): unos versos con cada palabra (o cada sílaba) tocable; se marcan las que
@@ -31,6 +32,7 @@ import Rondas from './Rondas.jsx'
 export default function MarcaPalabras({ paso, leccionId, setAccion, siguiente, completar, fallo }) {
   const rondas = paso.rondas
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [marcadas, setMarcadas] = useState(() => new Set())
   const [resultado, setResultado] = useState(null) // null | 'bien' | 'mal'
   const [fijasBien, setFijasBien] = useState(() => new Set()) // bien marcadas en el primer intento (verdes)

@@ -1,4 +1,4 @@
-// Navegación mínima por hash (#/, #/aprender, #/aprender/rutas, #/aprender/modulos, #/entrenar(/ritmo|/letras) (= #/practicar), #/herramientas, #/configuracion, #/modulo/1, #/curso, #/curso/bloque/2, #/leccion/1.1, #/leccion/1.1/reto, #/oido/intervalos, #/ritmo/seguir,
+// Navegación mínima por hash (#/, #/aprender, #/aprender/rutas, #/aprender/modulos, #/aprender/apuntes, #/apuntes/3.4, #/entrenar(/ritmo|/letras) (= #/practicar), #/herramientas, #/configuracion, #/modulo/1, #/curso, #/curso/bloque/2, #/leccion/1.1, #/leccion/1.1/reto, #/oido/intervalos, #/ritmo/seguir,
 // #/letras/vocabulario/repaso).
 // El hash funciona en GitHub Pages sin configurar nada (no hay 404 al recargar).
 import { useEffect, useState } from 'react'
@@ -26,7 +26,9 @@ function parse(hash) {
   if (partes[0] === 'letras') return { pagina: 'letras', id: partes[1] ?? null }
   // Las pestañas: Inicio · Aprender [Curso | Rutas | Módulos] · Entrenar [Oído | Ritmo | Letras] · Herramientas · Configuración.
   // (El viejo #/aprender/biblioteca abre Módulos.)
-  if (partes[0] === 'aprender') return { pagina: 'aprender', id: partes[1] === 'biblioteca' ? 'modulos' : ['rutas', 'modulos'].includes(partes[1]) ? partes[1] : null }
+  if (partes[0] === 'aprender') return { pagina: 'aprender', id: partes[1] === 'biblioteca' ? 'modulos' : ['rutas', 'modulos', 'apuntes'].includes(partes[1]) ? partes[1] : null }
+  // Los apuntes de una lección (Aprender › Apuntes): #/apuntes/3.4.
+  if (partes[0] === 'apuntes' && partes[1]) return { pagina: 'apuntes', id: partes[1] }
   // Entrenar (antes «Practicar»; #/practicar sigue sirviendo): #/entrenar/oido | ritmo | letras.
   if (partes[0] === 'practicar' || partes[0] === 'entrenar') return { pagina: 'practicar', id: ['oido', 'ritmo', 'letras'].includes(partes[1]) ? partes[1] : null }
   if (partes[0] === 'herramientas') return { pagina: 'herramientas' }
@@ -52,7 +54,7 @@ export function useRuta() {
 
 export const rutas = {
   inicio: () => '#/',
-  /** Pestaña Aprender: Curso completo (sin vista), 'rutas' o 'modulos'. */
+  /** Pestaña Aprender: Curso completo (sin vista), 'rutas', 'modulos' o 'apuntes'. */
   aprender: (vista) => (vista ? `#/aprender/${vista}` : '#/aprender'),
   /** Pestaña Entrenar: 'oido' (sin vista), 'ritmo' o 'letras'. */
   practicar: (vista) => (vista && vista !== 'oido' ? `#/entrenar/${vista}` : '#/entrenar'),
@@ -60,6 +62,8 @@ export const rutas = {
   /** Pestaña Configuración: las Opciones como página. */
   configuracion: () => '#/configuracion',
   modulo: (numero) => `#/modulo/${numero}`,
+  /** Los apuntes de una lección: lo que aprendiste, sus explicaciones y sus banderas (pages/Apuntes.jsx). */
+  apuntes: (id) => `#/apuntes/${id}`,
   leccion: (id) => `#/leccion/${id}`,
   /** La lección abierta desde una ruta o el Curso completo: el orden ya lo marca el camino, así que no avisa
    *  «Antes te conviene» (prerrequisitos suaves de content/catalogo.js). */

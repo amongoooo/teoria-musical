@@ -5,6 +5,20 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-18-apuntes',
+    fecha: '18 dic 2026',
+    titulo: 'Banderas y Apuntes',
+    cosas: [
+      {
+        texto: '**Bandera** en cada pregunta: se pone sola cuando la respuesta sale en rojo, y tú la pones (o la quitas) aunque aciertes. También al fallar en «¿Ya lo sabes?».',
+      },
+      {
+        texto: '**Aprender › Apuntes**: la teoría ordenada como los módulos. En cada lección, lo que aprendiste, las explicaciones para releer con sus sonidos y tus preguntas con bandera.',
+        donde: { etiqueta: 'Abrir Apuntes', href: '#/aprender/apuntes' },
+      },
+    ],
+  },
+  {
     id: '2026-12-18-espacio',
     fecha: '18 dic 2026',
     titulo: 'P2.3: EQ que hace espacio',

@@ -36,6 +36,7 @@ import {
 } from '../../theory/acordes.js'
 import { notasTonalidad } from '../../theory/escalas.js'
 import Rondas from './Rondas.jsx'
+import { useAvisarRonda } from './rondaActual.js'
 
 /**
  * "Toca en el teclado": el usuario responde tocando el Piano.
@@ -245,6 +246,7 @@ function Casilla({ ok, mal = false, sacude = 0, sonando = false, onTocar, etique
 function Comparar({ paso, setAccion, siguiente, completar, fallo }) {
   const rondas = paso.objetivo.rondas
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [intento, setIntento] = useState(null) // { nota, ok }
   const [fallos, setFallos] = useState(0) // fallos en la ronda actual (al 2.º, la respuesta en rojo)
   const [aciertos, setAciertos] = useState(0) // rondas resueltas al primer intento
@@ -379,6 +381,7 @@ const mismaNota = (a, b) => (midi(a) - midi(b)) % 12 === 0
 function Octavas({ paso, setAccion, siguiente, completar, fallo }) {
   const rondas = paso.objetivo.rondas
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [encontradas, setEncontradas] = useState([])
   const [intento, setIntento] = useState(null) // { nota, tipo: 'nueva' | 'repetida' | 'otra' }
   const [fallos, setFallos] = useState(0) // fallos en la ronda actual (al 2.º, las que faltan salen en rojo)
@@ -554,6 +557,7 @@ function comoSeLlega(a, b) {
 function Paso({ paso, setAccion, siguiente, completar, fallo }) {
   const rondas = paso.objetivo.rondas
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [intento, setIntento] = useState(null) // { nota, ok }
   const [fallos, setFallos] = useState(0) // fallos en la ronda (al 2.º, la respuesta sale en rojo)
   const [aciertos, setAciertos] = useState(0)
@@ -742,6 +746,7 @@ function FilaNotas({ desde, meta, perdida = false, sube, etiqueta, tenue = false
 function Formula({ paso, setAccion, siguiente, completar, fallo }) {
   const rondas = paso.objetivo.rondas
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [hechas, setHechas] = useState(1) // notas ya tocadas o reveladas (la primera viene dada)
   const [rojas, setRojas] = useState([]) // índices que salieron en rojo (dos fallos en esa nota)
   const [intento, setIntento] = useState(null) // { nota, ok, revelada }
@@ -1041,6 +1046,7 @@ function acordeDeRonda(ronda) {
 function Acorde({ paso, setAccion, siguiente, completar, fallo }) {
   const rondas = paso.objetivo.rondas
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [tocadas, setTocadas] = useState({}) // { 1: 'F#4', 2: 'A4' }: la tecla con la que se encontró cada casilla
   const [intento, setIntento] = useState(null) // { nota, ok, debajo }
   const [fallos, setFallos] = useState(0) // fallos seguidos (con 2, se marcan las que faltan)
@@ -1380,6 +1386,7 @@ function FilaAcorde({ orden, partes, dada, tocadas, rojas = [], guia, revelada =
 function Resolver({ paso, setAccion, siguiente, completar, fallo }) {
   const rondas = paso.objetivo.rondas
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [tocadas, setTocadas] = useState({}) // { 0: 'C4' } = la sensible; { 1: 'E4' } = la 7.ª
   const [intento, setIntento] = useState(null) // { nota, ok }
   const [fallos, setFallos] = useState(0) // fallos seguidos

@@ -12,6 +12,7 @@ import { CADENCIAS } from '../../theory/acordes.js'
 import { LetraFuncion, fondoFuncion } from '../MapaFunciones.jsx'
 import Rich from '../Rich.jsx'
 import Rondas from './Rondas.jsx'
+import { useAvisarRonda } from './rondaActual.js'
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 
@@ -48,6 +49,7 @@ export default function Clasificar({ paso, leccionId, setAccion, siguiente, comp
   const infoCaja = Object.fromEntries(listaCajas.map((c) => [c.id, c]))
   const rondas = paso.rondas
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [ordenes] = useState(() => rondas.map((ronda) => mezclar(ronda.fichas.length)))
   const ronda = rondas[r]
   const n = ronda.fichas.length

@@ -20,7 +20,7 @@ for (let k = 0; k < 6; k++) {
   const page = await ctx.newPage()
   await page.goto(BASE + '#/leccion/3.1/guiada')
   await page.waitForTimeout(1000)
-  vistos.add((await page.$$eval('main button[aria-pressed]', (b) => b.map((x) => x.textContent.trim()))).join(' | '))
+  vistos.add((await page.$$eval('main button[aria-pressed]:not([data-boton-bandera])', (b) => b.map((x) => x.textContent.trim()))).join(' | '))
   if (k < 2) {
     await page.getByRole('button', { name: 'Tono + tono', exact: true }).click()
     await page.waitForTimeout(300)

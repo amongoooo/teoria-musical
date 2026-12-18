@@ -129,3 +129,20 @@ export function etiquetaPaso(paso, indice) {
   if (!actividad) return null
   return { codigo, actividad, texto: ACTIVIDADES[actividad], ejercicio }
 }
+
+/** Ejercicios que tienen el sub-tipo con el que se puede fallar (los demás de su tipo no puntúan). */
+const FALLAN = {
+  tocar: ['comparar', 'octavas', 'paso', 'formula', 'acorde', 'resolver'],
+  pianoroll: ['copiar', 'velocity'],
+  rack: ['copiar'],
+}
+const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow'])
+
+/**
+ * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA
+ * (progress/banderas.js): explicaciones, explorar, dibujar libre, Toca al pulso, efectos y retos no.
+ */
+export function puedeFallar(paso) {
+  if (SIEMPRE_FALLAN.has(paso?.tipo)) return true
+  return Boolean(FALLAN[paso?.tipo]?.includes(paso.objetivo?.tipo))
+}

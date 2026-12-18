@@ -7,6 +7,7 @@ import { CelebracionNivel } from './components/XP.jsx'
 import { useMedirMetas } from './components/rutaModulo.js'
 import { marcarCumplida, soltarMeta, useMetaGuiada } from './progress/metaGuiada.js'
 import Aprender from './pages/Aprender.jsx'
+import Apuntes from './pages/Apuntes.jsx'
 import Configuracion from './pages/Configuracion.jsx'
 import Herramientas from './pages/Herramientas.jsx'
 import Practicar from './pages/Practicar.jsx'
@@ -50,6 +51,7 @@ function Pagina({ ruta }) {
   if (ruta.pagina === 'importar') return <Importar codigo={ruta.id} />
   if (ruta.pagina === 'camino') return <AbrirCamino codigo={ruta.id} />
   if (ruta.pagina === 'aprender') return <Aprender vista={ruta.id} />
+  if (ruta.pagina === 'apuntes') return <Apuntes id={ruta.id} />
   if (ruta.pagina === 'practicar') return <Practicar vista={ruta.id} />
   if (ruta.pagina === 'herramientas') return <Herramientas />
   if (ruta.pagina === 'configuracion') return <Configuracion />

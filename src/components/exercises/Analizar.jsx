@@ -13,6 +13,7 @@ import BotonSonido from '../BotonSonido.jsx'
 import { fondoFuncion } from '../MapaFunciones.jsx'
 import Rich from '../Rich.jsx'
 import Rondas from './Rondas.jsx'
+import { useAvisarRonda } from './rondaActual.js'
 
 /** Los números que se ofrecen por defecto (el vii° casi no sale en las canciones). */
 const OPCIONES = ['I', 'ii', 'iii', 'IV', 'V', 'vi']
@@ -47,6 +48,7 @@ export default function Analizar({ paso, leccionId, setAccion, siguiente, comple
   const rondas = paso.rondas
   const opciones = paso.opciones ?? OPCIONES
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const ronda = rondas[r]
   const n = ronda.compases.length
   const dados = ronda.dados ?? [0]

@@ -95,6 +95,19 @@ export function Repaso(props) {
   )
 }
 
+/**
+ * Bandera: pregunta marcada para repasar (sola al salir en rojo, o a mano). Siempre en rojo (`mal-tinta`), como el
+ * repaso. `llena`: la tela rellena (marcada); sin ella, solo el contorno (botón para marcar).
+ */
+export function Bandera({ llena = false, ...props }) {
+  return (
+    <Icono {...props}>
+      <path d="M5 21V4" />
+      <path d="M5 4h11.5l-2.5 4 2.5 4H5" fill={llena ? 'currentColor' : 'none'} />
+    </Icono>
+  )
+}
+
 /** Bloqueado: siempre en gris. */
 export function Candado(props) {
   return (

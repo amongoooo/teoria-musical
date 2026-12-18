@@ -97,14 +97,14 @@ for (const tema of ['claro', 'oscuro']) {
   const r6 = leccion.pasos[6].rondas[0]
   const buena = r6.opciones[r6.correcta].replace(/\*/g, '')
   await abrir(6)
-  const malas = page.locator('main button[aria-pressed]', { hasNotText: buena })
+  const malas = page.locator('main button[aria-pressed]:not([data-boton-bandera])', { hasNotText: buena })
   await malas.nth(0).click()
   await espera(150)
   await boton().click()
   await espera(500)
   comprobar('elegir: 1.er error en oro', (await feedback().getAttribute('data-feedback')) === 'mal')
   comprobar('elegir: la elegida queda tachada', (await page.locator('main [data-estado="descartada"]').count()) === 1)
-  await page.locator('main button[aria-pressed]:not([disabled])', { hasNotText: buena }).first().click()
+  await page.locator('main button[aria-pressed]:not([data-boton-bandera]):not([disabled])', { hasNotText: buena }).first().click()
   await espera(150)
   await boton().click()
   await espera(500)
@@ -114,7 +114,7 @@ for (const tema of ['claro', 'oscuro']) {
 
   // Paso 8 (2 opciones): un solo intento.
   await abrir(8)
-  await page.locator('main button[aria-pressed]').first().click()
+  await page.locator('main button[aria-pressed]:not([data-boton-bandera])').first().click()
   await espera(150)
   await boton().click()
   await espera(500)

@@ -7,6 +7,7 @@ import Pulsable from '../../ui/Pulsable.jsx'
 import { IconoPlay } from '../BotonSonido.jsx'
 import Rich from '../Rich.jsx'
 import Rondas from './Rondas.jsx'
+import { useAvisarRonda } from './rondaActual.js'
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F']
 
@@ -36,6 +37,7 @@ function mezclar(n, activo = true) {
 export default function Emparejar({ paso, setAccion, siguiente, completar, fallo }) {
   const rondas = paso.rondas
   const [r, setR] = useState(0)
+  useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [ordenes] = useState(() =>
     rondas.map((ronda) => ({
       filas: mezclar(ronda.parejas.length, ronda.mezclar !== false),
