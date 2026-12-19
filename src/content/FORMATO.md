@@ -588,7 +588,15 @@ salida: 0 (dB) }`. Sin `salida`, el navegador sube solo el volumen (lo de P2.1�
 automático y suena lo que dice la curva + la salida (`curvaCompresor`, `makeupNavegador` de `audio/efectos.js`). Perillas:
 `umbral`, `ratio`, `ataque`, `release`, `rodilla`, `salida`. Con un compresor en la cadena, el panel lleva el **dibujo del
 compresor** (`components/Compresor.jsx`: curva entrada → salida con el umbral en oro y la bolita de lo que suena, y la
-**línea de tiempo** con lo que baja en oro) y el **medidor GR** (reducción de ganancia) a la derecha. Además, en el paso:
+**línea de tiempo** con lo que baja en oro) y el **medidor GR** (reducción de ganancia) a la derecha. Desde la P2.5 el
+compresor también lleva `mezcla` (0–1, el **Mix** de la compresión en paralelo: la parte seca va retrasada 6 ms, lo mismo
+que mira adelante el compresor del navegador, para que no se cancelen; perilla `mezcla`) y `caracter: 'fet'` (un poco de
+saturación después, el «FET» de las tres personalidades). Además, en el paso:
+
+```js
+  canal: 'caja',                             // (P2.5) el efecto va SOLO en ese canal (bombo, caja, hats, perc, 808, acordes, melodia)
+```
+
 
 ```js
   vista: 'curva' | 'tiempo' | 'ambas',       // qué dibujo; 'ambas' = control «Curva · Tiempo»

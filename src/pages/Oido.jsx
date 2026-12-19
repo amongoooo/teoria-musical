@@ -382,11 +382,13 @@ function Entrenador({ modo }) {
     if (fin) texto += vidas?.escalada ? ' **Volviste al inicio: se acabó la escalada.**' : ' **¡Se acabaron las vidas!**'
     // «Toca el acorde»: botón «¿Por qué?» en la tarjeta (la receta del acorde y la lección donde se ve).
     const boton = modo.tocarAcorde ? { etiqueta: '¿Por qué?', onClick: () => setExplicar(true) } : undefined
+    // Dinámica: la curva del compresor que sonó, en la tarjeta (`feedback.compresor`, BarraAccion de Leccion.jsx).
+    const compresor = pregunta.compresor ?? undefined
     accion = {
       label: 'Continuar',
       onClick: fin ? terminar : nueva,
       feedback: bien
-        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton }
+        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor }
         : {
             tipo: 'mal',
             titulo:
@@ -395,6 +397,7 @@ function Entrenador({ modo }) {
                 : `${sinTiempo ? 'Se acabó el tiempo. ' : ''}${modo.tocarAcorde ? '' : `Era ${modo.nombreItem(pregunta.item, datos.ajustes)}.`}`.trim(),
             texto,
             boton,
+            compresor,
           },
     }
   }
@@ -487,7 +490,9 @@ function Entrenador({ modo }) {
               </motion.span>
             </div>
 
-            {!modo.tocarAcorde && <h1 className="font-titulo text-2xl font-bold leading-tight tracking-tight sm:text-4xl">{modo.pregunta}</h1>}
+            {!modo.tocarAcorde && (
+              <h1 className="font-titulo text-2xl font-bold leading-tight tracking-tight sm:text-4xl">{modo.preguntaNivel?.(pregunta.nivel) ?? modo.pregunta}</h1>
+            )}
 
             {modo.tocarAcorde ? (
               <PianoAcorde
@@ -524,6 +529,7 @@ function Entrenador({ modo }) {
                 {pregunta.opciones.map((op) => (
                   <Pulsable
                     key={op.id}
+                    data-opcion={op.id}
                     onClick={() => responder(op.id)}
                     disabled={limpiando}
                     // La correcta da un pequeño "salto" al revelarse.
@@ -534,6 +540,7 @@ function Entrenador({ modo }) {
                     }`}
                   >
                     {op.label}
+                    {op.detalle && <span className="mt-0.5 block text-sm font-medium opacity-70">{op.detalle}</span>}
                   </Pulsable>
                 ))}
               </div>

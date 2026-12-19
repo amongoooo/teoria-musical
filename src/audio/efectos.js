@@ -78,14 +78,20 @@ export function aPerilla(id, valor) {
  *                'lowshelf' | 'highshelf' (estanterías) o 'bandpass' (una banda sola); `realce` = la ganancia en dB de
  *                la campana o la estantería (P2.2)
  *  - eq          { graves, medios, agudos } en dB (EQ de 3 bandas)
- *  - compresor   { umbral, ratio, ataque, release, rodilla, salida } (dB, x:1, segundos, dB, dB). El compresor del
- *                navegador SUBE EL VOLUMEN SOLO (makeup automático): con `salida` (P2.4) se quita y la ganancia de salida
- *                es la que dice la perilla; sin `salida`, se deja (así sonaban la P2.1–P2.3: como un «auto gain»)
+ *  - compresor   { umbral, ratio, ataque, release, rodilla, salida, mezcla, caracter } (dB, x:1, segundos, dB, dB,
+ *                0–1, 'fet'). El compresor del navegador SUBE EL VOLUMEN SOLO (makeup automático): con `salida` (P2.4) se
+ *                quita y la ganancia de salida es la que dice la perilla; sin `salida`, se deja (así sonaban la P2.1–P2.3:
+ *                como un «auto gain»). `mezcla` (P2.5) = el Mix: 1 = solo comprimido, 0,4 = paralelo (seco + comprimido)
  *  - saturacion  { cantidad } (0–1)
  *  - reverb      { mezcla, decay }
  *  - delay       { tiempo, feedback, mezcla } (tiempo en segundos o '8n')
  *  - ganancia    { ganancia } en dB · fader { fader } en dB (el volumen del canal: lo que pasa de 0 dB, al techo)
  */
+/** Lo que el compresor del navegador mira adelante (s): lo seco del Mix va así de retrasado (medido: 6 ms). */
+export const RETRASO_COMPRESOR = 0.006
+/** Cuánto empuja la saturación del carácter FET: tanh(k·x)/k (lo bajito pasa igual; los picos se redondean). */
+const FET = 1.4
+
 const qInicial = (modo) => (modo === 'peaking' ? 1 : modo === 'bandpass' ? 1.4 : 0.8)
 
 const EFECTOS = {
@@ -112,12 +118,29 @@ const EFECTOS = {
     },
   },
   compresor: {
-    // Un compresor + la ganancia de salida: { entrada, salida } (ponerCadena los encadena así).
+    // Un compresor + la ganancia de salida: { entrada, salida } (ponerCadena los encadena así). Desde la P2.5, con
+    // `mezcla` (el Mix, 0–1) junta lo seco y lo comprimido = COMPRESIÓN EN PARALELO; lo seco va retrasado lo mismo que
+    // el compresor del navegador (mira 6 ms adelante), para que no se cancelen. Con `caracter: 'fet'`, un poco de
+    // saturación después del compresor (el color de un FET, como el 1176; aproximado).
     crear: (v) => {
       const comp = new Tone.Compressor({ threshold: v.umbral ?? -24, ratio: v.ratio ?? 4, attack: v.ataque ?? 0.01, release: v.release ?? 0.2, knee: v.rodilla ?? 6 })
       const gan = new Tone.Gain(gananciaSalida(v))
-      comp.connect(gan)
-      return { entrada: comp, salida: gan, comp, gan, valores: { ...v }, dispose: () => (comp.dispose(), gan.dispose()) }
+      const entrada = new Tone.Gain()
+      const salida = new Tone.Gain()
+      const retraso = new Tone.Delay(RETRASO_COMPRESOR, 0.05)
+      const seco = new Tone.Gain(1 - (v.mezcla ?? 1))
+      const mojado = new Tone.Gain(v.mezcla ?? 1)
+      const color = v.caracter === 'fet' ? new Tone.WaveShaper((x) => Math.tanh(FET * x) / FET, 2048) : null
+      entrada.connect(comp)
+      if (color) comp.chain(color, gan)
+      else comp.connect(gan)
+      gan.connect(mojado)
+      mojado.connect(salida)
+      entrada.connect(retraso)
+      retraso.connect(seco)
+      seco.connect(salida)
+      const todos = [comp, gan, entrada, salida, retraso, seco, mojado, color]
+      return { entrada, salida, comp, gan, seco, mojado, valores: { ...v }, dispose: () => todos.forEach((n) => n?.dispose()) }
     },
     poner: (n, v) => {
       const c = n.comp
@@ -128,6 +151,10 @@ const EFECTOS = {
       if (v.ataque !== undefined) c.attack.setTargetAtTime(v.ataque, ahora, 0.01)
       if (v.release !== undefined) c.release.setTargetAtTime(v.release, ahora, 0.01)
       if (v.rodilla !== undefined) c.knee.setTargetAtTime(v.rodilla, ahora, 0.02)
+      if (v.mezcla !== undefined) {
+        n.mojado.gain.setTargetAtTime(v.mezcla, ahora, 0.02)
+        n.seco.gain.setTargetAtTime(1 - v.mezcla, ahora, 0.02)
+      }
       n.valores = { ...n.valores, ...v }
       n.gan.gain.setTargetAtTime(gananciaSalida(n.valores), ahora, 0.02)
     },

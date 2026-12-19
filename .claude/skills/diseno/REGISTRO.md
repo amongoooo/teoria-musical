@@ -2,6 +2,8 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-19: (P2.5 y práctica Dinámica, propuesta https://claude.ai/artifact/KzGeMeVQ9heJj1Db4S7kUd, «sí como recomiendas») La **curva del compresor en la respuesta** del entrenador: se aprende más viendo la forma (cuánto se dobla) que leyendo «ratio 4:1»; va chica y en un recuadro blanco como el mini piano. Las opciones con **`detalle`** en una segunda línea tenue, para no alargar los nombres. Todo lo de la práctica suena **al mismo volumen** (calibrado antes), así que nada en pantalla habla de volumen.
+
 - 2026-12-18: (entrega 3 de Banderas y Apuntes, propuesta aprobada) **Mini piano de la respuesta** en la tarjeta de color: el teclado siempre claro para que blancas y negras se lean igual en los dos temas; el oro marca la alteración o lo que cambió (lo que hay que recordar) y la nota de antes va punteada en vez de tachada para no parecer un error. El teclado se **centra** en las notas (con dos octavas fijas desde un Do, los acordes dejaban una octava vacía).
 
 - 2026-12-18: (entrega 2 de Banderas y Apuntes) **Repasar lo marcado**: botón rojo relleno con la bandera y el número; el repaso usa el visor de la lección con segmentos por pregunta y la **racha de la bandera en puntitos** que se llenan de verde (se ve cuánto falta para bajarla sin texto); al bajar, la pildorita se vuelve verde con ✓. La tarjeta de XP del final va en el color del área (el rojo es «mal»).

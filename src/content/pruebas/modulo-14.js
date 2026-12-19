@@ -111,4 +111,24 @@ export default {
       explicacion: 'El compresor **baja el volumen**; la salida lo devuelve. Así comparas sin la trampa de «más fuerte parece mejor».',
     },
   ],
+  '14.5': [
+    {
+      pregunta: 'Quieres más **cuerpo** en la batería **sin perder el golpe**. **¿Qué haces?**',
+      opciones: ['Compresión en paralelo: aplastada y mezclada por debajo de lo seco', 'Un compresor con ataque de 0,1 ms en toda la batería', 'Subir el release al máximo', 'Quitar la salida'],
+      correcta: 0,
+      explicacion: 'En **paralelo** (la perilla **Mix**), lo seco conserva el golpe y lo aplastado suma el cuerpo.',
+    },
+    {
+      pregunta: 'En el **bus** de toda la batería, **¿cuánto suele bajar** el compresor?',
+      opciones: ['1 a 3 dB, con ratio bajo y ataque lento', '10 a 15 dB con ratio 20:1', 'Nada: en el bus nunca se comprime', 'Lo que haga falta para que no haya golpes'],
+      correcta: 0,
+      explicacion: 'En el bus, **poquito**: ratio 2:1, ataque lento, 1–3 dB. Pega los sonidos sin que se note.',
+    },
+    {
+      pregunta: '**¿Qué compresor** es rapidísimo, agresivo y con un poco de color, como el 1176?',
+      opciones: ['FET', 'Óptico', 'VCA', 'Un limitador de máster'],
+      correcta: 0,
+      explicacion: 'El **FET**. El **óptico** (LA-2A) es lento y suave; el **VCA** (SSL de bus), limpio y preciso.',
+    },
+  ],
 }

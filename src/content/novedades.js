@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-19-compresion-practica',
+    fecha: '19 dic 2026',
+    titulo: 'Compresión en la práctica',
+    cosas: [
+      {
+        texto: '**P2.5**: para qué sirve un compresor. La **caja con pegada** (el compresor solo en su canal), una melodía que no pierde notas, la **compresión en paralelo** con su Mix, el **pegamento** del bus y tres personalidades: VCA, FET y óptico.',
+        donde: { etiqueta: 'Abrir la P2.5', href: '#/leccion/14.5' },
+      },
+      {
+        texto: 'Práctica nueva **Dinámica** en Entrenar › Oído: ¿tiene compresión?, ¿cuánta?, ¿de qué tipo? Siempre al mismo volumen, para que no te engañe el «más fuerte suena mejor». En la respuesta sale la curva del compresor.',
+        donde: { etiqueta: 'Probar Dinámica', href: '#/oido/dinamica' },
+      },
+    ],
+  },
+  {
     id: '2026-12-18-compresion',
     fecha: '18 dic 2026',
     titulo: 'Compresión: los cuatro controles',

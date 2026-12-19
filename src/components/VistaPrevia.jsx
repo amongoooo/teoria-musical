@@ -697,12 +697,43 @@ function Generos({ activo, acento, n }) {
   )
 }
 
+/**
+ * Dinámica: suenan A y luego B, cada una con sus golpes (barras). En la comprimida, los golpes fuertes quedan más
+ * parejos con los suaves; se toca la que tiene compresión.
+ */
+const DINAMICA = [1, 0, 0, 1, 1, 0]
+const GOLPES = [1, 0.32, 0.72, 0.24, 0.95, 0.4, 0.8, 0.3]
+const comprimir = (h) => (h > 0.45 ? 0.45 + (h - 0.45) * 0.25 : h) * 1.35
+
+function Dinamica({ activo, acento, n }) {
+  const bien = cual(DINAMICA, n)
+  const { retraso, falla, k } = useAzar(activo)
+  const lados = [0, 1].map((i) => (i === bien ? GOLPES.map(comprimir) : GOLPES))
+  return (
+    <div className="flex h-full items-stretch gap-3">
+      <div className="flex flex-1 flex-col gap-2">
+        {lados.map((alturas, i) => (
+          <div key={i} className="relative flex flex-1 items-end gap-1 rounded-xl bg-white px-2 pb-1.5 pt-2">
+            <Suena activo={activo} de={0.04 + i * 0.22} hasta={0.24 + i * 0.22} redondo="rounded-xl opacity-15" />
+            <span className="relative w-4 self-center font-titulo text-sm font-extrabold text-zinc-500">{i ? 'B' : 'A'}</span>
+            {alturas.map((h, j) => (
+              <span key={j} className="relative flex-1 rounded-sm" style={{ height: `${Math.min(1, h) * 100}%`, background: acento, opacity: 0.35 + 0.65 * Math.min(1, h) }} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <Respuestas activo={activo} opciones={['A', 'B']} bien={bien} en={0.56 + retraso} titulo falla={falla} k={k} />
+    </div>
+  )
+}
+
 const ESCENAS = {
   intervalos: Intervalos,
   acordes: Acordes,
   tocar: Tocar,
   funciones: Funciones,
   frecuencias: Frecuencias,
+  dinamica: Dinamica,
   absoluto: Absoluto,
   seguir: Seguir,
   eco: Eco,
