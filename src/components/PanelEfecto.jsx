@@ -1,7 +1,8 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { soloCanales } from '../audio/canales.js'
-import { PERILLAS, aPerilla, aValor, cadenaActual, ponerCadena, quitarCadenas, respuestaFiltro, textoHz } from '../audio/efectos.js'
+import { cargarDinamicaFina } from '../audio/dinamicaFina.js'
+import { PERILLAS, aPerilla, aValor, cadenaActual, idPerilla, ponerCadena, quitarCadenas, respuestaFiltro, textoHz } from '../audio/efectos.js'
 import { bucleCompases } from '../audio/engine.js'
 import { formaGroove } from '../theory/bateria.js'
 import { claro, tinta } from '../ui/color.js'
@@ -9,9 +10,12 @@ import { RESORTE } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { IconoPlay } from './BotonSonido.jsx'
 import { DibujoCompresor, MedidorVolumen, pintarVolumen } from './Compresor.jsx'
+import DibujoFina from './DinamicaFina.jsx'
 import Perilla from './Perilla.jsx'
 
 const ARRANQUE_MS = 1200
+/** Los efectos de dinámica fina (P2.6, audio/dinamicaFina.js): su dibujo y «Lo que quita». */
+const FINA = { transitorio: true, puerta: true, deesser: true }
 
 /**
  * PANEL DE EFECTO (Producción 2 «Efectos»; plan aprobado: https://claude.ai/artifact/QjZjc3snSWkmUaxRknYbgE): un loop
@@ -22,8 +26,11 @@ const ARRANQUE_MS = 1200
  *  - reverb → el golpe seco y la cola (alto = mezcla, largo = decay)
  *  - compresor (P2.4) → la curva con la bolita de lo que suena o la línea de tiempo (`vista`: 'curva' | 'tiempo' |
  *    'ambas'), siempre con el medidor de reducción (components/Compresor.jsx)
+ *  - transitorio, puerta, deesser (P2.6) → lo que entra y lo que sale en el tiempo, el umbral (en la puerta se arrastra)
+ *    y su lectura (components/DinamicaFina.jsx)
  * Arriba, «Reproducir» y, con `comparar`, «Con efecto · Sin efecto» (con `igualar`, al mismo volumen). Con `original`
- * (S7 «Iguala de oído»), «Original · El tuyo»: el original suena con esos valores en el efecto.
+ * (S7 «Iguala de oído»), «Original · El tuyo»: el original suena con esos valores en el efecto. Con `quita` (P2.6), una
+ * tercera opción: «Lo que quita» (solo lo que el efecto le saca al sonido).
  *
  * Props:
  *  - fuente: sonido con `groove` (se repite entero) · efectos: [{ tipo, …valores }]
@@ -33,6 +40,7 @@ const ARRANQUE_MS = 1200
  *  - comparar, igualar · zona: [-6, -3] (medidor de picos; con `medidor: 'reduccion'`, dB de reducción: [3, 6]) · color
  *  - medidor: 'picos' (fader y ganancia) | 'reduccion' | 'volumen' (dos barras, Sin y Con) · vista (compresor)
  *  - original: { ataque: 0.04 } · fijar: { n, valores } (cambia las perillas desde fuera: cada `n` nuevo las pone)
+ *  - quita: «Lo que quita» en el control · marcas: [{ db, nombre, tono }] (líneas en el dibujo de la puerta, S9)
  *  - soloVer: las perillas no se giran · colorPerillas: el color del arco (rojo al enseñar la respuesta)
  *  - onValores(valores) al girar · onPico(db, t, info) en cada cuadro mientras suena (info = { reduccion, entrada,
  *    niveles }) · onSonando(sí) · onComparar(conEfecto) · onOriginal(sí)
@@ -58,11 +66,15 @@ export default function PanelEfecto({
   onSonando,
   onComparar,
   onOriginal,
+  quita = false,
+  marcas = [],
+  onQuita,
 }) {
   const [valores, setValores] = useState(() => ({ ...efectos[efecto] }))
   const [sonando, setSonando] = useState(false)
   const [conEfecto, setConEfecto] = useState(true)
   const [oyendoOriginal, setOyendoOriginal] = useState(false)
+  const [oyendoQuita, setOyendoQuita] = useState(false)
   const cadena = useRef(null)
   const bucle = useRef(null)
   const reloj = useRef(0)
@@ -70,8 +82,14 @@ export default function PanelEfecto({
   const dibujo = useRef(null)
   const volumen = useRef(null)
   const actual = useRef({})
-  actual.current = { valores, conEfecto, onPico, igualar, oyendoOriginal, original }
+  actual.current = { valores, conEfecto, onPico, igualar, oyendoOriginal, original, oyendoQuita }
   const tipo = efectos[efecto].tipo
+  const fina = FINA[tipo]
+
+  // El worklet de la dinámica fina se carga antes de dar a Reproducir (si no, los primeros golpes pasan sin efecto).
+  useEffect(() => {
+    if (fina) cargarDinamicaFina()
+  }, [fina])
 
   // Desde fuera (S7: ronda nueva o la respuesta en rojo): las perillas toman esos valores, y el efecto también.
   useEffect(() => {
@@ -98,6 +116,7 @@ export default function PanelEfecto({
     soloCanales(null)
     const c = ponerCadena(lista, canal ? { canal } : undefined)
     c.conEfecto(actual.current.conEfecto)
+    if (actual.current.oyendoQuita) c.soloQuita(true)
     cadena.current = c
     const forma = formaGroove(fuente.groove, fuente)
     const bpm = fuente.bpm ?? 90
@@ -107,7 +126,7 @@ export default function PanelEfecto({
       t: e.inicio / forma.porTiempo,
       duracion: Math.max(0.1, (e.duracion ?? 1) * paso * 0.95),
       velocity: e.velocity ?? 0.8,
-      ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado } : {}),
+      ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, silaba: e.silaba } : {}),
     }))
     const b = bucleCompases(() => eventos, {
       bpm,
@@ -134,7 +153,7 @@ export default function PanelEfecto({
       pintarMedidor(db)
       // Al arrancar, el compresor del navegador marca una reducción que no es (su detector empieza de cero): 1,2 s en 0.
       const reduccion = performance.now() - arranque < ARRANQUE_MS ? 0 : c.reduccion()
-      const info = { reduccion, entrada: c.picoEntrada(), niveles: c.niveles() }
+      const info = { reduccion, entrada: c.picoEntrada(), niveles: c.niveles(), fina: c.estadoDinamica() }
       dibujo.current?.pintar({ ...info, salida: db }, actual.current.conEfecto)
       pintarVolumen(volumen.current, info.niveles)
       actual.current.onPico?.(db, performance.now(), info)
@@ -182,6 +201,16 @@ export default function PanelEfecto({
     onComparar?.(si)
   }
 
+  // «Con efecto · Sin efecto · Lo que quita» (P2.6): 'con' | 'sin' | 'quita'.
+  const elegirEscucha = (cual) => {
+    const q = cual === 'quita'
+    actual.current.oyendoQuita = q
+    setOyendoQuita(q)
+    cadena.current?.soloQuita(q)
+    if (q !== oyendoQuita) onQuita?.(q)
+    elegirAB(cual !== 'sin')
+  }
+
   const elegirOriginal = (si) => {
     actual.current.oyendoOriginal = si
     setOyendoOriginal(si)
@@ -205,6 +234,8 @@ export default function PanelEfecto({
         </Pulsable>
         {original ? (
           <ConSin conEfecto={!oyendoOriginal} onElegir={(tuyo) => elegirOriginal(!tuyo)} nombres={['El tuyo', 'Original']} orden="original" />
+        ) : quita ? (
+          <Escucha actual={oyendoQuita ? 'quita' : conEfecto ? 'con' : 'sin'} onElegir={elegirEscucha} />
         ) : (
           comparar && <ConSin conEfecto={conEfecto} onElegir={elegirAB} />
         )}
@@ -219,21 +250,34 @@ export default function PanelEfecto({
         {tipo === 'compresor' && (
           <DibujoCompresor ref={dibujo} valores={valores} color={color} apagada={!conEfecto} vista={vista} zona={tipoMedidor === 'reduccion' ? zona : null} />
         )}
+        {fina && (
+          <DibujoFina
+            ref={dibujo}
+            tipo={tipo}
+            valores={valores}
+            color={color}
+            apagada={!conEfecto}
+            marcas={marcas}
+            zona={tipoMedidor === 'reduccion' ? zona : null}
+            onUmbral={tipo === 'puerta' && !soloVer && perillas.includes('umbral') ? (db) => cambiar('umbral', db) : null}
+          />
+        )}
         {tipoMedidor === 'volumen' && <MedidorVolumen refMedidor={volumen} color={color} />}
 
         {perillas.length > 0 && (
           <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
             {perillas.map((clave) => {
-              const p = PERILLAS[clave]
+              const id = idPerilla(tipo, clave)
+              const p = PERILLAS[id]
               return (
                 <Perilla
                   key={clave}
                   id={clave}
                   etiqueta={p.nombre}
-                  valor={aPerilla(clave, valores[clave])}
+                  valor={aPerilla(id, valores[clave])}
                   texto={p.texto(valores[clave])}
                   paso={p.paso ? p.paso / (p.max - p.min) : 0.01}
-                  onCambio={soloVer ? undefined : (x) => cambiar(clave, aValor(clave, x))}
+                  onCambio={soloVer ? undefined : (x) => cambiar(clave, aValor(id, x))}
                   color={colorPerillas ?? color}
                 />
               )
@@ -268,6 +312,36 @@ function ConSin({ conEfecto, onElegir, nombres = ['Con efecto', 'Sin efecto'], o
             className={`relative min-h-11 rounded-xl px-3 text-sm font-bold whitespace-nowrap transition-colors duration-200 ${activa ? 'text-zinc-900' : 'text-zinc-500'}`}
           >
             {activa && <motion.span layoutId="ab-efecto" transition={RESORTE.pulsar} className="absolute inset-0 rounded-xl bg-white shadow-sm" />}
+            <span className="relative">{nombre}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** «Con efecto · Sin efecto · Lo que quita» (P2.6): el mismo control segmentado, con tres. */
+function Escucha({ actual, onElegir }) {
+  const opciones = [
+    ['con', 'Con'],
+    ['sin', 'Sin'],
+    ['quita', 'Lo que quita'],
+  ]
+  return (
+    <div role="radiogroup" aria-label="Escuchar" className="grid grid-cols-[auto_auto_auto] gap-1 rounded-2xl bg-zinc-100 p-1">
+      {opciones.map(([id, nombre]) => {
+        const activa = actual === id
+        return (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={activa}
+            data-ab={id}
+            onClick={() => onElegir(id)}
+            className={`relative min-h-11 rounded-xl px-3 text-sm font-bold whitespace-nowrap transition-colors duration-200 ${activa ? (id === 'quita' ? 'text-fijate-tinta' : 'text-zinc-900') : 'text-zinc-500'}`}
+          >
+            {activa && <motion.span layoutId="ab-efecto" transition={RESORTE.pulsar} className={`absolute inset-0 rounded-xl shadow-sm ${id === 'quita' ? 'bg-fijate-suave' : 'bg-white'}`} />}
             <span className="relative">{nombre}</span>
           </button>
         )

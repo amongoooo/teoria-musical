@@ -13,6 +13,7 @@
 // (clipping) y suena roto.
 import * as Tone from 'tone'
 import { puntoCanal, salidaCanal } from './canales.js'
+import { crearDinamicaFina } from './dinamicaFina.js'
 
 /** dB ↔ ganancia. */
 export const dbAGanancia = (db) => Math.pow(10, db / 20)
@@ -30,6 +31,8 @@ export function textoMs(s) {
   const ms = s * 1000
   return `${ms < 10 ? ms.toFixed(1).replace('.0', '').replace('.', ',') : Math.round(ms)} ms`
 }
+/** Un porcentaje con signo: «+60 %», «−40 %», «0 %». */
+const textoPorciento = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v))} %`
 /** Un ratio: «1:1», «2,5:1», «20:1». */
 export const textoRatio = (r) => `${r < 9.95 ? r.toFixed(1).replace('.0', '').replace('.', ',') : Math.round(r)}:1`
 
@@ -54,7 +57,19 @@ export const PERILLAS = {
   release: { nombre: 'Release', min: 0.02, max: 1, escala: 'log', texto: textoMs },
   rodilla: { nombre: 'Rodilla', min: 0, max: 24, paso: 1, texto: (v) => `${Math.round(v)} dB` },
   salida: { nombre: 'Salida', min: 0, max: 24, paso: 0.5, texto: (v) => `+${v.toFixed(1).replace('.0', '').replace('.', ',')} dB` },
+  // DINÁMICA FINA (P2.6): perillas con el mismo nombre que otras pero otro recorrido van como «efecto.clave»
+  // (`idPerilla`): el Ataque del transient shaper es un %, no un tiempo; el umbral de la puerta baja hasta −70 dB.
+  'transitorio.ataque': { nombre: 'Ataque', min: -100, max: 100, paso: 5, texto: textoPorciento },
+  'transitorio.sustain': { nombre: 'Sustain', min: -100, max: 100, paso: 5, texto: textoPorciento },
+  'puerta.umbral': { nombre: 'Umbral', min: -70, max: 0, paso: 1, texto: textoDb },
+  'puerta.release': { nombre: 'Release', min: 0.005, max: 1, escala: 'log', texto: textoMs },
+  'puerta.rango': { nombre: 'Rango', min: -80, max: 0, paso: 1, texto: (v) => (v <= -79.5 ? '−∞' : textoDb(v)) },
+  'deesser.frecuencia': { nombre: 'Frecuencia', min: 2000, max: 12000, escala: 'log', texto: textoHz },
+  'deesser.umbral': { nombre: 'Umbral', min: -60, max: 0, paso: 1, texto: textoDb },
 }
+
+/** El id de la perilla `clave` de un efecto: la propia del efecto si la tiene ('puerta.umbral'), o la general. */
+export const idPerilla = (tipo, clave) => (PERILLAS[`${tipo}.${clave}`] ? `${tipo}.${clave}` : clave)
 
 /** Perilla (0–1) → valor real. */
 export function aValor(id, x) {
@@ -86,6 +101,10 @@ export function aPerilla(id, valor) {
  *  - reverb      { mezcla, decay }
  *  - delay       { tiempo, feedback, mezcla } (tiempo en segundos o '8n')
  *  - ganancia    { ganancia } en dB · fader { fader } en dB (el volumen del canal: lo que pasa de 0 dB, al techo)
+ *  - DINÁMICA FINA (P2.6, audio/dinamicaFina.js, en un AudioWorklet):
+ *    transitorio { ataque, sustain } (−100…100 %; `profundidad` = dB al 100 %, 15; `salida` en dB)
+ *    puerta      { umbral, rango, release, hold, ataque } (dB, dB: −80 = gate, −10 = expansor, segundos)
+ *    deesser     { frecuencia, umbral, ratio, maximo } (Hz desde donde escucha, dB, x:1, dB que baja como mucho)
  */
 /** Lo que el compresor del navegador mira adelante (s): lo seco del Mix va así de retrasado (medido: 6 ms). */
 export const RETRASO_COMPRESOR = 0.006
@@ -179,6 +198,9 @@ const EFECTOS = {
       if (v.feedback !== undefined) n.feedback.rampTo(v.feedback, 0.05)
     },
   },
+  transitorio: { crear: (v) => crearDinamicaFina('transitorio', v), poner: (n, v) => n.poner(v) },
+  puerta: { crear: (v) => crearDinamicaFina('puerta', v), poner: (n, v) => n.poner(v) },
+  deesser: { crear: (v) => crearDinamicaFina('deesser', v), poner: (n, v) => n.poner(v) },
   ganancia: {
     crear: (v) => new Tone.Gain(dbAGanancia(v.ganancia ?? 0)),
     poner: (n, v) => v.ganancia !== undefined && n.gain.rampTo(dbAGanancia(v.ganancia), 0.05),
@@ -298,6 +320,8 @@ export function ponerCadena(efectos, { canal } = {}) {
   const extras = efectos.flatMap((e, i) => (e.dinamico ? hacerDinamico(nodos[i], e.dinamico) : []))
   // Con un compresor, el pico de lo que ENTRA cada cuadro (para la bolita de su curva y la vista Tiempo).
   const compresor = nodos.find((n) => n.comp) ?? null
+  // Un efecto de dinámica fina (P2.6): informa de lo que hace (estadoDinamica) y puede sonar «Lo que quita».
+  const fina = nodos.find((n) => n.dinamica) ?? null
   const analizadorEntrada = compresor ? new Tone.Analyser('waveform', 1024) : null
 
   entrada.connect(seco)
@@ -353,6 +377,15 @@ export function ponerCadena(efectos, { canal } = {}) {
     reduccion() {
       if (quitada || !compresor) return 0
       return Math.max(0, -(compresor.comp.reduction ?? 0))
+    },
+    /** Lo que hace el efecto de dinámica fina ahora ({ entra, sale, ganancia, abierta, reduccion }) o null. */
+    estadoDinamica() {
+      if (quitada || !fina) return null
+      return fina.estado()
+    },
+    /** Dinámica fina: que suene solo lo que quita el efecto (o todo otra vez). */
+    soloQuita(si) {
+      if (!quitada) fina?.soloQuita(si)
     },
     /** El pico de lo que entra a la cadena ahora (dB; solo con compresor). */
     picoEntrada() {

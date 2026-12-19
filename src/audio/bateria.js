@@ -164,3 +164,43 @@ export function callar808() {
     // nada sonando
   }
 }
+
+// ---------------------------------------------------------------------------
+// EL SOPLIDO (P2.6, el gate): un ruido de fondo suave y sostenido, como el de una toma de batería grabada con un
+// preamplificador barato. Un evento con `inst: 'soplido'` suena `duracion` segundos; si el siguiente empieza antes de
+// que acabe, sigue sin cortarse (así el loop no tiene huecos).
+// ---------------------------------------------------------------------------
+
+let soplo = null
+
+/** El soplido desde `t` durante `duracion` segundos (`velocity` = qué tan fuerte). */
+export function soplido(t, duracion = 1, velocity = 0.5) {
+  if (!soplo) {
+    const vca = new Tone.Gain(0).connect(canal('perc'))
+    const filtro = new Tone.Filter({ type: 'highpass', frequency: 2500, Q: 0.5 }).connect(vca)
+    const ruido = new Tone.Noise('white').connect(filtro).start()
+    soplo = { vca, ruido }
+  }
+  const g = soplo.vca.gain
+  const nivel = 0.02 * Math.max(0, Math.min(1, velocity))
+  try {
+    g.cancelAndHoldAtTime(t)
+    g.linearRampToValueAtTime(nivel, t + 0.02)
+    g.setValueAtTime(nivel, t + Math.max(0.03, duracion - 0.03))
+    g.linearRampToValueAtTime(0, t + Math.max(0.05, duracion))
+  } catch {
+    // en el mismo instante que otro
+  }
+}
+
+/** Calla el soplido enseguida. */
+export function callarSoplido() {
+  if (!soplo) return
+  const t = Tone.immediate()
+  try {
+    soplo.vca.gain.cancelAndHoldAtTime(t)
+    soplo.vca.gain.linearRampToValueAtTime(0, t + 0.03)
+  } catch {
+    // nada sonando
+  }
+}

@@ -36,7 +36,7 @@ export function eventosSonido(sonido, { retraso = 0 } = {}) {
         casilla: e.inicio,
         compas: c,
         // El 808 (P1.4): su voz, el glide y la saturación.
-        ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado } : {}),
+        ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, silaba: e.silaba } : {}),
       })),
     ).flat()
   }
@@ -128,7 +128,7 @@ export function bucleSonido(sonido, { alParar } = {}) {
     t: e.inicio / forma.porTiempo,
     duracion: Math.max(0.1, (e.duracion ?? 1) * paso * 0.95),
     velocity: e.velocity ?? 0.8,
-    ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado } : {}),
+    ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, silaba: e.silaba } : {}),
   }))
   return bucleCompases(() => eventos, { bpm, tiempos: forma.casillas / forma.porTiempo, alParar })
 }

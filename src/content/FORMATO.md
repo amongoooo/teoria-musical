@@ -146,7 +146,7 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `flow` | `components/exercises/FlowEjercicio.jsx` | Acomodar las sílabas de un verso para que las tónicas caigan en el pulso |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
-| `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído): un loop pasa por efectos y se giran sus perillas |
+| `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
 | `espacio` | `components/exercises/EspacioEjercicio.jsx` | Hacer espacio (S6): el EQ en un solo canal del beat, con el solape de dos sonidos en oro |
 
 ### `marcar`
@@ -596,6 +596,25 @@ saturación después, el «FET» de las tres personalidades). Además, en el pas
 ```js
   canal: 'caja',                             // (P2.5) el efecto va SOLO en ese canal (bombo, caja, hats, perc, 808, acordes, melodia)
 ```
+
+**Dinámica fina** (P2.6, `audio/dinamicaFina.js`: un AudioWorklet que se carga al activar el audio): `{ tipo: 'transitorio',
+ataque: 0, sustain: 0 (−100…100 %), profundidad: 15 (dB al 100 %), salida: 0 (dB) }` (transient shaper: sube o baja el golpe
+y la cola, sin umbral), `{ tipo: 'puerta', umbral: −40, rango: −80 (−80 = gate; −10 = expansor), release: 0.08, hold: 0.03 }`
+y `{ tipo: 'deesser', frecuencia: 6000 (desde dónde escucha), umbral: −24, ratio: 6 }` (solo baja esa banda). Atajos y loops
+en `theory/dinamicaFina.js` (`transitorio()`, `puerta()`, `deesser()`, `SALA`, `BRILLO`, `loopFino('bateria' | 'soplido' |
+'beat' | 'voz')`: la voz sintética canta «Si sales sola, sé que sigues así» con eventos `inst: 'voz'` y `silaba`). Su
+panel dibuja lo que entra y sale en el tiempo, el umbral (en la puerta se arrastra) y su lectura (golpe ±dB, luz de la
+puerta, eses que bajan). Las perillas con el mismo nombre que otras van por efecto (`idPerilla`: el Ataque del transient
+shaper es un %, el umbral de la puerta baja a −70 dB). Además, en el paso:
+
+```js
+  quita: true,                               // (P2.6) «Con · Sin · Lo que quita» (suena solo lo que le saca el efecto);
+                                             // una zona con `quita: true` se oye así (y `ab: 'quita'`)
+  // objetivo: { tipo: 'puerta', ruido: -38, golpe: -28, zona: [-35, -30], instruccion, pista, mensaje }   (S9)
+  // objetivo: { tipo: 'ajustar', medidor: 'reduccion', zona: [3, 6], ayudas: { fuerte, bajo, midiendo } } también con el de-esser
+```
+
+Paso `texto` con **`envolvente: true`** (L16): el golpe y la cola de una caja, cada parte suena sola.
 
 
 ```js

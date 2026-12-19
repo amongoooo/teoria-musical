@@ -3,9 +3,11 @@
 // un Tone.PolySynth de respaldo para que nunca quede en silencio.
 // El piano sale por el CANAL «acordes» y el sinte de la melodía por «melodia» (audio/canales.js, P2.3).
 import * as Tone from 'tone'
-import { NOMBRES_BATERIA, callar808, golpe, nota808 } from './bateria.js'
+import { NOMBRES_BATERIA, callar808, callarSoplido, golpe, nota808, soplido } from './bateria.js'
 import { canal, haySolo, soloCanales } from './canales.js'
 import { SALAMANDER_NOTES, SALAMANDER_URL } from './salamander.js'
+import { callarVoz, silabaVoz } from './voz.js'
+import { cargarDinamicaFina } from './dinamicaFina.js'
 
 /** Estado: 'loading' | 'ready' | 'fallback' */
 let status = 'loading'
@@ -72,7 +74,11 @@ export function isAudioRunning() {
 export function startAudio() {
   if (isAudioRunning()) return Promise.resolve()
   usarCanalDeReproduccion()
-  return Tone.start()
+  // El worklet de la dinámica fina (P2.6) se carga ya: así el primer golpe con transient shaper, puerta o de-esser no
+  // pasa sin efecto (es un archivo chico, en memoria).
+  return Tone.start().then(() => {
+    cargarDinamicaFina()
+  })
 }
 
 /**
@@ -131,6 +137,9 @@ function sonar(inst, nota, duracion, t, velocidad, evento) {
   if (evento?.inst === '808') return nota808(nota, t, duracion, velocidad, evento)
   // La melodía (P2.3): en su sinte y su canal.
   if (evento?.inst === 'melodia') return getLead().triggerAttackRelease(nota, duracion, t, velocidad)
+  // La voz sintética y el soplido de fondo (P2.6).
+  if (evento?.inst === 'voz') return silabaVoz(evento.silaba ?? 'a', nota, t, duracion, velocidad)
+  if (evento?.inst === 'soplido') return soplido(t, duracion, velocidad)
   const lista = Array.isArray(nota) ? nota : [nota]
   const tonos = lista.filter((n) => !NOMBRES_BATERIA.includes(n))
   lista.filter((n) => NOMBRES_BATERIA.includes(n)).forEach((n) => golpe(n, t, velocidad))
@@ -169,6 +178,8 @@ export function noteOff(note) {
 export function releaseAll() {
   ataques.clear()
   callar808()
+  callarVoz()
+  callarSoplido()
   lead?.releaseAll()
   if (sampler && status === 'ready') sampler.releaseAll()
   if (synth) synth.releaseAll()

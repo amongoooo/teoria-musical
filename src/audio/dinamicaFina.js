@@ -1,0 +1,318 @@
+// DINÁMICA FINA (P2.6; propuesta aprobada: https://claude.ai/artifact/2n4R1ju2wxwcQRqBFHqVoT): tres efectos que el
+// navegador no trae y que aquí se hacen muestra a muestra en un AudioWorklet:
+//  - TRANSITORIO (transient shaper): sube o baja el GOLPE (ataque) y la COLA (sustain) de cada sonido, sin umbral: trata
+//    igual a los golpes fuertes y a los suaves. Dos pares de seguidores de envolvente: rápido contra lento al subir (el
+//    golpe) y largo contra corto al bajar (la cola).
+//  - PUERTA (gate y expansor): debajo del UMBRAL baja el sonido `rango` dB (−80 = gate, se cierra; −10 = expansor),
+//    con ataque, hold y release, e histéresis de 3 dB para que no castañetee.
+//  - DEESSER: un compresor que solo escucha desde `frecuencia` (pasa-altos) y solo baja esa banda (banda partida):
+//    las eses bajan y el resto de la voz queda igual.
+// Con `quita: true` suena solo LO QUE QUITA el efecto (el «Delta» o «Listen» de los plugins).
+// El procesador informa ~80 veces por segundo de lo que hace (`estado`): nivel que entra (el del detector), nivel que
+// sale, la ganancia (dB, transitorio), si la puerta está abierta y cuánto baja (de-esser).
+//
+// La lógica vive en `definirProcesador`, una función sin nada de fuera: se convierte en texto para el worklet (Blob) y
+// las pruebas de node la llaman con un `registerProcessor` falso (docs/pruebas/dinamica-fina.mjs).
+import * as Tone from 'tone'
+
+/** El nombre del procesador en el worklet. */
+export const NOMBRE_PROCESADOR = 'dinamica-fina'
+
+/**
+ * Define la clase del procesador y la registra. `Base` = AudioWorkletProcessor; `sr` = sample rate.
+ * Devuelve la clase (para probarla en node).
+ */
+export function definirProcesador(registrar, Base, sr) {
+  const coef = (s) => Math.exp(-1 / (Math.max(1e-5, s) * sr))
+  const aDb = (x) => 20 * Math.log10(Math.max(x, 1e-6))
+  const deDb = (db) => Math.pow(10, db / 20)
+
+  class DinamicaFina extends Base {
+    constructor(opciones) {
+      super()
+      const o = (opciones && opciones.processorOptions) || {}
+      this.modo = o.modo || 'transitorio'
+      this.v = {}
+      this.quita = false
+      this.poner(o.valores || {})
+      this.quita = Boolean(o.quita)
+      // Seguidores (transitorio: f, l = golpe; largo, corto = cola; puerta y deesser: e).
+      this.f = 0
+      this.l = 0
+      this.largo = 0
+      this.corto = 0
+      this.e = 0
+      this.g = 1
+      this.abierta = false
+      this.hold = 0
+      // Pasa-altos del de-esser (un estado por canal).
+      this.hp = [[0, 0, 0, 0], [0, 0, 0, 0]]
+      // Lo que se informa (máximos de la ventana).
+      this.cuenta = 0
+      this.mEntra = 0
+      this.mSale = 0
+      this.mGan = 0
+      this.mRed = 0
+      this.vivo = true
+      // Coeficientes [subida, bajada] de cada seguidor.
+      this.k = {
+        f: [coef(0.0005), coef(0.08)],
+        l: [coef(0.02), coef(0.08)],
+        largo: [coef(0.0005), coef(0.35)],
+        corto: [coef(0.0005), coef(0.05)],
+        puerta: [coef(0.0005), coef(0.03)],
+        banda: [coef(0.001), coef(0.06)],
+      }
+      if (this.port) {
+        this.port.onmessage = (ev) => {
+          const d = ev.data || {}
+          if (d.fin) this.vivo = false
+          if (d.valores) this.poner(d.valores)
+          if (d.quita !== undefined) this.quita = Boolean(d.quita)
+        }
+      }
+    }
+
+    poner(valores) {
+      Object.assign(this.v, valores)
+      const v = this.v
+      if (this.modo === 'transitorio') {
+        this.profundidad = v.profundidad ?? 15
+        this.ataque = (v.ataque ?? 0) / 100
+        this.sustain = (v.sustain ?? 0) / 100
+        this.salida = deDb(v.salida ?? 0)
+      } else if (this.modo === 'puerta') {
+        this.umbral = v.umbral ?? -40
+        this.cerrada = deDb(v.rango ?? -80)
+        this.ca = coef(v.ataque ?? 0.0008)
+        this.cr = coef(v.release ?? 0.08)
+        this.holdN = Math.round((v.hold ?? 0.03) * sr)
+      } else {
+        this.umbral = v.umbral ?? -24
+        this.ratio = Math.max(1, v.ratio ?? 6)
+        this.maxRed = v.maximo ?? 20
+        const w = (2 * Math.PI * Math.min(v.frecuencia ?? 6000, sr * 0.45)) / sr
+        const al = Math.sin(w) / (2 * 0.7071)
+        const c = Math.cos(w)
+        const a0 = 1 + al
+        this.b = [(1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, (-2 * c) / a0, (1 - al) / a0]
+      }
+    }
+
+    process(inputs, outputs) {
+      const entrada = inputs[0]
+      const salida = outputs[0]
+      if (!salida || !salida.length) return this.vivo
+      const n = salida[0].length
+      const canales = salida.length
+      const x = (ch, i) => {
+        if (!entrada || !entrada.length) return 0
+        const c = entrada[Math.min(ch, entrada.length - 1)]
+        return c ? c[i] : 0
+      }
+      for (let i = 0; i < n; i++) {
+        // El detector, enlazado: el más alto de los canales.
+        let m = 0
+        for (let ch = 0; ch < canales; ch++) m = Math.max(m, Math.abs(x(ch, i)))
+        if (this.modo === 'transitorio') {
+          this.f = this.seguir(this.f, m, this.k.f)
+          this.l = this.seguir(this.l, m, this.k.l)
+          this.largo = this.seguir(this.largo, m, this.k.largo)
+          this.corto = this.seguir(this.corto, m, this.k.corto)
+          const a = Math.max(0, this.f - this.l) / (this.f + 1e-5)
+          const s = Math.max(0, this.largo - this.corto) / (this.largo + 1e-5)
+          const db = this.ataque * this.profundidad * a + this.sustain * this.profundidad * s
+          const g = deDb(db) * this.salida
+          let sale = 0
+          for (let ch = 0; ch < canales; ch++) {
+            const xi = x(ch, i)
+            const y = xi * g
+            salida[ch][i] = this.quita ? xi - y : y
+            sale = Math.max(sale, Math.abs(y))
+          }
+          this.mEntra = Math.max(this.mEntra, m)
+          this.mSale = Math.max(this.mSale, sale)
+          if (Math.abs(db) > Math.abs(this.mGan)) this.mGan = db
+        } else if (this.modo === 'puerta') {
+          this.e = this.seguir(this.e, m, this.k.puerta)
+          const nivel = aDb(this.e)
+          if (nivel > this.umbral) {
+            this.abierta = true
+            this.hold = this.holdN
+          } else if (this.hold > 0) this.hold--
+          else if (nivel < this.umbral - 3) this.abierta = false
+          const meta = this.abierta ? 1 : this.cerrada
+          const c = meta > this.g ? this.ca : this.cr
+          this.g = c * this.g + (1 - c) * meta
+          let sale = 0
+          for (let ch = 0; ch < canales; ch++) {
+            const xi = x(ch, i)
+            const y = xi * this.g
+            salida[ch][i] = this.quita ? xi - y : y
+            sale = Math.max(sale, Math.abs(y))
+          }
+          this.mEntra = Math.max(this.mEntra, this.e)
+          this.mSale = Math.max(this.mSale, sale)
+          this.mGan = Math.max(this.mGan, this.abierta ? 1 : 0)
+        } else {
+          // De-esser: el pasa-altos de cada canal; el detector, sobre la banda.
+          const [b0, b1, b2, a1, a2] = this.b
+          const altas = []
+          let mb = 0
+          for (let ch = 0; ch < canales; ch++) {
+            const s = this.hp[ch] || (this.hp[ch] = [0, 0, 0, 0])
+            const xi = x(ch, i)
+            const y = b0 * xi + b1 * s[0] + b2 * s[1] - a1 * s[2] - a2 * s[3]
+            s[1] = s[0]
+            s[0] = xi
+            s[3] = s[2]
+            s[2] = y
+            altas.push(y)
+            mb = Math.max(mb, Math.abs(y))
+          }
+          this.e = this.seguir(this.e, mb, this.k.banda)
+          const sobra = aDb(this.e) - this.umbral
+          const red = sobra > 0 ? Math.min(this.maxRed, sobra * (1 - 1 / this.ratio)) : 0
+          const g = deDb(-red)
+          let sale = 0
+          for (let ch = 0; ch < canales; ch++) {
+            const xi = x(ch, i)
+            const h = altas[ch]
+            salida[ch][i] = this.quita ? h * (1 - g) : xi - h + h * g
+            sale = Math.max(sale, Math.abs(h * g))
+          }
+          this.mEntra = Math.max(this.mEntra, this.e)
+          this.mSale = Math.max(this.mSale, sale)
+          this.mRed = Math.max(this.mRed, red)
+        }
+      }
+      this.cuenta += n
+      if (this.port && this.cuenta >= 512) {
+        this.port.postMessage({ entra: aDb(this.mEntra), sale: aDb(this.mSale), ganancia: this.mGan, abierta: this.mGan > 0, reduccion: this.mRed })
+        this.cuenta = 0
+        this.mEntra = 0
+        this.mSale = 0
+        this.mGan = 0
+        this.mRed = 0
+      }
+      return this.vivo
+    }
+
+    seguir(v, m, [sube, baja]) {
+      const c = m > v ? sube : baja
+      return c * v + (1 - c) * m
+    }
+  }
+  registrar('dinamica-fina', DinamicaFina)
+  return DinamicaFina
+}
+
+// ---------------------------------------------------------------------------
+// Carga del worklet (una vez por contexto de audio: el de la app y cada Tone.Offline)
+// ---------------------------------------------------------------------------
+
+const cargas = new WeakMap()
+let url = null
+
+/** ¿El worklet ya está listo en este contexto? */
+export function dinamicaLista(contexto = Tone.getContext()) {
+  return cargas.get(contexto.rawContext)?.lista === true
+}
+
+/**
+ * Carga el procesador en el contexto (por defecto el de la app; en Tone.Offline, el de esa pasada). Devuelve una
+ * promesa que se cumple cuando está listo (o false si el navegador no tiene AudioWorklet: los efectos no hacen nada).
+ */
+export function cargarDinamicaFina(contexto = Tone.getContext()) {
+  const raw = contexto.rawContext
+  const previa = cargas.get(raw)
+  if (previa) return previa.promesa
+  const estado = { lista: false, promesa: null }
+  cargas.set(raw, estado)
+  try {
+    if (!raw.audioWorklet) throw new Error('sin AudioWorklet')
+    if (!url) {
+      const codigo = `(${definirProcesador.toString()})(registerProcessor, AudioWorkletProcessor, sampleRate)`
+      url = URL.createObjectURL(new Blob([codigo], { type: 'text/javascript' }))
+    }
+    estado.promesa = raw.audioWorklet.addModule(url).then(
+      () => {
+        estado.lista = true
+        return true
+      },
+      (e) => {
+        console.warn('No se pudo cargar la dinámica fina', e)
+        return false
+      },
+    )
+  } catch (e) {
+    console.warn('No se pudo cargar la dinámica fina', e)
+    estado.promesa = Promise.resolve(false)
+  }
+  return estado.promesa
+}
+
+/**
+ * Un efecto de dinámica fina como par { entrada, salida } para la cadena de audio/efectos.js. Si el worklet aún no está
+ * listo, pasa el sonido tal cual y se cambia solo cuando carga. `estado()` = lo último que informó el procesador.
+ */
+export function crearDinamicaFina(modo, valores) {
+  const contexto = Tone.getContext()
+  const entrada = new Tone.Gain()
+  const salida = new Tone.Gain()
+  entrada.connect(salida)
+  let nodo = null
+  let quita = false
+  let actuales = { ...valores }
+  let vivo = true
+  let ultimo = { entra: -Infinity, sale: -Infinity, ganancia: 0, abierta: true, reduccion: 0 }
+  const montar = () => {
+    if (!vivo || nodo) return
+    try {
+      nodo = contexto.createAudioWorkletNode(NOMBRE_PROCESADOR, {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+        processorOptions: { modo, valores: actuales, quita },
+      })
+      nodo.port.onmessage = (ev) => (ultimo = ev.data)
+      entrada.disconnect()
+      entrada.connect(nodo)
+      Tone.connect(nodo, salida)
+    } catch (e) {
+      console.warn('Dinámica fina sin worklet', e)
+      nodo = null
+    }
+  }
+  if (dinamicaLista(contexto)) montar()
+  else cargarDinamicaFina(contexto).then((ok) => ok && montar())
+  return {
+    entrada,
+    salida,
+    dinamica: modo,
+    poner(v) {
+      actuales = { ...actuales, ...v }
+      nodo?.port.postMessage({ valores: v })
+    },
+    /** Que suene solo lo que quita (o todo otra vez). */
+    soloQuita(si) {
+      quita = Boolean(si)
+      nodo?.port.postMessage({ quita })
+    },
+    estado: () => ultimo,
+    dispose() {
+      vivo = false
+      if (nodo) {
+        nodo.port.postMessage({ fin: true })
+        nodo.port.onmessage = null
+        try {
+          nodo.disconnect()
+        } catch {
+          // ya desconectado
+        }
+      }
+      entrada.dispose()
+      salida.dispose()
+    },
+  }
+}
