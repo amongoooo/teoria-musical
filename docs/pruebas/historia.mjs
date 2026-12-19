@@ -1,7 +1,9 @@
 // node + Playwright de la Historia de la música (#/historia): datos válidos (padres que existen, presencia y regiones),
 // tarjetita en Herramientas, el árbol con sus 99 géneros, las tres capas (tamaño = impacto, mancha = presencia, fondo =
 // región), el linaje encendido y la ficha que no tapa el mapa, generaciones según el año de nacimiento (guardado),
-// buscar un artista, regiones que se aíslan y nada más ancho que la pantalla. A 375 px en claro y oscuro y a 1280 px.
+// buscar un artista, regiones que se aíslan y nada más ancho que la pantalla. El mapa es el fondo de toda la pantalla, los
+// filtros flotan siempre a la vista (también al mover el mapa) y hay zoom: botones, dos dedos y Ctrl + rueda.
+// A 375 px en claro y oscuro y a 1280 px.
 // Uso: npm run build && npx vite preview --port 4173, luego: node docs/pruebas/historia.mjs [carpeta de capturas]
 import { createRequire } from 'node:module'
 import { GENEROS, POR_ID, REGION, acomodar, generaciones, linaje, lomasDe } from '../../src/content/historia.js'
@@ -35,7 +37,7 @@ for (const [ancho, tema] of [
   [375, 'oscuro'],
   [1280, 'claro'],
 ]) {
-  const ctx = await navegador.newContext({ viewport: { width: ancho, height: 800 }, deviceScaleFactor: 1 })
+  const ctx = await navegador.newContext({ viewport: { width: ancho, height: 800 }, deviceScaleFactor: 1, hasTouch: ancho < 500 })
   await ctx.addInitScript((t) => localStorage.setItem('teoria-musical:opciones:v1', JSON.stringify({ tema: t })), tema)
   const p = await ctx.newPage()
   const errores = []
@@ -54,6 +56,51 @@ for (const [ancho, tema] of [
   const radio = (id) => p.locator(`[data-genero="${id}"] circle`).evaluate((c) => Number(c.getAttribute('r')))
   ok((await radio('hiphop')) > (await radio('citypop')) + 5, `${n}: el hip hop (impacto 10) es más grande que el city pop (3)`)
   await foto('1-arbol')
+
+  // El mapa ocupa la pantalla y los filtros siguen a la vista al moverlo.
+  const mapa = p.locator('[data-mapa-historia]')
+  const cajaMapa = await mapa.boundingBox()
+  ok(cajaMapa.width === ancho && cajaMapa.height === 800, `${n}: el mapa es el fondo de toda la pantalla`)
+  await mapa.evaluate((w) => w.scrollTo(900, 1500))
+  await p.waitForTimeout(200)
+  const enPantalla = async (sel) => {
+    const b = await p.locator(sel).boundingBox()
+    return b && b.y >= 0 && b.y + b.height <= 800 && b.x >= 0 && b.x + b.width <= ancho
+  }
+  ok((await enPantalla('[data-menu="epoca"]')) && (await enPantalla('[data-menu="region"]')) && (await enPantalla('[data-buscar-historia]')), `${n}: los filtros siguen a la vista al mover el mapa`)
+  const etq = await p.locator('[data-mapa-historia] svg > g:last-child').getAttribute('transform')
+  ok(/translate\(900/.test(etq), `${n}: los nombres de las familias se quedan a la izquierda`)
+
+  // Zoom con los botones: se aleja y se acerca sin mover el centro.
+  const anchoSvg = () => mapa.locator('svg').evaluate((s) => s.getBoundingClientRect().width)
+  const a0 = await anchoSvg()
+  await p.locator('[data-zoom="menos"]').click()
+  await p.waitForTimeout(450)
+  const a1 = await anchoSvg()
+  ok(Math.abs(a1 / a0 - 1 / 1.4) < 0.02, `${n}: «Alejar» encoge el mapa (${Math.round(a0)} → ${Math.round(a1)} px)`)
+  await p.locator('[data-zoom="mas"]').click()
+  await p.waitForTimeout(450)
+  ok(Math.abs((await anchoSvg()) - a0) < 2, `${n}: «Acercar» lo regresa`)
+  if (ancho < 500) {
+    // Dos dedos que se separan: acerca.
+    const cdp = await ctx.newCDPSession(p)
+    const toque = (type, d) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 187 - d, y: 450, id: 1 }, { x: 187 + d, y: 450, id: 2 }] })
+    await toque('touchStart', 40)
+    for (const d of [50, 60, 70, 80]) await toque('touchMove', d)
+    await toque('touchEnd', 80)
+    await p.waitForTimeout(300)
+    ok((await anchoSvg()) > a0 * 1.6, `${n}: dos dedos acercan el mapa`)
+  } else {
+    await p.mouse.move(640, 450)
+    await p.keyboard.down('Control')
+    await p.mouse.wheel(0, -100)
+    await p.keyboard.up('Control')
+    await p.waitForTimeout(300)
+    ok((await anchoSvg()) > a0 * 1.5, `${n}: Ctrl + rueda acerca el mapa`)
+  }
+  await p.reload()
+  await p.waitForSelector('[data-mapa-historia]')
+  await p.waitForTimeout(500)
 
   // Tocar un género: linaje encendido y ficha.
   await p.locator('[data-genero="reggaeton"]').click()
@@ -74,28 +121,48 @@ for (const [ancho, tema] of [
   await p.locator('[aria-label="Cerrar la ficha"]').click()
   await p.waitForSelector('[data-panel-historia]', { state: 'detached' })
 
-  // Capas.
+  // Capas (en su menú flotante).
+  await p.locator('[data-menu="capas"]').click()
   await p.locator('[data-capa="pr"]').click()
   ok((await p.locator('[data-presencia]').count()) === 0, `${n}: se apaga la capa de presencia`)
   await p.locator('[data-capa="pr"]').click()
   await p.locator('[data-capa="im"]').click()
   ok((await radio('hiphop')) === (await radio('citypop')), `${n}: sin impacto, todos del mismo tamaño`)
   await p.locator('[data-capa="im"]').click()
+  await p.locator('[data-menu="region"]').click()
   await p.locator('[data-region="mexico"]').click()
   await p.waitForTimeout(400)
+  ok(/México/.test(await p.locator('[data-menu="region"]').innerText()), `${n}: el botón de Región dice México`)
   ok((await op('mariachi')) === 1 && (await op('kpop')) < 0.5, `${n}: México aísla sus géneros`)
   await foto('3-mexico')
+  await p.locator('[data-menu="region"]').click()
   await p.locator('[data-region="mexico"]').click()
 
   // Generaciones y año de nacimiento.
+  await p.locator('[data-menu="epoca"]').click()
   await p.locator('[data-nacimiento]').fill('1990')
   await p.locator('[data-generacion="abu"]').click()
   await p.waitForTimeout(400)
+  ok(/Abuelos/.test(await p.locator('[data-menu="epoca"]').innerText()), `${n}: el botón de Época dice Abuelos`)
+  await p.locator('[data-menu="epoca"]').click()
   ok(/1947/.test(await p.locator('[data-generacion="abu"]').innerText()), `${n}: con 1990, los abuelos eran jóvenes desde 1947`)
+  await p.locator('[data-menu="epoca"]').click()
   ok((await op('rockroll')) === 1 && (await op('trap')) < 0.5, `${n}: los abuelos escuchaban rock and roll, no trap`)
   await p.reload()
   await p.waitForSelector('[data-mapa-historia]')
+  await p.locator('[data-menu="epoca"]').click()
   ok((await p.locator('[data-nacimiento]').inputValue()) === '1990', `${n}: recuerda el año de nacimiento`)
+  await p.locator('[data-menu="epoca"]').click()
+
+  // Tu familia y tendencias (el libro de arriba).
+  await p.locator('[data-boton-mas]').click()
+  await p.waitForSelector('[data-panel-mas] [data-familia-historia]')
+  ok(/Abuelos[\s\S]*1947/.test(await p.locator('[data-familia-historia]').innerText()), `${n}: «Tu familia» con los abuelos desde 1947`)
+  await p.locator('[data-panel-mas] [data-ir]').first().click()
+  await p.waitForSelector('[data-panel-historia]')
+  await p.waitForSelector('[data-panel-mas]', { state: 'detached' })
+  ok(true, `${n}: un género de «Tu familia» abre su ficha (y cierra «Tu familia»)`)
+  await p.locator('[aria-label="Cerrar la ficha"]').click()
 
   // Buscar un artista.
   await p.locator('[data-buscar-historia]').fill('bad bunny')

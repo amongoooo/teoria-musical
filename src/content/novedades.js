@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-19-historia-pantalla',
+    fecha: '19 dic 2026',
+    titulo: 'El árbol, en toda la pantalla',
+    cosas: [
+      {
+        texto: 'La **Historia de la música** ahora es un mapa de pantalla completa: los filtros (**buscar, Época, Capas y Región**) flotan arriba y no se van aunque te muevas por el árbol.',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+      {
+        texto: '**Zoom**: abre dos dedos para acercar (o usa los botones **+** y **−**). Aleja para ver los 400 años de un vistazo. Lo de tu familia y las tendencias está en el **libro** de arriba.',
+        donde: { etiqueta: 'Probar el zoom', href: '#/historia' },
+      },
+    ],
+  },
+  {
     id: '2026-12-19-historia-musica',
     fecha: '19 dic 2026',
     titulo: 'Historia de la música',
