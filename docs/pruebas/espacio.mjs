@@ -47,7 +47,7 @@ const PASOS = 15
   const cat = (await import('../../src/content/catalogo.js')).CATALOGO ?? null
   if (cat) comprobar(r, 'catálogo: pide la 14.2', cat['14.3']?.requiere?.includes('14.2'))
   const cam = await import('../../src/progress/codigoCamino.js')
-  comprobar(r, 'código del camino: al final', cam.ORDEN.at(-1) === '14.3' && cam.VERSIONES.at(-1) === cam.ORDEN.length)
+  comprobar(r, 'código del camino: 14.3 después de la 14.2', cam.ORDEN.indexOf('14.3') === cam.ORDEN.indexOf('14.2') + 1 && cam.VERSIONES.at(-1) === cam.ORDEN.length)
   const ev = (await import('../../src/components/exercises/EspacioEjercicio.jsx').catch(() => null))?.evaluar
   if (ev) {
     const o = L.pasos.find((p) => p.tipo === 'espacio').objetivo

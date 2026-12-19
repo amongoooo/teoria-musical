@@ -25,6 +25,13 @@ export function textoHz(hz) {
   return `${Math.round(hz)} Hz`
 }
 const textoDb = (db) => `${db > 0 ? '+' : db < 0 ? '−' : ''}${Math.abs(Math.round(db))} dB`
+/** Un tiempo en milisegundos: «0,5 ms», «3,2 ms», «40 ms», «1000 ms». */
+export function textoMs(s) {
+  const ms = s * 1000
+  return `${ms < 10 ? ms.toFixed(1).replace('.0', '').replace('.', ',') : Math.round(ms)} ms`
+}
+/** Un ratio: «1:1», «2,5:1», «20:1». */
+export const textoRatio = (r) => `${r < 9.95 ? r.toFixed(1).replace('.0', '').replace('.', ',') : Math.round(r)}:1`
 
 /**
  * Las PERILLAS: su nombre (el de casi todos los plugins), su recorrido y cómo se escribe su valor. La perilla siempre va
@@ -40,6 +47,13 @@ export const PERILLAS = {
   // EQ (P2.2): la ganancia de una campana o una estantería y su Q (ancho: baja = ancha, alta = angosta).
   realce: { nombre: 'Ganancia', min: -15, max: 15, paso: 1, texto: textoDb },
   q: { nombre: 'Q', min: 0.3, max: 12, escala: 'log', texto: (v) => v.toFixed(1).replace('.', ',') },
+  // Compresor (P2.4): los cuatro controles, la rodilla y la ganancia de salida.
+  umbral: { nombre: 'Umbral', min: -40, max: 0, paso: 1, texto: textoDb },
+  ratio: { nombre: 'Ratio', min: 1, max: 20, escala: 'log', texto: textoRatio },
+  ataque: { nombre: 'Ataque', min: 0.0005, max: 0.2, escala: 'log', texto: textoMs },
+  release: { nombre: 'Release', min: 0.02, max: 1, escala: 'log', texto: textoMs },
+  rodilla: { nombre: 'Rodilla', min: 0, max: 24, paso: 1, texto: (v) => `${Math.round(v)} dB` },
+  salida: { nombre: 'Salida', min: 0, max: 24, paso: 0.5, texto: (v) => `+${v.toFixed(1).replace('.0', '').replace('.', ',')} dB` },
 }
 
 /** Perilla (0–1) → valor real. */
@@ -64,7 +78,9 @@ export function aPerilla(id, valor) {
  *                'lowshelf' | 'highshelf' (estanterías) o 'bandpass' (una banda sola); `realce` = la ganancia en dB de
  *                la campana o la estantería (P2.2)
  *  - eq          { graves, medios, agudos } en dB (EQ de 3 bandas)
- *  - compresor   { umbral, ratio, ataque, release } (dB, x:1, segundos)
+ *  - compresor   { umbral, ratio, ataque, release, rodilla, salida } (dB, x:1, segundos, dB, dB). El compresor del
+ *                navegador SUBE EL VOLUMEN SOLO (makeup automático): con `salida` (P2.4) se quita y la ganancia de salida
+ *                es la que dice la perilla; sin `salida`, se deja (así sonaban la P2.1–P2.3: como un «auto gain»)
  *  - saturacion  { cantidad } (0–1)
  *  - reverb      { mezcla, decay }
  *  - delay       { tiempo, feedback, mezcla } (tiempo en segundos o '8n')
@@ -96,12 +112,24 @@ const EFECTOS = {
     },
   },
   compresor: {
-    crear: (v) => new Tone.Compressor({ threshold: v.umbral ?? -24, ratio: v.ratio ?? 4, attack: v.ataque ?? 0.01, release: v.release ?? 0.2, knee: 6 }),
+    // Un compresor + la ganancia de salida: { entrada, salida } (ponerCadena los encadena así).
+    crear: (v) => {
+      const comp = new Tone.Compressor({ threshold: v.umbral ?? -24, ratio: v.ratio ?? 4, attack: v.ataque ?? 0.01, release: v.release ?? 0.2, knee: v.rodilla ?? 6 })
+      const gan = new Tone.Gain(gananciaSalida(v))
+      comp.connect(gan)
+      return { entrada: comp, salida: gan, comp, gan, valores: { ...v }, dispose: () => (comp.dispose(), gan.dispose()) }
+    },
     poner: (n, v) => {
-      if (v.umbral !== undefined) n.threshold.rampTo(v.umbral, 0.05)
-      if (v.ratio !== undefined) n.ratio.rampTo(v.ratio, 0.05)
-      if (v.ataque !== undefined) n.attack.rampTo(v.ataque, 0.05)
-      if (v.release !== undefined) n.release.rampTo(v.release, 0.05)
+      const c = n.comp
+      // setValueAtTime y no una rampa: la perilla se arrastra y cada valor nuevo pisa al anterior.
+      const ahora = Tone.now()
+      if (v.umbral !== undefined) c.threshold.setTargetAtTime(v.umbral, ahora, 0.02)
+      if (v.ratio !== undefined) c.ratio.setTargetAtTime(v.ratio, ahora, 0.02)
+      if (v.ataque !== undefined) c.attack.setTargetAtTime(v.ataque, ahora, 0.01)
+      if (v.release !== undefined) c.release.setTargetAtTime(v.release, ahora, 0.01)
+      if (v.rodilla !== undefined) c.knee.setTargetAtTime(v.rodilla, ahora, 0.02)
+      n.valores = { ...n.valores, ...v }
+      n.gan.gain.setTargetAtTime(gananciaSalida(n.valores), ahora, 0.02)
     },
   },
   saturacion: {
@@ -135,6 +163,66 @@ const EFECTOS = {
 }
 
 export const TIPOS_EFECTO = Object.keys(EFECTOS)
+
+// ---------------------------------------------------------------------------
+// COMPRESOR (P2.4): la curva del compresor del navegador (DynamicsCompressorNode, la misma cuenta que Chrome, Firefox y
+// Safari) para DIBUJARLA tal como suena, y su makeup automático para QUITARLO. Medido con OfflineAudioContext: coincide
+// al centésimo de dB (docs/pruebas/compresion.mjs).
+// ---------------------------------------------------------------------------
+
+const aLineal = (db) => Math.pow(10, db / 20)
+
+/** Lo que hace el compresor con un nivel que entra (dB) → lo que sale (dB), sin la ganancia de salida. */
+export function curvaCompresor(entradaDb, { umbral = -24, ratio = 4, rodilla = 6 } = {}) {
+  const m = modelo(umbral, ratio, rodilla)
+  return m.salida(entradaDb)
+}
+
+/** El makeup automático del navegador (dB) para esos ajustes: 0,6 × lo que baja un sonido a 0 dBFS. */
+export function makeupNavegador({ umbral = -24, ratio = 4, rodilla = 6 } = {}) {
+  return -0.6 * modelo(umbral, ratio, rodilla).salida(0)
+}
+
+/** La ganancia (lineal) a la salida del compresor: con `salida`, la de la perilla sin el makeup del navegador. */
+function gananciaSalida(v) {
+  if (v.salida === undefined) return 1
+  return dbAGanancia(v.salida - makeupNavegador(v))
+}
+
+const modelos = new Map()
+/** La curva estática del compresor del navegador: rodilla exponencial entre el umbral y umbral + rodilla. */
+function modelo(umbral, ratio, rodilla) {
+  const clave = `${umbral}|${ratio}|${rodilla}`
+  if (modelos.has(clave)) return modelos.get(clave)
+  const pendiente = 1 / Math.max(1, ratio)
+  let salida
+  if (rodilla <= 0) salida = (x) => (x <= umbral ? x : umbral + (x - umbral) * pendiente)
+  else {
+    const lt = aLineal(umbral)
+    const kneeDb = umbral + rodilla
+    const xk = aLineal(kneeDb)
+    const curva = (x, k) => (x < lt ? x : lt + (1 - Math.exp(-k * (x - lt))) / k)
+    const pend = (x, k) => {
+      const x1 = x * 1.001
+      return (gananciaADb(curva(x1, k)) - gananciaADb(curva(x, k))) / (gananciaADb(x1) - gananciaADb(x))
+    }
+    // El mismo k que busca el navegador: la pendiente al final de la rodilla = 1 / ratio.
+    let lo = 0.1
+    let hi = 10000
+    let k = 5
+    for (let i = 0; i < 15; i++) {
+      if (pend(xk, k) < pendiente) hi = k
+      else lo = k
+      k = Math.sqrt(lo * hi)
+    }
+    const yk = gananciaADb(curva(xk, k))
+    salida = (x) => (x <= kneeDb ? gananciaADb(curva(aLineal(x), k)) : yk + (x - kneeDb) * pendiente)
+  }
+  const m = { salida }
+  if (modelos.size > 200) modelos.clear()
+  modelos.set(clave, m)
+  return m
+}
 
 /**
  * EQ DINÁMICO (P2.3): un filtro con `dinamico: { canal: 'bombo', rango: -8 }` escucha ese canal y baja su ganancia
@@ -181,14 +269,19 @@ export function ponerCadena(efectos, { canal } = {}) {
   const medidorEfecto = new Tone.Meter({ smoothing: 0.92 })
   const nodos = efectos.map((e) => EFECTOS[e.tipo].crear(e))
   const extras = efectos.flatMap((e, i) => (e.dinamico ? hacerDinamico(nodos[i], e.dinamico) : []))
+  // Con un compresor, el pico de lo que ENTRA cada cuadro (para la bolita de su curva y la vista Tiempo).
+  const compresor = nodos.find((n) => n.comp) ?? null
+  const analizadorEntrada = compresor ? new Tone.Analyser('waveform', 1024) : null
 
   entrada.connect(seco)
   entrada.connect(medidorEntrada)
+  if (analizadorEntrada) entrada.connect(analizadorEntrada)
   seco.connect(suma)
   let previo = entrada
   for (const n of nodos) {
-    previo.connect(n)
-    previo = n
+    // Un efecto puede ser un nodo o un par { entrada, salida } (el compresor con su ganancia de salida).
+    previo.connect(n.entrada ?? n)
+    previo = n.salida ?? n
   }
   previo.connect(mojado)
   previo.connect(medidorEfecto)
@@ -229,6 +322,25 @@ export function ponerCadena(efectos, { canal } = {}) {
       for (const x of analizador.getValue()) m = Math.max(m, Math.abs(x))
       return gananciaADb(m)
     },
+    /** Cuánto está bajando el compresor de la cadena AHORA (dB, positivo; 0 sin compresor o con «Sin efecto»). */
+    reduccion() {
+      if (quitada || !compresor) return 0
+      return Math.max(0, -(compresor.comp.reduction ?? 0))
+    },
+    /** El pico de lo que entra a la cadena ahora (dB; solo con compresor). */
+    picoEntrada() {
+      if (quitada || !analizadorEntrada) return -Infinity
+      let m = 0
+      for (const x of analizadorEntrada.getValue()) m = Math.max(m, Math.abs(x))
+      return gananciaADb(m)
+    },
+    /** El volumen (promedio, dB) de lo que entra y de lo que sale del efecto: para igualarlos a mano. */
+    niveles() {
+      if (quitada) return { entrada: -Infinity, efecto: -Infinity }
+      const a = medidorEntrada.getValue()
+      const b = medidorEfecto.getValue()
+      return { entrada: typeof a === 'number' ? a : -Infinity, efecto: typeof b === 'number' ? b : -Infinity }
+    },
     /** Iguala el volumen del efecto con el de la entrada (llamar seguido mientras suena). */
     igualar() {
       if (quitada || !cadena.activo) return
@@ -245,7 +357,7 @@ export function ponerCadena(efectos, { canal } = {}) {
       if (cadenas.get(clave) === cadena) cadenas.delete(clave)
       // Vuelve a ir directo (al altavoz, o a la salida del canal).
       punto.restaurar()
-      for (const n of [entrada, seco, mojado, suma, techo, analizador, medidorEntrada, medidorEfecto, ...extras, ...nodos]) n?.dispose()
+      for (const n of [entrada, seco, mojado, suma, techo, analizador, analizadorEntrada, medidorEntrada, medidorEfecto, ...extras, ...nodos]) n?.dispose()
     },
   }
   cadenas.set(clave, cadena)

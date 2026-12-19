@@ -236,3 +236,7 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 - **Colores de canal** (`SONIDOS_MEZCLA` de `theory/frecuencias.js`): cada sonido de la mezcla lleva un color propio para distinguirlo dentro de un mismo dibujo (bombo naranja, 808 violeta, caja azul, hats ocre, acordes verde azulado, melodía rosa), como los colores de canal del Mixer de FL; no compiten con la paleta por área porque solo viven dentro del espectro y del mapa de canales.
 - **Oro = donde se tapan** (el solape) y «De más»; **verde** = «Se oyen los dos». La curva del EQ va punteada en la tinta del área y se arrastra (frecuencia de lado, ganancia arriba y abajo), como `CurvaFiltro`.
 - Control segmentado «Juntos · Solo X · Solo Y» igual que «Con efecto · Sin efecto» (píldora con `layoutId`). El espectro de verdad, línea fina sobre las huellas; sin ella con reducir movimiento.
+
+## 2026-12-18 · P2.4: el compresor a la vista
+- **Curva del compresor** (entrada → salida, umbral en oro, bolita de lo que suena), **línea de tiempo** (lo que baja en oro) y **medidor GR** vertical: oro = lo que el compresor quita (fíjate), la tinta del área = lo que sale. «Curva · Tiempo» con la píldora de `layoutId`.
+- **S7 «Iguala de oído»**: «Original · Tuyo» en el mismo control segmentado; oro al 1.er fallo con la dirección y rojo al 2.º con el valor en la perilla.

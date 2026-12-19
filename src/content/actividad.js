@@ -23,6 +23,7 @@ export const INTERACCIONES = {
   L10: [null, 'Texto + rejilla de compases'],
   L11: [null, 'Rack que cambia de género'],
   L14: [null, 'Texto + mapa de canales'],
+  L15: [null, 'Texto + curva del compresor'],
   O1: ['oido', 'Elegir entre sonidos'],
   O2: ['oido', 'Escuchar y elegir'],
   O3: ['oido', 'Quiz'],
@@ -56,6 +57,7 @@ export const INTERACCIONES = {
   S4: ['practicar', 'Ajustar al medidor'],
   S5: ['practicar', 'Barrer y cortar'],
   S6: ['practicar', 'Hacer espacio'],
+  S7: ['oido', 'Iguala de oído'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
 
@@ -72,6 +74,7 @@ export function codigoPaso(paso, indice = -1) {
       if (paso.funciones) return 'L9'
       if (paso.rejilla) return 'L10'
       if (paso.canales) return 'L14'
+      if (paso.compresor) return 'L15'
       return paso.roll ? 'L3' : paso.sonidos?.length || paso.fichas?.filas?.length ? 'L2' : 'L1'
     case 'siente':
       return 'L5'
@@ -112,7 +115,7 @@ export function codigoPaso(paso, indice = -1) {
     case 'rack':
       return 'S1'
     case 'efecto':
-      return paso.objetivo?.tipo === 'ajustar' ? 'S4' : paso.objetivo?.tipo === 'encontrar' ? 'S5' : 'S3'
+      return { ajustar: 'S4', encontrar: 'S5', igualar: 'S7' }[paso.objetivo?.tipo] ?? 'S3'
     case 'espacio':
       return 'S6'
     case 'reto':
@@ -135,6 +138,7 @@ const FALLAN = {
   tocar: ['comparar', 'octavas', 'paso', 'formula', 'acorde', 'resolver'],
   pianoroll: ['copiar', 'velocity'],
   rack: ['copiar'],
+  efecto: ['igualar'],
 }
 const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow'])
 
