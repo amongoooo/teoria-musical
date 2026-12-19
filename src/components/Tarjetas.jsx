@@ -571,3 +571,42 @@ export function TarjetaGigantes() {
     </Pulsable>
   )
 }
+
+/**
+ * Tarjetita de la Historia de la música (Herramientas; siempre abierta): un trocito del árbol —tres géneros que nacen
+ * uno de otro, con su mancha de presencia— en el neutro de «Todo junto» (la historia mira todos los géneros a la vez).
+ */
+export function TarjetaHistoria() {
+  const acento = 'var(--color-neutro)'
+  return (
+    <Pulsable
+      href={rutas.historia()}
+      tipo="tarjeta"
+      data-tarjeta-historia
+      aria-label="Historia de la música: de dónde viene lo que escuchas"
+      className="flex items-center gap-4 rounded-3xl border-2 border-zinc-200 bg-white p-3 pr-4 text-left"
+      style={{ boxShadow: RELIEVE }}
+    >
+      <svg viewBox="0 0 80 80" className="size-20 shrink-0" aria-hidden>
+        <rect width="80" height="80" rx="18" style={{ fill: 'var(--color-zinc-100)' }} />
+        <path d="M14 22C30 22 26 40 40 40S52 58 66 58" fill="none" strokeWidth="2" style={{ stroke: 'var(--color-tierra)' }} />
+        <path d="M40 40C52 40 54 24 66 24" fill="none" strokeWidth="2" style={{ stroke: 'var(--color-azul)' }} />
+        <path d="M40 40C48 37 56 35 74 34V46C56 45 48 43 40 40Z" style={{ fill: 'var(--color-azul)', opacity: 0.25 }} />
+        <path d="M66 58C69 55 71 53 74 52V64C71 63 69 61 66 58Z" style={{ fill: 'var(--color-celeste)', opacity: 0.35 }} />
+        <circle cx="14" cy="22" r="5" style={{ fill: 'var(--color-tierra)' }} />
+        <circle cx="40" cy="40" r="8" style={{ fill: 'var(--color-azul)' }} />
+        <circle cx="66" cy="24" r="4.5" style={{ fill: 'var(--color-rojo)' }} />
+        <circle cx="66" cy="58" r="6.5" style={{ fill: 'var(--color-celeste)' }} />
+      </svg>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-juego text-lg uppercase tracking-wide text-zinc-800">Historia de la música</span>
+        <span className="font-titulo text-xl font-bold leading-tight" style={{ color: tinta(acento) }}>
+          De dónde viene lo que escuchas
+        </span>
+      </span>
+      <span className="text-2xl text-zinc-400" aria-hidden>
+        ›
+      </span>
+    </Pulsable>
+  )
+}
