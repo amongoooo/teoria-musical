@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-19-historia-musica',
+    fecha: '19 dic 2026',
+    titulo: 'Historia de la música',
+    cosas: [
+      {
+        texto: 'Herramienta nueva: **el árbol de la música**. 99 géneros en 400 años, de los tambores de África occidental a los corridos tumbados. Toca uno y ve quién lo hizo grande, de dónde viene y qué hijos tuvo.',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+      {
+        texto: 'Tres capas: el **tamaño** es su impacto, la **mancha** cuánto sonó en cada época (y hoy) y el **fondo** la región del mundo de donde salió. Pon tu año y mira qué escuchaban tus **bisabuelos, abuelos, papás y tú**.',
+        donde: { etiqueta: 'Ver las capas', href: '#/historia' },
+      },
+    ],
+  },
+  {
     id: '2026-12-19-dinamica-fina',
     fecha: '19 dic 2026',
     titulo: 'Dinámica fina',

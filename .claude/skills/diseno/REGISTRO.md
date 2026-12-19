@@ -248,3 +248,8 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 - **«Lo que quita»**: tercera opción del control segmentado, en **oro** (fíjate en lo que se va).
 - **El golpe y la cola** (L16): la envolvente de un golpe con el golpe en oro y la cola en el color del área; cada parte suena sola.
 
+
+## 2026-12-19 · Historia de la música
+- Herramienta en **neutro** (como Gigantes). Las 12 familias de géneros y las 8 regiones usan la **paleta con nombre** (azul, naranja, turquesa, morado, rojo, rosa, índigo, tierra, celeste, pizarra) y grises: son categorías, no áreas, y solo viven dentro del árbol.
+- **Ficha no modal**: hoja abajo en el celular (70 dvh) y panel a la derecha en computadora; el árbol sigue tocable y el nodo elegido se acomoda fuera de la ficha. Lo que no está elegido (ni su linaje, generación o región) se apaga en gris.
+- Generación elegida = banda en **oro** en el mapa.

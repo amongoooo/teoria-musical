@@ -17,6 +17,7 @@ import PianoLibre from './pages/PianoLibre.jsx'
 import CajaRitmos from './pages/CajaRitmos.jsx'
 import Generos from './pages/Generos.jsx'
 import Gigantes from './pages/Gigantes.jsx'
+import Historia from './pages/Historia.jsx'
 import Ruta from './pages/Ruta.jsx'
 import Curso from './pages/Curso.jsx'
 import { ORDEN_RUTAS } from './content/rutas.js'
@@ -46,6 +47,7 @@ function Pagina({ ruta }) {
   if (ruta.pagina === 'caja') return <CajaRitmos />
   if (ruta.pagina === 'generos') return <Generos id={ruta.id} />
   if (ruta.pagina === 'gigantes') return <Gigantes id={ruta.id} />
+  if (ruta.pagina === 'historia') return <Historia />
   if (ruta.pagina === 'ruta') return <Ruta id={ruta.id} />
   if (ruta.pagina === 'curso') return <Curso bloque={ruta.id} />
   if (ruta.pagina === 'prueba') return <Prueba id={ruta.id} />
