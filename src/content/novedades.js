@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-19-historia-spotify',
+    fecha: '19 dic 2026',
+    titulo: 'Escúchalos en Spotify',
+    cosas: [
+      {
+        texto: 'En la ficha de cada género, cada artista trae su botón de **Spotify**: abre el blues del Delta y ve directo a Robert Johnson o Bessie Smith.',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+      {
+        texto: 'Los **años** se quedan fijos arriba y abajo, los nombres van **encima** de las líneas y, al elegir un género, los demás nombres se apagan.',
+        donde: { etiqueta: 'Verlo', href: '#/historia' },
+      },
+    ],
+  },
+  {
     id: '2026-12-19-historia-pantalla',
     fecha: '19 dic 2026',
     titulo: 'El árbol, en toda la pantalla',
