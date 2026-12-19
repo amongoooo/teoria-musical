@@ -253,3 +253,7 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 - Herramienta en **neutro** (como Gigantes). Las 12 familias de géneros y las 8 regiones usan la **paleta con nombre** (azul, naranja, turquesa, morado, rojo, rosa, índigo, tierra, celeste, pizarra) y grises: son categorías, no áreas, y solo viven dentro del árbol.
 - **Ficha no modal**: hoja abajo en el celular (70 dvh) y panel a la derecha en computadora; el árbol sigue tocable y el nodo elegido se acomoda fuera de la ficha. Lo que no está elegido (ni su linaje, generación o región) se apaga en gris.
 - Generación elegida = banda en **oro** en el mapa.
+
+## 2026-12-19 · Historia: mapa de fondo y filtros flotantes
+- Para un **mapa o lienzo grande** (la Historia de la música): el mapa es el fondo de toda la pantalla y los controles flotan encima en **vidrio**, siempre a la vista. Filtros = **botones-píldora con flechita** que abren un **menú flotante** en `VIDRIO_PANEL` (resorte `pulsar`); el filtro activo deja el vidrio y toma su color de significado (oro = época elegida; color de la región).
+- **Zoom**: dos dedos, Ctrl + rueda y botones redondos **+ / −** (48 px) abajo a la derecha; nunca encima de la ficha.
