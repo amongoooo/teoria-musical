@@ -43,6 +43,7 @@ import leccion124 from './modulo-12/leccion-12-4.js'
 import leccion141 from './modulo-14/leccion-14-1.js'
 import leccion142 from './modulo-14/leccion-14-2.js'
 import leccion143 from './modulo-14/leccion-14-3.js'
+import leccion144 from './modulo-14/leccion-14-4.js'
 // Lecciones de la ruta de letras: llevan `ruta: 'letras'` y también `modulo: 11` (el Módulo de Letras).
 import letrasL1 from './ruta-letras/leccion-L1.js'
 import letrasL2 from './ruta-letras/leccion-L2.js'
@@ -86,6 +87,7 @@ const LECCIONES = {
   [leccion141.id]: leccion141,
   [leccion142.id]: leccion142,
   [leccion143.id]: leccion143,
+  [leccion144.id]: leccion144,
   [letrasL1.id]: letrasL1,
   [letrasL2.id]: letrasL2,
   [letrasL3.id]: letrasL3,

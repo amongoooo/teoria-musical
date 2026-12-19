@@ -8,7 +8,10 @@ import { claro, tinta } from '../ui/color.js'
 import { RESORTE } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { IconoPlay } from './BotonSonido.jsx'
+import { DibujoCompresor, MedidorVolumen, pintarVolumen } from './Compresor.jsx'
 import Perilla from './Perilla.jsx'
+
+const ARRANQUE_MS = 1200
 
 /**
  * PANEL DE EFECTO (Producción 2 «Efectos»; plan aprobado: https://claude.ai/artifact/QjZjc3snSWkmUaxRknYbgE): un loop
@@ -17,31 +20,76 @@ import Perilla from './Perilla.jsx'
  *  - filtro → la curva sobre las frecuencias (se arrastra de lado con el dedo, como en un EQ de verdad)
  *  - fader / ganancia → el medidor de picos (verde, oro, rojo = pasa del techo) con la zona que se pide
  *  - reverb → el golpe seco y la cola (alto = mezcla, largo = decay)
- * Arriba, «Reproducir» y, con `comparar`, «Con efecto · Sin efecto» (con `igualar`, al mismo volumen).
+ *  - compresor (P2.4) → la curva con la bolita de lo que suena o la línea de tiempo (`vista`: 'curva' | 'tiempo' |
+ *    'ambas'), siempre con el medidor de reducción (components/Compresor.jsx)
+ * Arriba, «Reproducir» y, con `comparar`, «Con efecto · Sin efecto» (con `igualar`, al mismo volumen). Con `original`
+ * (S7 «Iguala de oído»), «Original · El tuyo»: el original suena con esos valores en el efecto.
  *
  * Props:
  *  - fuente: sonido con `groove` (se repite entero) · efectos: [{ tipo, …valores }]
  *  - perillas: ['frecuencia'] (claves de los valores del efecto `efecto`, por defecto el 0; ids de PERILLAS)
- *  - comparar, igualar · zona: [-6, -3] (medidor) · color
- *  - onValores(valores) al girar · onPico(db, t) en cada cuadro mientras suena · onSonando(sí) · onComparar(conEfecto)
+ *  - comparar, igualar · zona: [-6, -3] (medidor de picos; con `medidor: 'reduccion'`, dB de reducción: [3, 6]) · color
+ *  - medidor: 'picos' (fader y ganancia) | 'reduccion' | 'volumen' (dos barras, Sin y Con) · vista (compresor)
+ *  - original: { ataque: 0.04 } · fijar: { n, valores } (cambia las perillas desde fuera: cada `n` nuevo las pone)
+ *  - soloVer: las perillas no se giran · colorPerillas: el color del arco (rojo al enseñar la respuesta)
+ *  - onValores(valores) al girar · onPico(db, t, info) en cada cuadro mientras suena (info = { reduccion, entrada,
+ *    niveles }) · onSonando(sí) · onComparar(conEfecto) · onOriginal(sí)
  */
-export default function PanelEfecto({ fuente, efectos, efecto = 0, perillas = [], comparar = false, igualar = false, zona = null, color = 'var(--color-produccion)', onValores, onPico, onSonando, onComparar }) {
+export default function PanelEfecto({
+  fuente,
+  efectos,
+  efecto = 0,
+  perillas = [],
+  comparar = false,
+  igualar = false,
+  zona = null,
+  medidor: tipoMedidor = 'picos',
+  vista = 'curva',
+  original = null,
+  fijar = null,
+  soloVer = false,
+  colorPerillas = null,
+  color = 'var(--color-produccion)',
+  onValores,
+  onPico,
+  onSonando,
+  onComparar,
+  onOriginal,
+}) {
   const [valores, setValores] = useState(() => ({ ...efectos[efecto] }))
   const [sonando, setSonando] = useState(false)
   const [conEfecto, setConEfecto] = useState(true)
+  const [oyendoOriginal, setOyendoOriginal] = useState(false)
   const cadena = useRef(null)
   const bucle = useRef(null)
   const reloj = useRef(0)
   const medidor = useRef(null)
+  const dibujo = useRef(null)
+  const volumen = useRef(null)
   const actual = useRef({})
-  actual.current = { valores, conEfecto, onPico, igualar }
+  actual.current = { valores, conEfecto, onPico, igualar, oyendoOriginal, original }
   const tipo = efectos[efecto].tipo
+
+  // Desde fuera (S7: ronda nueva o la respuesta en rojo): las perillas toman esos valores, y el efecto también.
+  useEffect(() => {
+    if (!fijar) return
+    const nuevos = { ...actual.current.valores, ...fijar.valores }
+    actual.current.valores = nuevos
+    setValores(nuevos)
+    if (!actual.current.oyendoOriginal) cadena.current?.poner(efecto, fijar.valores)
+  }, [fijar?.n]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Otro original (S7: ronda nueva) mientras suena el original: que suene el nuevo.
+  const claveOriginal = JSON.stringify(original)
+  useEffect(() => {
+    if (actual.current.oyendoOriginal && original) cadena.current?.poner(efecto, original)
+  }, [claveOriginal]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const parar = () => bucle.current?.parar()
   useEffect(() => () => parar(), [])
 
   const empezar = () => {
-    const lista = efectos.map((e, i) => (i === efecto ? { ...e, ...actual.current.valores } : { ...e }))
+    const propios = actual.current.oyendoOriginal ? { ...actual.current.valores, ...actual.current.original } : actual.current.valores
+    const lista = efectos.map((e, i) => (i === efecto ? { ...e, ...propios } : { ...e }))
     // Solo esta cadena (en la salida general): fuera las de los canales que hubieran quedado, y todos los canales abiertos.
     quitarCadenas()
     soloCanales(null)
@@ -69,16 +117,24 @@ export default function PanelEfecto({ fuente, efectos, efecto = 0, perillas = []
         setSonando(false)
         onSonando?.(false)
         pintarMedidor(-Infinity)
+        dibujo.current?.reiniciar()
+        pintarVolumen(volumen.current, { entrada: -Infinity, efecto: -Infinity })
       },
     })
     bucle.current = b
     setSonando(true)
     onSonando?.(true)
+    const arranque = performance.now()
     const cuadro = () => {
       const db = c.pico()
       if (actual.current.igualar) c.igualar()
       pintarMedidor(db)
-      actual.current.onPico?.(db, performance.now())
+      // Al arrancar, el compresor del navegador marca una reducción que no es (su detector empieza de cero): 1,2 s en 0.
+      const reduccion = performance.now() - arranque < ARRANQUE_MS ? 0 : c.reduccion()
+      const info = { reduccion, entrada: c.picoEntrada(), niveles: c.niveles() }
+      dibujo.current?.pintar({ ...info, salida: db }, actual.current.conEfecto)
+      pintarVolumen(volumen.current, info.niveles)
+      actual.current.onPico?.(db, performance.now(), info)
       reloj.current = requestAnimationFrame(cuadro)
     }
     reloj.current = requestAnimationFrame(cuadro)
@@ -111,7 +167,9 @@ export default function PanelEfecto({ fuente, efectos, efecto = 0, perillas = []
     const nuevos = { ...actual.current.valores, [clave]: valor }
     actual.current.valores = nuevos
     setValores(nuevos)
-    cadena.current?.poner(efecto, { [clave]: valor })
+    // Girar mientras suena el original = volver al tuyo.
+    if (actual.current.oyendoOriginal) elegirOriginal(false)
+    else cadena.current?.poner(efecto, { [clave]: valor })
     onValores?.(nuevos)
   }
 
@@ -119,6 +177,13 @@ export default function PanelEfecto({ fuente, efectos, efecto = 0, perillas = []
     setConEfecto(si)
     cadena.current?.conEfecto(si)
     onComparar?.(si)
+  }
+
+  const elegirOriginal = (si) => {
+    actual.current.oyendoOriginal = si
+    setOyendoOriginal(si)
+    cadena.current?.poner(efecto, si ? actual.current.original : actual.current.valores)
+    onOriginal?.(si)
   }
 
   return (
@@ -135,7 +200,11 @@ export default function PanelEfecto({ fuente, efectos, efecto = 0, perillas = []
           <IconoPlay sonando={sonando} />
           {sonando ? 'Parar' : 'Reproducir'}
         </Pulsable>
-        {comparar && <ConSin conEfecto={conEfecto} onElegir={elegirAB} />}
+        {original ? (
+          <ConSin conEfecto={!oyendoOriginal} onElegir={(tuyo) => elegirOriginal(!tuyo)} nombres={['El tuyo', 'Original']} orden="original" />
+        ) : (
+          comparar && <ConSin conEfecto={conEfecto} onElegir={elegirAB} />
+        )}
       </div>
 
       <div className="flex flex-col gap-4 rounded-3xl border border-zinc-200 bg-white p-4">
@@ -144,6 +213,10 @@ export default function PanelEfecto({ fuente, efectos, efecto = 0, perillas = []
         )}
         {(tipo === 'fader' || tipo === 'ganancia') && <Medidor refMedidor={medidor} zona={zona} color={color} />}
         {tipo === 'reverb' && <ColaReverb mezcla={valores.mezcla ?? 0.3} decay={valores.decay ?? 2.5} color={color} apagada={!conEfecto} />}
+        {tipo === 'compresor' && (
+          <DibujoCompresor ref={dibujo} valores={valores} color={color} apagada={!conEfecto} vista={vista} zona={tipoMedidor === 'reduccion' ? zona : null} />
+        )}
+        {tipoMedidor === 'volumen' && <MedidorVolumen refMedidor={volumen} color={color} />}
 
         {perillas.length > 0 && (
           <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
@@ -157,8 +230,8 @@ export default function PanelEfecto({ fuente, efectos, efecto = 0, perillas = []
                   valor={aPerilla(clave, valores[clave])}
                   texto={p.texto(valores[clave])}
                   paso={p.paso ? p.paso / (p.max - p.min) : 0.01}
-                  onCambio={(x) => cambiar(clave, aValor(clave, x))}
-                  color={color}
+                  onCambio={soloVer ? undefined : (x) => cambiar(clave, aValor(clave, x))}
+                  color={colorPerillas ?? color}
                 />
               )
             })}
@@ -169,12 +242,14 @@ export default function PanelEfecto({ fuente, efectos, efecto = 0, perillas = []
   )
 }
 
-/** «Con efecto · Sin efecto»: control segmentado con la píldora que se desliza. */
-function ConSin({ conEfecto, onElegir }) {
+/** «Con efecto · Sin efecto» (o «Original · El tuyo»): control segmentado con la píldora que se desliza. */
+function ConSin({ conEfecto, onElegir, nombres = ['Con efecto', 'Sin efecto'], orden = 'con' }) {
   const opciones = [
-    [true, 'Con efecto'],
-    [false, 'Sin efecto'],
+    [true, nombres[0]],
+    [false, nombres[1]],
   ]
+  // «Original · El tuyo»: el original primero (se escucha antes de girar).
+  if (orden === 'original') opciones.reverse()
   return (
     <div role="radiogroup" aria-label="Comparar" className="grid grid-cols-2 gap-1 rounded-2xl bg-zinc-100 p-1">
       {opciones.map(([si, nombre]) => {
@@ -185,7 +260,7 @@ function ConSin({ conEfecto, onElegir }) {
             type="button"
             role="radio"
             aria-checked={activa}
-            data-ab={si ? 'con' : 'sin'}
+            data-ab={orden === 'original' ? (si ? 'tuyo' : 'original') : si ? 'con' : 'sin'}
             onClick={() => onElegir(si)}
             className={`relative min-h-11 rounded-xl px-3 text-sm font-bold whitespace-nowrap transition-colors duration-200 ${activa ? 'text-zinc-900' : 'text-zinc-500'}`}
           >

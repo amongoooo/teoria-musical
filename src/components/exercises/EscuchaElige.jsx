@@ -10,6 +10,7 @@ import { IconoPlay } from '../BotonSonido.jsx'
 import BotonSonido from '../BotonSonido.jsx'
 import PianoRoll, { conIds } from '../PianoRoll.jsx'
 import LetraAnalizada from '../LetraAnalizada.jsx'
+import { CurvasCompresor } from '../Compresor.jsx'
 import Rich from '../Rich.jsx'
 import Rondas from './Rondas.jsx'
 import { ordenNatural } from './ordenOpciones.js'
@@ -161,6 +162,7 @@ export default function EscuchaElige({ paso, leccionId, setAccion, siguiente, co
         </p>
         {ronda.roll && <PianoRoll roll={ronda.roll} notas={notasRoll[r]} color={color} />}
         {ronda.letra && <LetraAnalizada letra={ronda.letra} />}
+        {ronda.compresor && <CurvasCompresor curvas={ronda.compresor} color={color} />}
       </motion.div>
 
       {tarjetasSonOpciones ? (

@@ -146,7 +146,7 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `flow` | `components/exercises/FlowEjercicio.jsx` | Acomodar las sílabas de un verso para que las tónicas caigan en el pulso |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
-| `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar): un loop pasa por efectos y se giran sus perillas |
+| `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído): un loop pasa por efectos y se giran sus perillas |
 | `espacio` | `components/exercises/EspacioEjercicio.jsx` | Hacer espacio (S6): el EQ en un solo canal del beat, con el solape de dos sonidos en oro |
 
 ### `marcar`
@@ -582,6 +582,30 @@ El dibujo depende del efecto: **curva** del filtro (la respuesta real, `respuest
 o una estantería, también arriba y abajo = la ganancia), **medidor** de picos (`fader`, `ganancia`: verde, oro
 pasando −3 dB, rojo y «Clip» pasando 0 dB; la zona en el color de la lección) o **cola** de la reverb (seco y mojado).
 No puntúan.
+
+**Compresor** (P2.4): `{ tipo: 'compresor', umbral: −12, ratio: 4, ataque: 0.01 (s), release: 0.15 (s), rodilla: 6 (dB),
+salida: 0 (dB) }`. Sin `salida`, el navegador sube solo el volumen (lo de P2.1–P2.3); con `salida`, se quita ese makeup
+automático y suena lo que dice la curva + la salida (`curvaCompresor`, `makeupNavegador` de `audio/efectos.js`). Perillas:
+`umbral`, `ratio`, `ataque`, `release`, `rodilla`, `salida`. Con un compresor en la cadena, el panel lleva el **dibujo del
+compresor** (`components/Compresor.jsx`: curva entrada → salida con el umbral en oro y la bolita de lo que suena, y la
+**línea de tiempo** con lo que baja en oro) y el **medidor GR** (reducción de ganancia) a la derecha. Además, en el paso:
+
+```js
+  vista: 'curva' | 'tiempo' | 'ambas',       // qué dibujo; 'ambas' = control «Curva · Tiempo»
+  medidor: 'reduccion',                      // o 'volumen' (barras Sin / Con, para igualar con la Salida)
+  objetivo: { tipo: 'ajustar', medidor: 'reduccion', zona: [3, 6] }   // reducción máxima (dB) en la zona 2,5 s
+  objetivo: { tipo: 'ajustar', medidor: 'volumen' }                   // con y sin efecto a ±1 dB (media de 2 s)
+  // en `zonas` de explorar: `reduccion: { desde, hasta }` (lo que baja mientras suena) y `si: [{ clave, desde, hasta }]`
+  //   (varias perillas a la vez, «Tu compresor»)
+  objetivo: {                                 // S7 «Iguala de oído» (PUNTÚA: dos intentos, oro y luego rojo)
+    tipo: 'igualar', clave: 'ataque',
+    rondas: [{ valor: 0.001, inicial: 0.06 }, { valor: 0.03, inicial: 0.0008 }],   // el original y dónde empieza la tuya
+    tolerancia: 1 / 3,                        // de la perilla (0–1); bien si estás a la mitad
+  }
+```
+
+En `texto` y en una ronda de `elegir`, `compresor: [{ nombre?, umbral, ratio, rodilla, punto? }]` dibuja las curvas (L15;
+`punto` = una entrada en dB con sus guías, para «¿Cuánto baja?»).
 
 ### `espacio` (Hacer espacio, P2.3)
 

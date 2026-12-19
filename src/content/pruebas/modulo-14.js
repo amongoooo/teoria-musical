@@ -91,4 +91,24 @@ export default {
       explicacion: 'Escucha al bombo y **baja la banda solo en cada golpe**; luego vuelve. Corta solo cuando hace falta.',
     },
   ],
+  '14.4': [
+    {
+      pregunta: 'Umbral **−20 dB**, ratio **4:1**. Entra un golpe a **−8 dB**. **¿A cuánto sale?**',
+      opciones: ['−17 dB', '−8 dB', '−20 dB', '−11 dB'],
+      correcta: 0,
+      explicacion: 'Se pasa **12 dB** del umbral; con 4:1 quedan **3**: sale a **−17 dB** (bajó 9).',
+    },
+    {
+      pregunta: 'Quieres que el bombo tenga **pegada** con el compresor. **¿Qué ataque usas?**',
+      opciones: ['Lento (~30 ms): el golpe pasa y luego baja', 'El más rápido (~0,1 ms)', 'Da igual el ataque', 'Ninguno: subo el release'],
+      correcta: 0,
+      explicacion: 'Un ataque **lento** deja pasar el principio del golpe; uno muy rápido lo **aplasta**.',
+    },
+    {
+      pregunta: 'Después de comprimir, **¿para qué subes la Salida?**',
+      opciones: ['Para comparar al mismo volumen que sin compresor', 'Para que comprima más', 'Para que suelte más rápido', 'Para cambiar el umbral'],
+      correcta: 0,
+      explicacion: 'El compresor **baja el volumen**; la salida lo devuelve. Así comparas sin la trampa de «más fuerte parece mejor».',
+    },
+  ],
 }

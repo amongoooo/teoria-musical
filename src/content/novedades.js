@@ -5,6 +5,20 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-18-compresion',
+    fecha: '18 dic 2026',
+    titulo: 'Compresión: los cuatro controles',
+    cosas: [
+      {
+        texto: '**P2.4**: el compresor como una mano en el fader. Gira el **umbral**, el **ratio**, el **ataque** y el **release** y míralo en su curva, en la línea del tiempo y en el **medidor GR** (lo que baja, en oro).',
+        donde: { etiqueta: 'Abrir la P2.4', href: '#/leccion/14.4' },
+      },
+      {
+        texto: '**Iguala de oído**: suena un original y giras tu perilla hasta que suene igual. Cuenta como pregunta: dos intentos.',
+      },
+    ],
+  },
+  {
     id: '2026-12-18-mini-piano',
     fecha: '18 dic 2026',
     titulo: 'La respuesta, en el piano',
