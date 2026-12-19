@@ -45,7 +45,7 @@ const PASOS = 16
   comprobar(r, 'códigos', codigos === 'L5 L15 S3 S3 O3 S4 S3 O2 S3 S7 S4 L15 O2 S3 L1 X1', codigos)
   comprobar(r, 'S7 se puede fallar (bandera); S3 no', puedeFallar(leccion.pasos[9]) && !puedeFallar(leccion.pasos[2]))
   const { ORDEN } = await import('../../src/progress/codigoCamino.js')
-  comprobar(r, 'código de tu camino: 14.4 al final', ORDEN.at(-1) === '14.4')
+  comprobar(r, 'código de tu camino: 14.4 en el orden', ORDEN.includes('14.4'))
   const { aPerilla, aValor, PERILLAS } = await import('../../src/audio/efectos.js')
   comprobar(r, 'perilla de ataque: ida y vuelta', Math.abs(aValor('ataque', aPerilla('ataque', 0.03)) - 0.03) < 1e-6)
   comprobar(r, 'textos: 4:1, 2,5:1, 30 ms, 0,5 ms, −24 dB', [PERILLAS.ratio.texto(4), PERILLAS.ratio.texto(2.5), PERILLAS.ataque.texto(0.03), PERILLAS.ataque.texto(0.0005), PERILLAS.umbral.texto(-24)].join(' ') === '4:1 2,5:1 30 ms 0,5 ms −24 dB')

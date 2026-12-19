@@ -27,6 +27,8 @@ const ARRANQUE_MS = 1200
  *
  * Props:
  *  - fuente: sonido con `groove` (se repite entero) · efectos: [{ tipo, …valores }]
+ *  - canal: 'caja' = la cadena va solo en ese canal (audio/canales.js, P2.5: el compresor en el canal de la caja);
+ *    sin canal, en la salida general (todo el loop pasa por ella, como un bus)
  *  - perillas: ['frecuencia'] (claves de los valores del efecto `efecto`, por defecto el 0; ids de PERILLAS)
  *  - comparar, igualar · zona: [-6, -3] (medidor de picos; con `medidor: 'reduccion'`, dB de reducción: [3, 6]) · color
  *  - medidor: 'picos' (fader y ganancia) | 'reduccion' | 'volumen' (dos barras, Sin y Con) · vista (compresor)
@@ -39,6 +41,7 @@ export default function PanelEfecto({
   fuente,
   efectos,
   efecto = 0,
+  canal = null,
   perillas = [],
   comparar = false,
   igualar = false,
@@ -93,7 +96,7 @@ export default function PanelEfecto({
     // Solo esta cadena (en la salida general): fuera las de los canales que hubieran quedado, y todos los canales abiertos.
     quitarCadenas()
     soloCanales(null)
-    const c = ponerCadena(lista)
+    const c = ponerCadena(lista, canal ? { canal } : undefined)
     c.conEfecto(actual.current.conEfecto)
     cadena.current = c
     const forma = formaGroove(fuente.groove, fuente)
@@ -112,7 +115,7 @@ export default function PanelEfecto({
       alParar: () => {
         if (bucle.current === b) bucle.current = null
         cancelAnimationFrame(reloj.current)
-        if (cadenaActual() === c) c.quitar()
+        if (cadenaActual(canal ?? '') === c) c.quitar()
         cadena.current = null
         setSonando(false)
         onSonando?.(false)

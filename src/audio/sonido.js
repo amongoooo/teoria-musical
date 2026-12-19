@@ -9,7 +9,8 @@
 // Solo suena UNO a la vez (pedido del usuario): tocar otro sonido para el que estaba sonando (engine.js → `programar`).
 // Cualquier sonido puede llevar `efectos` (Producción 2): [{ tipo: 'reverb', mezcla: 0.3 }, …] (audio/efectos.js): suena
 // a través de esa cadena; uno sin `efectos` suena seco (quita la cadena que hubiera). Con `cambio: segundos`, empieza SIN
-// efecto y lo enciende en ese momento: «normal → cambiado» en un solo sonido (práctica Frecuencias).
+// efecto y lo enciende en ese momento: «normal → cambiado» en un solo sonido (práctica Frecuencias); con `alReves: true`,
+// al revés: empieza CON efecto y lo apaga (modo Dinámica: «¿cuál tiene compresión, A o B?»).
 // Desde la P2.3, `efectos` también puede ir POR CANAL (audio/canales.js): { '808': [campana], acordes: [pasaAltos] }, y
 // `solo: ['808']` deja sonar solo esos canales (la melodía va en su canal con `inst: 'melodia'` en el groove).
 import { formaGroove } from '../theory/bateria.js'
@@ -68,8 +69,10 @@ export function reproducir(sonido, opciones = {}) {
   ultimo = yo
   if (!cadena) return sonar(sonido, { ...opciones, alParar })
   if (sonido.cambio != null) {
-    cadena.conEfecto(false)
-    cadena.conEfecto(true, 0.05 + (opciones.retraso ?? 0) + sonido.cambio)
+    // `alReves` (modo Dinámica, P2.5): empieza CON el efecto y lo quita en el cambio («A comprimida, B seca»).
+    const primero = Boolean(sonido.alReves)
+    cadena.conEfecto(primero)
+    cadena.conEfecto(!primero, 0.05 + (opciones.retraso ?? 0) + sonido.cambio)
   }
   return sonar(sonido, {
     ...opciones,

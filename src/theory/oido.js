@@ -14,6 +14,7 @@ import { frecuencia, hz, midi, nombre, notaDesdeMidi } from './notas.js'
 // «Toca el acorde» vive en su archivo y usa elegirPesado y ajusteAbsoluto de aquí: impórtalo siempre a través de
 // este archivo (MODOS_OIDO), no antes.
 import { modoTocar } from './tocarAcordes.js'
+import { modoDinamica } from './oidoDinamica.js'
 import { modoFrecuencias } from './oidoFrecuencias.js'
 
 function azar(lista) {
@@ -542,7 +543,7 @@ export const modoFunciones = {
   },
 }
 
-export const MODOS_OIDO = [modoIntervalos, modoAcordes, modoTocar, modoFunciones, modoFrecuencias, modoAbsoluto]
+export const MODOS_OIDO = [modoIntervalos, modoAcordes, modoTocar, modoFunciones, modoFrecuencias, modoDinamica, modoAbsoluto]
 
 export function getModoOido(id) {
   return MODOS_OIDO.find((m) => m.id === id) ?? null

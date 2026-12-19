@@ -30,7 +30,8 @@ const TOLERANCIA = 1 / 3
  * Paso `efecto` (Producción 2 «Efectos»: el PANEL DE EFECTO, components/PanelEfecto.jsx). Un loop suena a través de un
  * efecto con sus perillas.
  *
- * paso: { fuente (sonido con groove), efectos: [{ tipo, …valores }], perillas: ['frecuencia'], comparar, igualar, objetivo }
+ * paso: { fuente (sonido con groove), efectos: [{ tipo, …valores }], perillas: ['frecuencia'], comparar, igualar, objetivo,
+ *   canal ('caja': el efecto solo en ese canal, P2.5) }
  * paso.objetivo:
  *  - { tipo: 'explorar', instruccion, zonas: [{ nombre, clave: 'frecuencia', hasta: 400 } | { nombre, desde: 8000 } |
  *      { nombre: 'Sin efecto', ab: 'sin' }], mensaje }
@@ -157,6 +158,7 @@ function Explorar({ paso, color, setAccion, siguiente }) {
         fuente={paso.fuente}
         efectos={paso.efectos}
         efecto={paso.efecto ?? 0}
+        canal={paso.canal}
         perillas={paso.perillas ?? []}
         comparar={paso.comparar}
         igualar={paso.igualar}
@@ -242,6 +244,7 @@ function Ajustar({ paso, color, setAccion, siguiente }) {
         fuente={paso.fuente}
         efectos={paso.efectos}
         efecto={paso.efecto ?? 0}
+        canal={paso.canal}
         perillas={paso.perillas ?? []}
         zona={objetivo.zona ?? null}
         medidor={tipoMedidor}
@@ -366,6 +369,8 @@ const DIRECCION = {
   release: ['Te falta: el original suelta más lento.', 'Te pasaste: el original suelta más rápido.'],
   umbral: ['Te pasaste: el original tiene el umbral más arriba.', 'Te falta: el original tiene el umbral más abajo.'],
   ratio: ['Te falta: el original aprieta más.', 'Te pasaste: el original aprieta menos.'],
+  // P2.5: el Mix de la compresión en paralelo.
+  mezcla: ['Te falta: el original tiene más comprimido.', 'Te pasaste: el original tiene más seco.'],
 }
 
 function Igualar({ paso, color, setAccion, siguiente, completar, fallo }) {
@@ -449,6 +454,7 @@ function Igualar({ paso, color, setAccion, siguiente, completar, fallo }) {
         fuente={paso.fuente}
         efectos={efectos}
         efecto={paso.efecto ?? 0}
+        canal={paso.canal}
         perillas={[clave]}
         vista={paso.vista}
         original={{ [clave]: ronda.valor }}

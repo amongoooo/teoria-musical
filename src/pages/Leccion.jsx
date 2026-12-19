@@ -21,6 +21,7 @@ import FlowEjercicio from '../components/exercises/FlowEjercicio.jsx'
 import PasoTexto from '../components/pasos/PasoTexto.jsx'
 import Rich from '../components/Rich.jsx'
 import MiniPianoRespuesta from '../components/MiniPianoRespuesta.jsx'
+import { CurvaCompresor } from '../components/Compresor.jsx'
 import { TarjetaXP } from '../components/XP.jsx'
 import { areaDe, xpLeccion } from '../components/useXP.js'
 import { XP, sumarXP } from '../progress/xp.js'
@@ -895,6 +896,8 @@ function Retroalimentacion({ feedback, acento = null }) {
   // MINI PIANO de la respuesta (`feedback.piano`, components/MiniPianoRespuesta.jsx): debajo de la explicación, en la
   // misma tarjeta de color. Solo lo mandan los ejercicios cuando la respuesta ya se ve (bien o rojo).
   const piano = plegable ? null : (feedback.piano ?? null)
+  // CURVA DEL COMPRESOR que sonó (`feedback.compresor` = { umbral, ratio, rodilla }; modo Dinámica de Oído), a la derecha.
+  const curva = plegable ? null : (feedback.compresor ?? null)
   return (
     <motion.div
       ref={ref}
@@ -909,6 +912,13 @@ function Retroalimentacion({ feedback, acento = null }) {
         <Pulsable tipo="tarjeta" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} className={clase}>
           {contenido}
         </Pulsable>
+      ) : curva ? (
+        <div className={`flex items-start gap-3 rounded-2xl px-4 py-3 ${color}`}>
+          <div className="flex max-h-36 min-w-0 flex-1 flex-col gap-0.5 overflow-y-auto text-left">{contenido}</div>
+          <div className="w-24 shrink-0 rounded-xl bg-white p-1" data-curva-respuesta>
+            <CurvaCompresor valores={curva} color={acento ?? 'var(--color-produccion)'} chica />
+          </div>
+        </div>
       ) : piano ? (
         <div className={`flex flex-col gap-2.5 rounded-2xl px-4 pt-3 pb-3 ${color}`}>
           <div className="flex max-h-28 flex-col gap-0.5 overflow-y-auto text-left">{contenido}</div>
