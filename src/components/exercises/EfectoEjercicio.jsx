@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { acentoLeccion } from '../../content/index.js'
-import { PERILLAS, aPerilla, textoHz } from '../../audio/efectos.js'
+import { PERILLAS, aPerilla, idPerilla, textoHz } from '../../audio/efectos.js'
 import { Bombilla, Check } from '../../ui/Iconos.jsx'
 import { POP } from '../../ui/movimiento.js'
 import PanelEfecto from '../PanelEfecto.jsx'
@@ -50,6 +50,11 @@ const TOLERANCIA = 1 / 3
  * la vez (`si: [{ clave, desde, hasta }]`) y la reducción (`reduccion: { desde, hasta }`, dB, la más alta del último
  * segundo y medio); en ajustar, `medidor: 'reduccion'` (zona en dB de reducción: [3, 6]) o `medidor: 'volumen'` (las
  * barras Sin y Con iguales, ±1 dB, 2 s).
+ * Dinámica fina (P2.6): en explorar, una zona con `quita: true` se oye con «Lo que quita» (`paso.quita` lo pone en el
+ * control); en ajustar, `medidor: 'reduccion'` también mide al de-esser (`ayudas` cambia los textos).
+ *  - { tipo: 'puerta', ruido: -38, golpe: -28, zona: [-35, -30], instruccion, mensaje } (S9 «Cierra la puerta»)
+ *      → arrastrar el umbral (la línea de oro) entre el soplido y el golpe más suave y dejarlo ahí 2 s sonando. Encima del
+ *        golpe más suave = oro «Te comiste los golpes fantasma»; debajo del soplido = «Aún se oye el soplido».
  * Los demás no puntúan (como explorar en el resto de la app).
  */
 export default function EfectoEjercicio({ paso, leccionId, setAccion, siguiente, completar, fallo }) {
@@ -57,6 +62,7 @@ export default function EfectoEjercicio({ paso, leccionId, setAccion, siguiente,
   const color = acentoLeccion(leccionId)
   if (objetivo.tipo === 'ajustar') return <Ajustar paso={paso} color={color} setAccion={setAccion} siguiente={siguiente} />
   if (objetivo.tipo === 'encontrar') return <Encontrar paso={paso} color={color} setAccion={setAccion} siguiente={siguiente} />
+  if (objetivo.tipo === 'puerta') return <Puerta paso={paso} color={color} setAccion={setAccion} siguiente={siguiente} />
   if (objetivo.tipo === 'igualar') return <Igualar paso={paso} color={color} setAccion={setAccion} siguiente={siguiente} completar={completar} fallo={fallo} />
   return <Explorar paso={paso} color={color} setAccion={setAccion} siguiente={siguiente} />
 }
@@ -78,9 +84,10 @@ const dentro = (v, { desde, hasta }) => (desde === undefined || v >= desde) && (
  * ¿La zona suena ahora? (con la perilla en su rango y el efecto puesto, o «Sin efecto»). Con un compresor, también varias
  * perillas a la vez (`si`) y la reducción (`reduccion`, contra la más alta de la ventana).
  */
-function enZona(z, valores, conEfecto, reduccion = 0) {
-  if (z.ab) return z.ab === 'sin' ? !conEfecto : conEfecto
+function enZona(z, valores, conEfecto, reduccion = 0, quita = false) {
+  if (z.ab) return z.ab === 'sin' ? !conEfecto : z.ab === 'quita' ? quita : conEfecto && !quita
   if (!conEfecto) return false
+  if (Boolean(z.quita) !== quita) return false
   if (z.clave !== undefined && !dentro(valores[z.clave], z)) return false
   if (z.si && !z.si.every((c) => dentro(valores[c.clave], c))) return false
   if (z.reduccion && !dentro(reduccion, z.reduccion)) return false
@@ -102,16 +109,16 @@ function Explorar({ paso, color, setAccion, siguiente }) {
   const { objetivo } = paso
   const zonas = objetivo.zonas ?? []
   const [oidas, setOidas] = useState([])
-  const estado = useRef({ valores: valoresDe(paso), conEfecto: true, antes: null, tiempo: zonas.map(() => 0), reducciones: [] })
+  const estado = useRef({ valores: valoresDe(paso), conEfecto: true, quita: false, antes: null, tiempo: zonas.map(() => 0), reducciones: [] })
   const listo = zonas.every((_, i) => oidas.includes(i))
 
   const alPico = (_, t, info) => {
     const e = estado.current
     const dt = e.antes === null ? 0 : Math.min(100, t - e.antes)
     e.antes = t
-    const red = maxVentana(e.reducciones, t, e.conEfecto ? info?.reduccion ?? 0 : 0, VENTANA_ZONA)
+    const red = maxVentana(e.reducciones, t, e.conEfecto ? info?.fina?.reduccion ?? info?.reduccion ?? 0 : 0, VENTANA_ZONA)
     zonas.forEach((z, i) => {
-      if (!enZona(z, e.valores, e.conEfecto, red)) return
+      if (!enZona(z, e.valores, e.conEfecto, red, e.quita)) return
       e.tiempo[i] += dt
       if (e.tiempo[i] >= OIR_ZONA) setOidas((o) => (o.includes(i) ? o : [...o, i]))
     })
@@ -163,9 +170,11 @@ function Explorar({ paso, color, setAccion, siguiente }) {
         comparar={paso.comparar}
         igualar={paso.igualar}
         vista={paso.vista}
+        quita={paso.quita}
         color={color}
         onValores={(v) => (estado.current.valores = v)}
         onComparar={(si) => (estado.current.conEfecto = si)}
+        onQuita={(si) => (estado.current.quita = si)}
         onSonando={(si) => !si && Object.assign(estado.current, { antes: null, reducciones: [] })}
         onPico={alPico}
       />
@@ -203,7 +212,7 @@ function Ajustar({ paso, color, setAccion, siguiente }) {
       nuevo = Math.abs(media) <= IGUAL_DB ? (lleno ? 'listo' : 'midiendo') : media < 0 ? 'bajo' : 'fuerte'
     } else {
       // Picos (dB) o reducción del compresor (dB que baja): el más alto de la ventana, dentro de la zona.
-      v.picos.push([t, tipoMedidor === 'reduccion' ? info?.reduccion ?? 0 : db])
+      v.picos.push([t, tipoMedidor === 'reduccion' ? info?.fina?.reduccion ?? info?.reduccion ?? 0 : db])
       while (v.picos[0][0] < t - VENTANA) v.picos.shift()
       const max = v.picos.reduce((m, p) => Math.max(m, p[1]), -Infinity)
       if (max > hi) nuevo = 'fuerte'
@@ -224,7 +233,7 @@ function Ajustar({ paso, color, setAccion, siguiente }) {
     reduccion: { fuerte: 'Baja de más: sube el umbral', bajo: 'Casi no baja: baja el umbral', midiendo: 'Mirando cuánto baja…' },
     volumen: { fuerte: 'Con efecto suena más fuerte: bájale', bajo: 'Con efecto suena más bajito: súbele', midiendo: 'Comparando el volumen…' },
   }
-  const ayuda = estado === 'quieto' ? 'Dale a Reproducir' : AYUDAS[tipoMedidor][estado]
+  const ayuda = estado === 'quieto' ? 'Dale a Reproducir' : objetivo.ayudas?.[estado] ?? AYUDAS[tipoMedidor][estado]
 
   useEffect(() => {
     setAccion({
@@ -390,8 +399,9 @@ function Igualar({ paso, color, setAccion, siguiente, completar, fallo }) {
   const terminado = resultado === 'bien' || resultado === 'rojo'
   const efectos = paso.efectos.map((e, i) => (i === (paso.efecto ?? 0) ? { ...e, [clave]: rondas[0].inicial } : e))
 
-  const texto = PERILLAS[clave].texto
-  const distancia = (v) => aPerilla(clave, v) - aPerilla(clave, ronda.valor)
+  const id = idPerilla(paso.efectos[paso.efecto ?? 0].tipo, clave)
+  const texto = PERILLAS[id].texto
+  const distancia = (v) => aPerilla(id, v) - aPerilla(id, ronda.valor)
 
   useEffect(() => {
     if (terminado) {
@@ -467,6 +477,91 @@ function Igualar({ paso, color, setAccion, siguiente, completar, fallo }) {
           valor.current = v[clave]
           if (resultado === 'mal') setResultado(null)
         }}
+      />
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Puerta: el umbral entre el soplido y el golpe más suave (S9 «Cierra la puerta», P2.6)
+// ---------------------------------------------------------------------------
+
+/** Tiempo sonando con el umbral en su sitio para que cuente (ms). */
+const PUERTA_MS = 2000
+
+function Puerta({ paso, color, setAccion, siguiente }) {
+  const { objetivo } = paso
+  const [lo, hi] = objetivo.zona
+  const [estado, setEstado] = useState('quieto') // quieto | abierta (debajo del soplido) | comiendo (encima del golpe) | midiendo | listo
+  const datos = useRef({ valores: valoresDe(paso), conEfecto: true, antes: null, tiempo: 0, listo: false })
+
+  const alPico = (_, t) => {
+    const e = datos.current
+    if (e.listo) return
+    const dt = e.antes === null ? 0 : Math.min(100, t - e.antes)
+    e.antes = t
+    const u = e.valores.umbral
+    let nuevo = 'midiendo'
+    if (!e.conEfecto) nuevo = 'sin'
+    else if (u < lo) nuevo = 'abierta'
+    else if (u > hi) nuevo = 'comiendo'
+    e.tiempo = nuevo === 'midiendo' ? e.tiempo + dt : 0
+    if (e.tiempo >= PUERTA_MS) {
+      nuevo = 'listo'
+      e.listo = true
+    }
+    setEstado((s) => (s === nuevo ? s : nuevo))
+  }
+
+  const listo = estado === 'listo'
+  const AYUDAS = {
+    quieto: 'Dale a Reproducir',
+    sin: 'Escúchalo con la puerta',
+    abierta: 'Aún se oye el soplido: sube la línea',
+    midiendo: 'Así… escuchando',
+  }
+
+  useEffect(() => {
+    setAccion({
+      label: 'Continuar',
+      avanza: true,
+      disabled: !listo,
+      ayuda: listo || estado === 'comiendo' ? null : AYUDAS[estado],
+      feedback: listo
+        ? { tipo: 'bien', titulo: objetivo.tituloBien ?? '¡Silencio entre golpes!', texto: objetivo.mensaje }
+        : estado === 'comiendo'
+          ? { tipo: 'mal', titulo: 'Te comiste los golpes fantasma.', texto: objetivo.pista ?? 'Baja la línea: debajo del golpe más suave.' }
+          : null,
+      onClick: siguiente,
+    })
+  }, [listo, estado, objetivo, setAccion, siguiente]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const marcas = [
+    { db: objetivo.ruido, nombre: 'Soplido', tono: 'gris' },
+    { db: objetivo.golpe, nombre: 'Golpe más suave', tono: 'verde' },
+  ]
+  return (
+    <div className="flex flex-col gap-4" data-puerta={estado}>
+      <Instruccion texto={objetivo.instruccion} />
+      <PanelEfecto
+        fuente={paso.fuente}
+        efectos={paso.efectos}
+        efecto={paso.efecto ?? 0}
+        canal={paso.canal}
+        perillas={paso.perillas ?? ['umbral']}
+        comparar={paso.comparar ?? true}
+        marcas={marcas}
+        color={color}
+        onValores={(v) => {
+          datos.current.valores = v
+          datos.current.tiempo = 0
+        }}
+        onComparar={(si) => (datos.current.conEfecto = si)}
+        onSonando={(si) => {
+          datos.current.antes = null
+          if (!si && !datos.current.listo) setEstado('quieto')
+        }}
+        onPico={alPico}
       />
     </div>
   )

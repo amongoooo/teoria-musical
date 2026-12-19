@@ -5,9 +5,11 @@
 // seco; nunca se gana por «suena más fuerte».
 //
 // Nivel = qué se pregunta (las respuestas): 1 ¿Cuál, A o B? · 2 ¿Cuánta? · 3 ¿Tiene o no? (una sola vez) · 4 ¿Qué le
-// hicieron? (Pegada, Aplastado, Bombea, Pegamento) · 5 ¿Nada, normal o en paralelo? (con candado hasta la P2.5).
+// hicieron? (Pegada, Aplastado, Bombea, Pegamento) · 5 ¿Nada, normal o en paralelo? (con candado hasta la P2.5) ·
+// 6 ¿Golpe o cola? (un transient shaper: más o menos golpe, más o menos cola; con candado hasta la P2.6).
 // Dificultad = Reducción: cuánto baja el compresor en los golpes fuertes (−12 … −2 dB), y el sonido pasa de la batería
-// sola al beat con 808 y a todo con la melodía. Se importa vía oido.js.
+// sola al beat con 808 y a todo con la melodía; en el nivel 6, cuánto mueve el transient shaper (100 … 30 %).
+// Se importa vía oido.js.
 import { CALIBRACION } from './dinamicaCalibrada.js'
 import { COMPAS_S, compresor, loopDinamica } from './dinamica.js'
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
@@ -24,8 +26,16 @@ export const CUANTA = [
   [1, 2.5, 5],
 ]
 
+/** Nivel 6: cuánto mueve el transient shaper (%, con 12 dB al 100 %). */
+export const PORCIENTO = [100, 75, 55, 40, 30]
+const PROFUNDIDAD = 12
+/** Los tipos del nivel 6 y qué perilla mueven (+ o −). */
+const FINOS = { masGolpe: ['ataque', 1], menosGolpe: ['ataque', -1], masCola: ['sustain', 1], menosCola: ['sustain', -1] }
+
 /** Qué suena según el nivel y la dificultad: batería sola → con 808 → todo. Los niveles 4 y 5 piden algo sostenido. */
 export function fuenteDe(nivel, dif) {
+  // Nivel 6: el beat con 808 (el 808 tiene una cola larga que se oye crecer o secarse).
+  if (nivel >= 6) return 'beat'
   if (nivel >= 4) return dif <= 3 ? 'beat' : 'entero'
   return dif <= 2 ? 'bateria' : dif <= 4 ? 'beat' : 'entero'
 }
@@ -69,6 +79,21 @@ export function ajustesDinamica(tipo, dif, fuente, calibracion = CALIBRACION) {
   return { ...forma, umbral: Math.max(-40, umbral), salida, reduccion }
 }
 
+/**
+ * El efecto de un tipo (lista para la cadena), con su salida calibrada: un compresor o, en el nivel 6, el transient
+ * shaper { tipo: 'transitorio', ataque | sustain, profundidad, salida }. 'nada' = null.
+ */
+export function efectoDinamica(tipo, dif, fuente, calibracion = CALIBRACION) {
+  if (tipo === 'nada') return null
+  if (FINOS[tipo]) {
+    const [clave, signo] = FINOS[tipo]
+    const salida = calibracion.salida?.[claveCalibracion(tipo, dif, fuente)] ?? 0
+    return { tipo: 'transitorio', ataque: 0, sustain: 0, [clave]: signo * PORCIENTO[dif - 1], profundidad: PROFUNDIDAD, salida }
+  }
+  const { reduccion, ...v } = ajustesDinamica(tipo, dif, fuente, calibracion)
+  return compresor(v)
+}
+
 /** La clave de un ajuste en la tabla de calibración. */
 export const claveCalibracion = (tipo, dif, fuente) => `${fuente}|${tipo}|${dif}`
 
@@ -76,7 +101,7 @@ export const claveCalibracion = (tipo, dif, fuente) => `${fuente}|${tipo}|${dif}
 export function ajustesPosibles() {
   const lista = []
   for (let dif = 1; dif <= 5; dif++) {
-    for (const nivel of [1, 2, 3, 4, 5]) {
+    for (const nivel of [1, 2, 3, 4, 5, 6]) {
       const fuente = fuenteDe(nivel, dif)
       for (const tipo of TIPOS_NIVEL[nivel - 1]) if (tipo !== 'nada') lista.push({ tipo, dif, fuente })
     }
@@ -91,7 +116,7 @@ export function ajustesPosibles() {
 }
 
 /** Los tipos de compresión que suenan en cada nivel ('nada' = seco). */
-const TIPOS_NIVEL = [['normal'], ['poca', 'media', 'mucha'], ['normal'], ['pegada', 'aplastado', 'bombea', 'pegamento'], ['fuerte', 'paralelo']]
+const TIPOS_NIVEL = [['normal'], ['poca', 'media', 'mucha'], ['normal'], ['pegada', 'aplastado', 'bombea', 'pegamento'], ['fuerte', 'paralelo'], Object.keys(FINOS)]
 
 /** Las respuestas de cada nivel. */
 const NIVELES = [
@@ -139,15 +164,24 @@ const NIVELES = [
       { id: 'paralelo', label: 'En paralelo', detalle: 'seco + aplastado' },
     ],
   },
+  {
+    nombre: '¿Golpe o cola?',
+    pregunta: '¿Qué le hicieron?',
+    respuestas: [
+      { id: 'masGolpe', label: 'Más golpe', detalle: 'el principio salta' },
+      { id: 'menosGolpe', label: 'Menos golpe', detalle: 'más blando' },
+      { id: 'masCola', label: 'Más cola', detalle: 'crece lo que queda' },
+      { id: 'menosCola', label: 'Menos cola', detalle: 'más seco' },
+    ],
+  },
 ]
 const nivelDe = (nivel) => NIVELES[Math.max(1, Math.min(NIVELES.length, nivel)) - 1]
 const NOMBRE = Object.fromEntries(NIVELES.flatMap((n) => n.respuestas.map((r) => [r.id, r.label])))
 
-/** El compresor (lista de efectos) de un tipo; 'nada' = sin efectos. */
+/** El efecto (lista) de un tipo; 'nada' = sin efectos. */
 function efectosDe(tipo, dif, fuente) {
-  if (tipo === 'nada') return null
-  const { reduccion, ...v } = ajustesDinamica(tipo, dif, fuente)
-  return [compresor(v)]
+  const e = efectoDinamica(tipo, dif, fuente)
+  return e ? [e] : null
 }
 
 /** Lo que pasa en cada respuesta, para la explicación. */
@@ -163,6 +197,10 @@ const POR_QUE = {
   fuerte: 'todo pasa por un compresor aplastado: parejo, pero sin golpe',
   paralelo: 'lo aplastado va mezclado por debajo de lo seco: el golpe sigue y el cuerpo crece',
   nada: 'no tenía compresor: los golpes fuertes y suaves quedaron tal cual',
+  masGolpe: 'el transient shaper subió el principio de cada golpe, también el de los suaves',
+  menosGolpe: 'el transient shaper bajó el principio de cada golpe: suena más blando y lejos',
+  masCola: 'el transient shaper subió lo que queda después de cada golpe: la cola del 808 crece',
+  menosCola: 'el transient shaper bajó la cola: el 808 y la batería suenan más secos',
 }
 
 export const modoDinamica = {
@@ -174,12 +212,13 @@ export const modoDinamica = {
     'Suena una batería tocada a mano, con golpes **fuertes y suaves**. A veces pasa por un **compresor**: ¿cuál? ' +
     'Siempre suenan **al mismo volumen**, así que no se gana por «suena más fuerte»: escucha la **diferencia entre lo ' +
     'fuerte y lo suave**. Luego: cuánta compresión, si tiene o no (una sola vez), qué le hicieron (pegada, aplastado, ' +
-    'bombea, pegamento) y, con la P2.5, la compresión en paralelo. Subes al acertar **8 de las últimas 10**, con cada ' +
+    'bombea, pegamento), con la P2.5 la compresión en paralelo y, con la P2.6, el **golpe y la cola** (un transient ' +
+    'shaper). Subes al acertar **8 de las últimas 10**, con cada ' +
     'respuesta nueva bien **2 veces**. La dificultad hace la compresión más sutil. Mejor con audífonos.',
   pregunta: '¿Tiene compresión?',
   requiere: '14.4',
-  // El nivel 5 (compresión en paralelo) es de la P2.5.
-  requiereNivel: { 5: '14.5' },
+  // El nivel 5 (compresión en paralelo) es de la P2.5; el 6 (golpe o cola), de la P2.6.
+  requiereNivel: { 5: '14.5', 6: '14.6' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
@@ -222,9 +261,10 @@ export const modoDinamica = {
       sonido = dos(item)
       sonidoDe = (id) => dos(id)
     }
-    const v = tipo === 'nada' ? null : ajustesDinamica(tipo, dif, fuente)
+    const fino = Boolean(FINOS[tipo])
+    const v = tipo === 'nada' || fino ? null : ajustesDinamica(tipo, dif, fuente)
     const quien = n === 1 ? `La **${item.toUpperCase()}** tenía el compresor: ` : n === 3 ? (item === 'si' ? '**Sí** tenía compresor: ' : '**No**: ') : `**${NOMBRE[item]}**: `
-    const cuanto = v ? ` (−${String(v.reduccion).replace('.', ',')} dB)` : ''
+    const cuanto = v ? ` (−${String(v.reduccion).replace('.', ',')} dB)` : fino ? ` (${FINOS[tipo][1] > 0 ? '+' : '−'}${PORCIENTO[dif - 1]} %)` : ''
     return {
       item,
       sonido,

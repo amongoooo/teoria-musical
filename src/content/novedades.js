@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-19-dinamica-fina',
+    fecha: '19 dic 2026',
+    titulo: 'Dinámica fina',
+    cosas: [
+      {
+        texto: '**P2.6**: tres herramientas finas. El **transient shaper** (más golpe o menos cola, sin umbral), la **puerta** (arrastra la línea de oro hasta que el soplido desaparezca entre golpes) y el **de-esser**, con una voz que canta y unas eses que raspan. Y un botón nuevo: **Lo que quita**.',
+        donde: { etiqueta: 'Abrir la P2.6', href: '#/leccion/14.6' },
+      },
+      {
+        texto: 'Dinámica tiene **nivel 6** en Entrenar › Oído: ¿más golpe, menos golpe, más cola o menos cola? Se abre con la P2.6.',
+        donde: { etiqueta: 'Probar Dinámica', href: '#/oido/dinamica' },
+      },
+    ],
+  },
+  {
     id: '2026-12-19-compresion-practica',
     fecha: '19 dic 2026',
     titulo: 'Compresión en la práctica',

@@ -61,6 +61,7 @@ export const CATALOGO = {
   // La compresión no necesita EQ: con la P2.1 basta (propuesta aprobada: https://claude.ai/artifact/2kZjWm26vk26pdXFeQPACG)
   '14.4': l(['produccion'], 'principiante', ['14.1']),
   '14.5': l(['produccion'], 'intermedio', ['14.4']),
+  '14.6': l(['produccion'], 'intermedio', ['14.4']),
   // Ruta de letras
   L1: l(['letras'], 'principiante'),
   L2: l(['letras'], 'principiante', ['L1']),

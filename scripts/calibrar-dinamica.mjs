@@ -1,6 +1,6 @@
 // Calibra el modo DINÁMICA de Oído (theory/oidoDinamica.js): mide con Tone.Offline, en el navegador, el pico de cada
-// fuente (batería, beat, entero) y, para cada compresor que puede sonar, la SALIDA que lo deja con el mismo volumen (RMS)
-// que lo seco. Escribe src/theory/dinamicaCalibrada.js. Correrlo solo si cambian los loops o los ajustes del modo.
+// fuente (batería, beat, entero) y, para cada compresor (o transient shaper, nivel 6) que puede sonar, la SALIDA que lo
+// deja con el mismo volumen (RMS) que lo seco. Escribe src/theory/dinamicaCalibrada.js. Correrlo solo si cambian los loops o los ajustes del modo.
 // Uso: node scripts/calibrar-dinamica.mjs   (arranca solo un servidor de desarrollo de Vite en el puerto 5198)
 import { spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
@@ -23,21 +23,24 @@ const page = await browser.newPage()
 
 /**
  * Una pasada en una página nueva (los canales y la cadena son de un solo contexto de audio): la fuente dos veces y, si
- * hay `ajustes`, por el compresor (con su Mix en 1 y salida 0). Devuelve la segunda vuelta (muestras) y el sample rate.
+ * hay `efecto`, por él (un compresor con su Mix en 1 y salida 0, o el transient shaper con salida 0, que necesita su
+ * worklet en el contexto de Tone.Offline). Devuelve la segunda vuelta (muestras) y el sample rate.
  */
-async function render(fuente, ajustes) {
+async function render(fuente, efecto) {
   await page.goto(DEV)
   return page.evaluate(
-    async ({ fuente, ajustes }) => {
+    async ({ fuente, efecto }) => {
       const texto = await (await fetch('/teoria-musical/src/audio/bateria.js')).text()
       const Tone = await import(texto.match(/from\s+["']([^"']*deps\/tone\.js[^"']*)["']/)[1])
       const { golpe, nota808 } = await import('/teoria-musical/src/audio/bateria.js')
       const { ponerCadena } = await import('/teoria-musical/src/audio/efectos.js')
       const { eventosSonido } = await import('/teoria-musical/src/audio/sonido.js')
-      const { loopDinamica, compresor, COMPAS_S } = await import('/teoria-musical/src/theory/dinamica.js')
+      const { cargarDinamicaFina } = await import('/teoria-musical/src/audio/dinamicaFina.js')
+      const { loopDinamica, COMPAS_S } = await import('/teoria-musical/src/theory/dinamica.js')
       const sonido = loopDinamica(fuente, { vueltas: 2 })
-      const buf = await Tone.Offline(() => {
-        if (ajustes) ponerCadena([compresor({ ...ajustes, mezcla: 1, salida: 0 })]).conEfecto(true)
+      const buf = await Tone.Offline(async () => {
+        if (efecto?.tipo === 'transitorio') await cargarDinamicaFina()
+        if (efecto) ponerCadena([{ ...efecto, ...(efecto.tipo === 'compresor' ? { mezcla: 1 } : {}), salida: 0 }]).conEfecto(true)
         // El sinte de la melodía, igual al de audio/engine.js (getLead).
         const filtro = new Tone.Filter(5000, 'lowpass').toDestination()
         const lead = new Tone.PolySynth(Tone.Synth, {
@@ -56,7 +59,7 @@ async function render(fuente, ajustes) {
       const desde = Math.floor((0.05 + COMPAS_S) * buf.sampleRate)
       return { sr: buf.sampleRate, datos: Array.from(d.subarray(desde)) }
     },
-    { fuente, ajustes },
+    { fuente, efecto },
   )
 }
 
@@ -64,7 +67,7 @@ const rms = (a) => Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length)
 const db = (x) => 20 * Math.log10(x)
 // Primero oido.js (oidoDinamica.js se importa a través de él: se importan entre sí).
 await import('../src/theory/oido.js')
-const { ajustesPosibles, ajustesDinamica, claveCalibracion } = await import('../src/theory/oidoDinamica.js')
+const { ajustesPosibles, claveCalibracion, efectoDinamica } = await import('../src/theory/oidoDinamica.js')
 // Lo mismo que audio/efectos.js (RETRASO_COMPRESOR): ese archivo usa Tone y no se importa en node.
 const RETRASO_COMPRESOR = 0.006
 
@@ -79,8 +82,9 @@ for (const fuente of ['bateria', 'beat', 'entero']) {
 
 const salida = {}
 for (const { tipo, dif, fuente } of ajustesPosibles()) {
-  const { reduccion, salida: _s, mezcla = 1, ...ajustes } = ajustesDinamica(tipo, dif, fuente, { pico, salida: {} })
-  const W = (await render(fuente, ajustes)).datos
+  const efecto = efectoDinamica(tipo, dif, fuente, { pico, salida: {} })
+  const mezcla = efecto.mezcla ?? 1
+  const W = (await render(fuente, efecto)).datos
   const { sr, datos: D } = seco[fuente]
   const objetivo = rms(D)
   // Lo seco del Mix va retrasado lo que mira adelante el compresor.
@@ -95,7 +99,7 @@ for (const { tipo, dif, fuente } of ajustesPosibles()) {
   }
   const s = Math.round(db(Math.sqrt(lo * hi)) * 10) / 10
   salida[claveCalibracion(tipo, dif, fuente)] = s
-  console.log(claveCalibracion(tipo, dif, fuente), 'umbral', ajustes.umbral, 'salida', s)
+  console.log(claveCalibracion(tipo, dif, fuente), efecto.tipo === 'compresor' ? `umbral ${efecto.umbral}` : `${efecto.ataque} / ${efecto.sustain} %`, 'salida', s)
 }
 
 await browser.close()
@@ -105,7 +109,7 @@ const lineas = Object.entries(salida).map(([k, v]) => `    '${k}': ${v},`)
 writeFileSync(
   new URL('../src/theory/dinamicaCalibrada.js', import.meta.url),
   `// GENERADO por scripts/calibrar-dinamica.mjs: no editar a mano. Pico de cada fuente (dB) y la SALIDA (dB) de cada
-// compresor del modo Dinámica para que suene igual de fuerte (RMS) que lo seco.
+// compresor (y transient shaper) del modo Dinámica para que suene igual de fuerte (RMS) que lo seco.
 export const CALIBRACION = {
   pico: ${JSON.stringify(pico).replace(/"/g, "'").replace(/,/g, ', ').replace(/:/g, ': ')},
   salida: {

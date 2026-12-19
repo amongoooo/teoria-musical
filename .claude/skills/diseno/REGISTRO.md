@@ -242,3 +242,9 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 ## 2026-12-18 · P2.4: el compresor a la vista
 - **Curva del compresor** (entrada → salida, umbral en oro, bolita de lo que suena), **línea de tiempo** (lo que baja en oro) y **medidor GR** vertical: oro = lo que el compresor quita (fíjate), la tinta del área = lo que sale. «Curva · Tiempo» con la píldora de `layoutId`.
 - **S7 «Iguala de oído»**: «Original · Tuyo» en el mismo control segmentado; oro al 1.er fallo con la dirección y rojo al 2.º con el valor en la perilla.
+
+## 2026-12-19 · P2.6: dinámica fina
+- **Panel de la dinámica fina**: entra (gris) y sale (tinta) en el tiempo; **umbral de oro que se arrastra** en la puerta, con marcas gris (lo que se queda fuera) y verde (lo que pasa); lectura al lado (golpe ±, luz de la puerta verde/gris, GR de las eses en oro).
+- **«Lo que quita»**: tercera opción del control segmentado, en **oro** (fíjate en lo que se va).
+- **El golpe y la cola** (L16): la envolvente de un golpe con el golpe en oro y la cola en el color del área; cada parte suena sola.
+

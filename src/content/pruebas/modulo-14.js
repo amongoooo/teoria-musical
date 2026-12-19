@@ -131,4 +131,24 @@ export default {
       explicacion: 'El **FET**. El **óptico** (LA-2A) es lento y suave; el **VCA** (SSL de bus), limpio y preciso.',
     },
   ],
+  '14.6': [
+    {
+      pregunta: 'Quieres más **pegada** en **todos** los golpes de la caja, también en los suavecitos. **¿Qué usas?**',
+      opciones: ['Un transient shaper con más Ataque', 'Un compresor con el umbral muy alto', 'Una puerta con el release largo', 'Un de-esser en 6 kHz'],
+      correcta: 0,
+      explicacion: 'El **transient shaper** no tiene umbral: sube el golpe de **todos** por igual. El compresor solo toca lo que pasa del umbral.',
+    },
+    {
+      pregunta: 'Una puerta sobre una batería con ruido de fondo. **¿Dónde va el umbral?**',
+      opciones: ['Encima del ruido y debajo del golpe más suave', 'Encima del golpe más fuerte', 'Debajo del ruido', 'En 0 dB siempre'],
+      correcta: 0,
+      explicacion: 'Encima del **ruido** (para que se cierre entre golpes) y debajo del **golpe más suave** (para que abra en todos).',
+    },
+    {
+      pregunta: 'Las eses de una voz raspan. **¿Qué haces?**',
+      opciones: ['Un de-esser entre 5 y 9 kHz que baje 3 a 6 dB', 'Un EQ que baje los agudos todo el tiempo', 'Una puerta con el umbral alto', 'Más Ataque en el transient shaper'],
+      correcta: 0,
+      explicacion: 'El **de-esser** solo baja cuando hay una ese; el EQ apagaría toda la voz. Más de 6 dB y la voz **cecea**.',
+    },
+  ],
 }

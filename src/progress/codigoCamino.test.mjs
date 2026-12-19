@@ -40,7 +40,8 @@ ok('nada hecho: código de 2 caracteres', nada.replace(/-/g, '').length === 2, n
 const todo = { lecciones: LECCIONES, metas: METAS, retos: RETOS }
 const cTodo = crearCodigoCamino(todo)
 console.log('      todo hecho →', cTodo, `(${cTodo.replace(/-/g, '').length} caracteres)`)
-ok('todo hecho: ≤ 19 caracteres', cTodo.replace(/-/g, '').length <= 19, cTodo)
+// Crece un carácter cada ~5 lecciones, metas o retos nuevos (86 elementos = 20 caracteres).
+ok('todo hecho: ≤ 20 caracteres', cTodo.replace(/-/g, '').length <= 20, cTodo)
 let vueltas = true
 for (let k = 0; k < 500; k++) {
   const azar = (l) => l.filter(() => Math.random() < 0.5)
