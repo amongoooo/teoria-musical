@@ -258,13 +258,9 @@ export function acomodar(conImpacto) {
   const W = Math.round(xDe(AHORA) + 200)
   const pos = {}
   const bandas = []
-  const ejes = [40]
-  let y = 58
-  FAMILIAS.forEach((f, i) => {
-    if (i === 4 || i === 8) {
-      ejes.push(y + 26)
-      y += 36
-    }
+  // Los años van fuera del mapa, en dos tiras fijas arriba y abajo (pages/Historia.jsx): aquí solo las bandas.
+  let y = 8
+  FAMILIAS.forEach((f) => {
     const top = y
     const fin = []
     GENEROS.filter((g) => g.f === f.id)
@@ -293,9 +289,8 @@ export function acomodar(conImpacto) {
   })
   y += 40 + finInv.length * 28 + 6
   bandas.push({ id: 'inventos', nombre: 'Inventos que cambiaron el sonido', color: 'var(--color-zinc-500)', top: topInv, h: y - topInv })
-  ejes.push(y + 26)
-  y += 40
-  return { W, H: y, pos, bandas, ejes, inventos }
+  y += 8
+  return { W, H: y, pos, bandas, inventos }
 }
 
 /** Contorno de la mancha de presencia de un género, desde su punto hasta hoy (grosor = presencia). */

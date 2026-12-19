@@ -68,6 +68,12 @@ for (const [ancho, tema] of [
     return b && b.y >= 0 && b.y + b.height <= 800 && b.x >= 0 && b.x + b.width <= ancho
   }
   ok((await enPantalla('[data-menu="epoca"]')) && (await enPantalla('[data-menu="region"]')) && (await enPantalla('[data-buscar-historia]')), `${n}: los filtros siguen a la vista al mover el mapa`)
+  const anios = (lado) =>
+    p.locator(`[data-eje="${lado}"] span`).evaluateAll((ss, w) => ss.filter((e) => { const r = e.getBoundingClientRect(); return /^\d{4}$/.test(e.textContent) && r.left >= 0 && r.right <= w }).map((e) => e.textContent), ancho)
+  ok((await anios('arriba')).length >= 1 && (await anios('abajo')).length >= 1, `${n}: los años siguen a la vista arriba y abajo (${(await anios('arriba')).join(' ')})`)
+  const b1 = await p.locator('[data-eje="arriba"]').boundingBox()
+  const b2 = await p.locator('[data-eje="abajo"]').boundingBox()
+  ok(b1.y > 90 && b1.y < 140 && Math.abs(b2.y + b2.height - 800) < 1, `${n}: una tira debajo de los filtros y otra hasta abajo`)
   const etq = await p.locator('[data-mapa-historia] svg > g:last-child').getAttribute('transform')
   ok(/translate\(900/.test(etq), `${n}: los nombres de las familias se quedan a la izquierda`)
 
@@ -103,7 +109,7 @@ for (const [ancho, tema] of [
   await p.waitForTimeout(500)
 
   // Tocar un género: linaje encendido y ficha.
-  await p.locator('[data-genero="reggaeton"]').click()
+  await p.locator('[data-genero="reggaeton"] circle').click()
   await p.waitForSelector('[data-panel-historia="reggaeton"]')
   await p.waitForTimeout(500)
   const op = (id) => p.locator(`[data-genero="${id}"]`).evaluate((g) => Number(getComputedStyle(g).opacity))
@@ -114,6 +120,20 @@ for (const [ancho, tema] of [
   const caja = await p.locator('[data-genero="reggaeton"] circle').boundingBox()
   const cajaPanel = await panel.boundingBox()
   ok(caja && cajaPanel && (ancho >= 1024 ? caja.x + caja.width < cajaPanel.x : caja.y + caja.height < cajaPanel.y), `${n}: el punto elegido queda a la vista, fuera de la ficha`)
+  // Spotify: cada artista abre su búsqueda.
+  const spotify = panel.locator('[data-spotify]')
+  ok((await spotify.count()) >= 4 && /open\.spotify\.com\/search\/Daddy%20Yankee/.test(await panel.locator('[data-spotify="Daddy Yankee"]').getAttribute('href')), `${n}: botones de Spotify con los artistas`)
+  ok((await panel.locator('[data-spotify]').first().getAttribute('target')) === '_blank', `${n}: Spotify abre aparte`)
+  // Nombres: encima de las líneas y los que no son del linaje, casi apagados.
+  const luz = (id) => p.locator(`[data-nombre="${id}"]`).evaluate((t) => Number(getComputedStyle(t).opacity))
+  ok((await luz('reggaeton')) === 1 && (await luz('dancehall')) < 1 && (await luz('dancehall')) > (await luz('techno')) && (await luz('techno')) < 0.2, `${n}: el nombre elegido entero, el linaje a media luz y lo demás apagado`)
+  ok(
+    await p.evaluate(() => {
+      const hijos = [...document.querySelector('[data-mapa-historia] svg').children]
+      return hijos.indexOf(document.querySelector('[data-nombres]')) > hijos.findLastIndex((e) => e.tagName === 'path')
+    }),
+    `${n}: los nombres van encima de las líneas`,
+  )
   await foto('2-reggaeton')
   await panel.locator('[data-ir="dancehall"]').click()
   await p.waitForSelector('[data-panel-historia="dancehall"]')

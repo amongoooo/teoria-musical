@@ -26,7 +26,7 @@ import {
 import { guardarNacimiento, leerNacimiento } from '../progress/historia.js'
 import { rutas } from '../router.js'
 import { tinta } from '../ui/color.js'
-import { Atras, Cerrar, Libro } from '../ui/Iconos.jsx'
+import { Atras, Cerrar, Libro, Reproducir } from '../ui/Iconos.jsx'
 import { RESORTE } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { VIDRIO, VIDRIO_PANEL } from '../ui/vidrio.js'
@@ -45,8 +45,12 @@ import { VIDRIO, VIDRIO_PANEL } from '../ui/vidrio.js'
  */
 const ACENTO = 'var(--color-neutro)'
 const ANCHO_PANEL = 420
-/** Espacio de arriba del mapa que ocupan los filtros flotantes (px). */
-const TOPE = 124
+/** Alto de los filtros flotantes y de las dos tiras de años (arriba y abajo), en px. El mapa empieza debajo de
+ *  los filtros y de la tira de arriba (TOPE, más la zona segura del iPhone; se mide en `vista.current.tope`). */
+const FILTROS = 108
+const EJE_ARRIBA = 40
+const EJE_ABAJO = 26
+const TOPE = FILTROS + EJE_ARRIBA
 const ZMIN = 0.25
 const ZMAX = 2.5
 const limitar = (z) => Math.min(ZMAX, Math.max(ZMIN, z))
@@ -65,7 +69,10 @@ export default function Historia() {
   const wrap = useRef(null)
   const svg = useRef(null)
   const etiquetas = useRef(null)
-  const vista = useRef({ z: 1, fin: 0 })
+  const interior = useRef(null)
+  const tiras = useRef([])
+  const vista = useRef({ z: 1, fin: 0, tope: TOPE })
+  const T = () => vista.current.tope
   const reducir = useReducedMotion()
   const L = useMemo(() => acomodar(capas.im), [capas.im])
   const gens = useMemo(() => generaciones(nac), [nac])
@@ -75,13 +82,20 @@ export default function Historia() {
 
   const fijarEtiquetas = () => {
     const w = wrap.current
-    if (w) etiquetas.current?.setAttribute('transform', `translate(${w.scrollLeft / vista.current.z},0)`)
+    if (!w) return
+    etiquetas.current?.setAttribute('transform', `translate(${w.scrollLeft / vista.current.z},0)`)
+    // Las tiras de años (fuera del mapa) siguen al mapa de lado y al zoom.
+    tiras.current.forEach((t) => {
+      if (!t) return
+      t.style.transform = `translateX(${-w.scrollLeft}px)`
+      t.style.setProperty('--z', vista.current.z)
+    })
   }
   /** Punto del mapa (sin zoom) que está bajo el punto (cx, cy) de la pantalla. */
   const enMapa = (cx, cy) => {
     const w = wrap.current
     const zz = vista.current.z
-    return [(w.scrollLeft + cx) / zz, (w.scrollTop + cy - TOPE) / zz]
+    return [(w.scrollLeft + cx) / zz, (w.scrollTop + cy - T()) / zz]
   }
   /** Pone el zoom `nz` dejando el punto (mx, my) del mapa bajo (cx, cy). Durante el gesto toca el DOM directo (no
    *  vuelve a pintar 99 géneros en cada cuadro) y al final lo guarda en el estado. */
@@ -94,7 +108,7 @@ export default function Historia() {
     s.style.width = `${L.W * nz}px`
     s.style.height = `${L.H * nz}px`
     w.scrollLeft = mx * nz - cx
-    w.scrollTop = my * nz + TOPE - cy
+    w.scrollTop = my * nz + T() - cy
     fijarEtiquetas()
     clearTimeout(vista.current.fin)
     vista.current.fin = setTimeout(() => setZ(nz), 120)
@@ -109,7 +123,7 @@ export default function Historia() {
     if (!w) return
     const visibleW = esAncho() && panel ? w.clientWidth - ANCHO_PANEL - 30 : w.clientWidth
     const cx = visibleW / 2
-    const cy = TOPE + ((!esAncho() && sel ? w.clientHeight * 0.38 : w.clientHeight) - TOPE) / 2
+    const cy = T() + ((!esAncho() && sel ? w.clientHeight * 0.38 : w.clientHeight) - T()) / 2
     const [mx, my] = enMapa(cx, cy)
     const z0 = vista.current.z
     const z1 = limitar(z0 * f)
@@ -214,6 +228,15 @@ export default function Historia() {
     }
   }, [])
   useEffect(() => fijarEtiquetas(), [L, z])
+  // Cuánto mide de verdad el TOPE (con la zona segura de arriba del iPhone).
+  useEffect(() => {
+    const medir = () => {
+      if (interior.current) vista.current.tope = parseFloat(getComputedStyle(interior.current).paddingTop) || TOPE
+    }
+    medir()
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  }, [])
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)')
     const cambio = () => setAncho(mq.matches)
@@ -232,12 +255,12 @@ export default function Historia() {
     const lg = esAncho()
     const visibleW = lg ? w.clientWidth - ANCHO_PANEL - 30 : w.clientWidth
     const abajo = lg ? w.clientHeight - 30 : w.clientHeight * 0.38 - 16
-    const yMeta = lg ? w.clientHeight * 0.45 : TOPE + (w.clientHeight * 0.38 - TOPE) / 2
+    const yMeta = lg ? w.clientHeight * 0.45 : T() + (w.clientHeight * 0.38 - T()) / 2
     const sx = p.x * zz - w.scrollLeft
-    const sy = p.y * zz + TOPE - w.scrollTop
+    const sy = p.y * zz + T() - w.scrollTop
     const op = { behavior: reducir ? 'auto' : 'smooth' }
     if (centrar || sx < 30 || sx > visibleW - 60) op.left = Math.max(0, p.x * zz - visibleW * 0.3)
-    if (centrar || sy < TOPE + 12 || sy > abajo) op.top = Math.max(0, p.y * zz + TOPE - yMeta)
+    if (centrar || sy < T() + 12 || sy > abajo) op.top = Math.max(0, p.y * zz + T() - yMeta)
     if (op.left !== undefined || op.top !== undefined) w.scrollTo(op)
   }
   const abrir = (id, centrar = true) => {
@@ -280,7 +303,11 @@ export default function Historia() {
     if (!g || !w) return
     const p = L.pos[g.id]
     const zz = vista.current.z
-    w.scrollTo({ left: Math.max(0, p.x * zz - w.clientWidth * 0.3), top: Math.max(0, p.y * zz + TOPE - w.clientHeight * 0.4), behavior: reducir ? 'auto' : 'smooth' })
+    w.scrollTo({
+      left: Math.max(0, p.x * zz - w.clientWidth * 0.3),
+      top: Math.max(0, p.y * zz + T() - w.clientHeight * 0.4),
+      behavior: reducir ? 'auto' : 'smooth',
+    })
   }
   const cambiarCapa = (k) => {
     setCapas((c) => ({ ...c, [k]: !c[k] }))
@@ -295,9 +322,9 @@ export default function Historia() {
 
   // Los botones de zoom flotan abajo a la derecha, encima de la ficha en el celular y a su lado en la computadora.
   const posZoom = ancho
-    ? { bottom: 24, right: panel ? ANCHO_PANEL + 32 : 16 }
+    ? { bottom: 24 + EJE_ABAJO, right: panel ? ANCHO_PANEL + 32 : 16 }
     : {
-        bottom: sel ? 'calc(62dvh + 12px)' : 'calc(20px + env(safe-area-inset-bottom))',
+        bottom: sel ? 'calc(62dvh + 12px)' : `calc(${20 + EJE_ABAJO}px + env(safe-area-inset-bottom))`,
         right: 12,
       }
 
@@ -312,14 +339,20 @@ export default function Historia() {
         gen={genElegida}
         gens={gens}
         reg={reg}
-        refs={{ wrap, svg, etiquetas }}
+        refs={{ wrap, svg, etiquetas, interior }}
         relleno={{
           derecha: ancho && panel ? ANCHO_PANEL + 40 : 24,
-          abajo: !ancho && panel ? '64dvh' : '6rem',
+          abajo: !ancho && panel ? '64dvh' : `calc(${EJE_ABAJO + 64}px + env(safe-area-inset-bottom))`,
         }}
         onTocar={() => setMenu(null)}
         onElegir={(id) => abrir(id, false)}
       />
+
+      {/* Los años, siempre a la vista: una tira arriba (con las generaciones) y otra abajo */}
+      <TiraAnios lado="arriba" refTira={(el) => ((tiras.current[0] = el), el && api.current.fijarEtiquetas())} z={z} gens={gens} gen={gen} />
+      {(ancho || !panel) && (
+        <TiraAnios lado="abajo" refTira={(el) => ((tiras.current[1] = el), el && api.current.fijarEtiquetas())} z={z} gens={gens} gen={gen} />
+      )}
 
       {/* Filtros: flotan arriba, siempre a la vista */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
@@ -347,18 +380,16 @@ export default function Historia() {
             </Pulsable>
           </div>
           <div className="relative">
-            {/* Si no caben (una región de nombre largo), la fila se desliza de lado. */}
-            <div className="pointer-events-auto -my-1 flex w-max max-w-full items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none]">
+            {/* Sin scroll de lado (en Chrome, el desenfoque de los botones dentro de un scroll tapa el mapa): si no caben,
+                el nombre de la región se corta con «…». */}
+            <div className="flex max-w-full items-center gap-2">
               <Chip id="epoca" menu={menu} setMenu={setMenu} activo={!!gen} claseActivo="border-2 border-fijate bg-fijate-suave">
                 {genElegida ? genElegida.nombre : 'Época'}
               </Chip>
               <Chip id="capas" menu={menu} setMenu={setMenu}>
                 Capas
-                {Object.values(capas).some((c) => !c) && (
-                  <span className="rounded-full bg-zinc-900 px-1.5 font-dato text-sm text-white tabular-nums">
-                    {Object.values(capas).filter(Boolean).length}/3
-                  </span>
-                )}
+                {/* Puntito de oro: hay alguna capa apagada */}
+                {Object.values(capas).some((c) => !c) && <span data-capas-apagadas className="size-2 rounded-full bg-fijate" />}
               </Chip>
               <Chip
                 id="region"
@@ -374,9 +405,10 @@ export default function Historia() {
                     : undefined
                 }
                 claseActivo="border-2"
+                encoge
               >
                 {reg && <span className="size-3 shrink-0 rounded-full" style={{ background: REGION[reg].color }} />}
-                <span className="max-w-[8rem] truncate">{reg ? REGION[reg].nombre : 'Región'}</span>
+                <span className="min-w-0 truncate">{reg ? (CORTO[reg] ?? REGION[reg].nombre) : 'Región'}</span>
               </Chip>
             </div>
             <AnimatePresence>
@@ -422,14 +454,17 @@ export default function Historia() {
 
 /* ---------- controles flotantes ---------- */
 
-function Chip({ id, menu, setMenu, activo = false, claseActivo = '', estiloActivo, children }) {
+/** Nombre corto de una región para el botón de Región (el largo va en el menú y en la ficha). */
+const CORTO = { ruk: 'Reino Unido', eeuu: 'EE. UU.' }
+
+function Chip({ id, menu, setMenu, activo = false, claseActivo = '', estiloActivo, encoge = false, children }) {
   const abierto = menu === id
   return (
     <Pulsable
       data-menu={id}
       aria-expanded={abierto}
       onClick={() => setMenu(abierto ? null : id)}
-      className={`pointer-events-auto flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 font-semibold whitespace-nowrap text-zinc-800 ${activo ? claseActivo : VIDRIO_PANEL}`}
+      className={`pointer-events-auto flex h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold ${encoge ? 'min-w-0' : 'shrink-0'} whitespace-nowrap text-zinc-800 ${activo ? claseActivo : VIDRIO_PANEL}`}
       style={activo ? estiloActivo : undefined}
     >
       {children}
@@ -685,13 +720,62 @@ function MenuRegion({ reg, onReg }) {
 
 const ANIOS = [1600, 1700, 1800, ...Array.from({ length: 13 }, (_, i) => 1900 + i * 10)]
 
+/** Tira de años fija (arriba, con las generaciones de tu familia; o abajo). Se corre de lado y crece con el zoom desde
+ *  `fijarEtiquetas` (transform y la variable --z), sin volver a pintarse en cada cuadro. */
+function TiraAnios({ lado, refTira, z, gens, gen }) {
+  const arriba = lado === 'arriba'
+  const en = (x) => `calc(var(--z) * ${x}px)`
+  return (
+    <div
+      aria-hidden
+      data-eje={lado}
+      className={`pointer-events-none fixed inset-x-0 z-10 overflow-hidden bg-fondo/85 backdrop-blur-sm ${arriba ? 'border-b' : 'border-t'} border-zinc-200`}
+      style={
+        arriba
+          ? { top: `calc(${FILTROS}px + env(safe-area-inset-top))`, height: EJE_ARRIBA }
+          : { bottom: 0, height: `calc(${EJE_ABAJO}px + env(safe-area-inset-bottom))` }
+      }
+    >
+      <div ref={refTira} className="relative h-full" style={{ '--z': z }}>
+        {arriba &&
+          gens.map((g) => (
+            <span
+              key={g.id}
+              className={`absolute top-0.5 -translate-x-1/2 text-xs font-semibold whitespace-nowrap ${gen === g.id ? 'text-fijate-tinta' : 'text-zinc-500'}`}
+              style={{ left: en((xDe(Math.max(g.a, 1900)) + xDe(g.z)) / 2) }}
+            >
+              {g.nombre}
+            </span>
+          ))}
+        {ANIOS.map((a) => (
+          <span
+            key={a}
+            className="absolute font-dato text-[13px] text-zinc-500 tabular-nums"
+            style={{ left: `calc(var(--z) * ${xDe(a)}px + 4px)`, ...(arriba ? { bottom: 3 } : { top: 3 }) }}
+          >
+            {a}
+          </span>
+        ))}
+        <span
+          className="absolute font-dato text-[13px] text-fijate-tinta"
+          style={{ left: `calc(var(--z) * ${xDe(AHORA)}px + 6px)`, ...(arriba ? { bottom: 3 } : { top: 3 }) }}
+        >
+          Hoy
+        </span>
+      </div>
+    </div>
+  )
+}
+
 function Mapa({ L, z, capas, sel, gen, gens, reg, refs, relleno, onTocar, onElegir }) {
   const on = useMemo(() => (sel ? linaje(sel) : null), [sel])
   const tieneReg = (g) => !!reg && g.rg.some(([r]) => r === reg)
   // Qué se apaga: con un género elegido, lo que no es su linaje; con una generación, lo que no escuchaban; con una
   // región, lo que no viene de ella.
   const apagado = (g) => (on ? !on.has(g.id) : gen ? !loEscuchaban(g, gen) : reg ? !tieneReg(g) : false)
-  const { W, H, pos, bandas, ejes, inventos } = L
+  const { W, H, pos, bandas, inventos } = L
+  // Nombres: con un género elegido, el suyo entero, los de su linaje a media luz y los demás casi apagados.
+  const luzNombre = (g) => (on ? (g.id === sel ? 1 : on.has(g.id) ? 0.55 : 0.14) : apagado(g) ? 0.22 : 1)
   const transicion = 'opacity .2s'
 
   return (
@@ -704,9 +788,10 @@ function Mapa({ L, z, capas, sel, gen, gens, reg, refs, relleno, onTocar, onEleg
       data-sin-arrastre
     >
       <div
+        ref={refs.interior}
         style={{
           width: 'max-content',
-          padding: `${TOPE}px ${relleno.derecha}px ${relleno.abajo} 0`,
+          padding: `calc(${TOPE}px + env(safe-area-inset-top)) ${relleno.derecha}px ${relleno.abajo} 0`,
         }}
       >
         <svg
@@ -750,34 +835,6 @@ function Mapa({ L, z, capas, sel, gen, gens, reg, refs, relleno, onTocar, onEleg
             <line key={a} x1={xDe(a)} x2={xDe(a)} y1="0" y2={H} style={{ stroke: 'var(--color-zinc-200)' }} />
           ))}
           <line x1={xDe(AHORA)} x2={xDe(AHORA)} y1="0" y2={H} strokeWidth="2" strokeDasharray="4 4" style={{ stroke: 'var(--color-fijate)' }} />
-          {ejes.map((ay, i) => (
-            <g key={ay} className="font-dato" fontSize="13">
-              {ANIOS.map((a) => (
-                <text key={a} x={xDe(a) + 4} y={ay} style={{ fill: 'var(--color-zinc-500)' }}>
-                  {a}
-                </text>
-              ))}
-              <text x={xDe(AHORA) + 6} y={ay} style={{ fill: 'var(--color-fijate-tinta)' }}>
-                Hoy
-              </text>
-              {(i === 0 || i === ejes.length - 1) &&
-                gens.map((g) => (
-                  <text
-                    key={g.id}
-                    x={(xDe(Math.max(g.a, 1900)) + xDe(g.z)) / 2}
-                    y={i === 0 ? ay - 22 : ay + 20}
-                    textAnchor="middle"
-                    className="font-sans font-semibold"
-                    style={{
-                      fill: gen?.id === g.id ? 'var(--color-fijate-tinta)' : 'var(--color-zinc-500)',
-                    }}
-                  >
-                    {g.nombre}
-                  </text>
-                ))}
-            </g>
-          ))}
-
           {/* Fondo: de qué región del mundo viene (se enciman) */}
           {capas.rg &&
             GENEROS.map((g) =>
@@ -876,12 +933,34 @@ function Mapa({ L, z, capas, sel, gen, gens, reg, refs, relleno, onTocar, onEleg
                     stroke: elegido ? 'var(--color-fijate)' : 'var(--color-fondo)',
                   }}
                 />
-                <text x={p.x + p.r + 5} y={p.y + 4.5} fontSize="13" className={elegido ? 'font-bold' : undefined} style={{ fill: 'var(--color-zinc-900)' }}>
-                  {g.n}
-                </text>
               </g>
             )
           })}
+
+          {/* Nombres de los géneros: encima de todas las líneas, con un borde del color del fondo para que se lean */}
+          <g data-nombres>
+            {GENEROS.map((g) => {
+              const p = pos[g.id]
+              const elegido = g.id === sel
+              return (
+                <text
+                  key={g.id}
+                  data-nombre={g.id}
+                  x={p.x + p.r + 5}
+                  y={p.y + 4.5}
+                  fontSize="13"
+                  paintOrder="stroke"
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                  className={`cursor-pointer ${elegido ? 'font-bold' : ''}`}
+                  style={{ fill: 'var(--color-zinc-900)', stroke: 'var(--color-fondo)', opacity: luzNombre(g), transition: transicion }}
+                  onClick={() => onElegir(g.id)}
+                >
+                  {g.n}
+                </text>
+              )
+            })}
+          </g>
 
           {/* Nombre de cada familia, fijo a la izquierda */}
           <g ref={refs.etiquetas}>
@@ -940,6 +1019,18 @@ function MiniPresencia({ g, gens }) {
       <path d={`M${xs(g.pr[0][0])} 54L${puntos.join('L')}L${xs(finDe(g))} 54Z`} style={{ fill: colorDe(g), opacity: 0.35 }} />
       <path d={`M${puntos.join('L')}`} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" style={{ stroke: colorDe(g) }} />
     </svg>
+  )
+}
+
+/** Búsqueda del artista en Spotify (abre la app si está instalada). Sin «(…)» ni «« … »» del nombre. */
+const enSpotify = (a) => `https://open.spotify.com/search/${encodeURIComponent(sinParentesis(a))}`
+
+function BotonSpotify() {
+  return (
+    <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-zinc-900 pr-3 pl-2 text-sm text-white">
+      <Reproducir className="size-4" />
+      Spotify
+    </span>
   )
 }
 
@@ -1045,15 +1136,43 @@ function PanelGenero({ id, gens, onCerrar, onElegir }) {
       <h3 className="mt-5 font-titulo text-lg font-bold">Los que más influyeron</h3>
       <ul className="mt-1.5 flex flex-col gap-1.5">
         {g.a.map((a) => (
-          <li key={a} className="rounded-xl bg-zinc-100 px-3 py-2 font-semibold text-zinc-800">
-            {a}
+          <li key={a}>
+            <Pulsable
+              tipo="tarjeta"
+              href={enSpotify(a)}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-spotify={sinParentesis(a)}
+              aria-label={`${sinParentesis(a)} en Spotify`}
+              className="flex min-h-11 items-center gap-3 rounded-xl bg-zinc-100 py-2 pr-2 pl-3 font-semibold text-zinc-800"
+            >
+              <span className="min-w-0 flex-1">{a}</span>
+              <BotonSpotify />
+            </Pulsable>
           </li>
         ))}
       </ul>
       {g.x?.length > 0 && (
         <>
           <h3 className="mt-5 font-titulo text-lg font-bold">También aportaron</h3>
-          <p className="text-zinc-600">{g.x.join(' · ')}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {g.x.map((a) => (
+              <Pulsable
+                key={a}
+                href={enSpotify(a)}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-spotify={sinParentesis(a)}
+                aria-label={`${sinParentesis(a)} en Spotify`}
+                className="flex min-h-10 items-center gap-1.5 rounded-full border-2 border-zinc-200 bg-white py-1 pr-3 pl-1.5 text-sm font-semibold text-zinc-800"
+              >
+                <span className="grid size-6 place-items-center rounded-full bg-zinc-900 text-white">
+                  <Reproducir className="size-3.5" />
+                </span>
+                {sinParentesis(a)}
+              </Pulsable>
+            ))}
+          </div>
         </>
       )}
       <h3 className="mt-5 font-titulo text-lg font-bold">Viene de</h3>

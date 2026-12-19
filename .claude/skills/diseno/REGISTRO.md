@@ -257,3 +257,9 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 ## 2026-12-19 · Historia: mapa de fondo y filtros flotantes
 - Para un **mapa o lienzo grande** (la Historia de la música): el mapa es el fondo de toda la pantalla y los controles flotan encima en **vidrio**, siempre a la vista. Filtros = **botones-píldora con flechita** que abren un **menú flotante** en `VIDRIO_PANEL` (resorte `pulsar`); el filtro activo deja el vidrio y toma su color de significado (oro = época elegida; color de la región).
 - **Zoom**: dos dedos, Ctrl + rueda y botones redondos **+ / −** (48 px) abajo a la derecha; nunca encima de la ficha.
+
+## 2026-12-19 · Historia: nombres, años fijos y Spotify
+- En un mapa con líneas, los **nombres van en su propia capa encima** de líneas y nodos, con **halo del color del fondo** (`paint-order: stroke`, 4 px). Al elegir uno: él 1, lo relacionado 0,55, el resto 0,14.
+- **Ejes fijos**: los años en dos tiras de vidrio fino (`bg-fondo/85` + blur) arriba (bajo los filtros) y abajo, que se deslizan con el mapa.
+- Enlace a Spotify: píldora **oscura** con ▶ (no verde de marca: la app no usa colores de marcas).
+- Evitar `backdrop-filter` dentro de un contenedor con `overflow-x-auto`: Chrome pinta una caja opaca detrás.
