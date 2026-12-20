@@ -719,3 +719,66 @@ export function manchasRegion(g, p) {
     }
   })
 }
+
+/* ---------- MI AVANCE (#/historia/avance; propuesta aprobada: https://claude.ai/artifact/C123Hds7pb48xeBAzymFsx) ---------- */
+
+/** Géneros del Árbol de géneros (#/generos, theory/rack.js) que tienen pareja en la Historia: dominarlos allá los marca
+ *  como estudiados aquí. Pop y Dembow son troncos rítmicos (no un género de la historia) y Jersey club no está. */
+export const DEL_ARBOL = {
+  rock: 'rock60',
+  funk: 'funk',
+  boomBap: 'boombap',
+  lofi: 'lofi',
+  trap: 'trap',
+  drill: 'drill',
+  phonk: 'phonk',
+  dnb: 'jungle',
+  house: 'house',
+  techno: 'techno',
+  garage: 'ukg',
+  dubstep: 'dubstep',
+  reggaeton: 'reggaeton',
+  dominicano: 'dembow',
+  afro: 'afrobeats',
+  moombahton: 'moombahton',
+}
+
+/** Parte del ancho que toma 1600–1900 en el mapa compacto (apretado, como en el mapa grande). */
+const K_AVANCE = 0.16
+const ORILLA_AVANCE = 10
+/** Mapa compacto de «Mi avance»: el año → x en un ancho `W` (y al revés, con imán en las décadas desde 1900). */
+export function xAvance(anio, W) {
+  const p = anio < 1900 ? ((anio - 1600) / 300) * K_AVANCE : K_AVANCE + ((anio - 1900) / (AHORA - 1900)) * (1 - K_AVANCE)
+  return ORILLA_AVANCE + p * (W - 2 * ORILLA_AVANCE)
+}
+export function anioAvance(x, W) {
+  const p = (x - ORILLA_AVANCE) / (W - 2 * ORILLA_AVANCE)
+  let a = p < K_AVANCE ? 1600 + (p / K_AVANCE) * 300 : 1900 + ((p - K_AVANCE) / (1 - K_AVANCE)) * (AHORA - 1900)
+  a = Math.round(Math.max(1600, Math.min(AHORA, a)))
+  const decada = Math.round(a / 10) * 10
+  return a >= 1900 && Math.abs(a - decada) <= 1 ? decada : a
+}
+/** Separación mínima entre puntitos de un mismo carril y entre carriles. */
+export const PASO_AVANCE = 11
+/** Acomodo del mapa compacto: una fila por familia (nombre arriba, puntitos en carriles que no se enciman debajo). */
+export function acomodoAvance(W) {
+  let y = 4
+  const filas = FAMILIAS.map((f) => {
+    const carriles = []
+    const pts = GENEROS.filter((g) => g.f === f.id)
+      .sort((a, b) => a.y - b.y || a.n.localeCompare(b.n))
+      .map((g) => {
+        const x = xAvance(g.y, W)
+        let c = carriles.findIndex((u) => x - u >= PASO_AVANCE)
+        if (c < 0) c = carriles.push(x) - 1
+        else carriles[c] = x
+        return { id: g.id, y: g.y, x, c }
+      })
+    const top = y
+    pts.forEach((p) => (p.yy = top + 26 + p.c * (PASO_AVANCE - 1)))
+    const h = 34 + (carriles.length - 1) * (PASO_AVANCE - 1)
+    y += h
+    return { id: f.id, nombre: f.nombre, color: f.color, top, h, pts, linea: top + 26 }
+  })
+  return { filas, H: y + 4 }
+}

@@ -18,7 +18,8 @@ function parse(hash) {
   if (partes[0] === 'caja') return { pagina: 'caja' }
   // Laboratorio de Gigantes (herramienta): #/gigantes(/artistas|comparar/A/B|generos|cancion/ID|artista/ID|genero/ID).
   // Historia de la música (herramienta): el árbol de los géneros de 1600 a hoy.
-  if (partes[0] === 'historia') return { pagina: 'historia' }
+  // #/historia/avance = «Mi avance» (el mapa compacto con lo que estudiaste).
+  if (partes[0] === 'historia') return { pagina: 'historia', id: partes[1] === 'avance' ? 'avance' : null }
   if (partes[0] === 'gigantes') return { pagina: 'gigantes', id: partes.slice(1).join('/') || null }
   // Árbol de géneros (Entrenar › Ritmo): #/generos y sus pruebas #/generos/rock/reconoce | programa.
   if (partes[0] === 'generos') return { pagina: 'generos', id: partes[1] ? partes.slice(1, 3).join('/') : null }
@@ -86,6 +87,8 @@ export const rutas = {
   gigantes: () => '#/gigantes',
   /** Historia de la música: el árbol de los géneros de 1600 a hoy (pages/Historia.jsx). */
   historia: () => '#/historia',
+  /** «Mi avance» de la Historia: los géneros que estudiaste y la línea «Estudiaste hasta…» (pages/HistoriaAvance.jsx). */
+  historiaAvance: () => '#/historia/avance',
   /** Árbol de géneros (Entrenar › Ritmo; se abre con la P1.2); con id y prueba, una de sus pruebas. */
   generos: (id, prueba) => (id ? `#/generos/${id}/${prueba}` : '#/generos'),
   /** Una ruta de curso (se ve igual que un módulo). */

@@ -6,6 +6,8 @@
 // Del 2026-12-20: regiones de ida y vuelta (varias a la vez, se guardan, lo apagado en gris, «Ver todas»), inventos en sus
 // carriles con su ficha y sus líneas a los géneros, y los artistas del género elegido sobre su línea (las filas de abajo
 // bajan; dos etapas = dos barritas; tocar uno resalta su Spotify en la ficha).
+// Mi avance (#/historia/avance): marcar en la ficha, en el puntito y en «Lo que falta», el Árbol que cuenta solo, la línea
+// que se arrastra (imán en 1970), «Al día», se guarda y «Ver en el mapa».
 // A 375 px en claro y oscuro y a 1280 px.
 // Uso: npm run build && npx vite preview --port 4173, luego: node docs/pruebas/historia.mjs [carpeta de capturas]
 import { createRequire } from 'node:module'
@@ -16,8 +18,12 @@ import {
   INVENTOS,
   INVENTOS_DE,
   POR_ID,
+  DEL_ARBOL,
   REGION,
   acomodar,
+  acomodoAvance,
+  anioAvance,
+  xAvance,
   artistasDe,
   generaciones,
   linaje,
@@ -80,6 +86,13 @@ const L = acomodar(true)
 ok(Object.keys(L.pos).length === GENEROS.length, `${GENEROS.length} géneros acomodados`)
 const tu = generaciones(2003).find((g) => g.id === 'tu')
 ok(tu.a === 2016 && lomasDe(tu).some((g) => g.id === 'urbano'), 'naciste en 2003: tu música incluye lo urbano')
+
+// Mi avance: el mapa compacto, la línea con imán en las décadas y las parejas con el Árbol de géneros.
+ok(Object.values(DEL_ARBOL).every((id) => POR_ID[id]) && Object.keys(DEL_ARBOL).length === 16, '16 géneros del Árbol con pareja en la Historia')
+const LA = acomodoAvance(351)
+ok(LA.filas.reduce((s, f) => s + f.pts.length, 0) === GENEROS.length, 'Mi avance: los 134 géneros en sus filas')
+ok(LA.filas.every((f) => f.pts.every((p, i) => f.pts.every((q, j) => i === j || p.c !== q.c || Math.abs(p.x - q.x) >= 10.9))), 'Mi avance: en un carril los puntitos no se enciman')
+ok(anioAvance(xAvance(1969, 351), 351) === 1970 && anioAvance(xAvance(1965, 351), 351) === 1965 && anioAvance(xAvance(1850, 351), 351) === 1850, 'la línea: imán en las décadas, año por año fuera de él')
 
 const navegador = await chromium.launch()
 for (const [ancho, tema] of [
@@ -357,6 +370,102 @@ for (const [ancho, tema] of [
   await p.locator('[data-resultado="urbano"]').first().click()
   await p.waitForSelector('[data-panel-historia="urbano"]')
   ok(true, `${n}: «Bad Bunny» lleva a Urbano latino`)
+  await p.locator('[aria-label="Cerrar la ficha"]').click()
+
+  // MI AVANCE: el trap dominado en el Árbol cuenta solo; el ska se marca en su ficha.
+  await p.evaluate(() => {
+    localStorage.setItem('teoria-musical:generos:v1', JSON.stringify({ pruebas: { trap: 7 } }))
+    const h = JSON.parse(localStorage.getItem('teoria-musical:historia:v1') || '{}')
+    delete h.estudiados
+    delete h.hasta
+    localStorage.setItem('teoria-musical:historia:v1', JSON.stringify(h))
+  })
+  await p.reload()
+  await p.waitForSelector('[data-mapa-historia]')
+  ok((await p.locator('[data-avance-total]').innerText()) === '1', `${n}: el trap dominado en el Árbol cuenta solo (✓ 1)`)
+  await p.locator('[data-buscar-historia]').fill('trap')
+  await p.locator('[data-resultado="trap"]').first().click()
+  await p.waitForSelector('[data-panel-historia="trap"] [data-del-arbol="trap"]')
+  ok(true, `${n}: en la ficha del trap, «Lo dominaste en el Árbol de géneros»`)
+  await p.locator('[data-buscar-historia]').fill('ska')
+  await p.locator('[data-resultado="ska"]').first().click()
+  await p.waitForSelector('[data-panel-historia="ska"]')
+  await p.locator('[data-estudie="ska"]').click()
+  ok((await p.locator('[data-estudie="ska"]').getAttribute('aria-pressed')) === 'true' && (await p.locator('[data-avance-total]').innerText()) === '2', `${n}: «Lo estudié» en la ficha del ska (✓ 2)`)
+  await foto('8-lo-estudie')
+  await p.locator('[aria-label="Cerrar la ficha"]').click()
+
+  await p.locator('[data-boton-avance]').click()
+  await p.waitForSelector('[data-mapa-avance]')
+  await p.waitForTimeout(600)
+  ok(p.url().endsWith('#/historia/avance'), `${n}: el botón ✓ abre #/historia/avance`)
+  ok((await p.locator('[data-mapa-avance] [data-punto]').count()) === GENEROS.length, `${n}: Mi avance con sus ${GENEROS.length} puntitos`)
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${n}: Mi avance sin moverse de lado`)
+  ok((await p.locator('[data-hasta]').innerText()) === '1900', `${n}: la línea empieza en 1900`)
+  const estado = (id) => p.locator(`[data-mapa-avance] [data-punto="${id}"]`).getAttribute('data-estado')
+  // Arrastrar la píldora hasta 1970.
+  const eje = await p.locator('[data-eje-avance]').boundingBox()
+  await p.mouse.move(eje.x + xAvance(1900, eje.width), eje.y + 27)
+  await p.mouse.down()
+  await p.mouse.move(eje.x + xAvance(1969.4, eje.width), eje.y + 27, { steps: 10 })
+  await p.mouse.up()
+  await p.waitForTimeout(500)
+  const hasta1970 = GENEROS.filter((g) => g.y <= 1970).length
+  ok((await p.locator('[data-hasta]').innerText()) === '1970', `${n}: la línea se arrastra y se pega a 1970`)
+  ok(
+    (await p.locator('[data-cuenta-avance]').innerText()).replace(/\s+/g, ' ') === `1 de ${hasta1970} géneros`,
+    `${n}: «1 de ${hasta1970} géneros» hasta 1970`,
+  )
+  ok((await estado('ska')) === 'hecho' && (await estado('rock60')) === 'falta' && (await estado('hiphop')) === 'luego' && (await estado('trap')) === 'hecho', `${n}: verde lo estudiado, oro lo que falta antes, gris después`)
+  ok(/\+\s*1\s*después/.test(await p.locator('[data-despues]').innerText()), `${n}: «+1 después» (el trap)`)
+  ok(/Te faltan\s*\d+/.test(await p.locator('[data-faltan]').innerText()), `${n}: «Te faltan» en oro`)
+  // Tocar un puntito: el globito con «Lo estudié».
+  await p.locator('[data-mapa-avance] [data-punto="rockroll"]').click()
+  await p.waitForSelector('[data-globo-avance="rockroll"]')
+  await foto('9-avance-globo')
+  await p.locator('[data-globo-avance] [data-estudie="rockroll"]').click()
+  await p.waitForTimeout(300)
+  ok((await estado('rockroll')) === 'hecho', `${n}: tocar el puntito y «Lo estudié» lo pone verde`)
+  // «Te faltan…»: la lista con su círculo.
+  await p.locator('body').press('Escape')
+  await p.locator('[data-faltan]').click()
+  await p.waitForSelector('[data-lista-falta] [data-falta-item="bolero"]')
+  await p.locator('[data-falta-item="bolero"]').click()
+  ok((await p.locator('[data-falta-item="bolero"]').getAttribute('aria-pressed')) === 'true', `${n}: en «Lo que falta» se marca de un toque (y se queda en la lista)`)
+  await foto('10-avance-lista')
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('[data-lista-falta]', { state: 'detached' })
+  ok((await estado('bolero')) === 'hecho', `${n}: el bolero ya sale verde`)
+  // Con la línea en 1600 (solo la música clásica europea, la española, la indígena y África) y estudiándolas: «Al día».
+  await p.locator('[data-eje-avance]').focus()
+  await p.keyboard.press('Home')
+  const de1600 = GENEROS.filter((g) => g.y <= 1600).map((g) => g.id)
+  for (const id of de1600) {
+    await p.locator(`[data-mapa-avance] [data-punto="${id}"]`).click()
+    await p.locator(`[data-globo-avance="${id}"] [data-estudie]`).click()
+    await p.keyboard.press('Escape')
+    await p.waitForSelector('[data-globo-avance]', { state: 'detached' })
+  }
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('[data-al-dia]')
+  ok(true, `${n}: con todo estudiado antes de la línea, «Al día» en verde`)
+  await p.locator('[data-eje-avance]').focus()
+  await p.keyboard.press('End')
+  await p.waitForTimeout(200)
+  await p.reload()
+  await p.waitForSelector('[data-mapa-avance]')
+  ok((await p.locator('[data-hasta]').innerText()) === '2026' && (await estado('bolero')) === 'hecho', `${n}: la línea y lo estudiado se guardan`)
+  await foto('11-avance')
+  // «Ver en el mapa» abre su ficha; la ‹ vuelve al mapa.
+  await p.locator('[data-mapa-avance] [data-punto="bolero"]').click()
+  await p.locator('[data-ver-mapa]').click()
+  await p.waitForSelector('[data-panel-historia="bolero"]')
+  ok(true, `${n}: «Ver en el mapa» abre la ficha del bolero`)
+  await p.locator('[data-boton-avance]').click()
+  await p.waitForSelector('[data-mapa-avance]')
+  await p.locator('[aria-label="Volver al mapa"]').click()
+  await p.waitForSelector('[data-mapa-historia]')
+  ok(true, `${n}: la ‹ de Mi avance vuelve al mapa`)
   ok(errores.length === 0, `${n}: sin errores (${errores.join(' | ')})`)
   await ctx.close()
 }

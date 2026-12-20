@@ -1,5 +1,10 @@
 // Historia de la música (#/historia): recuerda tu año de nacimiento (para las generaciones), las regiones prendidas y las filas plegadas,
-// solo en este dispositivo: { nacimiento, regiones: ['caribe', 'mexico'], plegadas: ['pop', 'grabar'] }.
+// los géneros que estudiaste y hasta qué año (Mi avance), solo en este dispositivo:
+// { nacimiento, regiones: ['caribe', 'mexico'], plegadas: ['pop', 'grabar'], estudiados: ['ska'], hasta: 1970 }.
+import { useMemo, useState } from 'react'
+import { DEL_ARBOL, GENEROS } from '../content/historia.js'
+import { dominado, usarGeneros } from './generos.js'
+
 const CLAVE = 'teoria-musical:historia:v1'
 
 function leer() {
@@ -36,3 +41,51 @@ export function leerPlegadas(validas) {
   return Array.isArray(p) ? p.filter((id) => validas.includes(id)) : []
 }
 export const guardarPlegadas = (plegadas) => guardar({ plegadas })
+
+/** «Mi avance»: los géneros que marcaste como estudiados (a mano; los del Árbol de géneros se leen aparte). */
+export function leerEstudiados(validos) {
+  const e = leer().estudiados
+  return Array.isArray(e) ? e.filter((id) => validos.includes(id)) : []
+}
+export const guardarEstudiados = (estudiados) => guardar({ estudiados })
+
+/** Hasta qué año dice que estudió (la línea de «Mi avance»); null = aún no la mueve (empieza en 1900). */
+export function leerHasta() {
+  const h = leer().hasta
+  return Number.isInteger(h) && h >= 1600 && h <= 2100 ? h : null
+}
+export const guardarHasta = (hasta) => guardar({ hasta })
+
+/** «Ver en el mapa» desde Mi avance: el género que la Historia abre al volver (solo en memoria). */
+let pedido = null
+export const pedirGenero = (id) => (pedido = id)
+export function tomarGeneroPedido() {
+  const id = pedido
+  pedido = null
+  return id
+}
+
+const IDS = GENEROS.map((g) => g.id)
+/** Hook de «Mi avance»: lo que marcaste a mano + los dominados del Árbol de géneros (se leen, no se copian). */
+export function useEstudiados() {
+  const generos = usarGeneros()
+  const [mios, setMios] = useState(() => leerEstudiados(IDS))
+  const arbol = useMemo(
+    () => new Set(Object.entries(DEL_ARBOL).filter(([a]) => dominado(a, generos)).map(([, h]) => h)),
+    [generos],
+  )
+  const mio = new Set(mios)
+  const estudiado = (id) => mio.has(id) || arbol.has(id)
+  return {
+    estudiado,
+    delArbol: (id) => arbol.has(id),
+    mio: (id) => mio.has(id),
+    total: IDS.filter(estudiado).length,
+    alternar: (id) =>
+      setMios((m) => {
+        const nuevo = m.includes(id) ? m.filter((x) => x !== id) : [...m, id]
+        guardarEstudiados(nuevo)
+        return nuevo
+      }),
+  }
+}

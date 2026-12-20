@@ -31,10 +31,20 @@ import {
   tramosDe,
   xDe,
 } from '../content/historia.js'
-import { guardarNacimiento, guardarPlegadas, guardarRegiones, leerNacimiento, leerPlegadas, leerRegiones } from '../progress/historia.js'
+import {
+  guardarNacimiento,
+  guardarPlegadas,
+  guardarRegiones,
+  leerNacimiento,
+  leerPlegadas,
+  leerRegiones,
+  tomarGeneroPedido,
+  useEstudiados,
+} from '../progress/historia.js'
+import { BotonEstudie } from './HistoriaAvance.jsx'
 import { rutas } from '../router.js'
 import { tinta } from '../ui/color.js'
-import { Atras, Cerrar, Libro, Reproducir } from '../ui/Iconos.jsx'
+import { Atras, Cerrar, Check, Libro, Reproducir } from '../ui/Iconos.jsx'
 import { RESORTE } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { VIDRIO, VIDRIO_PANEL } from '../ui/vidrio.js'
@@ -99,6 +109,7 @@ export default function Historia() {
   ultimoL.current = L
   const gens = useMemo(() => generaciones(nac), [nac])
   const panel = !!sel || mas || !!inv
+  const av = useEstudiados()
 
   /* ---------- zoom y movimiento del mapa ---------- */
 
@@ -302,6 +313,11 @@ export default function Historia() {
     pendiente.current = { id, centrar }
     if (id === sel) requestAnimationFrame(() => irA(id, centrar))
   }
+  // «Ver en el mapa» desde Mi avance: abre su ficha al llegar.
+  useEffect(() => {
+    const id = tomarGeneroPedido()
+    if (id && POR_ID[id]) abrir(id)
+  }, [])
   useEffect(() => {
     const ir = pendiente.current
     if (!ir || sel !== ir.id) return
@@ -447,6 +463,21 @@ export default function Historia() {
               <Atras className="size-6" />
             </Pulsable>
             <Buscar onElegir={(id) => abrir(id)} />
+            {/* Mi avance: la palomita verde y cuántos géneros llevas */}
+            <Pulsable
+              href={rutas.historiaAvance()}
+              aria-label={`Mi avance: ${av.total} géneros estudiados`}
+              data-boton-avance
+              className={`pointer-events-auto flex h-11 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-2 font-semibold text-zinc-800 ${VIDRIO_PANEL}`}
+            >
+              <span className="grid size-6 place-items-center rounded-full bg-bien-relleno text-blanco">
+                <Check className="size-4" grosor={3.2} />
+              </span>
+              <span className="hidden sm:inline">Mi avance</span>
+              <span className="font-dato font-medium tabular-nums" data-avance-total>
+                {av.total}
+              </span>
+            </Pulsable>
             <Pulsable
               aria-label="Tu familia y tendencias"
               aria-pressed={mas}
@@ -554,6 +585,7 @@ export default function Historia() {
             id={sel}
             gens={gens}
             artista={artista}
+            av={av}
             onCerrar={() => setSel(null)}
             onElegir={abrir}
             onInvento={abrirInvento}
@@ -1444,7 +1476,7 @@ function BotonSpotify() {
   )
 }
 
-function PanelGenero({ id, gens, artista, onCerrar, onElegir, onInvento }) {
+function PanelGenero({ id, gens, artista, av, onCerrar, onElegir, onInvento }) {
   const g = POR_ID[id]
   const caja = useRef(null)
   const reducir = useReducedMotion()
@@ -1492,6 +1524,9 @@ function PanelGenero({ id, gens, artista, onCerrar, onElegir, onInvento }) {
       <p className="text-zinc-600">
         <span className="font-dato tabular-nums">{g.y}</span> · {g.o}
       </p>
+      <div className="mt-3">
+        <BotonEstudie id={id} av={av} />
+      </div>
 
       <div className="mt-4 rounded-2xl bg-fijate-suave p-3.5">
         <p className="text-zinc-800">

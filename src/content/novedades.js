@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-20-historia-avance',
+    fecha: '20 dic 2026',
+    titulo: 'Tu avance en la historia de la música',
+    cosas: [
+      {
+        texto: 'En la **Historia de la música**, el botón **✓** de arriba abre **Mi avance**: toda la historia en una pantalla, tus géneros estudiados en **verde** y lo que te falta en **oro**. Arrastra la **línea** hasta el año que ya estudiaste.',
+        donde: { etiqueta: 'Abrir Mi avance', href: '#/historia/avance' },
+      },
+      {
+        texto: 'Marca un género con **«Lo estudié»** en su ficha o tocando su puntito. Los que **dominaste en el Árbol de géneros** ya salen marcados solos.',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+    ],
+  },
+  {
     id: '2026-12-20-historia-plegar',
     fecha: '20 dic 2026',
     titulo: 'Pliega el mapa de la historia',
