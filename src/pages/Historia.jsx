@@ -16,6 +16,7 @@ import {
   FILAS,
   TENDENCIAS,
   acomodar,
+  caminoFamilia,
   caminoPresencia,
   colorDe,
   finDe,
@@ -1035,11 +1036,11 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, plegadas, refs,
             <line key={a} x1={xDe(a)} x2={xDe(a)} y1="0" y2={H} style={{ stroke: 'var(--color-zinc-200)' }} />
           ))}
           <line x1={xDe(AHORA)} x2={xDe(AHORA)} y1="0" y2={H} strokeWidth="2" strokeDasharray="4 4" style={{ stroke: 'var(--color-fijate)' }} />
-          {/* La línea de cada fila plegada, donde quedan sus puntos */}
+          {/* Cada familia plegada: su línea, gruesa según lo que pesó la familia en cada época (0 antes de nacer) */}
           {bandas
             .filter((b) => b.plegada)
             .map((b) => (
-              <line key={b.id} data-linea-plegada={b.id} x1="0" x2={xDe(AHORA)} y1={b.top + 42} y2={b.top + 42} strokeWidth="2" style={{ stroke: b.color, opacity: 0.35 }} />
+              <path key={b.id} data-linea-plegada={b.id} d={caminoFamilia(b.id, b.top + 42)} style={{ fill: b.color, opacity: 0.45 }} />
             ))}
           {carrilesPlegados.map((c) => (
             <line key={c.id} data-linea-plegada={c.id} x1="0" x2={xDe(AHORA)} y1={c.top + 30} y2={c.top + 30} strokeWidth="1.5" style={{ stroke: 'var(--color-zinc-400)', opacity: 0.6 }} />

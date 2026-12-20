@@ -10,7 +10,7 @@ export const NOVEDADES = [
     titulo: 'Pliega el mapa de la historia',
     cosas: [
       {
-        texto: 'En la **Historia de la música**, toca el nombre de una familia (o de un carril de inventos) y se **pliega** en una línea con solo sus puntos; tócala otra vez para abrirla. El botón nuevo de arriba **pliega o despliega todas** a la vez.',
+        texto: 'En la **Historia de la música**, toca el nombre de una familia (o de un carril de inventos) y se **pliega** en una línea con solo sus puntos; tócala otra vez para abrirla. El botón nuevo de arriba **pliega o despliega todas** a la vez. Plegada, la línea **engorda según lo que pesó la familia** en cada época (nada antes de nacer: mira cómo crece el hip hop).',
         donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
       },
       {
