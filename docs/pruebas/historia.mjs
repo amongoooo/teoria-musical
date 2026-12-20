@@ -6,14 +6,21 @@
 // Del 2026-12-20: regiones de ida y vuelta (varias a la vez, se guardan, lo apagado en gris, «Ver todas»), inventos en sus
 // carriles con su ficha y sus líneas a los géneros, y los artistas del género elegido sobre su línea (las filas de abajo
 // bajan; dos etapas = dos barritas; tocar uno resalta su Spotify en la ficha).
+// Canciones y samples (2026-12-20): datos válidos, notas sobre la línea del hip hop con la ficha que resalta la canción,
+// la ficha del Amen break con sus líneas y la capa «Rombo = sample» con los 20 rombos.
 // Mi avance (#/historia/avance): marcar en la ficha, en el puntito y en «Lo que falta», el Árbol que cuenta solo, la línea
 // que se arrastra (imán en 1970), «Al día», se guarda y «Ver en el mapa».
 // A 375 px en claro y oscuro y a 1280 px.
 // Uso: npm run build && npx vite preview --port 4173, luego: node docs/pruebas/historia.mjs [carpeta de capturas]
 import { createRequire } from 'node:module'
 import {
+  CANCIONES,
   CARRILES,
   EPOCAS,
+  SAMPLES,
+  SAMPLES_DE,
+  cancionesDe,
+  llegadas,
   FAMILIAS,
   GENEROS,
   INVENTOS,
@@ -98,6 +105,27 @@ const LA = acomodoAvance(351)
 ok(LA.filas.reduce((s, f) => s + f.pts.length, 0) === GENEROS.length, 'Mi avance: los 171 géneros en sus filas')
 ok(LA.filas.every((f) => f.pts.every((p, i) => f.pts.every((q, j) => i === j || p.c !== q.c || Math.abs(p.x - q.x) >= 10.9))), 'Mi avance: en un carril los puntitos no se enciman')
 ok(anioAvance(xAvance(1969, 351), 351) === 1970 && anioAvance(xAvance(1965, 351), 351) === 1965 && anioAvance(xAvance(1850, 351), 351) === 1850, 'la línea: imán en las décadas, año por año fuera de él')
+
+// Canciones y samples
+const malCanciones = []
+for (const id of Object.keys(CANCIONES)) {
+  if (!POR_ID[id] || cancionesDe(id).length !== 3) malCanciones.push(id)
+  for (const c of cancionesDe(id)) if (!c.a || !c.t || !(c.y >= POR_ID[id]?.y && c.y <= 2026)) malCanciones.push(`${id}: ${c.t}`)
+}
+ok(malCanciones.length === 0, `canciones válidas: 3 por género, en su línea (no antes de que nazca) ${malCanciones.join(', ')}`)
+ok(GENEROS.filter((g) => g.im >= 7).every((g) => cancionesDe(g.id).length === 3), 'los 51 géneros con impacto 7 o más tienen sus 3 canciones')
+ok(SAMPLES.length === 20 && new Set(SAMPLES.map((s) => s.id)).size === 20, '20 samples con id sin repetir')
+const malSamples = SAMPLES.flatMap((s) => [
+  ...(POR_ID[s.de] && s.y >= POR_ID[s.de].y && s.q && s.o.includes(' — ') ? [] : [s.id]),
+  ...llegadas(s)
+    .filter(([g, a]) => !POR_ID[g] || g === s.de || a < POR_ID[g].y || a < s.y || a > 2026)
+    .map(([g]) => `${s.id}>${g}`),
+])
+ok(malSamples.length === 0, `cada sample nace en su género y llega a otros cuando ya existen ${malSamples.join(', ')}`)
+ok(SAMPLES_DE.jungle?.includes('amen') && SAMPLES_DE.reggaeton?.includes('dembow') && SAMPLES_DE.funk?.includes('amen'), 'el Amen break va del funk al jungle y el Dem Bow al reggaetón')
+const Lhh = acomodar(true, 'hiphop')
+ok(Lhh.artistas.canciones.length === 3 && Lhh.artistas.canciones.every((c) => c.yy < Lhh.pos.hiphop.y - 8 && c.yy > Lhh.artistas.lista.at(-1).y), 'las canciones del hip hop van entre sus artistas y su línea')
+ok(Lhh.samples.find((s) => s.id === 'amen').yy === Lhh.pos.funk.y, 'el rombo del Amen break va en la línea del funk')
 
 const navegador = await chromium.launch()
 for (const [ancho, tema] of [
@@ -324,6 +352,40 @@ for (const [ancho, tema] of [
   await p.waitForSelector('[data-panel-historia]', { state: 'detached' })
   await p.waitForTimeout(800)
   ok((await p.locator('[data-artistas]').count()) === 0 && (await cy('dub')) === yDub, `${n}: al cerrar, las filas vuelven`)
+
+  // Canciones y samples: el hip hop con sus notas y sus samples; tocar una canción la resalta en la ficha.
+  await p.locator('[data-buscar-historia]').fill('hip hop')
+  await p.locator('[data-resultado="hiphop"]').first().click()
+  await p.waitForSelector('[data-panel-historia="hiphop"]')
+  await p.waitForTimeout(800)
+  ok((await p.locator('[data-artistas="hiphop"] [data-cancion]').count()) === 3, `${n}: 3 canciones del hip hop sobre su línea`)
+  ok((await p.locator('[data-arco-sample]').count()) === 9 && (await p.locator('[data-sample="amen"]').count()) === 1, `${n}: sus 9 viajes de samples (el Amen break llega desde el funk)`)
+  ok((await p.locator('[data-sample="funkydrummer"] [data-nombre-sample]').getAttribute('opacity')) === '0', `${n}: los nombres de los rombos no se enciman`)
+  await foto('5b-hiphop')
+  await p.locator('[data-cancion="The Message"]').click()
+  await p.waitForTimeout(900)
+  const cancion = p.locator('[data-panel-historia] [data-resaltado]')
+  ok((await cancion.getAttribute('data-spotify')) === 'Grandmaster Flash and the Furious Five The Message', `${n}: tocar «The Message» resalta su Spotify en la ficha`)
+  ok((await p.locator('[data-canciones-ficha] li').count()) === 3 && (await p.locator('[data-samples-ficha] [data-ir-sample]').count()) === 8, `${n}: la ficha trae sus 3 canciones y sus 8 samples`)
+  await p.locator('[data-ir-sample="amen"]').click()
+  await p.waitForSelector('[data-panel-sample="amen"]')
+  await p.waitForTimeout(900)
+  const fichaS = p.locator('[data-panel-sample="amen"]')
+  ok(/The Winstons/.test(await fichaS.innerText()) && (await fichaS.locator('[data-viajo-a] [data-ir]').count()) === 3, `${n}: la ficha del Amen break: la original y sus 3 géneros`)
+  ok((await p.locator('[data-arco-sample]').count()) === 3 && (await op('jungle')) === 1 && (await op('techno')) < 0.5, `${n}: el Amen break enciende el jungle con su línea`)
+  await foto('5c-amen')
+  await fichaS.locator('[data-ir="jungle"]').click()
+  await p.waitForSelector('[data-panel-historia="jungle"]')
+  await p.waitForSelector('[data-panel-sample]', { state: 'detached' })
+  ok(true, `${n}: de la ficha del sample se salta a un género`)
+  await p.locator('[data-panel-historia] [aria-label="Cerrar la ficha"]').click()
+  await p.waitForSelector('[data-panel-historia]', { state: 'detached' })
+  ok((await p.locator('[data-sample]').count()) === 0, `${n}: sin nada elegido y con la capa apagada, no hay rombos de samples`)
+  await p.locator('[data-menu="capas"]').click()
+  await p.locator('[data-capa="sm"]').click()
+  ok((await p.locator('[data-sample]').count()) === 20 && (await p.locator('[data-capas-apagadas]').count()) === 0, `${n}: la capa «Rombo = sample» muestra los 20 (y no cuenta como capa apagada)`)
+  await p.locator('[data-capa="sm"]').click()
+  await p.locator('[data-menu="capas"]').click()
 
   // Inventos: su ficha, sus ejemplos con Spotify y sus géneros unidos con una línea.
   await p.locator('[data-invento="tr-808"]').click()

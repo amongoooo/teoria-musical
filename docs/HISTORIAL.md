@@ -787,3 +787,35 @@ Pedido del usuario: agregar géneros importantes que faltaban. De los orígenes:
   - Con kompa y zouk, el rocksteady quedó en un carril **arriba** del ska, así que la prueba de «las filas del ska bajan» ahora mira el dub.
 
   Resultado: TODO BIEN (291) a 375 px claro y oscuro y 1280 px. Además se revisó a ojo la ficha del reggaetón mexa (artistas en fucsia, línea desde la sonidera).
+
+## Historia de la música: canciones clave y samples que viajan (2026-12-20)
+
+Pedido del usuario: «que la línea del tiempo, además de géneros, pueda mostrar canciones o samples más utilizados en el género». Plan aprobado («sí, todo como recomiendas, empieza la entrega 1»): https://claude.ai/artifact/FVgGy5D9P95N4wMPw6ZGvY. Esta es la **entrega 1 de 3**.
+
+- **Datos** (`src/content/historia.js`):
+  - `CANCIONES`: una línea por género, como EPOCAS (`'Artista — Título: año; …'`), 3 por género. Están los **51 géneros con impacto 7 o más** y además el dancehall, el jungle y el city pop, porque de ahí salen samples. `cancionesDe(id)` las da en orden de año. El año va en la línea del género, nunca antes de que nazca.
+  - `SAMPLES`: 20 samples que pasaron de un género a otro. Cada uno lleva `de` (el género donde nació), `t` (tipo, `TIPOS_SAMPLE`: break, voz, golpe, melodía, riddim, canción), `o` (la original), `q` (qué es), `g` (`{ género: año del primer uso conocido }`) y `e` (ejemplos; los que traen «canción» tienen Spotify). Helpers: `SAMPLE`, `SAMPLES_DE` (los que nacieron en un género y los que usa), `llegadas`, `partesCancion`.
+  - Son: Amen break, Funky Drummer, Think (About It), Apache, Impeach the President, Ashley's Roachclip, Atomic Dog, Love Sensation, Sing Sing, Orch5 (de «El pájaro de fuego» al Fairlight), Trans-Europe Express, Genius of Love, La Di Da Di, When the Levee Breaks, Volt Mix, las voces del rap de Memphis, Bam Bam, Dem Bow, Plastic Love e It's Your Move.
+  - Respecto al plan: el riddim Sleng Teng se cambió por «When the Levee Breaks», porque Sleng Teng no salía de su propio género.
+  - Verificado en fuentes: Volt Mix de 1988 (DJ Battery Brain, la base del funk carioca hasta el tamborzão), Dem Bow (riddim de Steely & Clevie, producción de Bobby Digital; las fechas de los riddims no coinciden y así lo dice el texto), Impeach the President en «Top Billin'» (1987 u 1988, también dicho en el texto), Sing Sing y Think como base del club de Baltimore, y «Lost Ones» ← «Bam Bam» (interpolación, también dicho en el texto).
+  - Nunca letras ni audio original.
+- **Mapa** (`acomodar`):
+  - Con un género elegido, el hueco de sus artistas crece con sus canciones: carriles de notas ♪ entre las barritas y la línea (`artistas.canciones`).
+  - `samples` lleva la posición de cada rombo (en la línea de su género, en su año) y la de sus llegadas.
+- **Pantalla** (`pages/Historia.jsx`):
+  - Notas tocables. Al tocar una, la ficha baja a esa canción y la resalta en oro, como con los artistas.
+  - Líneas punteadas del color del género de origen con un rombo hueco al llegar. Con un género elegido salen los samples que nacieron ahí (con todas sus llegadas) y los que usa (solo la llegada a él).
+  - Rombos rellenos con su año y su nombre. Si los nombres chocan en la misma línea, se escribe solo el que cabe (el elegido primero) y los demás quedan como rombos que se pueden tocar.
+  - Capa nueva **«Rombo = sample que viajó»** (`capas.sm`), apagada al empezar y sin puntito de oro.
+  - Ficha del género con **Canciones clave** (año, título, artista y Spotify) y **Sus samples** (`FilaSample`: «del Funk» o «nació aquí → …»).
+  - **Ficha del sample** (`PanelSample`): tipo, la original con Spotify, qué es, «Nació en», «Viajó a» y «Dónde se oye». El sample elegido enciende sus géneros y apaga lo demás, como un invento.
+  - Los rombos se mueven con el resorte de las filas (`data-sample-origen` en `useFlip`).
+- **Pruebas**: `docs/pruebas/historia.mjs` revisa ahora:
+  - Canciones válidas: 3 por género, en su línea, y los 51 géneros con impacto 7 o más completos.
+  - 20 samples que nacen en su género y llegan a otros cuando ya existen.
+  - Las canciones del hip hop entre sus artistas y su línea.
+  - En pantalla: 3 notas y 9 viajes del hip hop, nombres que no se enciman, «The Message» resaltada con su Spotify, la ficha con 3 canciones y 8 samples, la ficha del Amen break (3 géneros, el jungle encendido), saltar a un género y la capa con 20 rombos.
+
+  Resultado: TODO BIEN (328) a 375 px claro y oscuro y 1280 px.
+- **Falta** (entregas 2 y 3): canciones de los 120 géneros restantes y el buscador de canciones y samples; después, «Tócalo en la Caja de ritmos» con los breaks recreados.
+

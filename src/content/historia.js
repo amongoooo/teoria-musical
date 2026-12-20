@@ -464,6 +464,101 @@ export const INVENTOS = [
   {id: "ia-que-compone", y: 2024, n: "IA que compone", c: "escuchar", q: "Programas que generan canciones enteras a partir de un texto.", e: [], g: []},
 ]
 
+/**
+ * CANCIONES CLAVE de cada género (pedido del usuario, 2026-12-20; plan: https://claude.ai/artifact/FVgGy5D9P95N4wMPw6ZGvY):
+ * las que lo definen, una línea por género como EPOCAS ('Artista — Título: año; …'). Salen como notas (♪) sobre la línea
+ * del género elegido y en su ficha, con su búsqueda en Spotify. Nunca letras. El año va en la línea del género (no antes
+ * de que nazca; la prueba docs/pruebas/historia.mjs lo revisa). Entrega 1: los 51 géneros con impacto 7 o más y los
+ * de algunos samples (dancehall, jungle, city pop).
+ */
+export const CANCIONES = {
+  africa: "Babatunde Olatunji — Jin-Go-Lo-Ba: 1959; Mory Kanté — Yé ké yé ké: 1987; Toumani Diabaté — Kaira: 1988",
+  europa: "Johann Sebastian Bach — Conciertos de Brandeburgo: 1721; Wolfgang Amadeus Mozart — Pequeña serenata nocturna: 1787; Ludwig van Beethoven — Sinfonía n.º 5: 1808",
+  flamenco: "Paco de Lucía — Entre dos aguas: 1973; Camarón de la Isla — La leyenda del tiempo: 1979; Rosalía — Malamente: 2018",
+  bolero: "Consuelo Velázquez — Bésame mucho: 1940; Agustín Lara — Solamente una vez: 1941; Armando Manzanero — Somos novios: 1968",
+  tinpan: "Charles K. Harris — After the Ball: 1892; Irving Berlin — Alexander's Ragtime Band: 1911; Harold Arlen — Over the Rainbow: 1939",
+  blues: "W. C. Handy — St. Louis Blues: 1914; Mamie Smith — Crazy Blues: 1920; Robert Johnson — Cross Road Blues: 1936",
+  jazz: "Original Dixieland Jass Band — Livery Stable Blues: 1917; King Oliver's Creole Jazz Band — Dippermouth Blues: 1923; Louis Armstrong — West End Blues: 1928",
+  country: "The Carter Family — Wildwood Flower: 1928; Hank Williams — Your Cheatin' Heart: 1953; Dolly Parton — Jolene: 1973",
+  mariachi: "Pedro Infante — Amorcito corazón: 1948; José Alfredo Jiménez — El Rey: 1971; Vicente Fernández — Volver, volver: 1972",
+  swing: "Duke Ellington — It Don't Mean a Thing: 1932; Benny Goodman — Sing, Sing, Sing: 1937; Glenn Miller — In the Mood: 1939",
+  filmi: "Lata Mangeshkar — Aayega Aanewala: 1949; Asha Bhosle — Dum Maro Dum: 1971; A. R. Rahman — Jai Ho: 2008",
+  cine: "Max Steiner — King Kong: 1933; Ennio Morricone — El bueno, el feo y el malo: 1966; John Williams — Star Wars: 1977",
+  cumbia: "Pedro Salcedo — La pollera colorá: 1960; Los Ángeles Azules — Cómo te voy a olvidar: 1996; Celso Piña — Cumbia sobre el río: 2001",
+  crooners: "Bing Crosby — White Christmas: 1942; Nat King Cole — Unforgettable: 1951; Frank Sinatra — My Way: 1969",
+  rockroll: "Bill Haley & His Comets — Rock Around the Clock: 1954; Elvis Presley — Heartbreak Hotel: 1956; Chuck Berry — Johnny B. Goode: 1958",
+  soul: "Sam Cooke — A Change Is Gonna Come: 1964; Aretha Franklin — Respect: 1967; Marvin Gaye — What's Going On: 1971",
+  rock60: "The Beatles — I Want to Hold Your Hand: 1963; The Rolling Stones — Satisfaction: 1965; The Beach Boys — Good Vibrations: 1966",
+  funk: "James Brown — Papa's Got a Brand New Bag: 1965; Parliament — Give Up the Funk: 1976; Earth Wind & Fire — September: 1978",
+  balada: "Raphael — Yo soy aquel: 1966; José José — El triste: 1970; Juan Gabriel — Querida: 1984",
+  psico: "The Beatles — Tomorrow Never Knows: 1966; Jimi Hendrix — Purple Haze: 1967; Jefferson Airplane — White Rabbit: 1967",
+  salsa: "Fania All-Stars — Quítate tú: 1971; Rubén Blades y Willie Colón — Pedro Navaja: 1978; Celia Cruz — La vida es un carnaval: 1998",
+  reggae: "Toots & the Maytals — Do the Reggay: 1968; Jimmy Cliff — The Harder They Come: 1972; Bob Marley & The Wailers — No Woman, No Cry: 1974",
+  hardrock: "Led Zeppelin — Whole Lotta Love: 1969; Deep Purple — Smoke on the Water: 1972; AC/DC — Back in Black: 1980",
+  metal: "Black Sabbath — Paranoid: 1970; Iron Maiden — The Number of the Beast: 1982; Metallica — Enter Sandman: 1991",
+  disco: "Donna Summer — I Feel Love: 1977; Bee Gees — Stayin' Alive: 1977; Gloria Gaynor — I Will Survive: 1978",
+  hiphop: "The Sugarhill Gang — Rapper's Delight: 1979; Grandmaster Flash and the Furious Five — The Message: 1982; Run-DMC — Walk This Way: 1986",
+  punk: "Ramones — Blitzkrieg Bop: 1976; Sex Pistols — Anarchy in the U.K.: 1976; The Clash — London Calling: 1979",
+  synthpop: "The Human League — Don't You Want Me: 1981; Eurythmics — Sweet Dreams: 1983; Depeche Mode — Enjoy the Silence: 1990",
+  dancehall: "Sister Nancy — Bam Bam: 1982; Shabba Ranks — Dem Bow: 1990; Sean Paul — Get Busy: 2003",
+  pop80: "Michael Jackson — Billie Jean: 1983; Madonna — Like a Virgin: 1984; Whitney Houston — I Wanna Dance with Somebody: 1987",
+  alt: "The Smiths — There Is a Light That Never Goes Out: 1986; Pixies — Where Is My Mind?: 1988; R.E.M. — Losing My Religion: 1991",
+  house: "Marshall Jefferson — Move Your Body: 1986; Phuture — Acid Tracks: 1987; Daft Punk — Around the World: 1997",
+  rockesp: "Caifanes — La negra Tomasa: 1988; Soda Stereo — De música ligera: 1990; Café Tacvba — Chilanga banda: 1996",
+  boombap: "Eric B. & Rakim — Paid in Full: 1987; Public Enemy — Fight the Power: 1989; Nas — N.Y. State of Mind: 1994",
+  techno: "Rhythim Is Rhythim — Strings of Life: 1987; Inner City — Good Life: 1988; Jeff Mills — The Bells: 1997",
+  rnbmod: "Janet Jackson — Rhythm Nation: 1989; Boyz II Men — End of the Road: 1992; TLC — No Scrubs: 1999",
+  gfunk: "N.W.A — Straight Outta Compton: 1988; Snoop Doggy Dogg — Gin and Juice: 1994; 2Pac — California Love: 1995",
+  grunge: "Nirvana — Smells Like Teen Spirit: 1991; Pearl Jam — Alive: 1991; Soundgarden — Black Hole Sun: 1994",
+  poplatino: "Shakira — Estoy aquí: 1995; Thalía — Amor a la mexicana: 1997; Ricky Martin — Livin' la Vida Loca: 1999",
+  kpop: "Seo Taiji and Boys — Nan Arayo: 1992; PSY — Gangnam Style: 2012; BTS — Dynamite: 2020",
+  jungle: "Shy FX y UK Apachi — Original Nuttah: 1994; Goldie — Inner City Life: 1994; Roni Size — Brown Paper Bag: 1997",
+  poppunk: "Green Day — Basket Case: 1994; Blink-182 — All the Small Things: 1999; My Chemical Romance — Welcome to the Black Parade: 2006",
+  reggaeton: "Ivy Queen — Quiero bailar: 2003; Daddy Yankee — Gasolina: 2004; Don Omar — Danza Kuduro: 2010",
+  teenpop: "Britney Spears — ...Baby One More Time: 1998; Backstreet Boys — I Want It That Way: 1999; *NSYNC — Bye Bye Bye: 2000",
+  indie: "The Strokes — Last Nite: 2001; The White Stripes — Seven Nation Army: 2003; Arctic Monkeys — Do I Wanna Know?: 2013",
+  trap: "Gucci Mane — Lemonade: 2009; Migos — Bad and Boujee: 2016; Travis Scott — Sicko Mode: 2018",
+  rapmain: "Kanye West — Gold Digger: 2005; Drake — Hotline Bling: 2015; Kendrick Lamar — HUMBLE.: 2017",
+  edm: "Avicii — Levels: 2011; Swedish House Mafia — Don't You Worry Child: 2012; Calvin Harris — Summer: 2014",
+  popmod: "Lady Gaga — Poker Face: 2008; Taylor Swift — Shake It Off: 2014; Billie Eilish — bad guy: 2019",
+  afrobeats: "Wizkid — Ojuelegba: 2014; Burna Boy — Ye: 2018; Rema — Calm Down: 2022",
+  rnbalt: "The Weeknd — Wicked Games: 2011; Frank Ocean — Thinkin Bout You: 2012; SZA — Kill Bill: 2022",
+  urbano: "J Balvin — Mi gente: 2017; Karol G — Tusa: 2019; Bad Bunny — Tití me preguntó: 2022",
+  tumbados: "Natanael Cano — Soy el diablo: 2019; Fuerza Regida y Grupo Frontera — Bebé dame: 2022; Eslabon Armado y Peso Pluma — Ella baila sola: 2023",
+  citypop: "Miki Matsubara — Mayonaka no Door: 1979; Tatsuro Yamashita — Ride on Time: 1980; Mariya Takeuchi — Plastic Love: 1984",
+}
+
+/**
+ * SAMPLES que viajaron de un género a otro (mismo plan): n (nombre), y (año de la grabación original), de (género donde
+ * nació: el rombo relleno), t (tipo: TIPOS_SAMPLE), o (la canción original 'Artista — Título'), q (qué es y por qué se
+ * usó tanto), g (géneros a los que llegó, con el año aproximado del primer uso conocido: el rombo hueco y la línea
+ * punteada) y e (ejemplos que lo usan; con «canción», botón de Spotify, como los inventos). Revisados en fuentes; lo
+ * dudoso se dice en el texto. Nunca letras ni el audio original.
+ */
+export const TIPOS_SAMPLE = { break: 'Break de batería', voz: 'Frase de voz', golpe: 'Un solo golpe', melodia: 'Melodía y ritmo', riddim: 'Riddim (la base entera)', cancion: 'Canción entera' }
+export const SAMPLES = [
+  {id: "amen", n: "Amen break", y: 1969, de: "funk", t: "break", o: "The Winstons — Amen, Brother", q: "Unos seis segundos de solo de batería de Gregory C. Coleman en la cara B de un sencillo. El hip hop lo puso en bucle; en Londres lo aceleraron y lo cortaron en pedazos hasta inventar el jungle. Es de los sonidos más sampleados de la historia, y la banda casi no cobró por él.", g: {hiphop: 1986, gfunk: 1988, jungle: 1992}, e: ["N.W.A, «Straight Outta Compton» (1988)", "Shy FX y UK Apachi, «Original Nuttah» (1994)", "Oasis, «D'You Know What I Mean?» (1997)"]},
+  {id: "funkydrummer", n: "Funky Drummer", y: 1970, de: "funk", t: "break", o: "James Brown — Funky Drummer", q: "A la mitad de la canción, Clyde Stubblefield toca ocho compases de batería solo. El hip hop de finales de los 80 lo usó tanto que se volvió el sonido de su época de oro.", g: {hiphop: 1986, boombap: 1987}, e: ["Public Enemy, «Fight the Power» (1989)", "Sinéad O'Connor, «I Am Stretched on Your Grave» (1990)"]},
+  {id: "think", n: "Think (About It)", y: 1972, de: "funk", t: "break", o: "Lyn Collins — Think (About It)", q: "Un break de batería con un «Yeah! Woo!» que James Brown produjo para Lyn Collins. Se volvió base del hip hop y, acelerado, del jungle y del club de Baltimore (el padre del jersey club), junto con «Sing Sing».", g: {hiphop: 1988, jungle: 1992, jersey: 2002}, e: ["Rob Base y DJ E-Z Rock, «It Takes Two» (1988)"]},
+  {id: "apache", n: "Apache", y: 1973, de: "funk", t: "break", o: "Incredible Bongo Band — Apache", q: "Una versión con bongós de un tema de guitarra de 1960. DJ Kool Herc lo ponía en sus fiestas del Bronx y alargaba el break con dos discos iguales: por eso le dicen «el himno nacional del hip hop».", g: {hiphop: 1975, boombap: 2002}, e: ["The Sugarhill Gang, «Apache» (1981)", "Nas, «Made You Look» (2002)"]},
+  {id: "impeach", n: "Impeach the President", y: 1973, de: "funk", t: "break", o: "The Honey Drippers — Impeach the President", q: "Batería seca con una caja que truena. Audio Two la tomó para «Top Billin'» (1987, algunas fuentes dicen 1988) y reordenó sus golpes; desde entonces es un clásico del boom bap.", g: {boombap: 1987}, e: ["Audio Two, «Top Billin'» (1987)", "The Notorious B.I.G., «Unbelievable» (1994)"]},
+  {id: "roachclip", n: "Ashley's Roachclip", y: 1974, de: "funk", t: "break", o: "The Soul Searchers — Ashley's Roachclip", q: "Un break de batería con flauta de la banda de go-go de Washington. Eric B. & Rakim lo pusieron debajo de «Paid in Full».", g: {boombap: 1987}, e: ["Eric B. & Rakim, «Paid in Full» (1987)"]},
+  {id: "atomicdog", n: "Atomic Dog", y: 1982, de: "funk", t: "melodia", o: "George Clinton — Atomic Dog", q: "El bajo de sintetizador lento y los ladridos se volvieron el ADN del G-funk de la costa oeste.", g: {gfunk: 1993}, e: ["Snoop Doggy Dogg, «What's My Name (Who Am I?)» (1993)"]},
+  {id: "lovesensation", n: "Love Sensation", y: 1980, de: "disco", t: "voz", o: "Loleatta Holloway — Love Sensation", q: "La voz enorme de Loleatta Holloway, cortada en frases, llenó los discos de house de finales de los 80.", g: {house: 1989}, e: ["Black Box, «Ride on Time» (1989)", "Marky Mark and the Funky Bunch, «Good Vibrations» (1991)"]},
+  {id: "singsing", n: "Sing Sing", y: 1978, de: "disco", t: "break", o: "Gaz — Sing Sing", q: "Un break de un disco de disco que ya sonaba en los clubes de Baltimore. Cortado en pedazos cortos y rápidos, con «Think», se volvió la base del club de Baltimore (principios de los 90) y de su hijo, el jersey club.", g: {jersey: 2002}, e: ["El club de Baltimore (años 90) y el jersey club"]},
+  {id: "orch5", n: "Orch5, el golpe de orquesta", y: 1910, de: "europa", t: "golpe", o: "Igor Stravinsky — El pájaro de fuego", q: "Un acorde de toda la orquesta de «El pájaro de fuego» venía grabado en el sampler Fairlight CMI con el nombre ORCH5. Un solo golpe, ¡pam!, se volvió el sonido de los 80.", g: {miamibass: 1982, pop80: 1983}, e: ["Afrika Bambaataa & the Soulsonic Force, «Planet Rock» (1982)", "Yes, «Owner of a Lonely Heart» (1983)"]},
+  {id: "transeuropa", n: "Trans-Europe Express", y: 1977, de: "kraftwerk", t: "melodia", o: "Kraftwerk — Trans-Europe Express", q: "La melodía de «Trans-Europe Express» y el ritmo de «Numbers» (1981), juntos sobre una caja de ritmos, se volvieron «Planet Rock»: de ahí salieron el electro y el Miami bass.", g: {miamibass: 1982}, e: ["Afrika Bambaataa & the Soulsonic Force, «Planet Rock» (1982)"]},
+  {id: "geniusoflove", n: "Genius of Love", y: 1981, de: "synthpop", t: "melodia", o: "Tom Tom Club — Genius of Love", q: "El grupo de la base rítmica de Talking Heads hizo un tema bailable que el hip hop y el R&B tomaron enseguida: su riff de sinte vuelve una y otra vez.", g: {hiphop: 1981, rnbmod: 1995}, e: ["Grandmaster Flash and the Furious Five, «It's Nasty» (1981)", "Mariah Carey, «Fantasy» (1995)"]},
+  {id: "ladidadi", n: "La Di Da Di", y: 1985, de: "hiphop", t: "voz", o: "Doug E. Fresh y Slick Rick — La Di Da Di", q: "Slick Rick rapea solo sobre el beatbox de Doug E. Fresh. Sus frases se repiten en cientos de canciones: suele salir como la canción de hip hop más sampleada.", g: {gfunk: 1993, boombap: 1997}, e: ["Snoop Doggy Dogg, «Lodi Dodi» (1993)", "The Notorious B.I.G., «Hypnotize» (1997)"]},
+  {id: "levee", n: "When the Levee Breaks", y: 1971, de: "hardrock", t: "break", o: "Led Zeppelin — When the Levee Breaks", q: "John Bonham grabó la batería al pie de una escalera, con los micrófonos lejos: un golpe enorme y con eco. El hip hop la sampleó por ese tamaño.", g: {hiphop: 1986}, e: ["Beastie Boys, «Rhymin & Stealin» (1986)", "Björk, «Army of Me» (1995)"]},
+  {id: "voltmix", n: "Volt Mix", y: 1988, de: "miamibass", t: "break", o: "DJ Battery Brain — 8 Volt Mix", q: "Un break de 808 de un disco casi desconocido de Los Ángeles (el «808 Beatapella» de la cara B). En los bailes de Río lo pusieron en bucle y fue la base del funk carioca hasta que llegó el tamborzão, después del 2000.", g: {funkcarioca: 1989}, e: ["MC Marcinho, «Rap do Solitário»", "Bonde do Tigrão, «Cerol na Mão»"]},
+  {id: "memphis", n: "Voces del rap de Memphis", y: 1995, de: "rapsur", t: "voz", o: "Three 6 Mafia — Tear da Club Up", q: "Las cintas caseras del rap de Memphis de los 90 (Three 6 Mafia, DJ Spanish Fly y muchos más), oscuras y con cencerro, son la materia prima del phonk: voces cortadas, cencerro de 808 y graves que retumban.", g: {phonk: 2013}, e: ["Las cintas de DJ Spanish Fly y de Three 6 Mafia (años 90)"]},
+  {id: "bambam", n: "Bam Bam", y: 1982, de: "dancehall", t: "voz", o: "Sister Nancy — Bam Bam", q: "Uno de los primeros éxitos de una mujer DJ en el dancehall, sobre el riddim «Stalag». Su voz aparece en el hip hop una y otra vez (a veces cantada de nuevo, no sampleada).", g: {hiphop: 1998, rapmain: 2016}, e: ["Lauryn Hill, «Lost Ones» (1998)", "Kanye West, «Famous» (2016)"]},
+  {id: "dembow", n: "Dem Bow", y: 1990, de: "dancehall", t: "riddim", o: "Shabba Ranks — Dem Bow", q: "Shabba Ranks cantó «Dem Bow» sobre un riddim de Steely & Clevie (el de «Poco Man Jam», que luego salió como «Fish Market»), producido por Bobby Digital. En Panamá y Puerto Rico ese ritmo se volvió la base de todo un género: el dembow del reggaetón. Las fuentes no coinciden en las fechas exactas de los riddims.", g: {reggaeton: 1994, dembow: 2005}, e: ["Nando Boom, «Ellos benia»", "Daddy Yankee, «Gasolina» (2004)"]},
+  {id: "plasticlove", n: "Plastic Love", y: 1984, de: "citypop", t: "cancion", o: "Mariya Takeuchi — Plastic Love", q: "Un éxito modesto en Japón que, treinta años después, se volvió viral en YouTube con un video subido en 2017 y con los remixes del future funk.", g: {vaporwave: 2017}, e: ["Los remixes de future funk (Night Tempo y otros)"]},
+  {id: "itsyourmove", n: "It's Your Move", y: 1984, de: "pop80", t: "cancion", o: "Diana Ross — It's Your Move", q: "Macintosh Plus la puso lenta y en bucle en «リサフランク420 / 現代のコンピュー» (2011): la pieza más famosa del vaporwave.", g: {vaporwave: 2011}, e: ["Macintosh Plus, «リサフランク420 / 現代のコンピュー» (2011)"]},
+]
+
 /** «Lo que a la gente siempre le gusta»: título, texto y una cadena de géneros que se tocan. */
 export const IDEAS = [
   {titulo: "El ritmo de África nunca se fue", texto: "El tresillo (3 + 3 + 2) viajó de África occidental a la habanera y de ahí a casi todo. Cuando un ritmo nuevo pega, casi siempre lleva síncopa: notas que llegan antes del pulso.", generos: ["africa","habanera","tango","mambo","dancehall","reggaeton","afrobeats"]},
@@ -635,10 +730,49 @@ function carrilesArtistas(g) {
   return { lista, n: fin.length }
 }
 
+/** Las canciones del género elegido (notas ♪) en carriles que no se enciman: la nota en su año y el título a la derecha. */
+const ALTO_CANCION = 22
+function carrilesCanciones(id) {
+  const fin = []
+  const lista = cancionesDe(id).map((c) => {
+    const x = xDe(c.y)
+    let carril = fin.findIndex((v) => v < x - 8)
+    if (carril < 0) carril = fin.push(0) - 1
+    fin[carril] = x + 12 + c.t.length * 6.6
+    return { ...c, x, carril }
+  })
+  return { lista, n: fin.length }
+}
+
 /** INVENTOS: por id y los de cada género (los que ayudaron a crearlo). */
 export const INVENTO = Object.fromEntries(INVENTOS.map((t) => [t.id, t]))
 export const INVENTOS_DE = {}
 for (const t of INVENTOS) for (const g of t.g) (INVENTOS_DE[g] ||= []).push(t.id)
+
+/** CANCIONES de cada género: [{ a: artista, t: título, y: año }], en orden de año. */
+const CANCIONES_DE = {}
+for (const [id, texto] of Object.entries(CANCIONES)) {
+  CANCIONES_DE[id] = texto
+    .split('; ')
+    .map((parte) => {
+      const k = parte.lastIndexOf(': ')
+      const [a, t] = parte.slice(0, k).split(' — ')
+      return { a, t, y: Number(parte.slice(k + 2)) }
+    })
+    .sort((x, z) => x.y - z.y)
+}
+export const cancionesDe = (id) => CANCIONES_DE[id] || []
+
+/** SAMPLES: por id, sus llegadas ([[género, año], …]) y los de cada género (los que nacieron ahí y los que usa). */
+export const SAMPLE = Object.fromEntries(SAMPLES.map((s) => [s.id, s]))
+export const llegadas = (s) => Object.entries(s.g).sort((a, b) => a[1] - b[1])
+export const SAMPLES_DE = {}
+for (const s of SAMPLES) for (const id of [s.de, ...Object.keys(s.g)]) (SAMPLES_DE[id] ||= []).push(s.id)
+/** «Artista — Título» → { a, t } (para mostrar y buscar en Spotify). */
+export const partesCancion = (o) => {
+  const [a, t] = o.split(' — ')
+  return { a, t }
+}
 
 /**
  * Acomoda el árbol: cada familia es una banda y dentro sus géneros van en filas sin encimar los nombres (el primero
@@ -687,9 +821,12 @@ export function acomodar(conImpacto, sel = null, plegadas = []) {
       })
     let hueco = 0
     if (sel && filas[sel] !== undefined) {
+      // Encima de su línea: sus artistas (barritas) y, debajo de ellos, sus canciones (notas).
       const c = carrilesArtistas(POR_ID[sel])
-      if (c.n) {
-        hueco = 22 + c.n * ALTO_ARTISTA
+      const cc = carrilesCanciones(sel)
+      if (c.n || cc.n) {
+        const altoArt = c.n * ALTO_ARTISTA
+        hueco = 22 + altoArt + cc.n * ALTO_CANCION
         const fila = filas[sel]
         for (const id in filas) if (filas[id] >= fila) pos[id].y += hueco
         const Y = pos[sel].y
@@ -697,6 +834,7 @@ export function acomodar(conImpacto, sel = null, plegadas = []) {
           id: sel,
           top: Y - hueco,
           lista: c.lista.map((o) => ({ ...o, y: Y - hueco + 8 + o.carril * ALTO_ARTISTA + 16 })),
+          canciones: cc.lista.map((o) => ({ ...o, yy: Y - hueco + 8 + altoArt + o.carril * ALTO_CANCION + 16 })),
         }
       }
     }
@@ -729,7 +867,14 @@ export function acomodar(conImpacto, sel = null, plegadas = []) {
   y += 6
   bandas.push({ id: 'inventos', nombre: 'Inventos que cambiaron el sonido', color: 'var(--color-zinc-500)', top: topInv, h: y - topInv })
   y += 8
-  return { W, H: y, pos, bandas, artistas, carriles, inventos: carriles.flatMap((c) => c.lista) }
+  // Samples: el rombo donde nacieron (en la línea de su género) y sus llegadas (en la línea de cada género que lo usó).
+  const samples = SAMPLES.map((s) => ({
+    ...s,
+    x: xDe(s.y),
+    yy: pos[s.de].y,
+    llegan: llegadas(s).map(([g, anio]) => ({ g, x: xDe(anio), yy: pos[g].y })),
+  }))
+  return { W, H: y, pos, bandas, artistas, carriles, inventos: carriles.flatMap((c) => c.lista), samples }
 }
 
 /** Contorno de la mancha de presencia de un género, desde su punto hasta hoy (grosor = presencia). */

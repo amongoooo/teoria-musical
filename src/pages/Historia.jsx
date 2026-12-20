@@ -13,6 +13,12 @@ import {
   REGION,
   REGIONES,
   CARRILES,
+  SAMPLE,
+  SAMPLES_DE,
+  TIPOS_SAMPLE,
+  cancionesDe,
+  llegadas,
+  partesCancion,
   FILAS,
   TENDENCIAS,
   acomodar,
@@ -89,9 +95,10 @@ export default function Historia() {
   const [menu, setMenu] = useState(null)
   const [gen, setGen] = useState(null)
   const [nac, setNac] = useState(leerNacimiento)
-  const [capas, setCapas] = useState({ im: true, pr: true, rg: true })
+  const [capas, setCapas] = useState({ im: true, pr: true, rg: true, sm: false })
   const [regs, setRegs] = useState(() => leerRegiones(REGIONES.map((r) => r.id)))
   const [inv, setInv] = useState(null)
+  const [samp, setSamp] = useState(null)
   const [artista, setArtista] = useState(null)
   const [plegadas, setPlegadas] = useState(() => leerPlegadas(FILAS))
   const [z, setZ] = useState(1)
@@ -108,7 +115,7 @@ export default function Historia() {
   const ultimoL = useRef(L)
   ultimoL.current = L
   const gens = useMemo(() => generaciones(nac), [nac])
-  const panel = !!sel || mas || !!inv
+  const panel = !!sel || mas || !!inv || !!samp
   const av = useEstudiados()
 
   /* ---------- zoom y movimiento del mapa ---------- */
@@ -307,6 +314,7 @@ export default function Historia() {
     desplegar([POR_ID[id].f])
     setSel(id)
     setInv(null)
+    setSamp(null)
     setArtista(null)
     setMas(false)
     setMenu(null)
@@ -347,6 +355,7 @@ export default function Historia() {
     desplegar([INVENTO[id].c])
     setInv(id)
     setSel(null)
+    setSamp(null)
     setMas(false)
     setMenu(null)
     requestAnimationFrame(() => {
@@ -365,10 +374,35 @@ export default function Historia() {
     })
   }
 
+  /** Un sample: su ficha y, en el mapa, su rombo con las líneas a los géneros que lo usaron (y esos encendidos). */
+  const abrirSample = (id) => {
+    const s = SAMPLE[id]
+    desplegar([POR_ID[s.de].f, ...Object.keys(s.g).map((g) => POR_ID[g].f)])
+    setSamp(id)
+    setSel(null)
+    setInv(null)
+    setMas(false)
+    setMenu(null)
+    requestAnimationFrame(() => {
+      const t = ultimoL.current.samples.find((x) => x.id === id)
+      const w = wrap.current
+      if (!t || !w) return
+      const zz = vista.current.z
+      const lg = esAncho()
+      const visibleW = lg ? w.clientWidth - ANCHO_PANEL - 30 : w.clientWidth
+      const yMeta = lg ? w.clientHeight * 0.35 : T() + (w.clientHeight * 0.38 - T()) * 0.35
+      w.scrollTo({
+        left: Math.max(0, t.x * zz - visibleW * 0.2),
+        top: Math.max(0, t.yy * zz + T() - yMeta),
+        behavior: reducir ? 'auto' : 'smooth',
+      })
+    })
+  }
+
   useEffect(() => {
     const tecla = (e) => {
       if (e.target.closest?.('input, textarea')) return
-      if (e.key === 'Escape') setMenu((m) => (m ? null : (setSel(null), setMas(false), setInv(null), null)))
+      if (e.key === 'Escape') setMenu((m) => (m ? null : (setSel(null), setMas(false), setInv(null), setSamp(null), null)))
       if (e.key === '+' || e.key === '=') api.current.botonZoom(1.4)
       if (e.key === '-') api.current.botonZoom(1 / 1.4)
     }
@@ -417,6 +451,7 @@ export default function Historia() {
     setMenu(null)
     setSel(null)
     setInv(null)
+    setSamp(null)
     setMas((m) => !m)
   }
 
@@ -432,6 +467,7 @@ export default function Historia() {
         gens={gens}
         regs={regs}
         inv={inv}
+        samp={samp}
         reducir={reducir}
         plegadas={plegadas}
         onFila={alternarFila}
@@ -443,6 +479,7 @@ export default function Historia() {
         onTocar={() => setMenu(null)}
         onElegir={(id) => abrir(id, false)}
         onInvento={abrirInvento}
+        onSample={abrirSample}
         onArtista={(n) => setArtista({ n, vez: Date.now() })}
       />
 
@@ -523,7 +560,7 @@ export default function Historia() {
               <Chip id="capas" menu={menu} setMenu={setMenu}>
                 Capas
                 {/* Puntito de oro: hay alguna capa apagada */}
-                {Object.values(capas).some((c) => !c) && <span data-capas-apagadas className="size-2 rounded-full bg-fijate" />}
+                {['im', 'pr', 'rg'].some((k) => !capas[k]) && <span data-capas-apagadas className="size-2 rounded-full bg-fijate" />}
               </Chip>
               <Chip
                 id="region"
@@ -589,9 +626,11 @@ export default function Historia() {
             onCerrar={() => setSel(null)}
             onElegir={abrir}
             onInvento={abrirInvento}
+            onSample={abrirSample}
           />
         )}
         {inv && <PanelInvento key="invento" id={inv} onCerrar={() => setInv(null)} onElegir={abrir} />}
+        {samp && <PanelSample key="sample" id={samp} onCerrar={() => setSamp(null)} onElegir={abrir} />}
         {mas && <PanelMas key="mas" gens={gens} nac={nac} onCerrar={() => setMas(false)} onElegir={abrir} />}
       </AnimatePresence>
     </div>
@@ -803,6 +842,17 @@ function MenuCapas({ capas, onCapa }) {
         </>
       ),
     },
+    {
+      id: 'sm',
+      texto: 'Rombo = sample que viajó',
+      dibujo: (
+        <>
+          <path d="M8 20C16 19 26 9 38 8" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
+          <rect x="3.5" y="15.5" width="9" height="9" rx="1.5" transform="rotate(45 8 20)" />
+          <rect x="34.5" y="4.5" width="7" height="7" rx="1" transform="rotate(45 38 8)" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        </>
+      ),
+    },
   ]
   return (
     <div role="group" aria-label="Capas del mapa" className="flex flex-col gap-1.5">
@@ -950,7 +1000,7 @@ function useFlip(svg, L, reducir) {
     const aparecer = (sel) => s.querySelectorAll(sel).forEach((el) => el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }], op))
     const dy = {}
     for (const id in L.pos) dy[id] = (A.pos[id]?.y ?? L.pos[id].y) - L.pos[id].y
-    for (const id in dy) mover(`[data-genero="${id}"],[data-nombre="${id}"],[data-presencia="${id}"],[data-manchas="${id}"]`, dy[id])
+    for (const id in dy) mover(`[data-genero="${id}"],[data-nombre="${id}"],[data-presencia="${id}"],[data-manchas="${id}"],[data-sample-origen="${id}"]`, dy[id])
     const banda = Object.fromEntries(A.bandas.map((b) => [b.id, b.top]))
     for (const b of L.bandas) mover(`[data-banda="${b.id}"],[data-etiqueta="${b.id}"]`, banda[b.id] - b.top)
     const carril = Object.fromEntries(A.carriles.map((c) => [c.id, c.top]))
@@ -967,6 +1017,7 @@ function useFlip(svg, L, reducir) {
       aparecer('[data-artistas]')
     }
     aparecer('[data-union]')
+    aparecer('[data-arco-sample]')
   }, [L, reducir, svg])
 }
 
@@ -979,10 +1030,10 @@ const busquedaEjemplo = (e) => {
   return quien.includes('«') ? c[1] : `${quien} ${c[1]}`
 }
 
-function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, plegadas, refs, relleno, onTocar, onElegir, onInvento, onArtista, onFila }) {
+function Mapa({ L, z, capas, sel, gen, gens, regs, inv, samp, reducir, plegadas, refs, relleno, onTocar, onElegir, onInvento, onSample, onArtista, onFila }) {
   useFlip(refs.svg, L, reducir)
   const on = useMemo(() => (sel ? linaje(sel) : null), [sel])
-  const deInvento = useMemo(() => (inv ? new Set(INVENTO[inv].g) : null), [inv])
+  const deInvento = useMemo(() => (inv ? new Set(INVENTO[inv].g) : samp ? new Set([SAMPLE[samp].de, ...Object.keys(SAMPLE[samp].g)]) : null), [inv, samp])
   const delGenero = useMemo(() => new Set(sel ? INVENTOS_DE[sel] || [] : []), [sel])
   const hayReg = regs.length > 0
   const tieneReg = (g) => g.rg.some(([r]) => regs.includes(r))
@@ -990,11 +1041,29 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, plegadas, refs,
   // generación, lo que no escuchaban; con regiones prendidas, lo que no viene de ninguna de ellas.
   const apagado = (g) =>
     on ? !on.has(g.id) : deInvento ? !deInvento.has(g.id) : gen ? !loEscuchaban(g, gen) : hayReg ? !tieneReg(g) : false
-  const { W, H, pos, bandas, inventos, carriles, artistas } = L
+  const { W, H, pos, bandas, inventos, carriles, artistas, samples } = L
   const filtro = !!(on || deInvento || gen || hayReg)
   // Nombres: con un género elegido, el suyo entero, los de su linaje a media luz y los demás casi apagados.
   const luzNombre = (g) => (on ? (g.id === sel ? 1 : on.has(g.id) ? 0.55 : 0.14) : apagado(g) ? 0.22 : 1)
-  const luzInvento = (t) => (inv ? (t.id === inv ? 1 : 0.3) : sel ? (delGenero.has(t.id) ? 1 : 0.3) : 1)
+  const luzInvento = (t) => (inv ? (t.id === inv ? 1 : 0.3) : sel ? (delGenero.has(t.id) ? 1 : 0.3) : samp ? 0.3 : 1)
+  // Samples: los del género elegido (los que nacieron ahí, con todas sus llegadas, y los que usa, con su llegada a él),
+  // el elegido con todas, y con la capa prendida, todos los rombos (los demás a media luz).
+  const delSel = new Set(sel ? SAMPLES_DE[sel] || [] : [])
+  const arcos = samples.flatMap((s) =>
+    s.id === samp || (sel && s.de === sel) ? s.llegan.map((l) => [s, l]) : delSel.has(s.id) ? s.llegan.filter((l) => l.g === sel).map((l) => [s, l]) : [],
+  )
+  const rombos = samples.filter((s) => capas.sm || s.id === samp || delSel.has(s.id))
+  // Nombres de los rombos que no se enciman en la misma línea (el elegido primero); los demás quedan solo con su rombo.
+  const conNombre = new Set()
+  const ocupado = {}
+  for (const s of [...rombos].sort((a, b) => (b.id === samp) - (a.id === samp) || a.x - b.x)) {
+    const ancho = (s.n.length + 7) * 6.8
+    const fila = (ocupado[s.yy] ||= [])
+    if (fila.some(([a, b]) => s.x < b + 10 && s.x + ancho > a - 10)) continue
+    fila.push([s.x, s.x + ancho])
+    conNombre.add(s.id)
+  }
+  const luzSample = (s) => (s.id === samp || delSel.has(s.id) ? 1 : samp || sel || inv ? 0.3 : 1)
   const transicion = 'opacity .2s'
   // Líneas punteadas de cada invento a los géneros que ayudó a crear (el invento elegido, o los del género elegido).
   const uniones = inv ? INVENTO[inv].g.map((g) => [inv, g]) : sel ? [...delGenero].map((t) => [t, sel]) : []
@@ -1209,6 +1278,36 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, plegadas, refs,
             )
           })}
 
+          {/* Samples: línea punteada del color de donde nació a cada género que lo usó (rombo hueco al llegar) */}
+          <g data-arcos-samples>
+            {arcos.map(([s, l]) => {
+              const dx = Math.max(30, (l.x - s.x) / 2)
+              const color = colorDe(POR_ID[s.de])
+              return (
+                <g key={s.id + l.g} data-arco-sample={`${s.id}:${l.g}`}>
+                  <path
+                    d={`M${s.x} ${s.yy}C${s.x + dx} ${s.yy},${l.x - dx} ${l.yy},${l.x} ${l.yy}`}
+                    fill="none"
+                    strokeWidth="2.2"
+                    strokeDasharray="5 6"
+                    strokeLinecap="round"
+                    style={{ stroke: color, opacity: 0.9 }}
+                  />
+                  <rect
+                    x={l.x - 5}
+                    y={l.yy - 5}
+                    width="10"
+                    height="10"
+                    rx="1.5"
+                    transform={`rotate(45 ${l.x} ${l.yy})`}
+                    strokeWidth="2.2"
+                    style={{ fill: 'var(--color-fondo)', stroke: color }}
+                  />
+                </g>
+              )
+            })}
+          </g>
+
           {/* Géneros */}
           {GENEROS.map((g) => {
             const p = pos[g.id]
@@ -1276,6 +1375,58 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, plegadas, refs,
             })}
           </g>
 
+          {/* Rombos de los samples donde nacieron (relleno del color de su género) con su año y su nombre */}
+          <g data-rombos-samples>
+            {rombos.map((s) => {
+              const elegido = s.id === samp
+              return (
+                <g
+                  key={s.id}
+                  data-sample={s.id}
+                  data-sample-origen={s.de}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Sample: ${s.n}, ${s.y}`}
+                  aria-pressed={elegido}
+                  className="cursor-pointer outline-none"
+                  style={{ opacity: luzSample(s), transition: transicion }}
+                  onClick={() => onSample(s.id)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSample(s.id))}
+                >
+                  <rect x={s.x - 11} y={s.yy - 11} width="22" height="22" fill="transparent" />
+                  {conNombre.has(s.id) && <rect x={s.x - 10} y={s.yy + 8} width={(s.n.length + 7) * 6.8 + 14} height="20" fill="transparent" />}
+                  <rect
+                    x={s.x - 7}
+                    y={s.yy - 7}
+                    width="14"
+                    height="14"
+                    rx="2"
+                    transform={`rotate(45 ${s.x} ${s.yy})`}
+                    strokeWidth={elegido ? 3.2 : 2.5}
+                    style={{ fill: colorDe(POR_ID[s.de]), stroke: elegido ? 'var(--color-fijate)' : 'var(--color-fondo)' }}
+                  />
+                  <text
+                    data-nombre-sample
+                    x={s.x + 2}
+                    y={s.yy + 22}
+                    opacity={conNombre.has(s.id) ? 1 : 0}
+                    fontSize="12"
+                    paintOrder="stroke"
+                    strokeWidth="4"
+                    strokeLinejoin="round"
+                    className="font-bold"
+                    style={{ fill: 'var(--color-zinc-900)', stroke: 'var(--color-fondo)', pointerEvents: conNombre.has(s.id) ? undefined : 'none' }}
+                  >
+                    <tspan className="font-dato font-normal" style={{ fill: 'var(--color-zinc-500)' }}>
+                      {s.y}
+                    </tspan>{' '}
+                    · {s.n}
+                  </text>
+                </g>
+              )
+            })}
+          </g>
+
           {/* Una fila plegada se abre tocándola en cualquier parte de su línea */}
           <g data-zonas-plegadas>
             {[...bandas.filter((b) => b.plegada), ...carrilesPlegados].map((b) => (
@@ -1337,6 +1488,35 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, plegadas, refs,
                     style={{ fill: 'var(--color-zinc-900)', stroke: 'var(--color-fondo)' }}
                   >
                     {o.n}
+                  </text>
+                </g>
+              ))}
+              {/* Sus canciones clave: una nota en su año y el título */}
+              {artistas.canciones.map((c) => (
+                <g
+                  key={c.t}
+                  data-cancion={c.t}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${c.t}, ${c.a}, ${c.y}: ver en la ficha`}
+                  className="cursor-pointer outline-none"
+                  onClick={() => onArtista(`♪${c.t}`)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onArtista(`♪${c.t}`))}
+                >
+                  <rect x={c.x - 7} y={c.yy - 17} width={c.t.length * 6.6 + 20} height="22" fill="transparent" />
+                  <circle cx={c.x} cy={c.yy} r="4.2" style={{ fill: colorDe(gArt) }} />
+                  <rect x={c.x + 2.6} y={c.yy - 14} width="1.8" height="14" style={{ fill: colorDe(gArt) }} />
+                  <text
+                    x={c.x + 9}
+                    y={c.yy + 4}
+                    fontSize="12"
+                    paintOrder="stroke"
+                    strokeWidth="4"
+                    strokeLinejoin="round"
+                    className="font-semibold italic"
+                    style={{ fill: 'var(--color-zinc-800)', stroke: 'var(--color-fondo)' }}
+                  >
+                    {c.t}
                   </text>
                 </g>
               ))}
@@ -1476,7 +1656,7 @@ function BotonSpotify() {
   )
 }
 
-function PanelGenero({ id, gens, artista, av, onCerrar, onElegir, onInvento }) {
+function PanelGenero({ id, gens, artista, av, onCerrar, onElegir, onInvento, onSample }) {
   const g = POR_ID[id]
   const caja = useRef(null)
   const reducir = useReducedMotion()
@@ -1495,6 +1675,8 @@ function PanelGenero({ id, gens, artista, av, onCerrar, onElegir, onInvento }) {
     return () => clearTimeout(t)
   }, [artista, reducir])
   const maquinas = INVENTOS_DE[id] || []
+  const canciones = cancionesDe(id)
+  const samples = SAMPLES_DE[id] || []
   const quien = gens.filter((x) => loEscuchaban(g, x)).map((x) => x.quien)
   const quienTexto = quien.length > 1 ? `${quien.slice(0, -1).join(', ')} y ${quien.at(-1)}` : quien[0]
   const hijos = (HIJOS[id] || []).slice().sort((a, b) => POR_ID[a].y - POR_ID[b].y)
@@ -1619,6 +1801,39 @@ function PanelGenero({ id, gens, artista, av, onCerrar, onElegir, onInvento }) {
           )
         })}
       </ul>
+      {canciones.length > 0 && (
+        <>
+          <h3 className="mt-5 font-titulo text-lg font-bold">Canciones clave</h3>
+          <ul className="mt-1.5 flex flex-col gap-1.5" data-canciones-ficha>
+            {canciones.map((c) => {
+              const luz = resaltado === `♪${c.t}`
+              return (
+                <li key={c.t} data-artista-ficha={`♪${c.t}`}>
+                  <Pulsable
+                    tipo="tarjeta"
+                    href={enSpotify(`${c.a} ${c.t}`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-spotify={`${c.a} ${c.t}`}
+                    data-resaltado={luz ? '' : undefined}
+                    aria-label={`${c.t}, de ${c.a}, en Spotify`}
+                    className={`flex min-h-11 items-center gap-3 rounded-xl border-2 py-2 pr-2 pl-3 text-zinc-800 transition-colors duration-300 ${
+                      luz ? 'border-fijate bg-fijate-suave' : 'border-transparent bg-zinc-100'
+                    }`}
+                  >
+                    <span className="w-10 shrink-0 font-dato text-sm text-zinc-500 tabular-nums">{c.y}</span>
+                    <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                      <span className="font-semibold">{c.t}</span>
+                      <span className="text-sm text-zinc-500">{c.a}</span>
+                    </span>
+                    <BotonSpotify />
+                  </Pulsable>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
       {g.x?.length > 0 && (
         <>
           <h3 className="mt-5 font-titulo text-lg font-bold">También aportaron</h3>
@@ -1648,6 +1863,16 @@ function PanelGenero({ id, gens, artista, av, onCerrar, onElegir, onInvento }) {
                 </Pulsable>
               )
             })}
+          </div>
+        </>
+      )}
+      {samples.length > 0 && (
+        <>
+          <h3 className="mt-5 font-titulo text-lg font-bold">Sus samples</h3>
+          <div className="mt-1.5 flex flex-col gap-1.5" data-samples-ficha>
+            {samples.map((k) => (
+              <FilaSample key={k} id={k} desde={id} onSample={onSample} />
+            ))}
           </div>
         </>
       )}
@@ -1777,6 +2002,132 @@ function PanelInvento({ id, onCerrar, onElegir }) {
         </div>
       ) : (
         <p className="text-zinc-600">Cambió cómo escuchamos todos los géneros, no uno en especial.</p>
+      )}
+    </motion.aside>
+  )
+}
+
+/* ---------- ficha de un sample ---------- */
+
+/** Rombo de un sample: relleno del color del género donde nació. */
+const RomboSample = ({ s, className = 'size-3' }) => (
+  <span aria-hidden className={`${className} shrink-0 rotate-45 rounded-[2px]`} style={{ background: colorDe(POR_ID[s.de]) }} />
+)
+
+/** Un sample en la ficha de un género: de dónde viene o, si nació ahí, a dónde llegó. Tocarlo abre su ficha. */
+function FilaSample({ id, desde, onSample }) {
+  const s = SAMPLE[id]
+  const { a } = partesCancion(s.o)
+  const nacio = s.de === desde
+  const lista = (ids) => ids.map((g) => POR_ID[g].n).join(', ')
+  return (
+    <Pulsable
+      tipo="tarjeta"
+      data-ir-sample={id}
+      onClick={() => onSample(id)}
+      className="flex min-h-11 items-center gap-3 rounded-xl bg-zinc-100 py-2 pr-3 pl-3.5 text-left text-zinc-800"
+    >
+      <RomboSample s={s} />
+      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="font-semibold">{s.n}</span>
+        <span className="text-sm text-zinc-500">
+          {a}, <span className="font-dato tabular-nums">{s.y}</span> · {nacio ? `nació aquí → ${lista(Object.keys(s.g))}` : `del ${POR_ID[s.de].n}`}
+        </span>
+      </span>
+      <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="m9 6 6 6-6 6" />
+      </svg>
+    </Pulsable>
+  )
+}
+
+function PanelSample({ id, onCerrar, onElegir }) {
+  const s = SAMPLE[id]
+  const caja = useRef(null)
+  useEffect(() => {
+    caja.current?.scrollTo(0, 0)
+  }, [id])
+  const { a, t } = partesCancion(s.o)
+  return (
+    <motion.aside
+      ref={caja}
+      role="dialog"
+      aria-label={`Ficha del sample ${s.n}`}
+      data-panel-sample={id}
+      initial={{ y: '105%' }}
+      animate={{ y: 0 }}
+      exit={{ y: '105%' }}
+      transition={RESORTE.suave}
+      className="fixed inset-x-0 bottom-0 z-30 max-h-[62dvh] overflow-y-auto rounded-t-3xl border border-zinc-200 bg-white px-5 pt-4 shadow-2xl lg:inset-x-auto lg:top-4 lg:right-4 lg:bottom-4 lg:max-h-none lg:w-[420px] lg:rounded-3xl"
+      style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-700">
+          <RomboSample s={s} className="size-2.5" />
+          Sample · {TIPOS_SAMPLE[s.t]}
+        </span>
+        <Pulsable onClick={onCerrar} aria-label="Cerrar la ficha" className="grid size-11 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-700">
+          <Cerrar className="size-5" />
+        </Pulsable>
+      </div>
+      <h2 className="mt-2 font-titulo text-3xl font-extrabold leading-tight tracking-tight">{s.n}</h2>
+      <h3 className="mt-4 font-titulo text-lg font-bold">La original</h3>
+      <Pulsable
+        tipo="tarjeta"
+        href={enSpotify(`${a} ${t}`)}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-spotify={`${a} ${t}`}
+        aria-label={`${t}, de ${a}, en Spotify`}
+        className="mt-1.5 flex min-h-11 items-center gap-3 rounded-xl bg-zinc-100 py-2 pr-2 pl-3 text-zinc-800"
+      >
+        <span className="w-10 shrink-0 font-dato text-sm text-zinc-500 tabular-nums">{s.y}</span>
+        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="font-semibold">{t}</span>
+          <span className="text-sm text-zinc-500">{a}</span>
+        </span>
+        <BotonSpotify />
+      </Pulsable>
+      <p className="mt-4 text-lg leading-relaxed text-zinc-700">{s.q}</p>
+      <h3 className="mt-5 font-titulo text-lg font-bold">Nació en</h3>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        <Ficha id={s.de} onElegir={onElegir} />
+      </div>
+      <h3 className="mt-5 font-titulo text-lg font-bold">Viajó a</h3>
+      <div className="mt-1.5 flex flex-wrap gap-1.5" data-viajo-a>
+        {llegadas(s).map(([g]) => (
+          <Ficha key={g} id={g} onElegir={onElegir} />
+        ))}
+      </div>
+      {s.e.length > 0 && (
+        <>
+          <h3 className="mt-5 font-titulo text-lg font-bold">Dónde se oye</h3>
+          <ul className="mt-1.5 flex flex-col gap-1.5">
+            {s.e.map((e) => {
+              const q = busquedaEjemplo(e)
+              return (
+                <li key={e}>
+                  {q ? (
+                    <Pulsable
+                      tipo="tarjeta"
+                      href={`https://open.spotify.com/search/${encodeURIComponent(q)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-spotify={q}
+                      aria-label={`${e} en Spotify`}
+                      className="flex min-h-11 items-center gap-3 rounded-xl bg-zinc-100 py-2 pr-2 pl-3 font-semibold text-zinc-800"
+                    >
+                      <span className="min-w-0 flex-1">{e}</span>
+                      <BotonSpotify />
+                    </Pulsable>
+                  ) : (
+                    <p className="flex min-h-11 items-center rounded-xl border-2 border-zinc-100 px-3 py-2 text-zinc-700">{e}</p>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
     </motion.aside>
   )

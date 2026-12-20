@@ -5,6 +5,23 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-20-historia-samples',
+    fecha: '20 dic 2026',
+    titulo: 'Canciones y samples en la historia',
+    cosas: [
+      {
+        texto: 'Al tocar un género de la **Historia de la música**, encima de su línea salen sus **canciones clave** (♪ en su año). Tócalas y en la ficha se encienden con su botón de **Spotify**.',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+      {
+        texto: 'Los **samples** viajan: un **rombo** nace en el género de la canción original y una **línea punteada** lo lleva a los géneros que lo usaron. El **Amen break** sale del funk de 1969 y llega al hip hop y al jungle; el **Dem Bow**, del dancehall al reggaetón.',
+      },
+      {
+        texto: 'En **Capas**, prende **«Rombo = sample»** para ver los 20 a la vez. Cada sample trae su ficha: la original, qué es y dónde se oye.',
+      },
+    ],
+  },
+  {
     id: '2026-12-20-historia-urbano',
     fecha: '20 dic 2026',
     titulo: '37 géneros nuevos en la historia',
