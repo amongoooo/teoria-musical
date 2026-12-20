@@ -28,6 +28,7 @@ export function profundidad(ruta) {
   if (ruta.pagina === 'vocabulario') return ruta.id ? 3 : 2
   if (ruta.pagina === 'gigantes') return /^(cancion|artista|genero)\//.test(ruta.id ?? '') ? 2 : 1 // apartados y, más adentro, cada ficha
   if (ruta.pagina === 'curso' || ruta.pagina === 'generos') return ruta.id ? 2 : 1
+  if (ruta.pagina === 'historia') return ruta.id ? 2 : 1 // el mapa y, más adentro, «Mi avance»
   if (ruta.pagina === 'apuntes') return 1 // los apuntes de una lección (desde Aprender › Apuntes)
   return 1 // módulo y explorador del círculo
 }
