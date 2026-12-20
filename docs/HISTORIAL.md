@@ -732,3 +732,58 @@ Pedido del usuario: «un MODO "Mi avance": una vista aparte del mapa, más peque
 - **Página** (`pages/HistoriaAvance.jsx`, `#/historia/avance`, profundidad 2): cabecera ‹ + «Mi avance»; el **mapa compacto** (SVG a lo ancho, scroll solo de arriba abajo): filas con su nombre (halo), cuenta «x/y» y puntitos verde ✓ / aro de oro / gris velado; la **línea** se arrastra desde el mapa o desde la **tira de años** fija con su píldora (`role="slider"`, teclado); **globito** al tocar un puntito con `BotonEstudie` y «Ver en el mapa ›»; **tarjeta** con «Estudiaste hasta», «x de y géneros», barra, «Te faltan N» (Hoja `ListaFalta`) y «+N después»; «Al día» en verde. En el mapa (`pages/Historia.jsx`): botón **«✓ N»** junto al buscador (`data-boton-avance`) y «Lo estudié» (o «Lo dominaste en el Árbol de géneros») en la ficha de cada género.
 - **Arreglo durante la prueba**: con la línea en 1600, tocar un género de 1600 agarraba la línea; ahora si el dedo cae a menos de 10 px de un puntito gana el puntito.
 - **Pruebas**: `docs/pruebas/historia.mjs` (además: 16 parejas, 134 puntitos en carriles sin encimarse, imán en 1970; Playwright: el trap dominado cuenta solo, «Lo estudié» en la ficha del ska, `#/historia/avance` sin scroll de lado, línea en 1900, arrastrar a 1970 con «1 de 73 géneros», verde / oro / gris, «+1 después», marcar desde el puntito y desde «Lo que falta», «Al día» en 1600, se guarda al recargar, «Ver en el mapa» abre la ficha y la ‹ vuelve): TODO BIEN a 375 px claro y oscuro y 1280 px.
+
+## Historia de la música: 37 géneros nuevos y la familia Urbano latino (2026-12-20)
+
+Pedido del usuario: agregar géneros importantes que faltaban. De los orígenes: flamenco, rumba cubana, bomba y plena, kompa, champeta, huayno, klezmer, gamelan, bhangra, enka, krautrock, industrial y hardcore punk. De la actualidad: jersey club, gqom, afro house, synthwave, vaporwave, future bass, rage, plugg, hardstyle, zouk, kizomba y dangdut. Y sobre todo el urbano de México y Latinoamérica. Pidió revisar en fuentes año, lugar, padres, artistas y sus años, «nada inventado», y decir cuando una escena es muy nueva o no tiene fuentes. Propuesta aprobada («Aprobar todo»): https://claude.ai/artifact/UNbDmjpMqWfEQpD91iCQ7s
+- **171 géneros** (37 nuevos al final de `GENEROS`, `content/historia.js`):
+  - Orígenes: flamenco, rumba cubana (`rumbacub`: el id `rumba` ya era la congoleña), bomba y plena, kompa, champeta, huayno, cumbia peruana y chicha, klezmer, gamelan, bhangra, enka, krautrock, industrial, hardcore punk y kwaito (sin kwaito no se entienden el gqom ni el amapiano).
+  - Actualidad: jersey club, gqom, afro house, synthwave, vaporwave, future bass, rage, plugg y pluggnb, hardstyle, zouk, kizomba y dangdut.
+  - Urbano y México: reggaetón mexa (o ñero), cumbia sonidera, cumbia rebajada, tribal guarachero, sierreño, cumbia villera, RKT, neoperreo, guaracha (aleteo; no es la guaracha cubana) y funk automotivo (= «phonk brasileño»).
+- **Familia nueva `urbano` «Urbano latino»** en `var(--color-fucsia)` (color nuevo en `index.css`, claro y oscuro), justo después de «Caribe» (que ya no dice «reggae y reggaetón»). Van en ella reggaetón, urbano latino, dembow dominicano y funk carioca, que se mudan, más mexa, RKT, neoperreo y funk automotivo: 8 géneros, 13 familias. **Sin región nueva.**
+- **Lo que no entró como género aparte**, y por qué:
+  - Corridos bélicos: es la rama más dura de los tumbados; se agregó a su descripción, con Luis R Conriquez.
+  - Cumbia 420: va dentro del RKT.
+  - Pluggnb, afro tech y koplo: van dentro de plugg, afro house y dangdut.
+  - Phonk brasileño: es el mismo funk automotivo.
+  - Baltimore club, piseiro y forró: quedan para después.
+  - Reparto cubano, brega funk y cuarteto: hay pocas fuentes firmes.
+  - Trap argentino, reggaetón chileno y rap mexicano: son acentos locales del urbano y del rap.
+- **Linaje cambiado**:
+  - Kraftwerk viene del krautrock (antes, de la psicodelia).
+  - El jazz latino suma la rumba cubana, y la salsa, la bomba y plena.
+  - El minimalismo suma el gamelan.
+  - El grunge viene del hardcore (antes, del punk) y el pop punk lo suma.
+  - Los corridos tumbados vienen del sierreño (antes, del norteño).
+  - El amapiano suma el kwaito.
+  - El phonk ya no viene del funk carioca: el funk automotivo viene de los dos.
+  - En «Música española», Paco de Lucía, Camarón y Rosalía pasan al flamenco; quedan Gaspar Sanz (1674) y Santiago de Murcia (Códice Saldívar).
+  - La descripción de la cumbia apunta a sus ramas (sonidera, rebajada, chicha y villera).
+- **`EPOCAS`**: cada género nuevo con al menos un artista con años de fuentes. Algunos años son de **un solo lanzamiento**, porque no se encontró más:
+  - Guaracha: Víctor Cárdenas 2021 («Que tú me beses») y Marcela Reyes 2022 («Guaro», su primer sencillo independiente). Ni su inicio ni el del género (≈ 2012, década de 2010 según Wikipedia) tienen fecha firme.
+  - Plugg: BeatPluggz 2013.
+  - Vaporwave: Chuck Person 2010, Macintosh Plus 2011 y James Ferraro 2011.
+  - Funk automotivo: DJ GBR 2016 y «Automotivo Bibi Fogosa», 2023–24.
+  - Champeta: Elio Boom 1998 («La Turbina»).
+  - Bhangra: Alaap 1977 y Heera 1979 (los años en que se fundaron).
+- **Fechas aproximadas o en duda**, dichas en la descripción:
+  - La cumbia rebajada: las fuentes dicen mediados de los 60 o los 90.
+  - El reggaetón mexa nace hacia 2018, con raíces en los 2000 (cumbiatón, Pablito Mix).
+  - El RKT nace hacia 2011 y explota en 2020.
+  - Del rage solo hay unos pocos años (2020).
+- **`INVENTOS`** (`g`, de donde sale `INVENTOS_DE`):
+  - SoundCloud suma plugg, rage y neoperreo.
+  - TikTok suma funk automotivo y mexa.
+  - YouTube suma vaporwave.
+  - El casete suma la rebajada.
+  - La TR-909 suma el hardstyle.
+- **`DEL_ARBOL`**: 17 parejas, porque el **jersey club** del Árbol de géneros ya tiene pareja y dominarlo lo marca en Mi avance.
+- **Pruebas**: `docs/pruebas/historia.mjs` revisa ahora:
+  - 171 géneros, cada padre nace antes o el mismo año que su hijo, y cada género va en una familia que existe.
+  - Urbano latino con sus 8 géneros y 13 familias.
+  - El linaje nuevo: sierreño → tumbados, sonidera → mexa, villera → RKT, y el phonk sin el funk carioca.
+  - 17 parejas con el jersey club, y Mi avance con 171 puntitos sin encimarse.
+  - «Plegar todas» = `FAMILIAS.length` + inventos.
+  - Con kompa y zouk, el rocksteady quedó en un carril **arriba** del ska, así que la prueba de «las filas del ska bajan» ahora mira el dub.
+
+  Resultado: TODO BIEN (291) a 375 px claro y oscuro y 1280 px. Además se revisó a ojo la ficha del reggaetón mexa (artistas en fucsia, línea desde la sonidera).

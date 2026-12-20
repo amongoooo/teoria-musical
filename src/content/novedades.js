@@ -5,6 +5,24 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-20-historia-urbano',
+    fecha: '20 dic 2026',
+    titulo: '37 géneros nuevos en la historia',
+    cosas: [
+      {
+        texto: 'La **Historia de la música** ya tiene **171 géneros**. Llega la familia **Urbano latino** (en fucsia): reggaetón, dembow, funk carioca y los nuevos **reggaetón mexa**, **RKT**, **neoperreo** y **funk automotivo**.',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+      {
+        texto: 'También: **flamenco**, **cumbia sonidera** y **rebajada**, **sierreño** (de él vienen los corridos tumbados), **cumbia villera**, **chicha**, **tribal guarachero**, **guaracha**, **krautrock**, **hardcore punk**, **jersey club**, **gqom**, **afro house**, **synthwave**, **dangdut** y más, cada uno con sus artistas en su época.',
+      },
+      {
+        texto: 'El **jersey club** que domines en el **Árbol de géneros** ya cuenta solo en **Mi avance**.',
+        donde: { etiqueta: 'Abrir Mi avance', href: '#/historia/avance' },
+      },
+    ],
+  },
+  {
     id: '2026-12-20-historia-avance',
     fecha: '20 dic 2026',
     titulo: 'Tu avance en la historia de la música',
