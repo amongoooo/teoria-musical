@@ -105,6 +105,10 @@
   --color-rosa-relleno: #9e5e8a;
   --color-rosa-tinta: #945781;
   --color-rosa-suave: #f8eaf3;
+  --color-fucsia: #c2187f;
+  --color-fucsia-relleno: #a8146e;
+  --color-fucsia-tinta: #a8146e;
+  --color-fucsia-suave: #fbe4f1;
   --color-indigo: #3859b3;
   --color-indigo-relleno: #3859b3;
   --color-indigo-tinta: #3859b3;
@@ -256,6 +260,9 @@
   --color-rojo-suave: #4c2a31;
   --color-rosa-tinta: #d28ebc;
   --color-rosa-suave: #423346;
+  --color-fucsia: #e254a6;
+  --color-fucsia-tinta: #f07cc0;
+  --color-fucsia-suave: #46243a;
   --color-indigo: #4667ba;
   --color-indigo-tinta: #829bd4;
   --color-indigo-suave: #272f49;

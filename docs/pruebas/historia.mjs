@@ -1,5 +1,5 @@
 // node + Playwright de la Historia de la música (#/historia): datos válidos (padres que existen y nacen antes, presencia,
-// regiones, años de los artistas e inventos), tarjetita en Herramientas, el árbol con sus 134 géneros, las tres capas (tamaño = impacto, mancha = presencia, fondo =
+// regiones, años de los artistas e inventos), tarjetita en Herramientas, el árbol con sus 171 géneros, las tres capas (tamaño = impacto, mancha = presencia, fondo =
 // región), el linaje encendido y la ficha que no tapa el mapa, generaciones según el año de nacimiento (guardado),
 // buscar un artista, regiones que se aíslan y nada más ancho que la pantalla. El mapa es el fondo de toda la pantalla, los
 // filtros flotan siempre a la vista (también al mover el mapa) y hay zoom: botones, dos dedos y Ctrl + rueda.
@@ -14,6 +14,7 @@ import { createRequire } from 'node:module'
 import {
   CARRILES,
   EPOCAS,
+  FAMILIAS,
   GENEROS,
   INVENTOS,
   INVENTOS_DE,
@@ -44,9 +45,12 @@ const ok = (cond, texto) => {
 }
 
 // --- node: los datos
-ok(GENEROS.length === 134, `134 géneros (${GENEROS.length})`)
+ok(GENEROS.length === 171, `171 géneros (${GENEROS.length})`)
 ok(GENEROS.every((g) => g.p.every((p) => POR_ID[p])), 'cada «viene de» existe')
 ok(GENEROS.every((g) => g.p.every((p) => POR_ID[p].y <= g.y)), 'cada padre nace antes que su hijo')
+ok(FAMILIAS.length === 13 && GENEROS.filter((g) => g.f === 'urbano').length === 8, 'la familia Urbano latino con sus 8 géneros (13 familias)')
+ok(GENEROS.every((g) => FAMILIAS.some((f) => f.id === g.f)), 'cada género va en una familia que existe')
+ok(POR_ID.tumbados.p.includes('sierreno') && POR_ID.mexa.p.includes('sonidera') && POR_ID.rkt.p.includes('cumbiavillera') && !POR_ID.phonk.p.includes('funkcarioca'), 'linaje nuevo: sierreño → tumbados, sonidera → mexa, villera → RKT; el phonk ya no viene del funk')
 ok(GENEROS.every((g) => g.s && g.g && g.d), 'cada género dice qué es, cómo suena y por qué gustó')
 ok(new Set(GENEROS.map((g) => g.id)).size === GENEROS.length, 'ids de género sin repetir')
 // Años de los artistas: cada nombre es de «Los que más influyeron» o «También aportaron», tramos en orden y dentro de 1600–hoy.
@@ -88,9 +92,10 @@ const tu = generaciones(2003).find((g) => g.id === 'tu')
 ok(tu.a === 2016 && lomasDe(tu).some((g) => g.id === 'urbano'), 'naciste en 2003: tu música incluye lo urbano')
 
 // Mi avance: el mapa compacto, la línea con imán en las décadas y las parejas con el Árbol de géneros.
-ok(Object.values(DEL_ARBOL).every((id) => POR_ID[id]) && Object.keys(DEL_ARBOL).length === 16, '16 géneros del Árbol con pareja en la Historia')
+ok(Object.values(DEL_ARBOL).every((id) => POR_ID[id]) && Object.keys(DEL_ARBOL).length === 17, '17 géneros del Árbol con pareja en la Historia')
+ok(DEL_ARBOL.jersey === 'jersey', 'el Jersey club del Árbol tiene pareja')
 const LA = acomodoAvance(351)
-ok(LA.filas.reduce((s, f) => s + f.pts.length, 0) === GENEROS.length, 'Mi avance: los 134 géneros en sus filas')
+ok(LA.filas.reduce((s, f) => s + f.pts.length, 0) === GENEROS.length, 'Mi avance: los 171 géneros en sus filas')
 ok(LA.filas.every((f) => f.pts.every((p, i) => f.pts.every((q, j) => i === j || p.c !== q.c || Math.abs(p.x - q.x) >= 10.9))), 'Mi avance: en un carril los puntitos no se enciman')
 ok(anioAvance(xAvance(1969, 351), 351) === 1970 && anioAvance(xAvance(1965, 351), 351) === 1965 && anioAvance(xAvance(1850, 351), 351) === 1850, 'la línea: imán en las décadas, año por año fuera de él')
 
@@ -205,7 +210,7 @@ for (const [ancho, tema] of [
   ok(new Set(await ysDe('pop')).size > 1, `${n}: tocar la línea plegada la abre`)
   await p.locator('[data-plegar-todo="plegar"]').click()
   await p.waitForTimeout(500)
-  ok((await p.locator('[data-etiqueta][data-plegada]').count()) === 13 && (await p.locator('[data-carril][data-plegada]').count()) === CARRILES.length, `${n}: «Plegar todas» pliega las 12 familias y los inventos`)
+  ok((await p.locator('[data-etiqueta][data-plegada]').count()) === FAMILIAS.length + 1 && (await p.locator('[data-carril][data-plegada]').count()) === CARRILES.length, `${n}: «Plegar todas» pliega las ${FAMILIAS.length} familias y los inventos`)
   const altoPlegado = await p.locator('[data-mapa-historia] svg').evaluate((s) => s.viewBox.baseVal.height)
   ok(altoPlegado < 1200, `${n}: todo plegado, el mapa es corto (${Math.round(altoPlegado)} px)`)
   await foto('9-todo-plegado')
@@ -296,13 +301,13 @@ for (const [ancho, tema] of [
 
   // Artistas en su época: al abrir el ska, sus filas bajan y sus artistas salen arriba de su línea.
   const cy = (id) => p.locator(`[data-genero="${id}"] circle`).evaluate((c) => Number(c.getAttribute('cy')))
-  const yRock = await cy('rocksteady')
+  const yDub = await cy('dub')
   const yHip = await cy('hiphop')
   await p.locator('[data-buscar-historia]').fill('ska')
   await p.locator('[data-resultado="ska"]').first().click()
   await p.waitForSelector('[data-panel-historia="ska"]')
   await p.waitForTimeout(800)
-  ok((await cy('rocksteady')) > yRock + 40 && (await cy('hiphop')) === yHip, `${n}: las filas del ska bajan y las de arriba se quedan`)
+  ok((await cy('dub')) > yDub + 40 && (await cy('hiphop')) === yHip, `${n}: las filas del ska bajan y las de arriba se quedan`)
   ok((await p.locator('[data-artistas="ska"] [data-artista]').count()) === 4, `${n}: 4 artistas del ska sobre su línea`)
   ok((await p.locator('[data-artista="The Skatalites"] rect[rx]').count()) === 2, `${n}: los Skatalites con dos barritas`)
   ok(await p.locator('[data-artista="Prince Buster"]').isVisible(), `${n}: los artistas se ven`)
@@ -318,7 +323,7 @@ for (const [ancho, tema] of [
   await p.locator('[aria-label="Cerrar la ficha"]').click()
   await p.waitForSelector('[data-panel-historia]', { state: 'detached' })
   await p.waitForTimeout(800)
-  ok((await p.locator('[data-artistas]').count()) === 0 && (await cy('rocksteady')) === yRock, `${n}: al cerrar, las filas vuelven`)
+  ok((await p.locator('[data-artistas]').count()) === 0 && (await cy('dub')) === yDub, `${n}: al cerrar, las filas vuelven`)
 
   // Inventos: su ficha, sus ejemplos con Spotify y sus géneros unidos con una línea.
   await p.locator('[data-invento="tr-808"]').click()
