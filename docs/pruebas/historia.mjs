@@ -40,7 +40,7 @@ const ok = (cond, texto) => {
 // --- node: los datos
 ok(GENEROS.length === 134, `134 géneros (${GENEROS.length})`)
 ok(GENEROS.every((g) => g.p.every((p) => POR_ID[p])), 'cada «viene de» existe')
-ok(GENEROS.every((g) => g.p.every((p) => POR_ID[p].y <= g.y + 5)), 'cada padre nace antes que su hijo (o casi a la vez)')
+ok(GENEROS.every((g) => g.p.every((p) => POR_ID[p].y <= g.y)), 'cada padre nace antes que su hijo')
 ok(GENEROS.every((g) => g.s && g.g && g.d), 'cada género dice qué es, cómo suena y por qué gustó')
 ok(new Set(GENEROS.map((g) => g.id)).size === GENEROS.length, 'ids de género sin repetir')
 // Años de los artistas: cada nombre es de «Los que más influyeron» o «También aportaron», tramos en orden y dentro de 1600–hoy.
@@ -119,12 +119,28 @@ for (const [ancho, tema] of [
     return b && b.y >= 0 && b.y + b.height <= 800 && b.x >= 0 && b.x + b.width <= ancho
   }
   ok((await enPantalla('[data-menu="epoca"]')) && (await enPantalla('[data-menu="region"]')) && (await enPantalla('[data-buscar-historia]')), `${n}: los filtros siguen a la vista al mover el mapa`)
-  const anios = (lado) =>
-    p.locator(`[data-eje="${lado}"] span`).evaluateAll((ss, w) => ss.filter((e) => { const r = e.getBoundingClientRect(); return /^\d{4}$/.test(e.textContent) && r.left >= 0 && r.right <= w }).map((e) => e.textContent), ancho)
-  ok((await anios('arriba')).length >= 1 && (await anios('abajo')).length >= 1, `${n}: los años siguen a la vista arriba y abajo (${(await anios('arriba')).join(' ')})`)
-  const b1 = await p.locator('[data-eje="arriba"]').boundingBox()
+  const anios = await p.locator('[data-eje="abajo"] [data-anio]').evaluateAll((ss, w) => ss.filter((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= w }).map((e) => e.textContent), ancho)
+  ok(anios.length >= 1, `${n}: los años siguen a la vista abajo (${anios.join(' ')})`)
+  ok((await p.locator('[data-eje="arriba"]').count()) === 0, `${n}: ya no hay tira de años arriba`)
   const b2 = await p.locator('[data-eje="abajo"]').boundingBox()
-  ok(b1.y > 90 && b1.y < 140 && Math.abs(b2.y + b2.height - 800) < 1, `${n}: una tira debajo de los filtros y otra hasta abajo`)
+  ok(Math.abs(b2.y + b2.height - 800) < 1, `${n}: la tira de años va hasta abajo`)
+  // La muesca de cada año cae justo bajo su línea y el número queda centrado en ella.
+  const alineados = await p.evaluate(() => {
+    const lineas = [...document.querySelectorAll('[data-mapa-historia] svg > line')].map((l) => l.getBoundingClientRect())
+    return [...document.querySelectorAll('[data-muesca]')]
+      .map((m) => {
+        const r = m.getBoundingClientRect()
+        const t = document.querySelector(`[data-anio="${m.dataset.muesca}"]`)?.getBoundingClientRect()
+        if (r.left < 30 || r.right > innerWidth - 30 || !t) return null
+        const x = (r.left + r.right) / 2
+        const linea = lineas.some((l) => Math.abs((l.left + l.right) / 2 - x) < 1)
+        return linea && Math.abs((t.left + t.right) / 2 - x) < 1.5
+      })
+      .filter((v) => v !== null)
+  })
+  ok(alineados.length >= 1 && alineados.every(Boolean), `${n}: muesca bajo la línea de cada año y el número centrado (${alineados.length})`)
+  const grupo = await p.locator('[data-zoom-historia]').boundingBox()
+  ok(grupo.y < 220, `${n}: el zoom y plegar van arriba con los demás botones`)
   const etq = await p.locator('[data-mapa-historia] svg > g:last-child').getAttribute('transform')
   ok(/translate\(900/.test(etq), `${n}: los nombres de las familias se quedan a la izquierda`)
 
@@ -158,6 +174,43 @@ for (const [ancho, tema] of [
   await p.reload()
   await p.waitForSelector('[data-mapa-historia]')
   await p.waitForTimeout(500)
+
+  // Plegar: una familia se vuelve una línea con solo sus puntos; tocarla la abre; el botón pliega o despliega todas.
+  const ysDe = (fam) =>
+    p.evaluate((ids) => ids.map((id) => Number(document.querySelector(`[data-genero="${id}"] circle`).getAttribute('cy'))), GENEROS.filter((g) => g.f === fam).map((g) => g.id))
+  const nombreLuz = (id) => p.locator(`[data-nombre="${id}"]`).evaluate((t) => getComputedStyle(t).opacity)
+  await p.locator('[data-mapa-historia]').evaluate((w) => w.scrollTo(0, 0))
+  await p.waitForTimeout(150)
+  ok(new Set(await ysDe('pop')).size > 1, `${n}: el pop abierto tiene varias filas`)
+  await p.locator('[data-etiqueta="pop"]').click()
+  await p.waitForTimeout(500)
+  ok(new Set(await ysDe('pop')).size === 1 && (await p.locator('[data-etiqueta="pop"]').getAttribute('aria-expanded')) === 'false', `${n}: al tocar «Pop» sus géneros quedan en una línea`)
+  ok(Number(await nombreLuz('tinpan')) === 0 && Number(await nombreLuz('blues')) > 0.5, `${n}: la fila plegada no lleva nombres (las demás sí)`)
+  await foto('8-pop-plegado')
+  await p.locator('[data-abrir-fila="pop"]').click({ position: { x: 600, y: 40 } })
+  await p.waitForTimeout(500)
+  ok(new Set(await ysDe('pop')).size > 1, `${n}: tocar la línea plegada la abre`)
+  await p.locator('[data-plegar-todo="plegar"]').click()
+  await p.waitForTimeout(500)
+  ok((await p.locator('[data-etiqueta][data-plegada]').count()) === 13 && (await p.locator('[data-carril][data-plegada]').count()) === CARRILES.length, `${n}: «Plegar todas» pliega las 12 familias y los inventos`)
+  const altoPlegado = await p.locator('[data-mapa-historia] svg').evaluate((s) => s.viewBox.baseVal.height)
+  ok(altoPlegado < 1200, `${n}: todo plegado, el mapa es corto (${Math.round(altoPlegado)} px)`)
+  await foto('9-todo-plegado')
+  await p.reload()
+  await p.waitForSelector('[data-mapa-historia]')
+  await p.waitForTimeout(500)
+  ok((await p.locator('[data-plegar-todo="desplegar"]').count()) === 1, `${n}: lo plegado se guarda`)
+  // Buscar un género abre su fila.
+  await p.locator('[data-buscar-historia]').fill('Reggae')
+  await p.locator('[data-resultado="reggae"]').first().click()
+  await p.waitForTimeout(700)
+  ok((await p.locator('[data-etiqueta="caribe"]').getAttribute('aria-expanded')) === 'true' && (await p.locator('[data-etiqueta="pop"]').getAttribute('aria-expanded')) === 'false', `${n}: buscar un género abre solo su fila`)
+  await p.locator('[aria-label="Cerrar la ficha"]').click()
+  await p.waitForTimeout(400)
+  await p.locator('[data-plegar-todo="plegar"]').click()
+  await p.locator('[data-plegar-todo="desplegar"]').click()
+  await p.waitForTimeout(500)
+  ok((await p.locator('[data-etiqueta][data-plegada]').count()) === 0, `${n}: «Desplegar todas» las vuelve a abrir`)
 
   // Tocar un género: linaje encendido y ficha.
   await p.locator('[data-genero="reggaeton"] circle').click()

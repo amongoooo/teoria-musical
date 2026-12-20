@@ -1,5 +1,5 @@
-// Historia de la música (#/historia): recuerda tu año de nacimiento (para las generaciones) y las regiones prendidas,
-// solo en este dispositivo: { nacimiento, regiones: ['caribe', 'mexico'] }.
+// Historia de la música (#/historia): recuerda tu año de nacimiento (para las generaciones), las regiones prendidas y las filas plegadas,
+// solo en este dispositivo: { nacimiento, regiones: ['caribe', 'mexico'], plegadas: ['pop', 'grabar'] }.
 const CLAVE = 'teoria-musical:historia:v1'
 
 function leer() {
@@ -29,3 +29,10 @@ export function leerRegiones(validas) {
   return Array.isArray(r) ? r.filter((id) => validas.includes(id)) : []
 }
 export const guardarRegiones = (regiones) => guardar({ regiones })
+
+/** Filas plegadas del mapa (familias y carriles de inventos): solo sus puntos sobre una línea. */
+export function leerPlegadas(validas) {
+  const p = leer().plegadas
+  return Array.isArray(p) ? p.filter((id) => validas.includes(id)) : []
+}
+export const guardarPlegadas = (plegadas) => guardar({ plegadas })

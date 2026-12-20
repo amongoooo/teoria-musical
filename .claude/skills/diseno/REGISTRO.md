@@ -269,3 +269,9 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 - **Ejes fijos**: los años en dos tiras de vidrio fino (`bg-fondo/85` + blur) arriba (bajo los filtros) y abajo, que se deslizan con el mapa.
 - Enlace a Spotify: píldora **oscura** con ▶ (no verde de marca: la app no usa colores de marcas).
 - Evitar `backdrop-filter` dentro de un contenedor con `overflow-x-auto`: Chrome pinta una caja opaca detrás.
+
+## 2026-12-20 · Historia: filas que se pliegan, un solo eje y barras de scroll
+- **Filas plegables** en un lienzo largo: el nombre de la fila es el botón (flechita ⌄ abierta / › plegada); plegada = una línea delgada del color de la fila con solo sus puntos (sin nombres ni manchas), y tocar la línea también la abre. Un botón general pliega o despliega todas.
+- **Controles del mapa juntos arriba**: plegar, + y − en una sola píldora de vidrio (columna en el celular, fila desde 640 px), no sueltos abajo.
+- **Un solo eje de tiempo**, abajo: muesca de 6 px bajo cada línea y el número **centrado** en ella (sin muesca, un número alineado a la izquierda parece desacomodado).
+- **Barras de scroll** de toda la app: delgadas, sin carril, gris del tema al 45 %.

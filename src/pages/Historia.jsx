@@ -13,6 +13,7 @@ import {
   REGION,
   REGIONES,
   CARRILES,
+  FILAS,
   TENDENCIAS,
   acomodar,
   caminoPresencia,
@@ -29,7 +30,7 @@ import {
   tramosDe,
   xDe,
 } from '../content/historia.js'
-import { guardarNacimiento, guardarRegiones, leerNacimiento, leerRegiones } from '../progress/historia.js'
+import { guardarNacimiento, guardarPlegadas, guardarRegiones, leerNacimiento, leerPlegadas, leerRegiones } from '../progress/historia.js'
 import { rutas } from '../router.js'
 import { tinta } from '../ui/color.js'
 import { Atras, Cerrar, Libro, Reproducir } from '../ui/Iconos.jsx'
@@ -54,15 +55,18 @@ import { VIDRIO, VIDRIO_PANEL } from '../ui/vidrio.js'
  * (qué cambió, ejemplos y los géneros que ayudó a crear, unidos con una línea punteada) y, al abrir un género, sus filas de
  * abajo bajan con un resorte y sobre su línea salen sus ARTISTAS en sus años de mayor actividad (una barrita por etapa;
  * tocarla lleva a su botón de Spotify en la ficha).
+ *
+ * Ajustes del 2026-12-20 (pedido del usuario): una sola tira de años, abajo, con su muesca bajo cada línea y el número
+ * centrado; el zoom sube con los demás botones y junto a él, PLEGAR: cada familia y cada carril de inventos se pliega en
+ * una línea con solo sus puntos (tocar su nombre o la línea la abre) y el botón pliega o despliega todas a la vez.
  */
 const ACENTO = 'var(--color-neutro)'
 const ANCHO_PANEL = 420
-/** Alto de los filtros flotantes y de las dos tiras de años (arriba y abajo), en px. El mapa empieza debajo de
- *  los filtros y de la tira de arriba (TOPE, más la zona segura del iPhone; se mide en `vista.current.tope`). */
+/** Alto de los filtros flotantes y de la tira de años (abajo, con las generaciones), en px. El mapa empieza debajo de
+ *  los filtros (TOPE, más la zona segura del iPhone; se mide en `vista.current.tope`). */
 const FILTROS = 108
-const EJE_ARRIBA = 40
-const EJE_ABAJO = 26
-const TOPE = FILTROS + EJE_ARRIBA
+const EJE_ABAJO = 42
+const TOPE = FILTROS
 const ZMIN = 0.25
 const ZMAX = 2.5
 const limitar = (z) => Math.min(ZMAX, Math.max(ZMIN, z))
@@ -78,6 +82,7 @@ export default function Historia() {
   const [regs, setRegs] = useState(() => leerRegiones(REGIONES.map((r) => r.id)))
   const [inv, setInv] = useState(null)
   const [artista, setArtista] = useState(null)
+  const [plegadas, setPlegadas] = useState(() => leerPlegadas(FILAS))
   const [z, setZ] = useState(1)
   const [ancho, setAncho] = useState(esAncho)
   const wrap = useRef(null)
@@ -88,7 +93,7 @@ export default function Historia() {
   const vista = useRef({ z: 1, fin: 0, tope: TOPE })
   const T = () => vista.current.tope
   const reducir = useReducedMotion()
-  const L = useMemo(() => acomodar(capas.im, sel), [capas.im, sel])
+  const L = useMemo(() => acomodar(capas.im, sel, plegadas), [capas.im, sel, plegadas])
   const ultimoL = useRef(L)
   ultimoL.current = L
   const gens = useMemo(() => generaciones(nac), [nac])
@@ -100,7 +105,7 @@ export default function Historia() {
     const w = wrap.current
     if (!w) return
     etiquetas.current?.setAttribute('transform', `translate(${w.scrollLeft / vista.current.z},0)`)
-    // Las tiras de años (fuera del mapa) siguen al mapa de lado y al zoom.
+    // La tira de años (fuera del mapa) sigue al mapa de lado y al zoom.
     tiras.current.forEach((t) => {
       if (!t) return
       t.style.transform = `translateX(${-w.scrollLeft}px)`
@@ -287,6 +292,7 @@ export default function Historia() {
   // Ir al género cuando ya se acomodó con el espacio de sus artistas (el acomodo nuevo llega en el render siguiente).
   const pendiente = useRef(null)
   const abrir = (id, centrar = true) => {
+    desplegar([POR_ID[id].f])
     setSel(id)
     setInv(null)
     setArtista(null)
@@ -301,8 +307,27 @@ export default function Historia() {
     pendiente.current = null
     requestAnimationFrame(() => irA(ir.id, ir.centrar))
   }, [L, sel])
+  /* ---------- plegar filas ---------- */
+
+  const ponerPlegadas = (lista) => {
+    const nuevo = FILAS.filter((id) => lista.includes(id))
+    setPlegadas(nuevo)
+    guardarPlegadas(nuevo)
+  }
+  /** Abre estas filas si estaban plegadas (al ir a un género o a un invento). */
+  const desplegar = (ids) => ids.some((id) => plegadas.includes(id)) && ponerPlegadas(plegadas.filter((id) => !ids.includes(id)))
+  /** Tocar el nombre de una fila (o su línea plegada) la abre o la pliega; «inventos» = los 7 carriles juntos. */
+  const alternarFila = (id) => {
+    const ids = id === 'inventos' ? CARRILES.map((c) => c.id) : [id]
+    const plegar = ids.some((x) => !plegadas.includes(x))
+    ponerPlegadas(plegar ? [...plegadas, ...ids] : plegadas.filter((x) => !ids.includes(x)))
+  }
+  const todoPlegado = plegadas.length === FILAS.length
+  const plegarTodo = () => ponerPlegadas(todoPlegado ? [] : FILAS)
+
   /** Un invento: su ficha y, en el mapa, los géneros que ayudó a crear. */
   const abrirInvento = (id) => {
+    desplegar([INVENTO[id].c])
     setInv(id)
     setSel(null)
     setMas(false)
@@ -378,14 +403,6 @@ export default function Historia() {
     setMas((m) => !m)
   }
 
-  // Los botones de zoom flotan abajo a la derecha, encima de la ficha en el celular y a su lado en la computadora.
-  const posZoom = ancho
-    ? { bottom: 24 + EJE_ABAJO, right: panel ? ANCHO_PANEL + 32 : 16 }
-    : {
-        bottom: sel || inv ? 'calc(62dvh + 12px)' : `calc(${20 + EJE_ABAJO}px + env(safe-area-inset-bottom))`,
-        right: 12,
-      }
-
   return (
     <div className="fixed inset-0 overflow-hidden bg-fondo" data-historia>
       <h1 className="sr-only">Historia de la música: el árbol de la música</h1>
@@ -399,6 +416,8 @@ export default function Historia() {
         regs={regs}
         inv={inv}
         reducir={reducir}
+        plegadas={plegadas}
+        onFila={alternarFila}
         refs={{ wrap, svg, etiquetas, interior }}
         relleno={{
           derecha: ancho && panel ? ANCHO_PANEL + 40 : 24,
@@ -410,10 +429,9 @@ export default function Historia() {
         onArtista={(n) => setArtista({ n, vez: Date.now() })}
       />
 
-      {/* Los años, siempre a la vista: una tira arriba (con las generaciones) y otra abajo */}
-      <TiraAnios lado="arriba" refTira={(el) => ((tiras.current[0] = el), el && api.current.fijarEtiquetas())} z={z} gens={gens} gen={gen} />
+      {/* Los años (con las generaciones de tu familia), siempre a la vista en una tira abajo */}
       {(ancho || !panel) && (
-        <TiraAnios lado="abajo" refTira={(el) => ((tiras.current[1] = el), el && api.current.fijarEtiquetas())} z={z} gens={gens} gen={gen} />
+        <TiraAnios refTira={(el) => ((tiras.current[0] = el), el && api.current.fijarEtiquetas())} z={z} gens={gens} gen={gen} />
       )}
 
       {/* Filtros: flotan arriba, siempre a la vista */}
@@ -440,6 +458,28 @@ export default function Historia() {
               <Libro className="size-5" />
               <span className="hidden sm:inline">Tu familia y tendencias</span>
             </Pulsable>
+            {/* Plegar y zoom: en el celular, una columna a la derecha bajo el libro; desde 640 px, en esta fila */}
+            {!(mas && !ancho) && (
+              <div
+                data-zoom-historia
+                className={`pointer-events-auto flex shrink-0 rounded-full max-sm:absolute max-sm:top-[calc(env(safe-area-inset-top)+4rem)] max-sm:right-3 max-sm:flex-col ${VIDRIO_PANEL}`}
+              >
+                <BotonMapa
+                  etiqueta={todoPlegado ? 'Desplegar todas las filas' : 'Plegar todas las filas'}
+                  onClick={plegarTodo}
+                  data-plegar-todo={todoPlegado ? 'desplegar' : 'plegar'}
+                >
+                  {todoPlegado ? <path d="M12 10V3M8.5 6.5 12 3l3.5 3.5M12 14v7M8.5 17.5 12 21l3.5-3.5" /> : <path d="M12 3v7M8.5 6.5 12 10l3.5-3.5M12 21v-7M8.5 17.5 12 14l3.5 3.5" />}
+                  <path d="M5 12h14" />
+                </BotonMapa>
+                <BotonMapa etiqueta="Acercar" onClick={() => botonZoom(1.4)} desactivado={z >= ZMAX - 0.001} data-zoom="mas">
+                  <path d="M12 6v12M6 12h12" />
+                </BotonMapa>
+                <BotonMapa etiqueta="Alejar" onClick={() => botonZoom(1 / 1.4)} desactivado={z <= ZMIN + 0.001} data-zoom="menos">
+                  <path d="M6 12h12" />
+                </BotonMapa>
+              </div>
+            )}
           </div>
           <div className="relative">
             {/* Sin scroll de lado (en Chrome, el desenfoque de los botones dentro de un scroll tapa el mapa): si no caben,
@@ -506,18 +546,6 @@ export default function Historia() {
         </div>
       </div>
 
-      {/* Zoom */}
-      {!(mas && !ancho) && (
-        <div className="fixed z-20 flex flex-col gap-2 transition-[bottom,right] duration-300" style={posZoom} data-zoom-historia>
-          <BotonZoom etiqueta="Acercar" onClick={() => botonZoom(1.4)} desactivado={z >= ZMAX - 0.001} data-zoom="mas">
-            <path d="M12 6v12M6 12h12" />
-          </BotonZoom>
-          <BotonZoom etiqueta="Alejar" onClick={() => botonZoom(1 / 1.4)} desactivado={z <= ZMIN + 0.001} data-zoom="menos">
-            <path d="M6 12h12" />
-          </BotonZoom>
-        </div>
-      )}
-
       <AnimatePresence>
         {sel && (
           <PanelGenero
@@ -561,14 +589,16 @@ function Chip({ id, menu, setMenu, activo = false, claseActivo = '', estiloActiv
   )
 }
 
-function BotonZoom({ etiqueta, onClick, desactivado, children, ...resto }) {
+/** Un botón del grupo de arriba (plegar, acercar, alejar): sin fondo propio, el vidrio es del grupo. */
+function BotonMapa({ etiqueta, onClick, desactivado, children, ...resto }) {
   return (
     <Pulsable
       aria-label={etiqueta}
+      title={etiqueta}
       onClick={onClick}
       disabled={desactivado}
       {...resto}
-      className={`grid size-12 place-items-center rounded-full text-zinc-800 ${VIDRIO_PANEL} ${desactivado ? 'opacity-40' : ''}`}
+      className={`grid size-11 place-items-center rounded-full text-zinc-800 ${desactivado ? 'opacity-35' : ''}`}
     >
       <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
         {children}
@@ -822,48 +852,46 @@ function MenuRegion({ regs, onReg, onTodas }) {
 
 const ANIOS = [1600, 1700, 1800, ...Array.from({ length: 13 }, (_, i) => 1900 + i * 10)]
 
-/** Tira de años fija (arriba, con las generaciones de tu familia; o abajo). Se corre de lado y crece con el zoom desde
- *  `fijarEtiquetas` (transform y la variable --z), sin volver a pintarse en cada cuadro. */
-function TiraAnios({ lado, refTira, z, gens, gen }) {
-  const arriba = lado === 'arriba'
+/** Tira de años fija abajo: una muesca justo bajo la línea de cada año, el número centrado en ella y, debajo, las
+ *  generaciones de tu familia. Se corre de lado y crece con el zoom desde `fijarEtiquetas` (transform y la variable --z),
+ *  sin volver a pintarse en cada cuadro. */
+function TiraAnios({ refTira, z, gens, gen }) {
   const en = (x) => `calc(var(--z) * ${x}px)`
   return (
     <div
       aria-hidden
-      data-eje={lado}
-      className={`pointer-events-none fixed inset-x-0 z-10 overflow-hidden bg-fondo/85 backdrop-blur-sm ${arriba ? 'border-b' : 'border-t'} border-zinc-200`}
-      style={
-        arriba
-          ? { top: `calc(${FILTROS}px + env(safe-area-inset-top))`, height: EJE_ARRIBA }
-          : { bottom: 0, height: `calc(${EJE_ABAJO}px + env(safe-area-inset-bottom))` }
-      }
+      data-eje="abajo"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-10 overflow-hidden border-t border-zinc-200 bg-fondo/85 backdrop-blur-sm"
+      style={{ height: `calc(${EJE_ABAJO}px + env(safe-area-inset-bottom))` }}
     >
-      <div ref={refTira} className="relative h-full" style={{ '--z': z }}>
-        {arriba &&
-          gens.map((g) => (
-            <span
-              key={g.id}
-              className={`absolute top-0.5 -translate-x-1/2 text-xs font-semibold whitespace-nowrap ${gen === g.id ? 'text-fijate-tinta' : 'text-zinc-500'}`}
-              style={{ left: en((xDe(Math.max(g.a, 1900)) + xDe(g.z)) / 2) }}
-            >
-              {g.nombre}
-            </span>
-          ))}
+      <div ref={refTira} className="relative" style={{ '--z': z, height: EJE_ABAJO }}>
         {ANIOS.map((a) => (
+          <span key={a} data-muesca={a} className="absolute top-0 h-1.5 w-px -translate-x-1/2 bg-zinc-400" style={{ left: en(xDe(a)) }} />
+        ))}
+        {/* Con poco zoom, el 2020 se encimaría con «Hoy» */}
+        {ANIOS.filter((a) => a !== 2020 || z >= 0.6).map((a) => (
           <span
             key={a}
-            className="absolute font-dato text-[13px] text-zinc-500 tabular-nums"
-            style={{ left: `calc(var(--z) * ${xDe(a)}px + 4px)`, ...(arriba ? { bottom: 3 } : { top: 3 }) }}
+            data-anio={a}
+            className="absolute top-1.5 -translate-x-1/2 font-dato text-[13px] text-zinc-500 tabular-nums"
+            style={{ left: a === 1600 ? `max(20px, ${en(xDe(a))})` : en(xDe(a)) }}
           >
             {a}
           </span>
         ))}
-        <span
-          className="absolute font-dato text-[13px] text-fijate-tinta"
-          style={{ left: `calc(var(--z) * ${xDe(AHORA)}px + 6px)`, ...(arriba ? { bottom: 3 } : { top: 3 }) }}
-        >
+        <span className="absolute top-0 h-1.5 w-0.5 -translate-x-1/2 bg-fijate" style={{ left: en(xDe(AHORA)) }} />
+        <span className="absolute top-1.5 -translate-x-1/2 font-dato text-[13px] text-fijate-tinta" style={{ left: en(xDe(AHORA)) }}>
           Hoy
         </span>
+        {gens.map((g) => (
+          <span
+            key={g.id}
+            className={`absolute bottom-1 -translate-x-1/2 text-xs font-semibold whitespace-nowrap ${gen === g.id ? 'text-fijate-tinta' : 'text-zinc-500'}`}
+            style={{ left: en((xDe(Math.max(g.a, 1900)) + xDe(g.z)) / 2) }}
+          >
+            {g.nombre}
+          </span>
+        ))}
       </div>
     </div>
   )
@@ -918,7 +946,7 @@ const busquedaEjemplo = (e) => {
   return quien.includes('«') ? c[1] : `${quien} ${c[1]}`
 }
 
-function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, onTocar, onElegir, onInvento, onArtista }) {
+function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, plegadas, refs, relleno, onTocar, onElegir, onInvento, onArtista, onFila }) {
   useFlip(refs.svg, L, reducir)
   const on = useMemo(() => (sel ? linaje(sel) : null), [sel])
   const deInvento = useMemo(() => (inv ? new Set(INVENTO[inv].g) : null), [inv])
@@ -939,6 +967,10 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, 
   const uniones = inv ? INVENTO[inv].g.map((g) => [inv, g]) : sel ? [...delGenero].map((t) => [t, sel]) : []
   const posInv = Object.fromEntries(inventos.map((t) => [t.id, t]))
   const gArt = artistas ? POR_ID[artistas.id] : null
+  // Filas plegadas: solo los puntos sobre su línea (sin nombres, manchas ni ramas; las del linaje elegido sí se ven).
+  const pleg = (g) => !!pos[g.id].plegado
+  const carrilesPlegados = carriles.filter((c) => c.plegada)
+  const inventosPlegados = carriles.length > 0 && carrilesPlegados.length === carriles.length
 
   return (
     <div
@@ -1003,6 +1035,15 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, 
             <line key={a} x1={xDe(a)} x2={xDe(a)} y1="0" y2={H} style={{ stroke: 'var(--color-zinc-200)' }} />
           ))}
           <line x1={xDe(AHORA)} x2={xDe(AHORA)} y1="0" y2={H} strokeWidth="2" strokeDasharray="4 4" style={{ stroke: 'var(--color-fijate)' }} />
+          {/* La línea de cada fila plegada, donde quedan sus puntos */}
+          {bandas
+            .filter((b) => b.plegada)
+            .map((b) => (
+              <line key={b.id} data-linea-plegada={b.id} x1="0" x2={xDe(AHORA)} y1={b.top + 42} y2={b.top + 42} strokeWidth="2" style={{ stroke: b.color, opacity: 0.35 }} />
+            ))}
+          {carrilesPlegados.map((c) => (
+            <line key={c.id} data-linea-plegada={c.id} x1="0" x2={xDe(AHORA)} y1={c.top + 30} y2={c.top + 30} strokeWidth="1.5" style={{ stroke: 'var(--color-zinc-400)', opacity: 0.6 }} />
+          ))}
           {/* Fondo: de qué región del mundo viene (se enciman). Con regiones prendidas, las demás en gris. */}
           {capas.rg &&
             GENEROS.map((g) => (
@@ -1020,7 +1061,7 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, 
                       ry={m.ry}
                       fill={prendida ? `url(#hist-rg-${m.r})` : 'url(#hist-rg-gris)'}
                       style={{
-                        opacity: hayReg ? (prendida ? 1 : 0.5) : on || gen || deInvento ? 0.45 : 1,
+                        opacity: pleg(g) ? 0 : hayReg ? (prendida ? 1 : 0.5) : on || gen || deInvento ? 0.45 : 1,
                         transition: transicion,
                       }}
                     />
@@ -1038,7 +1079,7 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, 
                 d={caminoPresencia(g, pos[g.id])}
                 style={{
                   fill: colorDe(g),
-                  opacity: apagado(g) ? 0.05 : filtro ? 0.34 : 0.18,
+                  opacity: pleg(g) ? 0 : apagado(g) ? 0.05 : filtro ? 0.34 : 0.18,
                   transition: transicion,
                 }}
               />
@@ -1051,6 +1092,7 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, 
               const b = pos[g.id]
               const dx = Math.max(30, (b.x - a.x) / 2)
               const encendida = on && on.has(pid) && on.has(g.id)
+              const escondida = !encendida && (pleg(g) || pleg(POR_ID[pid]))
               return (
                 <path
                   key={pid + g.id}
@@ -1060,7 +1102,7 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, 
                   strokeWidth={encendida ? 2.6 : 1.6}
                   style={{
                     stroke: colorDe(POR_ID[pid]),
-                    opacity: encendida ? 1 : filtro ? 0.07 : 0.35,
+                    opacity: escondida ? 0 : encendida ? 1 : filtro ? 0.07 : 0.35,
                     transition: transicion,
                   }}
                 />
@@ -1100,7 +1142,7 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, 
                 aria-label={`${t.n}, ${t.y}`}
                 aria-pressed={elegido}
                 className="cursor-pointer outline-none"
-                style={{ opacity: luzInvento(t), transition: transicion }}
+                style={{ opacity: luzInvento(t), transition: transicion, pointerEvents: t.plegado ? 'none' : undefined }}
                 onClick={() => onInvento(t.id)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onInvento(t.id))}
               >
@@ -1123,7 +1165,7 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, 
                   strokeWidth="4"
                   strokeLinejoin="round"
                   className={elegido ? 'font-bold' : ''}
-                  style={{ fill: 'var(--color-zinc-800)', stroke: 'var(--color-fondo)' }}
+                  style={{ fill: 'var(--color-zinc-800)', stroke: 'var(--color-fondo)', opacity: t.plegado ? 0 : 1, transition: transicion }}
                 >
                   <tspan className="font-dato" style={{ fill: 'var(--color-zinc-500)' }}>
                     {t.y}
@@ -1150,6 +1192,7 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, 
                 style={{
                   opacity: apagado(g) ? 0.22 : 1,
                   transition: transicion,
+                  pointerEvents: pleg(g) ? 'none' : undefined,
                 }}
                 onClick={() => onElegir(g.id)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onElegir(g.id))}
@@ -1185,13 +1228,36 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, 
                   strokeWidth="4"
                   strokeLinejoin="round"
                   className={`cursor-pointer ${elegido ? 'font-bold' : ''}`}
-                  style={{ fill: 'var(--color-zinc-900)', stroke: 'var(--color-fondo)', opacity: luzNombre(g), transition: transicion }}
+                  style={{
+                    fill: 'var(--color-zinc-900)',
+                    stroke: 'var(--color-fondo)',
+                    opacity: pleg(g) ? 0 : luzNombre(g),
+                    transition: transicion,
+                    pointerEvents: pleg(g) ? 'none' : undefined,
+                  }}
                   onClick={() => onElegir(g.id)}
                 >
                   {g.n}
                 </text>
               )
             })}
+          </g>
+
+          {/* Una fila plegada se abre tocándola en cualquier parte de su línea */}
+          <g data-zonas-plegadas>
+            {[...bandas.filter((b) => b.plegada), ...carrilesPlegados].map((b) => (
+              <rect
+                key={b.id}
+                data-abrir-fila={b.id}
+                x="0"
+                y={b.top}
+                width={W}
+                height={b.h}
+                fill="transparent"
+                className="cursor-pointer"
+                onClick={() => onFila(b.id)}
+              />
+            ))}
           </g>
 
           {/* Artistas del género elegido, en sus años de mayor actividad: una barrita por etapa y su nombre encima */}
@@ -1246,35 +1312,80 @@ function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, 
 
           {/* Nombre de cada familia y de cada carril de inventos, fijo a la izquierda */}
           <g ref={refs.etiquetas}>
-            {bandas.map((b) => (
-              <g key={b.id} data-etiqueta={b.id}>
-                <rect x="8" y={b.top + 6} width={b.nombre.length * 8 + 32} height="26" rx="13" style={{ fill: 'var(--color-fondo)', opacity: 0.92 }} />
-                <circle cx="22" cy={b.top + 19} r="5" style={{ fill: b.color }} />
-                <text x="33" y={b.top + 24} fontSize="14" className="font-titulo font-bold" style={{ fill: 'var(--color-zinc-900)' }}>
-                  {b.nombre}
-                </text>
-              </g>
-            ))}
+            {bandas.map((b) => {
+              const plegada = b.id === 'inventos' ? inventosPlegados : !!b.plegada
+              const ancho = b.nombre.length * 8 + 50
+              return (
+                <g
+                  key={b.id}
+                  data-etiqueta={b.id}
+                  data-plegada={plegada ? '' : undefined}
+                  tabIndex={0}
+                  role="button"
+                  aria-expanded={!plegada}
+                  aria-label={`${b.nombre}: ${plegada ? 'desplegar' : 'plegar'}`}
+                  className="cursor-pointer outline-none"
+                  onClick={() => onFila(b.id)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onFila(b.id))}
+                >
+                  <rect x="8" y={b.top + 6} width={ancho} height="26" rx="13" style={{ fill: 'var(--color-fondo)', opacity: 0.92 }} />
+                  <circle cx="22" cy={b.top + 19} r="5" style={{ fill: b.color }} />
+                  <text x="33" y={b.top + 24} fontSize="14" className="font-titulo font-bold" style={{ fill: 'var(--color-zinc-900)' }}>
+                    {b.nombre}
+                  </text>
+                  <Flechita x={ancho - 4} y={b.top + 19} plegada={plegada} />
+                </g>
+              )
+            })}
             {carriles.map((c) => (
-              <text
+              <g
                 key={c.id}
                 data-carril={c.id}
-                x="16"
-                y={c.top + 14}
-                fontSize="12"
-                paintOrder="stroke"
-                strokeWidth="4"
-                strokeLinejoin="round"
-                className="font-semibold"
-                style={{ fill: 'var(--color-zinc-500)', stroke: 'var(--color-fondo)' }}
+                data-plegada={c.plegada ? '' : undefined}
+                tabIndex={0}
+                role="button"
+                aria-expanded={!c.plegada}
+                aria-label={`${c.nombre}: ${c.plegada ? 'desplegar' : 'plegar'}`}
+                className="cursor-pointer outline-none"
+                onClick={() => onFila(c.id)}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onFila(c.id))}
               >
-                {c.nombre.toUpperCase()}
-              </text>
+                <rect x="10" y={c.top} width={c.nombre.length * 8.4 + 30} height="22" fill="transparent" />
+                <text
+                  x="16"
+                  y={c.top + 14}
+                  fontSize="12"
+                  paintOrder="stroke"
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                  className="font-semibold"
+                  style={{ fill: 'var(--color-zinc-500)', stroke: 'var(--color-fondo)' }}
+                >
+                  {c.nombre.toUpperCase()}
+                </text>
+                <Flechita x={c.nombre.length * 8.4 + 26} y={c.top + 10} plegada={c.plegada} chica />
+              </g>
             ))}
           </g>
         </svg>
       </div>
     </div>
+  )
+}
+
+/** Flechita de una fila: hacia abajo = abierta, hacia la derecha = plegada. */
+function Flechita({ x, y, plegada, chica = false }) {
+  const k = chica ? 0.8 : 1
+  return (
+    <path
+      d={`M${-3.5 * k} ${-2 * k}L0 ${2 * k}L${3.5 * k} ${-2 * k}`}
+      transform={`translate(${x} ${y}) rotate(${plegada ? -90 : 0})`}
+      fill="none"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ stroke: 'var(--color-zinc-500)' }}
+    />
   )
 }
 
