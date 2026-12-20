@@ -1,12 +1,31 @@
-// node + Playwright de la Historia de la música (#/historia): datos válidos (padres que existen, presencia y regiones),
-// tarjetita en Herramientas, el árbol con sus 99 géneros, las tres capas (tamaño = impacto, mancha = presencia, fondo =
+// node + Playwright de la Historia de la música (#/historia): datos válidos (padres que existen y nacen antes, presencia,
+// regiones, años de los artistas e inventos), tarjetita en Herramientas, el árbol con sus 134 géneros, las tres capas (tamaño = impacto, mancha = presencia, fondo =
 // región), el linaje encendido y la ficha que no tapa el mapa, generaciones según el año de nacimiento (guardado),
 // buscar un artista, regiones que se aíslan y nada más ancho que la pantalla. El mapa es el fondo de toda la pantalla, los
 // filtros flotan siempre a la vista (también al mover el mapa) y hay zoom: botones, dos dedos y Ctrl + rueda.
+// Del 2026-12-20: regiones de ida y vuelta (varias a la vez, se guardan, lo apagado en gris, «Ver todas»), inventos en sus
+// carriles con su ficha y sus líneas a los géneros, y los artistas del género elegido sobre su línea (las filas de abajo
+// bajan; dos etapas = dos barritas; tocar uno resalta su Spotify en la ficha).
 // A 375 px en claro y oscuro y a 1280 px.
 // Uso: npm run build && npx vite preview --port 4173, luego: node docs/pruebas/historia.mjs [carpeta de capturas]
 import { createRequire } from 'node:module'
-import { GENEROS, POR_ID, REGION, acomodar, generaciones, linaje, lomasDe } from '../../src/content/historia.js'
+import {
+  CARRILES,
+  EPOCAS,
+  GENEROS,
+  INVENTOS,
+  INVENTOS_DE,
+  POR_ID,
+  REGION,
+  acomodar,
+  artistasDe,
+  generaciones,
+  linaje,
+  lomasDe,
+  sinParentesis,
+  textoTramos,
+  tramosDe,
+} from '../../src/content/historia.js'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 
@@ -19,7 +38,38 @@ const ok = (cond, texto) => {
 }
 
 // --- node: los datos
+ok(GENEROS.length === 134, `134 géneros (${GENEROS.length})`)
 ok(GENEROS.every((g) => g.p.every((p) => POR_ID[p])), 'cada «viene de» existe')
+ok(GENEROS.every((g) => g.p.every((p) => POR_ID[p].y <= g.y + 5)), 'cada padre nace antes que su hijo (o casi a la vez)')
+ok(GENEROS.every((g) => g.s && g.g && g.d), 'cada género dice qué es, cómo suena y por qué gustó')
+ok(new Set(GENEROS.map((g) => g.id)).size === GENEROS.length, 'ids de género sin repetir')
+// Años de los artistas: cada nombre es de «Los que más influyeron» o «También aportaron», tramos en orden y dentro de 1600–hoy.
+const malos = []
+for (const [id, texto] of Object.entries(EPOCAS)) {
+  if (!POR_ID[id]) malos.push(id)
+  else
+    for (const parte of texto.split('; ')) {
+      const n = parte.slice(0, parte.lastIndexOf(': '))
+      const t = tramosDe(id, n)
+      const deGenero = [...POR_ID[id].a, ...POR_ID[id].x].some((a) => sinParentesis(a) === n)
+      if (!deGenero || !t.every(([a, b], i) => a >= 1600 && b <= 2026 && a <= b && (i === 0 || a > t[i - 1][1]))) malos.push(`${id}: ${n}`)
+    }
+}
+ok(malos.length === 0, `años de los artistas válidos ${malos.join(', ')}`)
+ok(GENEROS.every((g) => artistasDe(g).length >= 1), 'cada género tiene al menos un artista con años')
+ok(textoTramos(tramosDe('ska', 'The Skatalites')) === '1963–65 · 1983–hoy', 'los Skatalites: dos etapas (1963–65 · 1983–hoy)')
+ok(INVENTOS.length === 61 && new Set(INVENTOS.map((t) => t.id)).size === 61, '61 inventos con id sin repetir')
+ok(INVENTOS.every((t) => t.q && CARRILES.some((c) => c.id === t.c) && t.g.every((g) => POR_ID[g])), 'cada invento: qué cambió, su carril y géneros que existen')
+ok(INVENTOS_DE.trap?.includes('tr-808') && INVENTOS_DE.surf?.includes('reverb-de-resorte'), 'la TR-808 hizo el trap y la reverb de resorte el surf')
+const L0 = acomodar(true)
+const Lska = acomodar(true, 'ska')
+ok(Lska.artistas?.id === 'ska' && Lska.artistas.lista.length === 4, 'con el ska elegido, sus 4 artistas sobre su línea')
+ok(Lska.artistas.lista.find((o) => o.n === 'The Skatalites').barras.length === 2, 'los Skatalites con dos barritas')
+ok(
+  Lska.pos.reggae.y > L0.pos.reggae.y && Lska.pos.ska.y > L0.pos.ska.y && Lska.pos.hiphop.y === L0.pos.hiphop.y && Lska.pos.salsa.y > L0.pos.salsa.y,
+  'las filas del ska y las de abajo bajan; las de arriba se quedan',
+)
+ok(Lska.artistas.lista.every((o) => o.y < Lska.pos.ska.y - 10), 'los artistas van arriba de la línea del ska')
 ok(GENEROS.every((g) => g.im >= 1 && g.im <= 10), 'impacto de 1 a 10')
 ok(GENEROS.every((g) => g.pr.length >= 2 && g.pr.every(([a, v], i) => v >= 0 && v <= 10 && (i === 0 || a > g.pr[i - 1][0]))), 'presencia ordenada y de 0 a 10')
 ok(GENEROS.every((g) => g.rg.length && g.rg.every(([r, w]) => REGION[r] && w >= 1 && w <= 3) && g.rg.some(([, w]) => w === 3)), 'regiones válidas y con un origen')
@@ -52,6 +102,7 @@ for (const [ancho, tema] of [
   ok((await p.locator('[data-genero]').count()) === GENEROS.length, `${n}: ${GENEROS.length} géneros en el árbol`)
   ok((await p.locator('[data-presencia]').count()) === GENEROS.length, `${n}: una mancha de presencia por género`)
   ok((await p.locator('[data-region-mancha]').count()) > GENEROS.length, `${n}: manchas de región en el fondo`)
+  ok((await p.locator('[data-invento]').count()) === INVENTOS.length && (await p.locator('[data-carril]').count()) === CARRILES.length, `${n}: ${INVENTOS.length} inventos en ${CARRILES.length} carriles`)
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${n}: nada más ancho que la pantalla`)
   const radio = (id) => p.locator(`[data-genero="${id}"] circle`).evaluate((c) => Number(c.getAttribute('r')))
   ok((await radio('hiphop')) > (await radio('citypop')) + 5, `${n}: el hip hop (impacto 10) es más grande que el city pop (3)`)
@@ -149,14 +200,78 @@ for (const [ancho, tema] of [
   await p.locator('[data-capa="im"]').click()
   ok((await radio('hiphop')) === (await radio('citypop')), `${n}: sin impacto, todos del mismo tamaño`)
   await p.locator('[data-capa="im"]').click()
+  // Regiones: botones de ida y vuelta, varias a la vez; el menú se queda abierto y se guardan.
   await p.locator('[data-menu="region"]').click()
   await p.locator('[data-region="mexico"]').click()
   await p.waitForTimeout(400)
   ok(/México/.test(await p.locator('[data-menu="region"]').innerText()), `${n}: el botón de Región dice México`)
   ok((await op('mariachi')) === 1 && (await op('kpop')) < 0.5, `${n}: México aísla sus géneros`)
-  await foto('3-mexico')
+  await p.locator('[data-region="caribe"]').click()
+  await p.waitForTimeout(400)
+  ok((await p.locator('[data-menu-abierto="region"]').count()) === 1, `${n}: el menú de Región sigue abierto`)
+  ok(/2 regiones/.test(await p.locator('[data-menu="region"]').innerText()), `${n}: el botón dice «2 regiones»`)
+  ok((await op('mariachi')) === 1 && (await op('reggae')) === 1 && (await op('kpop')) < 0.5, `${n}: México y el Caribe prendidos a la vez`)
+  ok((await p.locator('[data-region="asia"]').getAttribute('aria-pressed')) === 'false' && (await p.locator('[data-region="caribe"]').getAttribute('aria-pressed')) === 'true', `${n}: lo prendido marcado`)
+  ok(
+    (await p.locator('[data-region-mancha="asia"][data-gris]').count()) > 0 && (await p.locator('[data-region-mancha="mexico"][data-gris]').count()) === 0,
+    `${n}: en el mapa, las regiones apagadas en gris y las prendidas en color`,
+  )
+  await foto('3-regiones')
+  await p.reload()
+  await p.waitForSelector('[data-mapa-historia]')
+  ok(/2 regiones/.test(await p.locator('[data-menu="region"]').innerText()), `${n}: las regiones se quedan al volver a entrar`)
   await p.locator('[data-menu="region"]').click()
   await p.locator('[data-region="mexico"]').click()
+  ok(/Caribe/.test(await p.locator('[data-menu="region"]').innerText()), `${n}: apagar México deja solo el Caribe`)
+  await p.locator('[data-region-todas]').click()
+  await p.waitForTimeout(300)
+  ok(/Región/.test(await p.locator('[data-menu="region"]').innerText()) && (await p.locator('[data-region-mancha][data-gris]').count()) === 0, `${n}: «Ver todas» vuelve a todo en color`)
+  await p.locator('[data-menu="region"]').click()
+
+  // Artistas en su época: al abrir el ska, sus filas bajan y sus artistas salen arriba de su línea.
+  const cy = (id) => p.locator(`[data-genero="${id}"] circle`).evaluate((c) => Number(c.getAttribute('cy')))
+  const yRock = await cy('rocksteady')
+  const yHip = await cy('hiphop')
+  await p.locator('[data-buscar-historia]').fill('ska')
+  await p.locator('[data-resultado="ska"]').first().click()
+  await p.waitForSelector('[data-panel-historia="ska"]')
+  await p.waitForTimeout(800)
+  ok((await cy('rocksteady')) > yRock + 40 && (await cy('hiphop')) === yHip, `${n}: las filas del ska bajan y las de arriba se quedan`)
+  ok((await p.locator('[data-artistas="ska"] [data-artista]').count()) === 4, `${n}: 4 artistas del ska sobre su línea`)
+  ok((await p.locator('[data-artista="The Skatalites"] rect[rx]').count()) === 2, `${n}: los Skatalites con dos barritas`)
+  ok(await p.locator('[data-artista="Prince Buster"]').isVisible(), `${n}: los artistas se ven`)
+  await foto('4-ska')
+  await p.locator('[data-artista="The Skatalites"]').click()
+  await p.waitForTimeout(900)
+  const resaltado = p.locator('[data-panel-historia] [data-resaltado]')
+  ok((await resaltado.getAttribute('data-spotify')) === 'The Skatalites', `${n}: tocar a los Skatalites resalta su Spotify en la ficha`)
+  ok(/1963–65 · 1983–hoy/.test(await resaltado.innerText()), `${n}: la ficha dice sus dos etapas`)
+  const r = await resaltado.boundingBox()
+  ok(r && r.y >= 0 && r.y + r.height <= 800, `${n}: la ficha baja hasta él`)
+  await foto('5-skatalites')
+  await p.locator('[aria-label="Cerrar la ficha"]').click()
+  await p.waitForSelector('[data-panel-historia]', { state: 'detached' })
+  await p.waitForTimeout(800)
+  ok((await p.locator('[data-artistas]').count()) === 0 && (await cy('rocksteady')) === yRock, `${n}: al cerrar, las filas vuelven`)
+
+  // Inventos: su ficha, sus ejemplos con Spotify y sus géneros unidos con una línea.
+  await p.locator('[data-invento="tr-808"]').click()
+  await p.waitForSelector('[data-panel-invento="tr-808"]')
+  await p.waitForTimeout(500)
+  const pInv = p.locator('[data-panel-invento]')
+  ok(/fracasó en ventas/.test(await pInv.innerText()), `${n}: la ficha del invento dice qué cambió`)
+  ok(/open\.spotify\.com\/search\/Marvin%20Gaye%20Sexual%20Healing/.test(await pInv.locator('[data-spotify]').first().getAttribute('href')), `${n}: sus ejemplos abren Spotify`)
+  ok((await p.locator('[data-union]').count()) === 5 && (await op('trap')) === 1 && (await op('salsa')) < 0.5, `${n}: la TR-808 se une a sus 5 géneros y apaga los demás`)
+  await foto('6-tr808')
+  await pInv.locator('[data-ir="trap"]').click()
+  await p.waitForSelector('[data-panel-historia="trap"]')
+  await p.waitForSelector('[data-panel-invento]', { state: 'detached' })
+  ok(true, `${n}: un género del invento abre su ficha (y cierra la del invento)`)
+  await p.locator('[data-panel-historia] [data-ir-invento="auto-tune"]').click()
+  await p.waitForSelector('[data-panel-invento="auto-tune"]')
+  await p.waitForSelector('[data-panel-historia]', { state: 'detached' })
+  ok(true, `${n}: «Las máquinas de su sonido» del trap abre el Auto-Tune`)
+  await p.locator('[aria-label="Cerrar la ficha"]').click()
 
   // Generaciones y año de nacimiento.
   await p.locator('[data-menu="epoca"]').click()
