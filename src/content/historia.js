@@ -674,6 +674,28 @@ export function caminoPresencia(g, p) {
   return `M${p.x} ${p.y}L${arriba.join('L')}L${abajo.reverse().join('L')}Z`
 }
 
+/** Peso de una familia en el año t: la suma de la presencia de sus géneros (0 antes de que nazca el primero). */
+export const presenciaFamilia = (fid, t) => GENEROS.reduce((suma, g) => (g.f === fid ? suma + presencia(g, t) : suma), 0)
+const pasos = (t0) => {
+  const lista = []
+  for (let t = t0; t < AHORA; t += t < 1900 ? 5 : 2) lista.push(t)
+  return [...lista, AHORA]
+}
+let pesoMaximo = 0
+/** El peso más alto de cualquier familia en cualquier año (para que todas se midan con la misma vara). */
+const maximoFamilias = () =>
+  pesoMaximo || (pesoMaximo = Math.max(...FAMILIAS.flatMap((f) => pasos(1600).map((t) => presenciaFamilia(f.id, t)))))
+
+/** Fila plegada: la línea de la familia engrosada por su peso en el tiempo (raíz cuadrada: la que más pesó, ±`alto` px; las chicas se siguen viendo). */
+export function caminoFamilia(fid, y, alto = 12) {
+  const t0 = Math.min(...GENEROS.filter((g) => g.f === fid).map((g) => g.pr[0][0]))
+  const max = maximoFamilias()
+  const puntos = pasos(t0).map((t) => [xDe(t).toFixed(1), Math.sqrt(presenciaFamilia(fid, t) / max) * alto])
+  const arriba = puntos.map(([x, h]) => `${x} ${(y - h).toFixed(1)}`)
+  const abajo = puntos.map(([x, h]) => `${x} ${(y + h).toFixed(1)}`).reverse()
+  return `M${arriba.join('L')}L${abajo.join('L')}Z`
+}
+
 /** Manchas de región de un género: centradas entre su nacimiento y el centro de su presencia; más grandes si pesan más. */
 export function manchasRegion(g, p) {
   let suma = 0

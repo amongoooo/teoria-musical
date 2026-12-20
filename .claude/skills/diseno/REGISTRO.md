@@ -272,6 +272,7 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 
 ## 2026-12-20 · Historia: filas que se pliegan, un solo eje y barras de scroll
 - **Filas plegables** en un lienzo largo: el nombre de la fila es el botón (flechita ⌄ abierta / › plegada); plegada = una línea delgada del color de la fila con solo sus puntos (sin nombres ni manchas), y tocar la línea también la abre. Un botón general pliega o despliega todas.
+- La línea de una fila plegada **engorda con su peso en el tiempo** (franja del color de la fila al 45 %, ±12 px como mucho, raíz cuadrada; 0 antes de nacer).
 - **Controles del mapa juntos arriba**: plegar, + y − en una sola píldora de vidrio (columna en el celular, fila desde 640 px), no sueltos abajo.
 - **Un solo eje de tiempo**, abajo: muesca de 6 px bajo cada línea y el número **centrado** en ella (sin muesca, un número alineado a la izquierda parece desacomodado).
 - **Barras de scroll** de toda la app: delgadas, sin carril, gris del tema al 45 %.
