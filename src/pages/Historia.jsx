@@ -1,15 +1,18 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   AHORA,
   FAMILIA,
   GENEROS,
   HIJOS,
   IDEAS,
+  INVENTO,
+  INVENTOS_DE,
   PESO_REGION,
   POR_ID,
   REGION,
   REGIONES,
+  CARRILES,
   TENDENCIAS,
   acomodar,
   caminoPresencia,
@@ -21,9 +24,12 @@ import {
   lomasDe,
   manchasRegion,
   presencia,
+  sinParentesis,
+  textoTramos,
+  tramosDe,
   xDe,
 } from '../content/historia.js'
-import { guardarNacimiento, leerNacimiento } from '../progress/historia.js'
+import { guardarNacimiento, guardarRegiones, leerNacimiento, leerRegiones } from '../progress/historia.js'
 import { rutas } from '../router.js'
 import { tinta } from '../ui/color.js'
 import { Atras, Cerrar, Libro, Reproducir } from '../ui/Iconos.jsx'
@@ -42,6 +48,12 @@ import { VIDRIO, VIDRIO_PANEL } from '../ui/vidrio.js'
  * generaciones de tu familia según tu año de nacimiento, progress/historia.js), Capas y Región; cada uno abre su menú
  * flotante. Tocar un género enciende su linaje y abre su ficha en un panel que NO tapa el mapa (no es una Hoja modal);
  * el libro abre «Tu familia y tendencias» (lo que sonaba en cada generación, lo que se repite y hacia dónde va).
+ *
+ * Mejoras del 2026-12-20 (propuesta aprobada: https://claude.ai/artifact/WP7zB3i2Jy5QiJAVTyEwmR): las REGIONES son
+ * botones de ida y vuelta (varias a la vez, se guardan; lo apagado en gris), los INVENTOS van en 7 carriles con su ficha
+ * (qué cambió, ejemplos y los géneros que ayudó a crear, unidos con una línea punteada) y, al abrir un género, sus filas de
+ * abajo bajan con un resorte y sobre su línea salen sus ARTISTAS en sus años de mayor actividad (una barrita por etapa;
+ * tocarla lleva a su botón de Spotify en la ficha).
  */
 const ACENTO = 'var(--color-neutro)'
 const ANCHO_PANEL = 420
@@ -63,7 +75,9 @@ export default function Historia() {
   const [gen, setGen] = useState(null)
   const [nac, setNac] = useState(leerNacimiento)
   const [capas, setCapas] = useState({ im: true, pr: true, rg: true })
-  const [reg, setReg] = useState(null)
+  const [regs, setRegs] = useState(() => leerRegiones(REGIONES.map((r) => r.id)))
+  const [inv, setInv] = useState(null)
+  const [artista, setArtista] = useState(null)
   const [z, setZ] = useState(1)
   const [ancho, setAncho] = useState(esAncho)
   const wrap = useRef(null)
@@ -74,9 +88,11 @@ export default function Historia() {
   const vista = useRef({ z: 1, fin: 0, tope: TOPE })
   const T = () => vista.current.tope
   const reducir = useReducedMotion()
-  const L = useMemo(() => acomodar(capas.im), [capas.im])
+  const L = useMemo(() => acomodar(capas.im, sel), [capas.im, sel])
+  const ultimoL = useRef(L)
+  ultimoL.current = L
   const gens = useMemo(() => generaciones(nac), [nac])
-  const panel = !!sel || mas
+  const panel = !!sel || mas || !!inv
 
   /* ---------- zoom y movimiento del mapa ---------- */
 
@@ -248,14 +264,19 @@ export default function Historia() {
 
   /** Lleva el mapa a un género. `centrar`: siempre (buscar, saltar desde la ficha); si no, solo si quedaría tapado. */
   const irA = (id, centrar = true) => {
-    const p = L.pos[id]
+    const LL = ultimoL.current
+    const p = LL.pos[id]
     const w = wrap.current
     if (!p || !w) return
     const zz = vista.current.z
     const lg = esAncho()
     const visibleW = lg ? w.clientWidth - ANCHO_PANEL - 30 : w.clientWidth
     const abajo = lg ? w.clientHeight - 30 : w.clientHeight * 0.38 - 16
-    const yMeta = lg ? w.clientHeight * 0.45 : T() + (w.clientHeight * 0.38 - T()) / 2
+    // Con sus artistas arriba, el género va más abajo para que se vean (en el celular, justo encima de la ficha).
+    const hueco = LL.artistas?.id === id ? (p.y - LL.artistas.top) * zz : 0
+    const yMeta = lg
+      ? Math.max(w.clientHeight * 0.45, T() + 16 + hueco)
+      : Math.min(abajo - 10, Math.max(T() + (w.clientHeight * 0.38 - T()) / 2, T() + 8 + hueco))
     const sx = p.x * zz - w.scrollLeft
     const sy = p.y * zz + T() - w.scrollTop
     const op = { behavior: reducir ? 'auto' : 'smooth' }
@@ -263,17 +284,49 @@ export default function Historia() {
     if (centrar || sy < T() + 12 || sy > abajo) op.top = Math.max(0, p.y * zz + T() - yMeta)
     if (op.left !== undefined || op.top !== undefined) w.scrollTo(op)
   }
+  // Ir al género cuando ya se acomodó con el espacio de sus artistas (el acomodo nuevo llega en el render siguiente).
+  const pendiente = useRef(null)
   const abrir = (id, centrar = true) => {
     setSel(id)
+    setInv(null)
+    setArtista(null)
     setMas(false)
     setMenu(null)
-    requestAnimationFrame(() => irA(id, centrar))
+    pendiente.current = { id, centrar }
+    if (id === sel) requestAnimationFrame(() => irA(id, centrar))
+  }
+  useEffect(() => {
+    const ir = pendiente.current
+    if (!ir || sel !== ir.id) return
+    pendiente.current = null
+    requestAnimationFrame(() => irA(ir.id, ir.centrar))
+  }, [L, sel])
+  /** Un invento: su ficha y, en el mapa, los géneros que ayudó a crear. */
+  const abrirInvento = (id) => {
+    setInv(id)
+    setSel(null)
+    setMas(false)
+    setMenu(null)
+    requestAnimationFrame(() => {
+      const t = ultimoL.current.inventos.find((x) => x.id === id)
+      const w = wrap.current
+      if (!t || !w) return
+      const zz = vista.current.z
+      const lg = esAncho()
+      const visibleW = lg ? w.clientWidth - ANCHO_PANEL - 30 : w.clientWidth
+      const yMeta = lg ? w.clientHeight * 0.5 : T() + (w.clientHeight * 0.38 - T()) * 0.7
+      w.scrollTo({
+        left: Math.max(0, t.x * zz - visibleW * 0.3),
+        top: Math.max(0, t.yy * zz + T() - yMeta),
+        behavior: reducir ? 'auto' : 'smooth',
+      })
+    })
   }
 
   useEffect(() => {
     const tecla = (e) => {
       if (e.target.closest?.('input, textarea')) return
-      if (e.key === 'Escape') setMenu((m) => (m ? null : (setSel(null), setMas(false), null)))
+      if (e.key === 'Escape') setMenu((m) => (m ? null : (setSel(null), setMas(false), setInv(null), null)))
       if (e.key === '+' || e.key === '=') api.current.botonZoom(1.4)
       if (e.key === '-') api.current.botonZoom(1 / 1.4)
     }
@@ -292,13 +345,16 @@ export default function Historia() {
     const g = gens.find((x) => x.id === id)
     deLado(g ? xDe(g.a) : 0)
   }
+  /** Regiones: botones de ida y vuelta; el menú se queda abierto y la elección se guarda. Al prender una, el mapa va a
+   *  su género más grande. */
   const elegirReg = (id) => {
-    const nuevo = reg === id ? null : id
-    setReg(nuevo)
-    setMenu(null)
-    if (!nuevo) return
+    const prende = !regs.includes(id)
+    const nuevo = REGIONES.map((r) => r.id).filter((r) => (r === id ? prende : regs.includes(r)))
+    setRegs(nuevo)
+    guardarRegiones(nuevo)
+    if (!prende) return
     setCapas((c) => ({ ...c, rg: true }))
-    const g = GENEROS.filter((x) => x.rg.some(([r, w]) => r === nuevo && w === 3)).sort((a, b) => b.im - a.im)[0]
+    const g = GENEROS.filter((x) => x.rg.some(([r, w]) => r === id && w === 3)).sort((a, b) => b.im - a.im)[0]
     const w = wrap.current
     if (!g || !w) return
     const p = L.pos[g.id]
@@ -309,14 +365,16 @@ export default function Historia() {
       behavior: reducir ? 'auto' : 'smooth',
     })
   }
-  const cambiarCapa = (k) => {
-    setCapas((c) => ({ ...c, [k]: !c[k] }))
-    if (k === 'rg') setReg(null)
+  const todasReg = () => {
+    setRegs([])
+    guardarRegiones([])
   }
+  const cambiarCapa = (k) => setCapas((c) => ({ ...c, [k]: !c[k] }))
   const genElegida = gens.find((g) => g.id === gen)
   const abrirMas = () => {
     setMenu(null)
     setSel(null)
+    setInv(null)
     setMas((m) => !m)
   }
 
@@ -324,7 +382,7 @@ export default function Historia() {
   const posZoom = ancho
     ? { bottom: 24 + EJE_ABAJO, right: panel ? ANCHO_PANEL + 32 : 16 }
     : {
-        bottom: sel ? 'calc(62dvh + 12px)' : `calc(${20 + EJE_ABAJO}px + env(safe-area-inset-bottom))`,
+        bottom: sel || inv ? 'calc(62dvh + 12px)' : `calc(${20 + EJE_ABAJO}px + env(safe-area-inset-bottom))`,
         right: 12,
       }
 
@@ -338,7 +396,9 @@ export default function Historia() {
         sel={sel}
         gen={genElegida}
         gens={gens}
-        reg={reg}
+        regs={regs}
+        inv={inv}
+        reducir={reducir}
         refs={{ wrap, svg, etiquetas, interior }}
         relleno={{
           derecha: ancho && panel ? ANCHO_PANEL + 40 : 24,
@@ -346,6 +406,8 @@ export default function Historia() {
         }}
         onTocar={() => setMenu(null)}
         onElegir={(id) => abrir(id, false)}
+        onInvento={abrirInvento}
+        onArtista={(n) => setArtista({ n, vez: Date.now() })}
       />
 
       {/* Los años, siempre a la vista: una tira arriba (con las generaciones) y otra abajo */}
@@ -395,20 +457,32 @@ export default function Historia() {
                 id="region"
                 menu={menu}
                 setMenu={setMenu}
-                activo={!!reg}
+                activo={regs.length > 0}
                 estiloActivo={
-                  reg
+                  regs.length === 1
                     ? {
-                        borderColor: REGION[reg].color,
-                        background: `color-mix(in srgb, ${REGION[reg].color} 16%, var(--color-white))`,
+                        borderColor: REGION[regs[0]].color,
+                        background: `color-mix(in srgb, ${REGION[regs[0]].color} 16%, var(--color-white))`,
                       }
-                    : undefined
+                    : { borderColor: 'var(--color-zinc-800)', background: 'var(--color-white)' }
                 }
                 claseActivo="border-2"
                 encoge
               >
-                {reg && <span className="size-3 shrink-0 rounded-full" style={{ background: REGION[reg].color }} />}
-                <span className="min-w-0 truncate">{reg ? (CORTO[reg] ?? REGION[reg].nombre) : 'Región'}</span>
+                {regs.length > 0 && (
+                  <span className="flex shrink-0" aria-hidden>
+                    {regs.slice(0, 3).map((r, i) => (
+                      <span
+                        key={r}
+                        className="size-3 rounded-full ring-2 ring-white"
+                        style={{ background: REGION[r].color, marginLeft: i ? -4 : 0 }}
+                      />
+                    ))}
+                  </span>
+                )}
+                <span className={`min-w-0 truncate ${regs.length > 1 ? 'text-sm' : ''}`} data-region-texto>
+                  {regs.length === 0 ? 'Región' : regs.length === 1 ? (CORTO[regs[0]] ?? REGION[regs[0]].nombre) : `${regs.length} regiones`}
+                </span>
               </Chip>
             </div>
             <AnimatePresence>
@@ -424,7 +498,7 @@ export default function Historia() {
                 >
                   {menu === 'epoca' && <MenuEpoca gens={gens} gen={gen} onGen={elegirGen} nac={nac} onNac={(n) => (setNac(n), guardarNacimiento(n))} />}
                   {menu === 'capas' && <MenuCapas capas={capas} onCapa={cambiarCapa} />}
-                  {menu === 'region' && <MenuRegion reg={reg} onReg={elegirReg} />}
+                  {menu === 'region' && <MenuRegion regs={regs} onReg={elegirReg} onTodas={todasReg} />}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -445,7 +519,18 @@ export default function Historia() {
       )}
 
       <AnimatePresence>
-        {sel && <PanelGenero key="panel" id={sel} gens={gens} onCerrar={() => setSel(null)} onElegir={abrir} />}
+        {sel && (
+          <PanelGenero
+            key="panel"
+            id={sel}
+            gens={gens}
+            artista={artista}
+            onCerrar={() => setSel(null)}
+            onElegir={abrir}
+            onInvento={abrirInvento}
+          />
+        )}
+        {inv && <PanelInvento key="invento" id={inv} onCerrar={() => setInv(null)} onElegir={abrir} />}
         {mas && <PanelMas key="mas" gens={gens} nac={nac} onCerrar={() => setMas(false)} onElegir={abrir} />}
       </AnimatePresence>
     </div>
@@ -456,6 +541,7 @@ export default function Historia() {
 
 /** Nombre corto de una región para el botón de Región (el largo va en el menú y en la ficha). */
 const CORTO = { ruk: 'Reino Unido', eeuu: 'EE. UU.' }
+const CARRIL = Object.fromEntries(CARRILES.map((c) => [c.id, c.nombre]))
 
 function Chip({ id, menu, setMenu, activo = false, claseActivo = '', estiloActivo, encoge = false, children }) {
   const abierto = menu === id
@@ -546,7 +632,6 @@ const normal = (s) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-const sinParentesis = (s) => s.replace(/ \(.*\)$/, '').replace(/ «.*»$/, '')
 
 /** Busca géneros y artistas («Bad Bunny» → Urbano latino). */
 function Buscar({ onElegir }) {
@@ -681,37 +766,54 @@ function MenuCapas({ capas, onCapa }) {
   )
 }
 
-function MenuRegion({ reg, onReg }) {
+/** Regiones: botones de ida y vuelta (varias a la vez). Sin ninguna prendida, todas en su color (se ve todo); con alguna,
+ *  lo prendido va relleno de su color y lo apagado en gris. */
+function MenuRegion({ regs, onReg, onTodas }) {
+  const alguna = regs.length > 0
   return (
-    <div role="group" aria-label="Regiones del mundo" className="flex flex-wrap gap-1.5">
-      {REGIONES.map((r) => {
-        const activa = reg === r.id
-        return (
-          <Pulsable
-            key={r.id}
-            aria-pressed={activa}
-            data-region={r.id}
-            onClick={() => onReg(r.id)}
-            className={`flex min-h-11 items-center gap-1.5 rounded-full border-2 py-0.5 pr-3 pl-1 text-sm font-semibold text-zinc-800 ${activa ? '' : 'border-zinc-200 bg-white'}`}
-            style={
-              activa
-                ? {
-                    borderColor: r.color,
-                    background: `color-mix(in srgb, ${r.color} 16%, var(--color-white))`,
-                  }
-                : undefined
-            }
-          >
-            <span
-              className="size-7 rounded-full"
-              style={{
-                background: `radial-gradient(circle, ${r.color} 0, transparent 72%)`,
-              }}
-            />
-            {r.nombre}
-          </Pulsable>
-        )
-      })}
+    <div className="flex flex-col gap-2.5">
+      <div role="group" aria-label="Regiones del mundo" className="flex flex-wrap gap-1.5">
+        {REGIONES.map((r) => {
+          const activa = regs.includes(r.id)
+          const gris = alguna && !activa
+          return (
+            <Pulsable
+              key={r.id}
+              aria-pressed={activa}
+              data-region={r.id}
+              onClick={() => onReg(r.id)}
+              className={`flex min-h-11 items-center gap-1.5 rounded-full border-2 py-0.5 pr-3 pl-1 text-sm font-semibold transition-colors ${
+                activa ? 'text-zinc-900' : gris ? 'border-zinc-200 bg-white text-zinc-500' : 'border-zinc-200 bg-white text-zinc-800'
+              }`}
+              style={
+                activa
+                  ? {
+                      borderColor: r.color,
+                      background: `color-mix(in srgb, ${r.color} 18%, var(--color-white))`,
+                    }
+                  : undefined
+              }
+            >
+              <span
+                className="size-7 rounded-full transition-[background] duration-200"
+                style={{
+                  background: `radial-gradient(circle, ${gris ? 'var(--color-zinc-400)' : r.color} 0, transparent 72%)`,
+                }}
+              />
+              {r.nombre}
+            </Pulsable>
+          )
+        })}
+      </div>
+      {alguna && (
+        <Pulsable
+          onClick={onTodas}
+          data-region-todas
+          className="flex min-h-11 items-center justify-center self-start rounded-full bg-zinc-100 px-4 text-sm font-semibold text-zinc-800"
+        >
+          Ver todas
+        </Pulsable>
+      )}
     </div>
   )
 }
@@ -767,16 +869,76 @@ function TiraAnios({ lado, refTira, z, gens, gen }) {
   )
 }
 
-function Mapa({ L, z, capas, sel, gen, gens, reg, refs, relleno, onTocar, onElegir }) {
+/**
+ * Las filas bajan o suben con un resorte al abrir o cerrar un género (FLIP): React pinta ya el acomodo nuevo y aquí cada
+ * pieza que cambió de altura arranca donde estaba y llega a su lugar con una animación del navegador (no vuelve a pintar
+ * 134 géneros en cada cuadro). Las ramas cuyas dos puntas se mueven distinto se desvanecen y vuelven al llegar.
+ */
+function useFlip(svg, L, reducir) {
+  const antes = useRef(L)
+  useLayoutEffect(() => {
+    const A = antes.current
+    antes.current = L
+    const s = svg.current
+    if (!s || A === L || reducir || !s.animate) return
+    const op = { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    const mover = (sel, d) => {
+      if (Math.abs(d) < 0.5) return
+      s.querySelectorAll(sel).forEach((el) => el.animate([{ transform: `translateY(${d}px)` }, { transform: 'translateY(0px)' }], op))
+    }
+    const aparecer = (sel) => s.querySelectorAll(sel).forEach((el) => el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }], op))
+    const dy = {}
+    for (const id in L.pos) dy[id] = (A.pos[id]?.y ?? L.pos[id].y) - L.pos[id].y
+    for (const id in dy) mover(`[data-genero="${id}"],[data-nombre="${id}"],[data-presencia="${id}"],[data-manchas="${id}"]`, dy[id])
+    const banda = Object.fromEntries(A.bandas.map((b) => [b.id, b.top]))
+    for (const b of L.bandas) mover(`[data-banda="${b.id}"],[data-etiqueta="${b.id}"]`, banda[b.id] - b.top)
+    const carril = Object.fromEntries(A.carriles.map((c) => [c.id, c.top]))
+    for (const c of L.carriles) mover(`[data-carril="${c.id}"]`, carril[c.id] - c.top)
+    const inv = Object.fromEntries(A.inventos.map((t) => [t.id, t.yy]))
+    for (const t of L.inventos) mover(`[data-invento="${t.id}"]`, inv[t.id] - t.yy)
+    s.querySelectorAll('[data-rama]').forEach((el) => {
+      const [p, h] = el.dataset.rama.split('>')
+      if (Math.abs(dy[p] - dy[h]) < 0.5) mover(`[data-rama="${p}>${h}"]`, dy[h])
+      else el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }], op)
+    })
+    if (L.artistas && L.artistas.id !== A.artistas?.id) {
+      mover('[data-artistas]', dy[L.artistas.id])
+      aparecer('[data-artistas]')
+    }
+    aparecer('[data-union]')
+  }, [L, reducir, svg])
+}
+
+/** Un ejemplo con «canción» lleva su búsqueda en Spotify («Marvin Gaye, «Sexual Healing» (1982)» → «Marvin Gaye Sexual
+ *  Healing»); los demás (una época, un estudio) no. */
+const busquedaEjemplo = (e) => {
+  const c = e.match(/«([^»]+)»/)
+  if (!c) return null
+  const quien = e.split(',')[0]
+  return quien.includes('«') ? c[1] : `${quien} ${c[1]}`
+}
+
+function Mapa({ L, z, capas, sel, gen, gens, regs, inv, reducir, refs, relleno, onTocar, onElegir, onInvento, onArtista }) {
+  useFlip(refs.svg, L, reducir)
   const on = useMemo(() => (sel ? linaje(sel) : null), [sel])
-  const tieneReg = (g) => !!reg && g.rg.some(([r]) => r === reg)
-  // Qué se apaga: con un género elegido, lo que no es su linaje; con una generación, lo que no escuchaban; con una
-  // región, lo que no viene de ella.
-  const apagado = (g) => (on ? !on.has(g.id) : gen ? !loEscuchaban(g, gen) : reg ? !tieneReg(g) : false)
-  const { W, H, pos, bandas, inventos } = L
+  const deInvento = useMemo(() => (inv ? new Set(INVENTO[inv].g) : null), [inv])
+  const delGenero = useMemo(() => new Set(sel ? INVENTOS_DE[sel] || [] : []), [sel])
+  const hayReg = regs.length > 0
+  const tieneReg = (g) => g.rg.some(([r]) => regs.includes(r))
+  // Qué se apaga: con un género elegido, lo que no es su linaje; con un invento, lo que no ayudó a crear; con una
+  // generación, lo que no escuchaban; con regiones prendidas, lo que no viene de ninguna de ellas.
+  const apagado = (g) =>
+    on ? !on.has(g.id) : deInvento ? !deInvento.has(g.id) : gen ? !loEscuchaban(g, gen) : hayReg ? !tieneReg(g) : false
+  const { W, H, pos, bandas, inventos, carriles, artistas } = L
+  const filtro = !!(on || deInvento || gen || hayReg)
   // Nombres: con un género elegido, el suyo entero, los de su linaje a media luz y los demás casi apagados.
   const luzNombre = (g) => (on ? (g.id === sel ? 1 : on.has(g.id) ? 0.55 : 0.14) : apagado(g) ? 0.22 : 1)
+  const luzInvento = (t) => (inv ? (t.id === inv ? 1 : 0.3) : sel ? (delGenero.has(t.id) ? 1 : 0.3) : 1)
   const transicion = 'opacity .2s'
+  // Líneas punteadas de cada invento a los géneros que ayudó a crear (el invento elegido, o los del género elegido).
+  const uniones = inv ? INVENTO[inv].g.map((g) => [inv, g]) : sel ? [...delGenero].map((t) => [t, sel]) : []
+  const posInv = Object.fromEntries(inventos.map((t) => [t.id, t]))
+  const gArt = artistas ? POR_ID[artistas.id] : null
 
   return (
     <div
@@ -810,9 +972,15 @@ function Mapa({ L, z, capas, sel, gen, gens, reg, refs, relleno, onTocar, onEleg
                 <stop offset="1" style={{ stopColor: r.color, stopOpacity: 0 }} />
               </radialGradient>
             ))}
+            {/* Las regiones apagadas: el mismo fondo, en gris */}
+            <radialGradient id="hist-rg-gris">
+              <stop offset="0" style={{ stopColor: 'var(--color-zinc-400)', stopOpacity: 0.3 }} />
+              <stop offset="0.55" style={{ stopColor: 'var(--color-zinc-400)', stopOpacity: 0.12 }} />
+              <stop offset="1" style={{ stopColor: 'var(--color-zinc-400)', stopOpacity: 0 }} />
+            </radialGradient>
           </defs>
           {bandas.map(
-            (b, i) => i % 2 === 1 && <rect key={b.id} x="0" y={b.top} width={W} height={b.h} style={{ fill: 'var(--color-zinc-100)', opacity: 0.6 }} />,
+            (b, i) => i % 2 === 1 && <rect key={b.id} data-banda={b.id} x="0" y={b.top} width={W} height={b.h} style={{ fill: 'var(--color-zinc-100)', opacity: 0.6 }} />,
           )}
           {gens.map((g) => {
             const a = xDe(Math.max(g.a, 1900))
@@ -835,25 +1003,31 @@ function Mapa({ L, z, capas, sel, gen, gens, reg, refs, relleno, onTocar, onEleg
             <line key={a} x1={xDe(a)} x2={xDe(a)} y1="0" y2={H} style={{ stroke: 'var(--color-zinc-200)' }} />
           ))}
           <line x1={xDe(AHORA)} x2={xDe(AHORA)} y1="0" y2={H} strokeWidth="2" strokeDasharray="4 4" style={{ stroke: 'var(--color-fijate)' }} />
-          {/* Fondo: de qué región del mundo viene (se enciman) */}
+          {/* Fondo: de qué región del mundo viene (se enciman). Con regiones prendidas, las demás en gris. */}
           {capas.rg &&
-            GENEROS.map((g) =>
-              manchasRegion(g, pos[g.id]).map((m) => (
-                <ellipse
-                  key={g.id + m.r}
-                  data-region-mancha={m.r}
-                  cx={m.cx}
-                  cy={m.cy}
-                  rx={m.rx}
-                  ry={m.ry}
-                  fill={`url(#hist-rg-${m.r})`}
-                  style={{
-                    opacity: reg ? (m.r === reg ? 1 : 0.06) : on || gen ? 0.45 : 1,
-                    transition: transicion,
-                  }}
-                />
-              )),
-            )}
+            GENEROS.map((g) => (
+              <g key={g.id} data-manchas={g.id}>
+                {manchasRegion(g, pos[g.id]).map((m) => {
+                  const prendida = !hayReg || regs.includes(m.r)
+                  return (
+                    <ellipse
+                      key={m.r}
+                      data-region-mancha={m.r}
+                      data-gris={prendida ? undefined : ''}
+                      cx={m.cx}
+                      cy={m.cy}
+                      rx={m.rx}
+                      ry={m.ry}
+                      fill={prendida ? `url(#hist-rg-${m.r})` : 'url(#hist-rg-gris)'}
+                      style={{
+                        opacity: hayReg ? (prendida ? 1 : 0.5) : on || gen || deInvento ? 0.45 : 1,
+                        transition: transicion,
+                      }}
+                    />
+                  )
+                })}
+              </g>
+            ))}
 
           {/* Mancha de presencia de cada género, hasta hoy */}
           {capas.pr &&
@@ -864,7 +1038,7 @@ function Mapa({ L, z, capas, sel, gen, gens, reg, refs, relleno, onTocar, onEleg
                 d={caminoPresencia(g, pos[g.id])}
                 style={{
                   fill: colorDe(g),
-                  opacity: apagado(g) ? 0.05 : on || gen || reg ? 0.34 : 0.18,
+                  opacity: apagado(g) ? 0.05 : filtro ? 0.34 : 0.18,
                   transition: transicion,
                 }}
               />
@@ -880,12 +1054,13 @@ function Mapa({ L, z, capas, sel, gen, gens, reg, refs, relleno, onTocar, onEleg
               return (
                 <path
                   key={pid + g.id}
+                  data-rama={`${pid}>${g.id}`}
                   d={`M${a.x} ${a.y}C${a.x + dx} ${a.y},${b.x - dx} ${b.y},${b.x} ${b.y}`}
                   fill="none"
                   strokeWidth={encendida ? 2.6 : 1.6}
                   style={{
                     stroke: colorDe(POR_ID[pid]),
-                    opacity: encendida ? 1 : on || gen || reg ? 0.07 : 0.35,
+                    opacity: encendida ? 1 : filtro ? 0.07 : 0.35,
                     transition: transicion,
                   }}
                 />
@@ -893,14 +1068,71 @@ function Mapa({ L, z, capas, sel, gen, gens, reg, refs, relleno, onTocar, onEleg
             }),
           )}
 
-          {inventos.map((t) => (
-            <g key={t.y}>
-              <rect x={t.x - 5} y={t.yy - 5} width="10" height="10" transform={`rotate(45 ${t.x} ${t.yy})`} style={{ fill: 'var(--color-zinc-500)' }} />
-              <text x={t.x + 12} y={t.yy + 4.5} fontSize="13" style={{ fill: 'var(--color-zinc-600)' }}>
-                <tspan className="font-dato">{t.y}</tspan> · {t.n}
-              </text>
-            </g>
-          ))}
+          {/* Inventos ↔ géneros: línea punteada (al elegir un invento o un género que tiene los suyos) */}
+          <g data-uniones>
+            {uniones.map(([t, g]) => {
+              const a = posInv[t]
+              const b = pos[g]
+              const dy = (a.yy - b.y) / 2
+              return (
+                <path
+                  key={t + g}
+                  data-union={`${t}:${g}`}
+                  d={`M${b.x} ${b.y}C${b.x} ${b.y + dy},${a.x} ${a.yy - dy},${a.x} ${a.yy}`}
+                  fill="none"
+                  strokeWidth="1.8"
+                  strokeDasharray="5 5"
+                  style={{ stroke: 'var(--color-zinc-500)', opacity: 0.75 }}
+                />
+              )
+            })}
+          </g>
+
+          {/* Inventos en sus carriles */}
+          {inventos.map((t) => {
+            const elegido = t.id === inv
+            return (
+              <g
+                key={t.id}
+                data-invento={t.id}
+                tabIndex={0}
+                role="button"
+                aria-label={`${t.n}, ${t.y}`}
+                aria-pressed={elegido}
+                className="cursor-pointer outline-none"
+                style={{ opacity: luzInvento(t), transition: transicion }}
+                onClick={() => onInvento(t.id)}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onInvento(t.id))}
+              >
+                <rect x={t.x - 8} y={t.yy - 13} width={(t.n.length + 7) * 7.2 + 14} height="26" fill="transparent" />
+                <rect
+                  x={t.x - 5.5}
+                  y={t.yy - 5.5}
+                  width="11"
+                  height="11"
+                  rx="1.5"
+                  transform={`rotate(45 ${t.x} ${t.yy})`}
+                  strokeWidth={elegido ? 3 : 0}
+                  style={{ fill: 'var(--color-zinc-600)', stroke: 'var(--color-fijate)' }}
+                />
+                <text
+                  x={t.x + 12}
+                  y={t.yy + 4.5}
+                  fontSize="13"
+                  paintOrder="stroke"
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                  className={elegido ? 'font-bold' : ''}
+                  style={{ fill: 'var(--color-zinc-800)', stroke: 'var(--color-fondo)' }}
+                >
+                  <tspan className="font-dato" style={{ fill: 'var(--color-zinc-500)' }}>
+                    {t.y}
+                  </tspan>{' '}
+                  · {t.n}
+                </text>
+              </g>
+            )
+          })}
 
           {/* Géneros */}
           {GENEROS.map((g) => {
@@ -962,16 +1194,82 @@ function Mapa({ L, z, capas, sel, gen, gens, reg, refs, relleno, onTocar, onEleg
             })}
           </g>
 
-          {/* Nombre de cada familia, fijo a la izquierda */}
+          {/* Artistas del género elegido, en sus años de mayor actividad: una barrita por etapa y su nombre encima */}
+          {artistas && (
+            <g data-artistas={artistas.id}>
+              {artistas.lista.map((o) => (
+                <g
+                  key={o.n}
+                  data-artista={o.n}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${o.n}, ${textoTramos(o.t)}: ver en la ficha`}
+                  className="cursor-pointer outline-none"
+                  onClick={() => onArtista(o.n)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onArtista(o.n))}
+                >
+                  <rect
+                    x={o.x0 - 4}
+                    y={o.y - 19}
+                    width={Math.max(...o.barras.map((b) => b.x + b.w)) - o.x0 + 8}
+                    height="24"
+                    fill="transparent"
+                  />
+                  <rect x={o.x0 - 4} y={o.y - 19} width={o.n.length * 6.8 + 8} height="24" fill="transparent" />
+                  {o.barras.map((b, i) => (
+                    <rect
+                      key={i}
+                      x={b.x}
+                      y={o.y - 3}
+                      width={b.w}
+                      height="6"
+                      rx="3"
+                      style={{ fill: colorDe(gArt), opacity: i ? 0.7 : 1 }}
+                    />
+                  ))}
+                  <text
+                    x={o.x0}
+                    y={o.y - 7}
+                    fontSize="12"
+                    paintOrder="stroke"
+                    strokeWidth="4"
+                    strokeLinejoin="round"
+                    className="font-semibold"
+                    style={{ fill: 'var(--color-zinc-900)', stroke: 'var(--color-fondo)' }}
+                  >
+                    {o.n}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {/* Nombre de cada familia y de cada carril de inventos, fijo a la izquierda */}
           <g ref={refs.etiquetas}>
             {bandas.map((b) => (
-              <g key={b.id}>
+              <g key={b.id} data-etiqueta={b.id}>
                 <rect x="8" y={b.top + 6} width={b.nombre.length * 8 + 32} height="26" rx="13" style={{ fill: 'var(--color-fondo)', opacity: 0.92 }} />
                 <circle cx="22" cy={b.top + 19} r="5" style={{ fill: b.color }} />
                 <text x="33" y={b.top + 24} fontSize="14" className="font-titulo font-bold" style={{ fill: 'var(--color-zinc-900)' }}>
                   {b.nombre}
                 </text>
               </g>
+            ))}
+            {carriles.map((c) => (
+              <text
+                key={c.id}
+                data-carril={c.id}
+                x="16"
+                y={c.top + 14}
+                fontSize="12"
+                paintOrder="stroke"
+                strokeWidth="4"
+                strokeLinejoin="round"
+                className="font-semibold"
+                style={{ fill: 'var(--color-zinc-500)', stroke: 'var(--color-fondo)' }}
+              >
+                {c.nombre.toUpperCase()}
+              </text>
             ))}
           </g>
         </svg>
@@ -1034,13 +1332,25 @@ function BotonSpotify() {
   )
 }
 
-function PanelGenero({ id, gens, onCerrar, onElegir }) {
+function PanelGenero({ id, gens, artista, onCerrar, onElegir, onInvento }) {
   const g = POR_ID[id]
   const caja = useRef(null)
+  const reducir = useReducedMotion()
   // Con llaves: en Chromium nuevo scrollTo devuelve una promesa, y React la tomaría por la limpieza del efecto.
   useEffect(() => {
     caja.current?.scrollTo(0, 0)
   }, [id])
+  // Al tocar un artista en el mapa: la ficha baja hasta él y su botón de Spotify se resalta en oro un momento.
+  const [resaltado, setResaltado] = useState(null)
+  useEffect(() => {
+    if (!artista) return
+    setResaltado(artista.n)
+    const el = caja.current?.querySelector(`[data-artista-ficha="${CSS.escape(artista.n)}"]`)
+    el?.scrollIntoView({ block: 'center', behavior: reducir ? 'auto' : 'smooth' })
+    const t = setTimeout(() => setResaltado(null), 1800)
+    return () => clearTimeout(t)
+  }, [artista, reducir])
+  const maquinas = INVENTOS_DE[id] || []
   const quien = gens.filter((x) => loEscuchaban(g, x)).map((x) => x.quien)
   const quienTexto = quien.length > 1 ? `${quien.slice(0, -1).join(', ')} y ${quien.at(-1)}` : quien[0]
   const hijos = (HIJOS[id] || []).slice().sort((a, b) => POR_ID[a].y - POR_ID[b].y)
@@ -1135,42 +1445,71 @@ function PanelGenero({ id, gens, onCerrar, onElegir }) {
 
       <h3 className="mt-5 font-titulo text-lg font-bold">Los que más influyeron</h3>
       <ul className="mt-1.5 flex flex-col gap-1.5">
-        {g.a.map((a) => (
-          <li key={a}>
-            <Pulsable
-              tipo="tarjeta"
-              href={enSpotify(a)}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-spotify={sinParentesis(a)}
-              aria-label={`${sinParentesis(a)} en Spotify`}
-              className="flex min-h-11 items-center gap-3 rounded-xl bg-zinc-100 py-2 pr-2 pl-3 font-semibold text-zinc-800"
-            >
-              <span className="min-w-0 flex-1">{a}</span>
-              <BotonSpotify />
-            </Pulsable>
-          </li>
-        ))}
+        {g.a.map((a) => {
+          const t = tramosDe(id, a)
+          const luz = resaltado === sinParentesis(a)
+          return (
+            <li key={a} data-artista-ficha={sinParentesis(a)}>
+              <Pulsable
+                tipo="tarjeta"
+                href={enSpotify(a)}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-spotify={sinParentesis(a)}
+                data-resaltado={luz ? '' : undefined}
+                aria-label={`${sinParentesis(a)} en Spotify`}
+                className={`flex min-h-11 items-center gap-3 rounded-xl border-2 py-2 pr-2 pl-3 font-semibold text-zinc-800 transition-colors duration-300 ${
+                  luz ? 'border-fijate bg-fijate-suave' : 'border-transparent bg-zinc-100'
+                }`}
+              >
+                <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                  <span>{a}</span>
+                  {t && <span className="font-dato text-sm font-normal text-zinc-500 tabular-nums">{textoTramos(t)}</span>}
+                </span>
+                <BotonSpotify />
+              </Pulsable>
+            </li>
+          )
+        })}
       </ul>
       {g.x?.length > 0 && (
         <>
           <h3 className="mt-5 font-titulo text-lg font-bold">También aportaron</h3>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {g.x.map((a) => (
-              <Pulsable
-                key={a}
-                href={enSpotify(a)}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-spotify={sinParentesis(a)}
-                aria-label={`${sinParentesis(a)} en Spotify`}
-                className="flex min-h-10 items-center gap-1.5 rounded-full border-2 border-zinc-200 bg-white py-1 pr-3 pl-1.5 text-sm font-semibold text-zinc-800"
-              >
-                <span className="grid size-6 place-items-center rounded-full bg-zinc-900 text-white">
-                  <Reproducir className="size-3.5" />
-                </span>
-                {sinParentesis(a)}
-              </Pulsable>
+            {g.x.map((a) => {
+              const t = tramosDe(id, a)
+              const luz = resaltado === sinParentesis(a)
+              return (
+                <Pulsable
+                  key={a}
+                  href={enSpotify(a)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-spotify={sinParentesis(a)}
+                  data-artista-ficha={t ? sinParentesis(a) : undefined}
+                  data-resaltado={luz ? '' : undefined}
+                  aria-label={`${sinParentesis(a)} en Spotify`}
+                  className={`flex min-h-10 items-center gap-1.5 rounded-full border-2 py-1 pr-3 pl-1.5 text-sm font-semibold text-zinc-800 transition-colors duration-300 ${
+                    luz ? 'border-fijate bg-fijate-suave' : 'border-zinc-200 bg-white'
+                  }`}
+                >
+                  <span className="grid size-6 place-items-center rounded-full bg-zinc-900 text-white">
+                    <Reproducir className="size-3.5" />
+                  </span>
+                  {sinParentesis(a)}
+                  {t && <span className="font-dato font-normal text-zinc-500 tabular-nums">{textoTramos(t)}</span>}
+                </Pulsable>
+              )
+            })}
+          </div>
+        </>
+      )}
+      {maquinas.length > 0 && (
+        <>
+          <h3 className="mt-5 font-titulo text-lg font-bold">Las máquinas de su sonido</h3>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {maquinas.map((t) => (
+              <FichaInvento key={t} id={t} onInvento={onInvento} />
             ))}
           </div>
         </>
@@ -1194,6 +1533,103 @@ function PanelGenero({ id, gens, onCerrar, onElegir }) {
         </div>
       ) : (
         <p className="text-zinc-600">Todavía está creciendo: sus hijos quizá aún no tienen nombre.</p>
+      )}
+    </motion.aside>
+  )
+}
+
+/* ---------- ficha de un invento ---------- */
+
+/** Rombo del invento (como en el mapa). */
+const Rombo = ({ className = 'size-2.5' }) => <span aria-hidden className={`${className} shrink-0 rotate-45 rounded-[2px] bg-zinc-600`} />
+
+function FichaInvento({ id, onInvento }) {
+  const t = INVENTO[id]
+  return (
+    <Pulsable
+      data-ir-invento={id}
+      onClick={() => onInvento(id)}
+      className="flex min-h-10 items-center gap-2 rounded-full border-2 border-zinc-200 bg-white py-1 pr-3 pl-3 text-sm font-semibold text-zinc-800"
+    >
+      <Rombo className="size-2" />
+      {t.n}
+      <span className="font-dato font-normal text-zinc-500 tabular-nums">{t.y}</span>
+    </Pulsable>
+  )
+}
+
+function PanelInvento({ id, onCerrar, onElegir }) {
+  const t = INVENTO[id]
+  const caja = useRef(null)
+  useEffect(() => {
+    caja.current?.scrollTo(0, 0)
+  }, [id])
+  const carril = CARRIL[t.c]
+  return (
+    <motion.aside
+      ref={caja}
+      role="dialog"
+      aria-label={`Ficha de ${t.n}`}
+      data-panel-invento={id}
+      initial={{ y: '105%' }}
+      animate={{ y: 0 }}
+      exit={{ y: '105%' }}
+      transition={RESORTE.suave}
+      className="fixed inset-x-0 bottom-0 z-30 max-h-[62dvh] overflow-y-auto rounded-t-3xl border border-zinc-200 bg-white px-5 pt-4 shadow-2xl lg:inset-x-auto lg:top-4 lg:right-4 lg:bottom-4 lg:max-h-none lg:w-[420px] lg:rounded-3xl"
+      style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-700">
+          <Rombo className="size-2" />
+          {carril}
+        </span>
+        <Pulsable onClick={onCerrar} aria-label="Cerrar la ficha" className="grid size-11 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-700">
+          <Cerrar className="size-5" />
+        </Pulsable>
+      </div>
+      <h2 className="mt-2 font-titulo text-3xl font-extrabold leading-tight tracking-tight">{t.n}</h2>
+      <p className="font-dato text-zinc-600 tabular-nums">{t.y}</p>
+      <h3 className="mt-4 font-titulo text-lg font-bold">Qué cambió</h3>
+      <p className="text-lg leading-relaxed text-zinc-700">{t.q}</p>
+      {t.e.length > 0 && (
+        <>
+          <h3 className="mt-5 font-titulo text-lg font-bold">Dónde se oye</h3>
+          <ul className="mt-1.5 flex flex-col gap-1.5">
+            {t.e.map((e) => {
+              const q = busquedaEjemplo(e)
+              return (
+                <li key={e}>
+                  {q ? (
+                    <Pulsable
+                      tipo="tarjeta"
+                      href={`https://open.spotify.com/search/${encodeURIComponent(q)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-spotify={q}
+                      aria-label={`${e} en Spotify`}
+                      className="flex min-h-11 items-center gap-3 rounded-xl bg-zinc-100 py-2 pr-2 pl-3 font-semibold text-zinc-800"
+                    >
+                      <span className="min-w-0 flex-1">{e}</span>
+                      <BotonSpotify />
+                    </Pulsable>
+                  ) : (
+                    <p className="flex min-h-11 items-center rounded-xl border-2 border-zinc-100 px-3 py-2 text-zinc-700">{e}</p>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+      <h3 className="mt-5 font-titulo text-lg font-bold">Ayudó a crear</h3>
+      {t.g.length ? (
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {t.g.map((g) => (
+            <Ficha key={g} id={g} onElegir={onElegir} />
+          ))}
+        </div>
+      ) : (
+        <p className="text-zinc-600">Cambió cómo escuchamos todos los géneros, no uno en especial.</p>
       )}
     </motion.aside>
   )

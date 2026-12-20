@@ -1,19 +1,31 @@
-// Historia de la música (#/historia): solo recuerda tu año de nacimiento (para las generaciones), en este dispositivo.
+// Historia de la música (#/historia): recuerda tu año de nacimiento (para las generaciones) y las regiones prendidas,
+// solo en este dispositivo: { nacimiento, regiones: ['caribe', 'mexico'] }.
 const CLAVE = 'teoria-musical:historia:v1'
 
-export function leerNacimiento() {
+function leer() {
   try {
-    const n = JSON.parse(localStorage.getItem(CLAVE))?.nacimiento
-    return n >= 1940 && n <= 2020 ? n : 2003
+    return JSON.parse(localStorage.getItem(CLAVE)) || {}
   } catch {
-    return 2003
+    return {}
+  }
+}
+function guardar(cambio) {
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify({ ...leer(), ...cambio }))
+  } catch {
+    // Sin almacenamiento (modo privado): se queda como está mientras la página siga abierta.
   }
 }
 
-export function guardarNacimiento(nacimiento) {
-  try {
-    localStorage.setItem(CLAVE, JSON.stringify({ nacimiento }))
-  } catch {
-    // Sin almacenamiento (modo privado): se queda en 2003.
-  }
+export function leerNacimiento() {
+  const n = leer().nacimiento
+  return n >= 1940 && n <= 2020 ? n : 2003
 }
+export const guardarNacimiento = (nacimiento) => guardar({ nacimiento })
+
+/** Regiones prendidas (botones de ida y vuelta del menú Región); ninguna = se ve todo. */
+export function leerRegiones(validas) {
+  const r = leer().regiones
+  return Array.isArray(r) ? r.filter((id) => validas.includes(id)) : []
+}
+export const guardarRegiones = (regiones) => guardar({ regiones })

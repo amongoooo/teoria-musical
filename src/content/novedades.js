@@ -5,6 +5,25 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-20-historia-inventos',
+    fecha: '20 dic 2026',
+    titulo: 'Inventos, regiones y artistas en su época',
+    cosas: [
+      {
+        texto: 'En la **Historia de la música**, toca un género y sus artistas salen **sobre su línea, en sus años de oro** (los Skatalites, en 1963–65 y desde 1983). Toca uno y ve directo a su Spotify.',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+      {
+        texto: '**61 inventos** que cambiaron el sonido —la TR-808, el Auto-Tune, la reverb de resorte, la MPC, FL Studio…—: qué cambió, canciones donde se oye y los géneros que ayudó a crear, unidos con una línea.',
+        donde: { etiqueta: 'Ver los inventos', href: '#/historia' },
+      },
+      {
+        texto: '**35 géneros nuevos** (raga, J-pop, highlife, bachata, vallenato, fado, shoegaze…) y las **regiones** se prenden y apagan: varias a la vez, y se quedan como las dejaste.',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+    ],
+  },
+  {
     id: '2026-12-19-historia-spotify',
     fecha: '19 dic 2026',
     titulo: 'Escúchalos en Spotify',
