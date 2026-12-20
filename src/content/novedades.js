@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-20-historia-plegar',
+    fecha: '20 dic 2026',
+    titulo: 'Pliega el mapa de la historia',
+    cosas: [
+      {
+        texto: 'En la **Historia de la música**, toca el nombre de una familia (o de un carril de inventos) y se **pliega** en una línea con solo sus puntos; tócala otra vez para abrirla. El botón nuevo de arriba **pliega o despliega todas** a la vez.',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+      {
+        texto: 'El **zoom** sube con los demás botones, los **años** quedan solo abajo con una muesca bajo cada línea, y revisamos tres géneros: la canción de Broadway (1885), la disco (1972) y el EDM (2006) ya nacen después de sus padres.',
+        donde: { etiqueta: 'Verlo', href: '#/historia' },
+      },
+    ],
+  },
+  {
     id: '2026-12-20-historia-inventos',
     fecha: '20 dic 2026',
     titulo: 'Inventos, regiones y artistas en su época',

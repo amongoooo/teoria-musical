@@ -162,6 +162,7 @@ de Android). Los PNG (192, 512, enmascarables, `apple-touch-icon` 180, favicon 6
 - Esquinas: tarjetas `rounded-3xl`, botones `rounded-2xl`, chips `rounded-full`, iconos de tarjeta `rounded-2xl size-12`.
 - Barras de progreso: componente **`BarraProgreso`** (`h-2.5`–`h-3`, carril `bg-zinc-200` o `bg-zinc-100` dentro de tarjetas blancas; `h-1.5` para mini barras dentro de una tarjeta).
 - Deja espacio abajo (`pb-64`) en pantallas con `BarraAccion` fija.
+- **Barras de scroll** (computadora): delgadas, sin carril y gris del tema al 45 % para toda la app (`index.css`, `* { scrollbar-width: thin; scrollbar-color: … transparent }`); no les pongas otro estilo.
 
 ### Tamaño táctil
 - Todo lo tocable mide **al menos 44 × 44 px**: botón principal `min-h-14`, tarjetas `min-h-20`, botones de icono `size-11`.
