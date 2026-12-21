@@ -5,6 +5,25 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-21-historia-breaks',
+    fecha: '21 dic 2026',
+    titulo: 'Toca los breaks de la historia',
+    cosas: [
+      {
+        texto: 'En la ficha de un sample de la **Historia de la música**, el botón de oro **«Tócalo en la Caja de ritmos»** abre el break **recreado** con la batería de la app, a su tempo: **Amen break, Funky Drummer, Think, Apache, Impeach the President y Dem Bow**. La flechita ‹ te regresa a su ficha.',
+        donde: { etiqueta: 'Tocar el Amen break', href: '#/caja/amen' },
+      },
+      {
+        texto: 'Los seis también están en la **Caja de ritmos**, en «Breaks de la Historia».',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+      {
+        texto: 'Cada canción de la Historia trae **«¿Qué samplea?»**: abre su búsqueda en **WhoSampled** (qué samplea y quién la sampleó).',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+    ],
+  },
+  {
     id: '2026-12-21-historia-canciones',
     fecha: '21 dic 2026',
     titulo: 'Canciones de los 171 géneros',

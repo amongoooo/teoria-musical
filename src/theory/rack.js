@@ -113,6 +113,32 @@ export const PATRONES = {
 export const CUATRO = [0, 4, 8, 12]
 
 /**
+ * BREAKS DE LA HISTORIA (Historia de la música, entrega 3 de canciones y samples; plan aprobado:
+ * https://claude.ai/artifact/FVgGy5D9P95N4wMPw6ZGvY): los samples de batería más famosos, RECREADOS con la batería de la
+ * app y simplificados a un compás de 16 pasos (el ritmo, nunca la grabación). La clave es el id del sample en
+ * content/historia.js (SAMPLES): su ficha trae «Tócalo en la Caja de ritmos» (#/caja/ID) y la Caja los ofrece en «Empezar
+ * con». El tempo es el aproximado del original; las transcripciones publicadas no coinciden en todos los golpes (los
+ * fantasmas van como golpes suaves).
+ */
+export const BREAKS = {
+  // Gregory C. Coleman: bombo en el 1 y su «y», y en la «y» y la «a» del 3; caja en 2 y 4 con fantasmas; ride en corcheas.
+  amen: { id: 'amen', nombre: 'Amen break', bpm: 136, patron: { kick: [0, 2, 10, 11], snare: [4, 7, 9, 12, 15], hat: CORCHEAS, tipo: { snare: { 7: 's', 9: 's', 15: 's' } } } },
+  // Clyde Stubblefield: hat en semicorcheas con dos abiertos, bombo 1, «y», «y» del 3 y «e» del 4, caja con fantasmas.
+  funkydrummer: {
+    id: 'funkydrummer', nombre: 'Funky Drummer', bpm: 102,
+    patron: { kick: [0, 2, 10, 13], snare: [4, 9, 11, 12, 15], hat: SEMICORCHEAS.filter((p) => p !== 7 && p !== 13), ohat: [7, 13], tipo: { snare: { 9: 's', 11: 's', 15: 's' } } },
+  },
+  // Jabo Starks («Yeah! Woo!»): bombo que empuja antes del 3, caja seca en 2 y 4, hats en corcheas y un abierto al final.
+  think: { id: 'think', nombre: 'Think (About It)', bpm: 112, patron: { kick: [0, 6, 8, 10], snare: [4, 12, 15], hat: [0, 2, 4, 6, 8, 10, 12], ohat: [14], tipo: { snare: { 15: 's' } } } },
+  // Los bongós (la percusión) mandan; bombo en semicorcheas con huecos y la caja del 4 que llega una corchea tarde.
+  apache: { id: 'apache', nombre: 'Apache', bpm: 110, swing: 0.2, patron: { kick: [0, 3, 6, 10], snare: [4, 14], hat: [2, 6, 10], tom: [1, 5, 8, 9, 13, 15] } },
+  // Bombo en el 1, la «a» del 2 y el 3 y la «y» del 4; caja en 2 y 4; hats con un abierto en la «y» del 3.
+  impeach: { id: 'impeach', nombre: 'Impeach the President', bpm: 95, patron: { kick: [0, 7, 8, 14], snare: [4, 12], hat: [0, 2, 4, 6, 7, 8, 12, 14], ohat: [10] } },
+  // Steely & Clevie: el bombo en los cuatro tiempos y la caja en el tresillo 3 + 3 + 2 (el mismo del dembow del rack).
+  dembow: { id: 'dembow', nombre: 'Dem Bow', bpm: 96, patron: { kick: CUATRO, snare: [3, 6, 11, 14], hat: CORCHEAS } },
+}
+
+/**
  * GÉNEROS (Producción, P1.2 «El groove de cada género»; propuesta aprobada: https://claude.ai/artifact/L51wET3sh5LHPupPka3K9B
  * y el ÁRBOL DE GÉNEROS: https://claude.ai/artifact/DMYBitpKtAtAoQ6fx8yfqE). El mismo kit; cambian el tempo, dónde cae
  * el bombo y dónde cae la caja. Cuatro TRONCOS rítmicos (pop = backbeat, boom bap = hip hop, house = four on the

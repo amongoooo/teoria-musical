@@ -46,10 +46,13 @@ import {
   leerPlegadas,
   leerRegiones,
   tomarGeneroPedido,
+  tomarSamplePedido,
   useEstudiados,
 } from '../progress/historia.js'
 import { BotonEstudie } from './HistoriaAvance.jsx'
 import { rutas } from '../router.js'
+import { startAudio } from '../audio/engine.js'
+import { BREAKS } from '../theory/rack.js'
 import { tinta } from '../ui/color.js'
 import { Atras, Cerrar, Check, Libro, Reproducir } from '../ui/Iconos.jsx'
 import { RESORTE } from '../ui/movimiento.js'
@@ -326,6 +329,9 @@ export default function Historia() {
   useEffect(() => {
     const id = tomarGeneroPedido()
     if (id && POR_ID[id]) abrir(id)
+    // De vuelta de «Tócalo en la Caja de ritmos»: la ficha del sample otra vez.
+    const sm = tomarSamplePedido()
+    if (sm && SAMPLE[sm]) abrirSample(sm)
   }, [])
   useEffect(() => {
     const ir = pendiente.current
@@ -1706,6 +1712,53 @@ function BotonSpotify() {
   )
 }
 
+/** Búsqueda de una canción en WhoSampled: qué samplea y quién la sampleó. */
+const enWhoSampled = (a, t) => `https://www.whosampled.com/search/?q=${encodeURIComponent(`${sinParentesis(a)} ${t}`)}`
+
+/**
+ * Una canción (las clave de un género, la original de un sample): año, título y artista, y dos botones: Spotify y
+ * «¿Qué samplea?» (su búsqueda en WhoSampled). `luz` = resaltada en oro (al tocar su ♪ en el mapa).
+ */
+function FilaCancion({ y, a, t, luz = false }) {
+  return (
+    <div
+      data-resaltado={luz ? '' : undefined}
+      className={`flex flex-col gap-1.5 rounded-xl border-2 py-2 pr-2 pl-3 text-zinc-800 transition-colors duration-300 ${luz ? 'border-fijate bg-fijate-suave' : 'border-transparent bg-zinc-100'}`}
+    >
+      <div className="flex min-w-0 items-baseline gap-3">
+        <span className="w-10 shrink-0 font-dato text-sm text-zinc-500 tabular-nums">{y}</span>
+        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="font-semibold">{t}</span>
+          <span className="text-sm text-zinc-500">{a}</span>
+        </span>
+      </div>
+      <div className="flex flex-wrap justify-end gap-1.5">
+        <Pulsable
+          href={enWhoSampled(a, t)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-whosampled={`${a} ${t}`}
+          aria-label={`¿Qué samplea «${t}», de ${a}? En WhoSampled`}
+          className="flex min-h-11 items-center gap-2 rounded-full border-2 border-zinc-300 bg-white pr-3.5 pl-3 text-sm font-semibold text-zinc-800"
+        >
+          <span aria-hidden className="size-2.5 rotate-45 rounded-[2px] bg-zinc-500" />
+          ¿Qué samplea?
+        </Pulsable>
+        <Pulsable
+          href={enSpotify(`${a} ${t}`)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-spotify={`${a} ${t}`}
+          aria-label={`${t}, de ${a}, en Spotify`}
+          className="flex min-h-11 items-center"
+        >
+          <BotonSpotify />
+        </Pulsable>
+      </div>
+    </div>
+  )
+}
+
 function PanelGenero({ id, gens, artista, av, onCerrar, onElegir, onInvento, onSample }) {
   const g = POR_ID[id]
   const caja = useRef(null)
@@ -1855,32 +1908,11 @@ function PanelGenero({ id, gens, artista, av, onCerrar, onElegir, onInvento, onS
         <>
           <h3 className="mt-5 font-titulo text-lg font-bold">Canciones clave</h3>
           <ul className="mt-1.5 flex flex-col gap-1.5" data-canciones-ficha>
-            {canciones.map((c) => {
-              const luz = resaltado === `♪${c.t}`
-              return (
-                <li key={c.t} data-artista-ficha={`♪${c.t}`}>
-                  <Pulsable
-                    tipo="tarjeta"
-                    href={enSpotify(`${c.a} ${c.t}`)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-spotify={`${c.a} ${c.t}`}
-                    data-resaltado={luz ? '' : undefined}
-                    aria-label={`${c.t}, de ${c.a}, en Spotify`}
-                    className={`flex min-h-11 items-center gap-3 rounded-xl border-2 py-2 pr-2 pl-3 text-zinc-800 transition-colors duration-300 ${
-                      luz ? 'border-fijate bg-fijate-suave' : 'border-transparent bg-zinc-100'
-                    }`}
-                  >
-                    <span className="w-10 shrink-0 font-dato text-sm text-zinc-500 tabular-nums">{c.y}</span>
-                    <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                      <span className="font-semibold">{c.t}</span>
-                      <span className="text-sm text-zinc-500">{c.a}</span>
-                    </span>
-                    <BotonSpotify />
-                  </Pulsable>
-                </li>
-              )
-            })}
+            {canciones.map((c) => (
+              <li key={c.t} data-artista-ficha={`♪${c.t}`}>
+                <FilaCancion y={c.y} a={c.a} t={c.t} luz={resaltado === `♪${c.t}`} />
+              </li>
+            ))}
           </ul>
         </>
       )}
@@ -2122,22 +2154,20 @@ function PanelSample({ id, onCerrar, onElegir }) {
       </div>
       <h2 className="mt-2 font-titulo text-3xl font-extrabold leading-tight tracking-tight">{s.n}</h2>
       <h3 className="mt-4 font-titulo text-lg font-bold">La original</h3>
-      <Pulsable
-        tipo="tarjeta"
-        href={enSpotify(`${a} ${t}`)}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-spotify={`${a} ${t}`}
-        aria-label={`${t}, de ${a}, en Spotify`}
-        className="mt-1.5 flex min-h-11 items-center gap-3 rounded-xl bg-zinc-100 py-2 pr-2 pl-3 text-zinc-800"
-      >
-        <span className="w-10 shrink-0 font-dato text-sm text-zinc-500 tabular-nums">{s.y}</span>
-        <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="font-semibold">{t}</span>
-          <span className="text-sm text-zinc-500">{a}</span>
-        </span>
-        <BotonSpotify />
-      </Pulsable>
+      <div className="mt-1.5">
+        <FilaCancion y={s.y} a={a} t={t} />
+      </div>
+      {BREAKS[id] && (
+        <Pulsable
+          href={rutas.caja(id)}
+          onClick={() => startAudio()}
+          data-tocalo={id}
+          className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-fijate bg-fijate-suave px-4 py-2.5 text-center text-lg font-bold text-fijate-tinta"
+        >
+          <RomboSample s={s} className="size-3" />
+          Tócalo en la Caja de ritmos
+        </Pulsable>
+      )}
       <p className="mt-4 text-lg leading-relaxed text-zinc-700">{s.q}</p>
       <h3 className="mt-5 font-titulo text-lg font-bold">Nació en</h3>
       <div className="mt-1.5 flex flex-wrap gap-1.5">

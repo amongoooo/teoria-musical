@@ -45,7 +45,7 @@ function Pagina({ ruta }) {
   if (ruta.pagina === 'vocabulario') return <Vocabulario modo={ruta.id} />
   if (ruta.pagina === 'circulo') return <Circulo />
   if (ruta.pagina === 'piano') return <PianoLibre />
-  if (ruta.pagina === 'caja') return <CajaRitmos />
+  if (ruta.pagina === 'caja') return <CajaRitmos key={ruta.id ?? ''} breakId={ruta.id} />
   if (ruta.pagina === 'generos') return <Generos id={ruta.id} />
   if (ruta.pagina === 'gigantes') return <Gigantes id={ruta.id} />
   if (ruta.pagina === 'historia') return ruta.id === 'avance' ? <HistoriaAvance /> : <Historia />
