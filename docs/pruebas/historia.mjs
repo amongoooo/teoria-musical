@@ -115,7 +115,7 @@ for (const id of Object.keys(CANCIONES)) {
 }
 ok(malCanciones.length === 0, `canciones válidas: 3 por género, en su línea (no antes de que nazca) ${malCanciones.join(', ')}`)
 ok(GENEROS.every((g) => cancionesDe(g.id).length === 3), `los ${GENEROS.length} géneros tienen sus 3 canciones (entrega 2) ${GENEROS.filter((g) => cancionesDe(g.id).length !== 3).map((g) => g.id).join(', ')}`)
-ok(SAMPLES.length === 20 && new Set(SAMPLES.map((s) => s.id)).size === 20, '20 samples con id sin repetir')
+ok(SAMPLES.length === 25 && new Set(SAMPLES.map((s) => s.id)).size === 25, '25 samples con id sin repetir')
 const malSamples = SAMPLES.flatMap((s) => [
   ...(POR_ID[s.de] && s.y >= POR_ID[s.de].y && s.q && s.o.includes(' — ') ? [] : [s.id]),
   ...llegadas(s)
@@ -124,6 +124,7 @@ const malSamples = SAMPLES.flatMap((s) => [
 ])
 ok(malSamples.length === 0, `cada sample nace en su género y llega a otros cuando ya existen ${malSamples.join(', ')}`)
 ok(SAMPLES_DE.jungle?.includes('amen') && SAMPLES_DE.reggaeton?.includes('dembow') && SAMPLES_DE.funk?.includes('amen'), 'el Amen break va del funk al jungle y el Dem Bow al reggaetón')
+ok(['dembow', 'pounder', 'coolie'].every((x) => SAMPLES_DE.reggaeton?.includes(x)) && ['coolie', 'freakon', 'hierencore'].every((x) => SAMPLES_DE.urbano?.includes(x)) && SAMPLES_DE.moombahton?.includes('moombah'), 'los sonidos que hicieron el reggaetón (Dem Bow, Pounder, Coolie Dance) y los samples del urbano y del moombahton')
 const Lhh = acomodar(true, 'hiphop')
 ok(Lhh.artistas.canciones.length === 3 && Lhh.artistas.canciones.every((c) => c.yy < Lhh.pos.hiphop.y - 8 && c.yy > Lhh.artistas.lista.at(-1).y), 'las canciones del hip hop van entre sus artistas y su línea')
 ok(Lhh.samples.find((s) => s.id === 'amen').yy === Lhh.pos.funk.y, 'el rombo del Amen break va en la línea del funk')
@@ -360,7 +361,7 @@ for (const [ancho, tema] of [
   await p.waitForSelector('[data-panel-historia="hiphop"]')
   await p.waitForTimeout(800)
   ok((await p.locator('[data-artistas="hiphop"] [data-cancion]').count()) === 3, `${n}: 3 canciones del hip hop sobre su línea`)
-  ok((await p.locator('[data-arco-sample]').count()) === 9 && (await p.locator('[data-sample="amen"]').count()) === 1, `${n}: sus 9 viajes de samples (el Amen break llega desde el funk)`)
+  ok((await p.locator('[data-arco-sample]').count()) === 10 && (await p.locator('[data-sample="amen"]').count()) === 1, `${n}: sus 10 viajes de samples (el Amen break llega desde el funk)`)
   ok((await p.locator('[data-sample="funkydrummer"] [data-nombre-sample]').getAttribute('opacity')) === '0', `${n}: los nombres de los rombos no se enciman`)
   await foto('5b-hiphop')
   await p.locator('[data-cancion="The Message"]').click()
@@ -371,7 +372,7 @@ for (const [ancho, tema] of [
   ok(/whosampled\.com\/search\/\?q=Grandmaster%20Flash/.test(await who.getAttribute('href')) && (await who.getAttribute('target')) === '_blank', `${n}: «¿Qué samplea?» abre su búsqueda en WhoSampled`)
   const bw = await who.boundingBox()
   ok(bw.height >= 44 && bw.x + bw.width <= ancho, `${n}: «¿Qué samplea?» de 44 px y dentro de la pantalla`)
-  ok((await p.locator('[data-canciones-ficha] li').count()) === 3 && (await p.locator('[data-samples-ficha] [data-ir-sample]').count()) === 8, `${n}: la ficha trae sus 3 canciones y sus 8 samples`)
+  ok((await p.locator('[data-canciones-ficha] li').count()) === 3 && (await p.locator('[data-samples-ficha] [data-ir-sample]').count()) === 9, `${n}: la ficha trae sus 3 canciones y sus 9 samples`)
   await p.locator('[data-ir-sample="amen"]').click()
   await p.waitForSelector('[data-panel-sample="amen"]')
   await p.waitForTimeout(900)
@@ -404,7 +405,7 @@ for (const [ancho, tema] of [
   ok((await p.locator('[data-sample]').count()) === 0, `${n}: sin nada elegido y con la capa apagada, no hay rombos de samples`)
   await p.locator('[data-menu="capas"]').click()
   await p.locator('[data-capa="sm"]').click()
-  ok((await p.locator('[data-sample]').count()) === 20 && (await p.locator('[data-capas-apagadas]').count()) === 0, `${n}: la capa «Rombo = sample» muestra los 20 (y no cuenta como capa apagada)`)
+  ok((await p.locator('[data-sample]').count()) === 25 && (await p.locator('[data-capas-apagadas]').count()) === 0, `${n}: la capa «Rombo = sample» muestra los 25 (y no cuenta como capa apagada)`)
   await p.locator('[data-capa="sm"]').click()
   await p.locator('[data-menu="capas"]').click()
 
