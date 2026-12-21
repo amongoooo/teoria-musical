@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-21-samples-urbano',
+    fecha: '21 dic 2026',
+    titulo: 'Los sonidos que hicieron el reggaetón',
+    cosas: [
+      {
+        texto: '**5 samples nuevos** en la Historia de la música (ya son **25**): el riddim **Pounder**, el esqueleto del reggaetón de los 90; el **Coolie Dance** («Culo», «BbY WOW»); el **«Moombah!»** que, más lento, hizo nacer el moombahton; el riff de **«Get Ur Freak On»** en «Safaera» y **«Hier encore»** de Aznavour en «Mónaco».',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+    ],
+  },
+  {
     id: '2026-12-21-historia-breaks',
     fecha: '21 dic 2026',
     titulo: 'Toca los breaks de la historia',

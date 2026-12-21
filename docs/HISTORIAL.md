@@ -844,3 +844,16 @@ Pedido del usuario: «Haz la entrega 3 de canciones y samples en la Historia de 
 - **Red del entorno**: el usuario aprobó `www.whosampled.com` y `whosampled.com` en el entorno «teoria-musical». WhoSampled responde **403 de Cloudflare** a las peticiones automáticas, así que desde el entorno no se puede leer; el botón funciona normal en el navegador del usuario.
 - **Pruebas** (`docs/pruebas/historia.mjs`): «¿Qué samplea?» con su enlace a WhoSampled, de 44 px y dentro de la pantalla; la original del sample también lo trae; «Tócalo» abre la Caja con el Amen break (bombo 0, 2, 10, 11; caja 4, 7, 9, 12, 15; 136 BPM), los 6 breaks, el Dem Bow con la caja en el tresillo y la flechita que vuelve a la ficha. Resultado: **Todo bien** (364) a 375 px claro y oscuro y 1280 px; `beats.mjs` y `generos.mjs` (la Caja) siguen en **TODO BIEN**.
 
+
+## Historia de la música: los samples que hicieron el reggaetón (2026-12-21)
+
+Pedido del usuario: «agrega más samples del urbano latino… de preferencia sonidos que hicieron el reggaetón». **5 samples nuevos** en `SAMPLES` de `src/content/historia.js` (ya son **25**), revisados con búsquedas web (DancehallMag, Rolling Stone, Wikipedia «Dem Bow», «Moombahton», «Safaera» y «Monaco», NPR, Washington City Paper):
+
+- **Pounder (Dub Mix II)** (hacia 1991, nace en Reggae en español → Reggaetón 1994): la versión del riddim del «Dem Bow» con timbales de «Ellos benia» de Nando Boom; la autoría no está clara (Ramon Bustamante o Dennis «The Menace» Halliburton) y se dice en el texto; DJ Playero la cortó en «Playero 38».
+- **Coolie Dance (riddim)** (2003, Skatta y Eva Burrell; Dancehall → Reggaetón 2004 y Urbano latino 2025): «Culo» de Pitbull y Lil Jon (y su remix con Ivy Queen), «Move Ya Body» de Nina Sky y «BbY WOW» de Karol G.
+- **Moombah! (remix de Afrojack)** (2009, EDM → Moombahton 2009): Dave Nada lo bajó de 128 a 108 BPM en una fiesta en Washington.
+- **Get Ur Freak On** (2001, Hip hop → Urbano latino 2020): el riff en «Safaera» de Bad Bunny.
+- **Hier encore** (1964, Canción francesa → Urbano latino 2023): en «Mónaco» de Bad Bunny.
+- **Quedó fuera**: «NUEVAYoL» ← «Un verano en Nueva York» de El Gran Combo (solo una fuente floja), el tamborzão (sin un género de llegada claro en el mapa), el Diwali riddim (no llegó al urbano latino) y «Murder She Wrote» (riddim Bam Bam: no es del linaje del reggaetón). El Fish Market ya estaba dentro del Dem Bow.
+- **Pruebas** (`docs/pruebas/historia.mjs`): 25 samples, el reggaetón recibe Dem Bow, Pounder y Coolie Dance, el urbano tres y el moombahton el suyo; el hip hop ahora tiene 9 samples y 10 viajes. Resultado: **Todo bien** a 375 px claro y oscuro y 1280 px.
+
