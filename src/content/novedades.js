@@ -5,6 +5,20 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-21-historia-canciones',
+    fecha: '21 dic 2026',
+    titulo: 'Canciones de los 171 géneros',
+    cosas: [
+      {
+        texto: 'Ya **todos los géneros** de la **Historia de la música** traen sus **3 canciones clave**: del «Libertango» al «Pepas», del gamelan al funk automotivo. En los más antiguos van piezas y grabaciones históricas.',
+        donde: { etiqueta: 'Abrir la Historia', href: '#/historia' },
+      },
+      {
+        texto: 'El **buscador** ahora encuentra **canciones** (♪: te lleva a su género y la enciende en la ficha) y **samples** (◆: abre su ficha; también por la canción original, como «Winstons» → Amen break).',
+      },
+    ],
+  },
+  {
     id: '2026-12-20-historia-samples',
     fecha: '20 dic 2026',
     titulo: 'Canciones y samples en la historia',

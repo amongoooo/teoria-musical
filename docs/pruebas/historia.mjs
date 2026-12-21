@@ -7,7 +7,8 @@
 // carriles con su ficha y sus líneas a los géneros, y los artistas del género elegido sobre su línea (las filas de abajo
 // bajan; dos etapas = dos barritas; tocar uno resalta su Spotify en la ficha).
 // Canciones y samples (2026-12-20): datos válidos, notas sobre la línea del hip hop con la ficha que resalta la canción,
-// la ficha del Amen break con sus líneas y la capa «Rombo = sample» con los 20 rombos.
+// la ficha del Amen break con sus líneas y la capa «Rombo = sample» con los 20 rombos. Entrega 2 (2026-12-21): los 171
+// géneros con sus 3 canciones y el buscador que encuentra canciones («Libertango» → el tango, resaltada) y samples («amen»).
 // Mi avance (#/historia/avance): marcar en la ficha, en el puntito y en «Lo que falta», el Árbol que cuenta solo, la línea
 // que se arrastra (imán en 1970), «Al día», se guarda y «Ver en el mapa».
 // A 375 px en claro y oscuro y a 1280 px.
@@ -113,7 +114,7 @@ for (const id of Object.keys(CANCIONES)) {
   for (const c of cancionesDe(id)) if (!c.a || !c.t || !(c.y >= POR_ID[id]?.y && c.y <= 2026)) malCanciones.push(`${id}: ${c.t}`)
 }
 ok(malCanciones.length === 0, `canciones válidas: 3 por género, en su línea (no antes de que nazca) ${malCanciones.join(', ')}`)
-ok(GENEROS.filter((g) => g.im >= 7).every((g) => cancionesDe(g.id).length === 3), 'los 51 géneros con impacto 7 o más tienen sus 3 canciones')
+ok(GENEROS.every((g) => cancionesDe(g.id).length === 3), `los ${GENEROS.length} géneros tienen sus 3 canciones (entrega 2) ${GENEROS.filter((g) => cancionesDe(g.id).length !== 3).map((g) => g.id).join(', ')}`)
 ok(SAMPLES.length === 20 && new Set(SAMPLES.map((s) => s.id)).size === 20, '20 samples con id sin repetir')
 const malSamples = SAMPLES.flatMap((s) => [
   ...(POR_ID[s.de] && s.y >= POR_ID[s.de].y && s.q && s.o.includes(' — ') ? [] : [s.id]),
@@ -438,6 +439,25 @@ for (const [ancho, tema] of [
   await p.waitForSelector('[data-panel-historia="urbano"]')
   ok(true, `${n}: «Bad Bunny» lleva a Urbano latino`)
   await p.locator('[aria-label="Cerrar la ficha"]').click()
+
+  // Buscar una canción (abre su género y la resalta) y un sample (abre su ficha).
+  await p.locator('[data-buscar-historia]').fill('libertango')
+  await p.locator('[data-resultado-tipo="cancion"][data-resultado="tango"]').click()
+  await p.waitForSelector('[data-panel-historia="tango"]')
+  await p.waitForTimeout(1000)
+  ok((await p.locator('[data-panel-historia] [data-resaltado]').getAttribute('data-spotify')) === 'Astor Piazzolla Libertango', `${n}: buscar «Libertango» abre el tango y la resalta en la ficha`)
+  await foto('7b-buscar-cancion')
+  await p.locator('[aria-label="Cerrar la ficha"]').click()
+  await p.locator('[data-buscar-historia]').fill('amen')
+  ok((await p.locator('[data-resultado-sample="amen"]').count()) === 1, `${n}: «amen» encuentra el sample`)
+  await p.locator('[data-resultado-sample="amen"]').click()
+  await p.waitForSelector('[data-panel-sample="amen"]')
+  ok(true, `${n}: tocar el sample abre su ficha`)
+  await p.locator('[data-buscar-historia]').fill('winstons')
+  ok((await p.locator('[data-resultado-sample="amen"]').count()) === 1, `${n}: también lo encuentra por la canción original`)
+  await p.locator('[data-buscar-historia]').fill('')
+  await p.locator('[data-panel-sample] [aria-label="Cerrar la ficha"]').click()
+  await p.waitForSelector('[data-panel-sample]', { state: 'detached' })
 
   // MI AVANCE: el trap dominado en el Árbol cuenta solo; el ska se marca en su ficha.
   await p.evaluate(() => {
