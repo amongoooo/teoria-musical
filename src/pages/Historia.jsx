@@ -14,6 +14,7 @@ import {
   REGIONES,
   CARRILES,
   SAMPLE,
+  SAMPLES,
   SAMPLES_DE,
   TIPOS_SAMPLE,
   cancionesDe,
@@ -499,7 +500,11 @@ export default function Historia() {
             >
               <Atras className="size-6" />
             </Pulsable>
-            <Buscar onElegir={(id) => abrir(id)} />
+            <Buscar
+              onElegir={(id) => abrir(id)}
+              onCancion={(id, t) => (abrir(id), setArtista({ n: `♪${t}`, vez: Date.now() }))}
+              onSample={abrirSample}
+            />
             {/* Mi avance: la palomita verde y cuántos géneros llevas */}
             <Pulsable
               href={rutas.historiaAvance()}
@@ -735,23 +740,45 @@ const normal = (s) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
-/** Busca géneros y artistas («Bad Bunny» → Urbano latino). */
-function Buscar({ onElegir }) {
+/**
+ * Busca géneros, artistas, canciones clave y samples («Bad Bunny» → Urbano latino y sus canciones; «Amen» → el sample).
+ * Una canción abre su género y la resalta en la ficha; un sample abre su ficha y su rombo en el mapa.
+ */
+function Buscar({ onElegir, onCancion, onSample }) {
   const [q, setQ] = useState('')
   const [abierto, setAbierto] = useState(false)
+  // Cerrar la lista al salir, pero no si se vuelve a escribir antes (si no, se cierra sola recién abierta).
+  const cierre = useRef(null)
+  const abrirLista = () => (clearTimeout(cierre.current), setAbierto(true))
   const res = useMemo(() => {
     const t = normal(q.trim())
     if (t.length < 2) return []
     const out = []
     const visto = new Set()
-    const sumar = (g, artista) => {
-      const k = g.id + (artista || '')
-      if (!visto.has(k)) (visto.add(k), out.push({ g, artista }))
-    }
-    GENEROS.forEach((g) => normal(g.n).includes(t) && sumar(g, null))
-    GENEROS.forEach((g) => [...g.a, ...(g.x || [])].forEach((a) => normal(a).includes(t) && sumar(g, sinParentesis(a))))
-    return out.slice(0, 8)
+    const sumar = (r) => !visto.has(r.k) && (visto.add(r.k), out.push(r))
+    GENEROS.forEach((g) => normal(g.n).includes(t) && sumar({ k: g.id, tipo: 'genero', g }))
+    GENEROS.forEach((g) =>
+      [...g.a, ...(g.x || [])].forEach(
+        (a) => normal(a).includes(t) && sumar({ k: g.id + sinParentesis(a), tipo: 'artista', g, texto: sinParentesis(a) }),
+      ),
+    )
+    SAMPLES.forEach(
+      (sm) => (normal(sm.n).includes(t) || normal(sm.o).includes(t)) && sumar({ k: 's:' + sm.id, tipo: 'sample', g: POR_ID[sm.de], sm }),
+    )
+    GENEROS.forEach((g) =>
+      cancionesDe(g.id).forEach(
+        (c) => (normal(c.t).includes(t) || normal(c.a).includes(t)) && sumar({ k: g.id + '♪' + c.t, tipo: 'cancion', g, c }),
+      ),
+    )
+    return out.slice(0, 10)
   }, [q])
+  const elegir = (r) => {
+    setAbierto(false)
+    setQ('')
+    if (r.tipo === 'sample') onSample(r.sm.id)
+    else if (r.tipo === 'cancion') onCancion(r.g.id, r.c.t)
+    else onElegir(r.g.id)
+  }
   return (
     <div className="pointer-events-auto relative min-w-0 flex-1 sm:max-w-sm">
       <label className={`flex h-11 items-center gap-2 rounded-full pr-2 pl-3.5 ${VIDRIO_PANEL}`}>
@@ -767,36 +794,59 @@ function Buscar({ onElegir }) {
           <circle cx="10.5" cy="10.5" r="6" />
           <path d="m15 15 5 5" />
         </svg>
-        <span className="sr-only">Busca un género o artista</span>
+        <span className="sr-only">Busca un género, artista, canción o sample</span>
         <input
           type="search"
           value={q}
           autoComplete="off"
-          placeholder="Género o artista"
+          placeholder="Género, artista, canción…"
           data-buscar-historia
-          onChange={(e) => (setQ(e.target.value), setAbierto(true))}
-          onFocus={() => setAbierto(true)}
-          onBlur={() => setTimeout(() => setAbierto(false), 150)}
+          onChange={(e) => (setQ(e.target.value), abrirLista())}
+          onFocus={abrirLista}
+          onBlur={() => (cierre.current = setTimeout(() => setAbierto(false), 150))}
           className="h-full min-w-0 flex-1 bg-transparent text-base text-zinc-900 outline-none placeholder:text-zinc-500"
         />
       </label>
       {abierto && q.trim().length >= 2 && (
         <div role="listbox" className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-lg">
           {res.length ? (
-            res.map(({ g, artista }) => (
+            res.map((r) => (
               <button
-                key={g.id + (artista || '')}
+                key={r.k}
                 type="button"
                 role="option"
                 aria-selected={false}
-                data-resultado={g.id}
+                data-resultado={r.tipo === 'sample' ? undefined : r.g.id}
+                data-resultado-tipo={r.tipo}
+                data-resultado-sample={r.tipo === 'sample' ? r.sm.id : undefined}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => (setAbierto(false), setQ(''), onElegir(g.id))}
+                onClick={() => elegir(r)}
                 className="flex min-h-11 w-full items-center gap-2.5 border-b border-zinc-100 px-3.5 py-2 text-left last:border-0"
               >
-                <span className="size-2.5 shrink-0 rounded-full" style={{ background: colorDe(g) }} />
-                <span className="min-w-0 flex-1 truncate text-zinc-900">{artista || g.n}</span>
-                <span className="shrink-0 text-sm text-zinc-500">{artista ? g.n : <span className="font-dato">{g.y}</span>}</span>
+                {r.tipo === 'sample' ? (
+                  <RomboSample s={r.sm} className="mx-px size-2.5" />
+                ) : r.tipo === 'cancion' ? (
+                  <span aria-hidden className="w-2.5 shrink-0 text-center font-bold leading-none" style={{ color: colorDe(r.g) }}>
+                    ♪
+                  </span>
+                ) : (
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: colorDe(r.g) }} />
+                )}
+                <span className="min-w-0 flex-1 truncate text-zinc-900">
+                  {r.tipo === 'genero' ? r.g.n : r.tipo === 'artista' ? r.texto : r.tipo === 'sample' ? r.sm.n : r.c.t}
+                  {r.tipo === 'cancion' && <span className="text-zinc-500"> · {r.c.a}</span>}
+                </span>
+                <span className="shrink-0 text-sm text-zinc-500">
+                  {r.tipo === 'genero' ? (
+                    <span className="font-dato">{r.g.y}</span>
+                  ) : r.tipo === 'sample' ? (
+                    'Sample'
+                  ) : r.tipo === 'cancion' ? (
+                    <span className="font-dato">{r.c.y}</span>
+                  ) : (
+                    r.g.n
+                  )}
+                </span>
               </button>
             ))
           ) : (
