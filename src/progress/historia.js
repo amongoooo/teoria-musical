@@ -65,6 +65,15 @@ export function tomarGeneroPedido() {
   return id
 }
 
+/** Volver de «Tócalo en la Caja de ritmos»: el sample cuya ficha la Historia abre al volver (solo en memoria). */
+let samplePedido = null
+export const pedirSample = (id) => (samplePedido = id)
+export function tomarSamplePedido() {
+  const id = samplePedido
+  samplePedido = null
+  return id
+}
+
 const IDS = GENEROS.map((g) => g.id)
 /** Hook de «Mi avance»: lo que marcaste a mano + los dominados del Árbol de géneros (se leen, no se copian). */
 export function useEstudiados() {

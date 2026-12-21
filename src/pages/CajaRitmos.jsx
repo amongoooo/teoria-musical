@@ -1,15 +1,21 @@
 import { motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { isAudioRunning } from '../audio/engine.js'
 import ChannelRack from '../components/ChannelRack.jsx'
+import { POR_ID, SAMPLE, colorDe, partesCancion } from '../content/historia.js'
 import { guardarCaja, leerCaja } from '../progress/caja.js'
+import { pedirSample } from '../progress/historia.js'
 import { usarGeneros, dominado } from '../progress/generos.js'
 import { useOpciones } from '../progress/opciones.js'
 import { useProgreso } from '../progress/progreso.js'
 import { TRONCOS, estadoGenero, generoAbierto, nivelesDe } from '../theory/generos.js'
-import { FILAS_CAJA, GENEROS, normalizar } from '../theory/rack.js'
+import { BREAKS, FILAS_CAJA, GENEROS, normalizar } from '../theory/rack.js'
+import { rutas } from '../router.js'
+import { Atras } from '../ui/Iconos.jsx'
 import { itemLista, lista } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { BotonInicio } from '../ui/Volver.jsx'
+import { VIDRIO } from '../ui/vidrio.js'
 
 const ACENTO = 'var(--color-produccion)'
 const BPM_MIN = 60
@@ -30,12 +36,31 @@ function useInicios() {
   return [...abiertos.map((id) => ({ id, nombre: GENEROS[id].nombre, patron: GENEROS[id].patron, bpm: GENEROS[id].bpm, swing: GENEROS[id].swing ?? 0 })), { id: 'vacio', nombre: 'Vacío', patron: {} }]
 }
 
+/** Un break de la Historia como datos de la Caja (su patrón, su tempo y su swing). */
+const datosBreak = (b) => ({ patron: normalizar(b.patron, FILAS_CAJA), bpm: b.bpm, swing: b.swing ?? 0 })
+
+/** Rombo de un sample, del color del género donde nació (como en la Historia de la música). */
+const Rombo = ({ id, className = 'size-2.5' }) => (
+  <span aria-hidden className={`${className} shrink-0 rotate-45 rounded-[2px]`} style={{ background: colorDe(POR_ID[SAMPLE[id].de]) }} />
+)
+
 /**
  * CAJA DE RITMOS (#/caja; herramienta del área Producción, se abre con la P1.1): el Channel rack libre. El patrón y el
- * tempo se guardan en el dispositivo (progress/caja.js).
+ * tempo se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
+ * la ficha de un sample) empieza con ese break recreado, sonando, y la flechita ‹ vuelve a su ficha en la Historia.
  */
-export default function CajaRitmos() {
-  const [datos, setDatos] = useState(leerCaja)
+export default function CajaRitmos({ breakId = null }) {
+  const desdeBreak = BREAKS[breakId] ? breakId : null
+  const [datos, setDatos] = useState(() => (desdeBreak ? datosBreak(BREAKS[desdeBreak]) : leerCaja()))
+  // El break que suena (la tarjeta de arriba); se va al elegir otro inicio.
+  const [brk, setBrk] = useState(desdeBreak)
+  const api = useRef(null)
+  // Llega desde la Historia con el audio ya encendido (el toque del botón): el break suena solo.
+  useEffect(() => {
+    if (!desdeBreak || !isAudioRunning()) return
+    const r = requestAnimationFrame(() => api.current?.empezar())
+    return () => cancelAnimationFrame(r)
+  }, [desdeBreak])
   const [mudas, setMudas] = useState([])
   const inicios = useInicios()
   const progreso = useProgreso()
@@ -49,12 +74,27 @@ export default function CajaRitmos() {
   return (
     <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-5 pt-4 pb-14 sm:pt-8" data-caja-ritmos>
       <motion.header variants={itemLista} className="flex items-center gap-3">
-        <BotonInicio />
+        {desdeBreak ? (
+          <Pulsable
+            href={rutas.historia()}
+            onClick={() => pedirSample(desdeBreak)}
+            aria-label="Volver a la Historia de la música"
+            data-volver-historia
+            className={`grid size-11 shrink-0 place-items-center rounded-full text-zinc-700 ${VIDRIO}`}
+          >
+            <Atras className="size-6" />
+          </Pulsable>
+        ) : (
+          <BotonInicio />
+        )}
         <h1 className="font-titulo text-3xl font-bold tracking-tight">Caja de ritmos</h1>
       </motion.header>
 
+      {brk && <TarjetaBreak id={brk} />}
+
       <motion.div variants={itemLista}>
         <ChannelRack
+          api={api}
           filas={FILAS_CAJA}
           patron={datos.patron}
           onCambio={(patron) => setDatos((x) => ({ ...x, patron }))}
@@ -87,7 +127,10 @@ export default function CajaRitmos() {
           {inicios.map((i) => (
             <Pulsable
               key={i.id}
-              onClick={() => setDatos((x) => ({ ...x, patron: normalizar(i.patron, FILAS_CAJA), bpm: i.bpm ?? x.bpm, swing: i.swing ?? x.swing ?? 0 }))}
+              onClick={() => {
+                setBrk(null)
+                setDatos((x) => ({ ...x, patron: normalizar(i.patron, FILAS_CAJA), bpm: i.bpm ?? x.bpm, swing: i.swing ?? x.swing ?? 0 }))
+              }}
               data-inicio={i.id}
               className="min-h-11 rounded-full border-2 border-zinc-200 bg-white px-4 text-base font-semibold text-zinc-800"
             >
@@ -96,6 +139,51 @@ export default function CajaRitmos() {
           ))}
         </div>
       </motion.section>
+
+      <motion.section variants={itemLista} className="flex flex-col gap-3" aria-label="Breaks de la Historia">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Breaks de la Historia</h2>
+        <div className="flex flex-wrap gap-2">
+          {Object.values(BREAKS).map((b) => (
+            <Pulsable
+              key={b.id}
+              onClick={() => {
+                setBrk(b.id)
+                setDatos((x) => ({ ...x, ...datosBreak(b) }))
+              }}
+              data-break={b.id}
+              aria-pressed={brk === b.id}
+              className={`flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-base font-semibold text-zinc-800 ${brk === b.id ? 'border-zinc-800 bg-zinc-100' : 'border-zinc-200 bg-white'}`}
+            >
+              <Rombo id={b.id} />
+              {b.nombre}
+            </Pulsable>
+          ))}
+        </div>
+      </motion.section>
     </motion.main>
+  )
+}
+
+/** El break que suena: su rombo, de qué canción viene y que es una recreación (el ritmo, no la grabación). */
+function TarjetaBreak({ id }) {
+  const s = SAMPLE[id]
+  const { a, t } = partesCancion(s.o)
+  return (
+    <motion.div
+      key={id}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="flex items-start gap-3 rounded-2xl bg-zinc-100 px-4 py-3"
+      data-tarjeta-break={id}
+    >
+      <Rombo id={id} className="mt-2 size-3" />
+      <div className="flex min-w-0 flex-col leading-snug">
+        <span className="font-titulo text-lg font-bold">{s.n}</span>
+        <span className="text-zinc-600">
+          {a}, «{t}» · <span className="font-dato tabular-nums">{s.y}</span>
+        </span>
+        <span className="text-sm text-zinc-500">Recreado: el ritmo, no la grabación.</span>
+      </div>
+    </motion.div>
   )
 }
