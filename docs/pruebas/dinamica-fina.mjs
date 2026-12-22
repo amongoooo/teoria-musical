@@ -38,7 +38,7 @@ const PASOS = 18
   const codigos = leccion.pasos.map((p, i) => codigoPaso(p, i)).join(' ')
   comprobar(r, 'códigos', codigos === 'L2 L16 S8 S8 O2 L2 L2 S9 S3 L2 S3 L2 S3 S4 O2 O8 L1 X1', codigos)
   const { ORDEN, VERSIONES } = await import('../../src/progress/codigoCamino.js')
-  comprobar(r, 'código de tu camino: 14.6 al final', ORDEN.at(-1) === '14.6' && VERSIONES.at(-1) === ORDEN.length)
+  comprobar(r, 'código de tu camino: tiene la 14.6', ORDEN.includes('14.6') && VERSIONES.at(-1) === ORDEN.length)
 
   // El procesador, con un registerProcessor falso (44,1 kHz).
   const { definirProcesador } = await import('../../src/audio/dinamicaFina.js')

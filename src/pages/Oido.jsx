@@ -384,11 +384,13 @@ function Entrenador({ modo }) {
     const boton = modo.tocarAcorde ? { etiqueta: '¿Por qué?', onClick: () => setExplicar(true) } : undefined
     // Dinámica: la curva del compresor que sonó, en la tarjeta (`feedback.compresor`, BarraAccion de Leccion.jsx).
     const compresor = pregunta.compresor ?? undefined
+    // Espacio: la reverb que sonó, dibujada en el mismo sitio.
+    const espacio = pregunta.espacio ?? undefined
     accion = {
       label: 'Continuar',
       onClick: fin ? terminar : nueva,
       feedback: bien
-        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor }
+        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio }
         : {
             tipo: 'mal',
             titulo:
@@ -398,6 +400,7 @@ function Entrenador({ modo }) {
             texto,
             boton,
             compresor,
+            espacio,
           },
     }
   }

@@ -55,6 +55,9 @@ const TOLERANCIA = 1 / 3
  *  - { tipo: 'puerta', ruido: -38, golpe: -28, zona: [-35, -30], instruccion, mensaje } (S9 «Cierra la puerta»)
  *      → arrastrar el umbral (la línea de oro) entre el soplido y el golpe más suave y dejarlo ahí 2 s sonando. Encima del
  *        golpe más suave = oro «Te comiste los golpes fantasma»; debajo del soplido = «Aún se oye el soplido».
+ * Reverb (P2.7, efecto `espacio`): `quita: true` = «Solo la
+ * cola» (una zona con `quita: 'ambos'` cuenta de las dos formas); en igualar, cada ronda puede traer su `clave` (Decay y
+ * luego Mix) y `direcciones: { clave: [si falta, si sobra] }`.
  * Los demás no puntúan (como explorar en el resto de la app).
  */
 export default function EfectoEjercicio({ paso, leccionId, setAccion, siguiente, completar, fallo }) {
@@ -87,7 +90,7 @@ const dentro = (v, { desde, hasta }) => (desde === undefined || v >= desde) && (
 function enZona(z, valores, conEfecto, reduccion = 0, quita = false) {
   if (z.ab) return z.ab === 'sin' ? !conEfecto : z.ab === 'quita' ? quita : conEfecto && !quita
   if (!conEfecto) return false
-  if (Boolean(z.quita) !== quita) return false
+  if (z.quita !== 'ambos' && Boolean(z.quita) !== quita) return false
   if (z.clave !== undefined && !dentro(valores[z.clave], z)) return false
   if (z.si && !z.si.every((c) => dentro(valores[c.clave], c))) return false
   if (z.reduccion && !dentro(reduccion, z.reduccion)) return false
@@ -384,11 +387,11 @@ const DIRECCION = {
 
 function Igualar({ paso, color, setAccion, siguiente, completar, fallo }) {
   const { objetivo } = paso
-  const { clave } = objetivo
   const rondas = objetivo.rondas
   const tolerancia = objetivo.tolerancia ?? TOLERANCIA
   const [r, setR] = useState(0)
   const ronda = rondas[r]
+  const clave = ronda.clave ?? objetivo.clave
   useAvisarRonda(r)
   const [intentos, setIntentos] = useState(0)
   const [resultado, setResultado] = useState(null) // null | 'mal' | 'bien' | 'rojo'
@@ -397,7 +400,7 @@ function Igualar({ paso, color, setAccion, siguiente, completar, fallo }) {
   const valor = useRef(ronda.inicial)
   const aciertos = useRef(0)
   const terminado = resultado === 'bien' || resultado === 'rojo'
-  const efectos = paso.efectos.map((e, i) => (i === (paso.efecto ?? 0) ? { ...e, [clave]: rondas[0].inicial } : e))
+  const efectos = paso.efectos.map((e, i) => (i === (paso.efecto ?? 0) ? { ...e, [rondas[0].clave ?? objetivo.clave]: rondas[0].inicial } : e))
 
   const id = idPerilla(paso.efectos[paso.efecto ?? 0].tipo, clave)
   const texto = PERILLAS[id].texto
@@ -417,7 +420,8 @@ function Igualar({ paso, color, setAccion, siguiente, completar, fallo }) {
           if (!ultima) {
             const siguienteRonda = rondas[r + 1]
             valor.current = siguienteRonda.inicial
-            setFijar({ n: (fijar?.n ?? 0) + 1, valores: { [clave]: siguienteRonda.inicial } })
+            // Lo de esta ronda se queda en su respuesta; si la siguiente es otra perilla, esa empieza en su inicial.
+            setFijar({ n: (fijar?.n ?? 0) + 1, valores: { [clave]: ronda.valor, [siguienteRonda.clave ?? objetivo.clave]: siguienteRonda.inicial } })
             setR(r + 1)
             setIntentos(0)
             setResultado(null)
@@ -446,7 +450,7 @@ function Igualar({ paso, color, setAccion, siguiente, completar, fallo }) {
       } else setResultado('mal')
     }
     const d = distancia(valor.current)
-    const [debajo, encima] = DIRECCION[clave] ?? ['Te falta.', 'Te pasaste.']
+    const [debajo, encima] = objetivo.direcciones?.[clave] ?? DIRECCION[clave] ?? ['Te falta.', 'Te pasaste.']
     setAccion({
       label: 'Comprobar',
       disabled: !oido,

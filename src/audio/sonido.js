@@ -13,6 +13,7 @@
 // al revés: empieza CON efecto y lo apaga (modo Dinámica: «¿cuál tiene compresión, A o B?»).
 // Desde la P2.3, `efectos` también puede ir POR CANAL (audio/canales.js): { '808': [campana], acordes: [pasaAltos] }, y
 // `solo: ['808']` deja sonar solo esos canales (la melodía va en su canal con `inst: 'melodia'` en el groove).
+// Con `bus: { efecto, envios: { caja: 0.5 } }` (P2.7), una reverb POR ENVÍO que comparten esos canales.
 import { formaGroove } from '../theory/bateria.js'
 import { soloCanales } from './canales.js'
 import { ponerEfectos } from './efectos.js'
@@ -58,7 +59,7 @@ let ultimo = null
 export function reproducir(sonido, opciones = {}) {
   // La cadena de efectos del sonido (o ninguna). Al terminar se quita un poco después, para que se oiga la cola de una
   // reverb o un delay (si otro sonido ya puso la suya, no se toca).
-  const cadena = ponerEfectos(sonido.efectos)
+  const cadena = ponerEfectos(sonido.efectos, sonido.bus)
   // Los canales en solo (o todos): un sonido sin `solo` los vuelve a abrir.
   soloCanales(sonido.solo ?? null)
   const alParar = () => {

@@ -281,3 +281,9 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 ## 2026-12-20 · Historia: color fucsia para el Urbano latino
 
 - Color nuevo de la **paleta con nombre**: `fucsia` (claro `#c2187f`, tinta y relleno `#a8146e`, suave `#fbe4f1`; oscuro `#e254a6`, tinta `#f07cc0`, suave `#46243a`), para la familia **Urbano latino** de la Historia de la música. Es más intenso y frío que el `rosa` del Pop, para que las dos familias no se confundan.
+
+## 2026-12-22 · Reverb: el dibujo del espacio y los envíos
+
+- **Dibujo de la reverb**: directo en negro, pre-delay en oro, cola en el color del área; el tiempo estirado al principio (raíz cuadrada).
+- **Envíos**: el destino común va **en medio** de sus canales y cada cable llega directo a él (con el destino hasta abajo, los cables de la fila de arriba parecían entrar en la tarjeta de abajo).
+- **Perilla**: con teclado, Inicio y Fin van al mínimo y al máximo.

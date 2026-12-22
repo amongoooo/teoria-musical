@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-22-reverb',
+    fecha: '22 dic 2026',
+    titulo: 'Reverb: ¿dónde suena esto?',
+    cosas: [
+      {
+        texto: '**P2.7**: escucha por separado el sonido **directo**, los **rebotes** y la **cola**; viaja de un cuarto a una catedral con una perilla; conoce **sala, hall, plate y spring**; y manda la caja y la melodía a **un mismo cuarto** sin que retumben los graves.',
+        donde: { etiqueta: 'Abrir la P2.7', href: '#/leccion/14.7' },
+      },
+      {
+        texto: 'Práctica nueva en Entrenar › Oído: **Espacio**. ¿Cuál tiene reverb? ¿Cuánto dura? ¿Qué lugar es? Cinco niveles, cada vez con menos reverb. Se abre con la P2.7.',
+        donde: { etiqueta: 'Probar Espacio', href: '#/oido/espacio' },
+      },
+    ],
+  },
+  {
     id: '2026-12-21-samples-urbano',
     fecha: '21 dic 2026',
     titulo: 'Los sonidos que hicieron el reggaetón',

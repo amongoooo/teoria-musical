@@ -857,3 +857,15 @@ Pedido del usuario: «agrega más samples del urbano latino… de preferencia so
 - **Quedó fuera**: «NUEVAYoL» ← «Un verano en Nueva York» de El Gran Combo (solo una fuente floja), el tamborzão (sin un género de llegada claro en el mapa), el Diwali riddim (no llegó al urbano latino) y «Murder She Wrote» (riddim Bam Bam: no es del linaje del reggaetón). El Fish Market ya estaba dentro del Dem Bow.
 - **Pruebas** (`docs/pruebas/historia.mjs`): 25 samples, el reggaetón recibe Dem Bow, Pounder y Coolie Dance, el urbano tres y el moombahton el suyo; el hip hop ahora tiene 9 samples y 10 viajes. Resultado: **Todo bien** a 375 px claro y oscuro y 1280 px.
 
+
+## P2.7 «Reverb» y la práctica Espacio (2026-12-22)
+
+Propuesta aprobada: https://claude.ai/artifact/Y6GieAvbQzLjcoffgxkA23 («sí, como recomiendas»). Lección `14.7` (requiere 14.1 y 14.2), 16 pasos y el reto.
+
+- **Lugares calculados** (`theory/espacios.js`): `respuestaEspacio(lugar, decay, sr, parte)` = primeros rebotes + cola de sala, hall, plate y spring (sin grabaciones), con la misma energía dure lo que dure; `perfilEspacio` = lo mismo para el dibujo; `espacio()`, `loopEspacio()`, `busEspacio()`.
+- **Efecto `espacio`** (`audio/espacio.js`): pre-delay → convolver → corte de graves → corte de agudos; al cambiar el decay, el lugar nuevo entra mientras el viejo sale (80 ms). El Mix conserva la fuerza (`mezclaEspacio`). `soloQuita` = «Solo la cola». La `reverb` de antes (Tone.Reverb) no cambia en la P2.1 ni en la P2.6 (decisión del usuario).
+- **Bus de envío** (`ponerBus` en `audio/efectos.js`; `bus` en cualquier sonido): una reverb que comparten varios canales; lo podrá usar el delay de la P2.8.
+- **Interacciones nuevas**: **L17** las partes de una reverb (`components/PartesReverb.jsx`) y **S10** «Reparte los envíos» (paso `envios`, `components/exercises/EnviosEjercicio.jsx`). **S7** acepta una perilla distinta en cada ronda (Decay y luego Mix).
+- **Práctica Espacio** (`theory/oidoEspacio.js`, `#/oido/espacio`, candado hasta la P2.7): ¿cuál tiene reverb?, ¿cuánto dura?, ¿qué espacio es?, ¿dónde está el hueco?, ¿qué le hicieron a la cola?; Dificultad «Mezcla» 50 … 10 %. La reverb que sonó se dibuja en la respuesta. En el nivel 5 los graves de la cola subían el volumen hasta 7 dB: `IGUALAR` (medido con Tone.Offline) deja las tres respuestas a la par.
+- **Fuera**: la reverb que se agacha con la voz (P2.10) y la reverb al revés (P2.11).
+- **Pruebas**: `docs/pruebas/reverb.mjs` (matemática, Tone.Offline y 375 px claro y oscuro): **Todo bien**. No se comprobó de oído: los niveles están medidos, el gusto lo dirá el usuario.

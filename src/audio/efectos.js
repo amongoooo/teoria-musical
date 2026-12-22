@@ -14,6 +14,7 @@
 import * as Tone from 'tone'
 import { puntoCanal, salidaCanal } from './canales.js'
 import { crearDinamicaFina } from './dinamicaFina.js'
+import { crearEspacio } from './espacio.js'
 
 /** dB ↔ ganancia. */
 export const dbAGanancia = (db) => Math.pow(10, db / 20)
@@ -66,6 +67,11 @@ export const PERILLAS = {
   'puerta.rango': { nombre: 'Rango', min: -80, max: 0, paso: 1, texto: (v) => (v <= -79.5 ? '−∞' : textoDb(v)) },
   'deesser.frecuencia': { nombre: 'Frecuencia', min: 2000, max: 12000, escala: 'log', texto: textoHz },
   'deesser.umbral': { nombre: 'Umbral', min: -60, max: 0, paso: 1, texto: textoDb },
+  // La reverb con espacios (P2.7).
+  'espacio.decay': { nombre: 'Decay', min: 0.2, max: 6, escala: 'log', texto: (s) => `${s.toFixed(1).replace('.', ',')} s` },
+  'espacio.preDelay': { nombre: 'Pre-delay', min: 0, max: 0.2, paso: 0.005, texto: (s) => `${Math.round(s * 1000)} ms` },
+  'espacio.corteGraves': { nombre: 'Corte graves', min: 20, max: 2000, escala: 'log', texto: textoHz },
+  'espacio.corteAgudos': { nombre: 'Corte agudos', min: 1000, max: 18000, escala: 'log', texto: textoHz },
 }
 
 /** El id de la perilla `clave` de un efecto: la propia del efecto si la tiene ('puerta.umbral'), o la general. */
@@ -105,6 +111,8 @@ export function aPerilla(id, valor) {
  *    transitorio { ataque, sustain } (−100…100 %; `profundidad` = dB al 100 %, 15; `salida` en dB)
  *    puerta      { umbral, rango, release, hold, ataque } (dB, dB: −80 = gate, −10 = expansor, segundos)
  *    deesser     { frecuencia, umbral, ratio, maximo } (Hz desde donde escucha, dB, x:1, dB que baja como mucho)
+ *  - espacio     { lugar, decay, preDelay, corteGraves, corteAgudos, mezcla } (P2.7, audio/espacio.js: 'sala' | 'hall' |
+ *                'plate' | 'spring', s, s, Hz, Hz, 0–1): la reverb con cuatro lugares calculados
  */
 /** Lo que el compresor del navegador mira adelante (s): lo seco del Mix va así de retrasado (medido: 6 ms). */
 export const RETRASO_COMPRESOR = 0.006
@@ -201,6 +209,7 @@ const EFECTOS = {
   transitorio: { crear: (v) => crearDinamicaFina('transitorio', v), poner: (n, v) => n.poner(v) },
   puerta: { crear: (v) => crearDinamicaFina('puerta', v), poner: (n, v) => n.poner(v) },
   deesser: { crear: (v) => crearDinamicaFina('deesser', v), poner: (n, v) => n.poner(v) },
+  espacio: { crear: crearEspacio, poner: (n, v) => n.poner(v) },
   ganancia: {
     crear: (v) => new Tone.Gain(dbAGanancia(v.ganancia ?? 0)),
     poner: (n, v) => v.ganancia !== undefined && n.gain.rampTo(dbAGanancia(v.ganancia), 0.05),
@@ -322,6 +331,8 @@ export function ponerCadena(efectos, { canal } = {}) {
   const compresor = nodos.find((n) => n.comp) ?? null
   // Un efecto de dinámica fina (P2.6): informa de lo que hace (estadoDinamica) y puede sonar «Lo que quita».
   const fina = nodos.find((n) => n.dinamica) ?? null
+  // El que sabe sonar solo: «Lo que quita» (dinámica fina) o «Solo la cola» (la reverb, P2.7).
+  const aparte = nodos.find((n) => n.soloQuita) ?? null
   const analizadorEntrada = compresor ? new Tone.Analyser('waveform', 1024) : null
 
   entrada.connect(seco)
@@ -383,9 +394,9 @@ export function ponerCadena(efectos, { canal } = {}) {
       if (quitada || !fina) return null
       return fina.estado()
     },
-    /** Dinámica fina: que suene solo lo que quita el efecto (o todo otra vez). */
+    /** Que suene solo lo que quita el efecto (dinámica fina) o solo la cola (reverb), o todo otra vez. */
     soloQuita(si) {
-      if (!quitada) fina?.soloQuita(si)
+      if (!quitada) aparte?.soloQuita(si)
     },
     /** El pico de lo que entra a la cadena ahora (dB; solo con compresor). */
     picoEntrada() {
@@ -429,8 +440,55 @@ export function quitarCadena() {
   cadenas.get('')?.quitar()
 }
 
-/** Quita TODAS las cadenas: la de la salida general y las de los canales. */
+/** El BUS DE ENVÍO puesto (P2.7): una sola reverb a la que cada canal manda su parte, o null. */
+let bus = null
+
+/**
+ * Pone un BUS DE ENVÍO (como un canal del Mixer de FL con la reverb): `efecto` (p. ej. `espacio('sala')`) al 100 % mojado y
+ * `envios` = cuánto le manda cada canal { caja: 0.5, melodia: 0.4 } (0–1; los que no están, 0). Lo seco sigue saliendo de
+ * cada canal. Devuelve { enviar(canal, nivel), poner(valores), conEfecto(sí), quitar() }.
+ */
+export function ponerBus({ efecto, envios = {} }) {
+  bus?.quitar()
+  const nodo = EFECTOS[efecto.tipo].crear({ ...efecto, mezcla: 1 })
+  const regreso = new Tone.Gain(1).toDestination()
+  ;(nodo.salida ?? nodo).connect(regreso)
+  const tomas = new Map()
+  let quitado = false
+  const yo = {
+    enviar(canal, nivel) {
+      if (quitado) return
+      const toma = tomas.get(canal)
+      if (toma) toma.gain.rampTo(nivel, 0.04)
+      else {
+        const nueva = new Tone.Gain(nivel)
+        salidaCanal(canal).connect(nueva)
+        nueva.connect(nodo.entrada ?? nodo)
+        tomas.set(canal, nueva)
+      }
+    },
+    poner: (valores) => !quitado && EFECTOS[efecto.tipo].poner(nodo, valores),
+    conEfecto: (si) => !quitado && regreso.gain.rampTo(si ? 1 : 0, 0.04),
+    quitar() {
+      if (quitado) return
+      quitado = true
+      if (bus === yo) bus = null
+      for (const [canal, toma] of tomas) {
+        salidaCanal(canal).disconnect(toma)
+        toma.dispose()
+      }
+      nodo.dispose()
+      regreso.dispose()
+    },
+  }
+  for (const [canal, nivel] of Object.entries(envios)) yo.enviar(canal, nivel)
+  bus = yo
+  return yo
+}
+
+/** Quita TODAS las cadenas: la de la salida general, las de los canales y el bus de envío. */
 export function quitarCadenas() {
+  bus?.quitar()
   for (const c of [...cadenas.values()]) c.quitar()
 }
 
@@ -438,22 +496,27 @@ export function quitarCadenas() {
  * Los `efectos` de un sonido, de una vez (quita los que hubiera antes):
  *  - una lista [{ tipo, … }] = una cadena en la salida general (toda la mezcla), como en la P2.1 y la P2.2;
  *  - un objeto por canal { '808': [campana(100, −5)], acordes: [pasaAltos(150)] } = una cadena en cada canal (P2.3).
+ * `envio` = { efecto, envios }: además, un bus de envío (P2.7, `ponerBus`).
  * Devuelve un grupo { cadenas, conEfecto(sí, en), quitar() } o null si no hay efectos.
  */
-export function ponerEfectos(efectos) {
+export function ponerEfectos(efectos, envio = null) {
   quitarCadenas()
-  if (!efectos) return null
-  const lista = Array.isArray(efectos)
+  if (!efectos && !envio) return null
+  const elBus = envio ? ponerBus(envio) : null
+  const lista = !efectos ? [] : Array.isArray(efectos)
     ? [ponerCadena(efectos.map((e) => ({ ...e })))]
     : Object.entries(efectos).map(([canal, l]) => ponerCadena(l.map((e) => ({ ...e })), { canal }))
   const cadenasGrupo = lista.filter(Boolean)
-  if (!cadenasGrupo.length) return null
+  if (!cadenasGrupo.length && !elBus) return null
   return {
     cadenas: cadenasGrupo,
     conEfecto: (si, en) => cadenasGrupo.forEach((c) => c.conEfecto(si, en)),
-    quitar: () => cadenasGrupo.forEach((c) => c.quitar()),
+    quitar: () => {
+      cadenasGrupo.forEach((c) => c.quitar())
+      elBus?.quitar()
+    },
     /** ¿Sigue puesta alguna? (otro sonido pudo cambiarlas). */
-    vigente: () => cadenasGrupo.some((c) => cadenas.get(c.canal ?? '') === c),
+    vigente: () => cadenasGrupo.some((c) => cadenas.get(c.canal ?? '') === c) || (elBus !== null && bus === elBus),
   }
 }
 

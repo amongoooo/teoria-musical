@@ -15,6 +15,7 @@ import { frecuencia, hz, midi, nombre, notaDesdeMidi } from './notas.js'
 // este archivo (MODOS_OIDO), no antes.
 import { modoTocar } from './tocarAcordes.js'
 import { modoDinamica } from './oidoDinamica.js'
+import { modoEspacio } from './oidoEspacio.js'
 import { modoFrecuencias } from './oidoFrecuencias.js'
 
 function azar(lista) {
@@ -543,7 +544,7 @@ export const modoFunciones = {
   },
 }
 
-export const MODOS_OIDO = [modoIntervalos, modoAcordes, modoTocar, modoFunciones, modoFrecuencias, modoDinamica, modoAbsoluto]
+export const MODOS_OIDO = [modoIntervalos, modoAcordes, modoTocar, modoFunciones, modoFrecuencias, modoDinamica, modoEspacio, modoAbsoluto]
 
 export function getModoOido(id) {
   return MODOS_OIDO.find((m) => m.id === id) ?? null

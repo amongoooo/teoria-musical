@@ -616,6 +616,35 @@ shaper es un %, el umbral de la puerta baja a −70 dB). Además, en el paso:
 
 Paso `texto` con **`envolvente: true`** (L16): el golpe y la cola de una caja, cada parte suena sola.
 
+**Reverb con espacios** (P2.7, `audio/espacio.js`; lugares calculados en `theory/espacios.js`): `{ tipo: 'espacio', lugar:
+'sala' | 'hall' | 'plate' | 'spring', decay (s), preDelay (s), corteGraves (Hz), corteAgudos (Hz), mezcla (0–1) }` (atajo
+`espacio(lugar, { … })`; loops con `loopEspacio('golpe' | 'caja' | 'bateria' | 'melodia' | 'beat' | 'voz', { efectos, bus,
+etiqueta })`). La `reverb` de antes sigue en la P2.1 y la P2.6. Todos los lugares llevan la misma energía y el Mix no cambia el
+volumen. En el panel, `quita: true` = «Solo la cola» (una zona con `quita: 'ambos'` cuenta de las dos formas). En `igualar`,
+cada ronda puede traer su `clave` y el objetivo sus `direcciones: { decay: [si falta, si sobra] }`.
+
+Un sonido con **`bus: { efecto, envios: { caja: 0.5, melodia: 0.4 } }`** (atajo `busEspacio(efecto, envios)`) = UNA reverb por
+**envío**, 100 % mojada, a la que cada canal manda su parte (`ponerBus` de `audio/efectos.js`).
+
+Paso `texto` con **`partes: true`** (L17): directo, rebotes y cola de una reverb, cada parte suena sola.
+
+Paso **`envios`** (S10 «Reparte los envíos»; no puntúa):
+
+```js
+{
+  tipo: 'envios',
+  fuente: loopEspacio('beat'),
+  efecto: espacio('hall', { decay: 1.6 }),            // la reverb del bus
+  canales: { caja: 0, melodia: 0, bombo: 0.6, 808: 0 }, // el envío con el que empieza cada canal (0–1)
+  objetivo: {
+    instruccion: '…',
+    meta: { caja: [0.2, 0.85], melodia: [0.2, 0.85] }, // los que deben mandar, y entre cuánto y cuánto
+    secos: ['bombo', '808'],                           // los que deben quedar en cero (si mandan: «Retumba», en oro)
+    tituloBien: '…', mensaje: '…',
+  },
+}
+```
+
 
 ```js
   vista: 'curva' | 'tiempo' | 'ambas',       // qué dibujo; 'ambas' = control «Curva · Tiempo»
