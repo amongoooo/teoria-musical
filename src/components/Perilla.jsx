@@ -44,6 +44,12 @@ export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color
   }
   const onKeyDown = (e) => {
     if (!editable) return
+    // Inicio y Fin: de un golpe al mínimo y al máximo.
+    if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault()
+      fijar(e.key === 'Home' ? 0 : 1)
+      return
+    }
     const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]
     if (!d) return
     e.preventDefault()

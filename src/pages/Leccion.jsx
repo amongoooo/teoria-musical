@@ -11,6 +11,7 @@ import PianoRollEjercicio from '../components/exercises/PianoRollEjercicio.jsx'
 import RackEjercicio from '../components/exercises/RackEjercicio.jsx'
 import EfectoEjercicio from '../components/exercises/EfectoEjercicio.jsx'
 import EspacioEjercicio from '../components/exercises/EspacioEjercicio.jsx'
+import EnviosEjercicio from '../components/exercises/EnviosEjercicio.jsx'
 import PasoGeneros from '../components/pasos/PasoGeneros.jsx'
 import Pulso from '../components/exercises/Pulso.jsx'
 import RetoFL from '../components/exercises/RetoFL.jsx'
@@ -22,6 +23,7 @@ import PasoTexto from '../components/pasos/PasoTexto.jsx'
 import Rich from '../components/Rich.jsx'
 import MiniPianoRespuesta from '../components/MiniPianoRespuesta.jsx'
 import { CurvaCompresor } from '../components/Compresor.jsx'
+import DibujoEspacio from '../components/DibujoEspacio.jsx'
 import { TarjetaXP } from '../components/XP.jsx'
 import { areaDe, xpLeccion } from '../components/useXP.js'
 import { XP, sumarXP } from '../progress/xp.js'
@@ -65,6 +67,7 @@ export const PASOS = {
   generos: PasoGeneros,
   efecto: EfectoEjercicio,
   espacio: EspacioEjercicio,
+  envios: EnviosEjercicio,
 }
 
 /**
@@ -898,6 +901,8 @@ function Retroalimentacion({ feedback, acento = null }) {
   const piano = plegable ? null : (feedback.piano ?? null)
   // CURVA DEL COMPRESOR que sonó (`feedback.compresor` = { umbral, ratio, rodilla }; modo Dinámica de Oído), a la derecha.
   const curva = plegable ? null : (feedback.compresor ?? null)
+  // LA REVERB que sonó (`feedback.espacio`; modo Espacio de Oído, P2.7), en el mismo sitio.
+  const espacio = plegable ? null : (feedback.espacio ?? null)
   return (
     <motion.div
       ref={ref}
@@ -912,11 +917,15 @@ function Retroalimentacion({ feedback, acento = null }) {
         <Pulsable tipo="tarjeta" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} className={clase}>
           {contenido}
         </Pulsable>
-      ) : curva ? (
+      ) : curva || espacio ? (
         <div className={`flex items-start gap-3 rounded-2xl px-4 py-3 ${color}`}>
           <div className="flex max-h-36 min-w-0 flex-1 flex-col gap-0.5 overflow-y-auto text-left">{contenido}</div>
           <div className="w-24 shrink-0 rounded-xl bg-white p-1" data-curva-respuesta>
-            <CurvaCompresor valores={curva} color={acento ?? 'var(--color-produccion)'} chica />
+            {curva ? (
+              <CurvaCompresor valores={curva} color={acento ?? 'var(--color-produccion)'} chica />
+            ) : (
+              <DibujoEspacio valores={espacio} color={acento ?? 'var(--color-produccion)'} chica />
+            )}
           </div>
         </div>
       ) : piano ? (

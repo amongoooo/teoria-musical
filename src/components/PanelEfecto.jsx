@@ -11,6 +11,7 @@ import Pulsable from '../ui/Pulsable.jsx'
 import { IconoPlay } from './BotonSonido.jsx'
 import { DibujoCompresor, MedidorVolumen, pintarVolumen } from './Compresor.jsx'
 import DibujoFina from './DinamicaFina.jsx'
+import DibujoEspacio from './DibujoEspacio.jsx'
 import Perilla from './Perilla.jsx'
 
 const ARRANQUE_MS = 1200
@@ -28,6 +29,8 @@ const FINA = { transitorio: true, puerta: true, deesser: true }
  *    'ambas'), siempre con el medidor de reducción (components/Compresor.jsx)
  *  - transitorio, puerta, deesser (P2.6) → lo que entra y lo que sale en el tiempo, el umbral (en la puerta se arrastra)
  *    y su lectura (components/DinamicaFina.jsx)
+ *  - espacio (P2.7) → el sonido directo, el pre-delay en oro y la cola real (components/DibujoEspacio.jsx).
+ *    Su `quita` es «Solo la cola»
  * Arriba, «Reproducir» y, con `comparar`, «Con efecto · Sin efecto» (con `igualar`, al mismo volumen). Con `original`
  * (S7 «Iguala de oído»), «Original · El tuyo»: el original suena con esos valores en el efecto. Con `quita` (P2.6), una
  * tercera opción: «Lo que quita» (solo lo que el efecto le saca al sonido).
@@ -235,7 +238,7 @@ export default function PanelEfecto({
         {original ? (
           <ConSin conEfecto={!oyendoOriginal} onElegir={(tuyo) => elegirOriginal(!tuyo)} nombres={['El tuyo', 'Original']} orden="original" />
         ) : quita ? (
-          <Escucha actual={oyendoQuita ? 'quita' : conEfecto ? 'con' : 'sin'} onElegir={elegirEscucha} />
+          <Escucha nombreQuita={tipo === 'espacio' ? 'Solo la cola' : 'Lo que quita'} actual={oyendoQuita ? 'quita' : conEfecto ? 'con' : 'sin'} onElegir={elegirEscucha} />
         ) : (
           comparar && <ConSin conEfecto={conEfecto} onElegir={elegirAB} />
         )}
@@ -247,6 +250,9 @@ export default function PanelEfecto({
         )}
         {(tipo === 'fader' || tipo === 'ganancia') && <Medidor refMedidor={medidor} zona={zona} color={color} />}
         {tipo === 'reverb' && <ColaReverb mezcla={valores.mezcla ?? 0.3} decay={valores.decay ?? 2.5} color={color} apagada={!conEfecto} />}
+        {tipo === 'espacio' && (
+          <DibujoEspacio valores={valores} color={color} apagada={!conEfecto} soloCola={oyendoQuita} />
+        )}
         {tipo === 'compresor' && (
           <DibujoCompresor ref={dibujo} valores={valores} color={color} apagada={!conEfecto} vista={vista} zona={tipoMedidor === 'reduccion' ? zona : null} />
         )}
@@ -321,11 +327,11 @@ function ConSin({ conEfecto, onElegir, nombres = ['Con efecto', 'Sin efecto'], o
 }
 
 /** «Con efecto · Sin efecto · Lo que quita» (P2.6): el mismo control segmentado, con tres. */
-function Escucha({ actual, onElegir }) {
+function Escucha({ actual, onElegir, nombreQuita }) {
   const opciones = [
     ['con', 'Con'],
     ['sin', 'Sin'],
-    ['quita', 'Lo que quita'],
+    ['quita', nombreQuita],
   ]
   return (
     <div role="radiogroup" aria-label="Escuchar" className="grid grid-cols-[auto_auto_auto] gap-1 rounded-2xl bg-zinc-100 p-1">

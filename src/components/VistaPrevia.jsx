@@ -727,6 +727,32 @@ function Dinamica({ activo, acento, n }) {
   )
 }
 
+/** Espacio: suena un golpe y su cola se apaga pronto o tarde; se elige cuánto duró. */
+const DURACIONES = [2, 0, 1, 2, 1, 0]
+const COLAS = [2.2, 6, 16]
+
+function Espacio({ activo, acento, n }) {
+  const bien = cual(DURACIONES, n)
+  const { retraso, falla, k } = useAzar(activo)
+  const barras = 18
+  return (
+    <div className="flex h-full items-stretch gap-3">
+      <div className="relative flex flex-1 items-end gap-[3px] rounded-xl bg-white px-2 pb-2 pt-3">
+        <span className="h-full w-2 shrink-0 rounded-full bg-zinc-900" />
+        {Array.from({ length: barras }, (_, j) => {
+          const h = Math.exp(-j / COLAS[bien])
+          return (
+            <span key={j} className="relative flex-1 rounded-sm bg-zinc-200" style={{ height: `${Math.max(0.03, h * 0.85) * 100}%` }}>
+              <motion.span className="absolute inset-0 rounded-sm" style={{ background: acento }} {...fase(activo, 0.05 + j * 0.018)} />
+            </span>
+          )
+        })}
+      </div>
+      <Respuestas activo={activo} opciones={['Corta', 'Media', 'Larga']} bien={bien} en={0.56 + retraso} titulo falla={falla} k={k} />
+    </div>
+  )
+}
+
 const ESCENAS = {
   intervalos: Intervalos,
   acordes: Acordes,
@@ -734,6 +760,7 @@ const ESCENAS = {
   funciones: Funciones,
   frecuencias: Frecuencias,
   dinamica: Dinamica,
+  espacio: Espacio,
   absoluto: Absoluto,
   seguir: Seguir,
   eco: Eco,

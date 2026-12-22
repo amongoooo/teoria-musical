@@ -28,7 +28,7 @@ const RELIEVE = '0 5px 0 var(--color-zinc-200)'
 
 /**
  * Los tipos de entrenamiento y sus ejercicios. Oído no es un área: el tipo va en Melodía y cada ejercicio en el color
- * de lo que entrena (Intervalos y Oído absoluto → Melodía, Acordes y Funciones → Armonía, Frecuencias y Dinámica → Producción). `modo` = el de la teoría
+ * de lo que entrena (Intervalos y Oído absoluto → Melodía, Acordes y Funciones → Armonía, Frecuencias, Dinámica y Espacio → Producción). `modo` = el de la teoría
  * (para su nivel), `descripcion` = qué se hace, en una línea.
  */
 const TIPOS = [
@@ -47,6 +47,8 @@ const TIPOS = [
       { id: 'frecuencias', nombre: 'Frecuencias', descripcion: 'Suena normal y luego con una banda cambiada: ¿cuál?', acento: PRODUCCION, href: rutas.oido('frecuencias'), requiere: '14.2' },
       // Dinámica (Producción): ¿tiene compresión? Se abre con la P2.4.
       { id: 'dinamica', nombre: 'Dinámica', descripcion: '¿Tiene compresión? ¿Cuánta? ¿De qué tipo?', acento: PRODUCCION, href: rutas.oido('dinamica'), requiere: '14.4' },
+      // Espacio (Producción): la reverb. Se abre con la P2.7.
+      { id: 'espacio', nombre: 'Espacio', descripcion: '¿Tiene reverb? ¿Cuánto dura? ¿Qué lugar es?', acento: PRODUCCION, href: rutas.oido('espacio'), requiere: '14.7' },
       { id: 'absoluto', nombre: 'Oído absoluto', descripcion: 'Adivina la nota sin ninguna referencia.', acento: MELODIA, href: rutas.oido('absoluto') },
     ],
   },

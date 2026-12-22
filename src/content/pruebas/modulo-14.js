@@ -151,4 +151,24 @@ export default {
       explicacion: 'El **de-esser** solo baja cuando hay una ese; el EQ apagaría toda la voz. Más de 6 dB y la voz **cecea**.',
     },
   ],
+  '14.7': [
+    {
+      pregunta: 'Mandas la caja a una reverb y cada cola **se encima con la siguiente caja**. **¿Qué mueves primero?**',
+      opciones: ['Bajas el decay', 'Subes el pre-delay', 'Subes el envío', 'Cambias de sala a hall'],
+      correcta: 0,
+      explicacion: 'El **decay** es cuánto tarda en apagarse la cola: tiene que caber antes del siguiente golpe.',
+    },
+    {
+      pregunta: 'Quieres que la voz tenga un lugar grande pero siga **al frente**. **¿Qué te ayuda?**',
+      opciones: ['Un pre-delay de 20 a 60 ms', 'Un Mix de 100 %', 'Quitarle los agudos a la voz', 'Un pre-delay de 0 ms'],
+      correcta: 0,
+      explicacion: 'Con ese **hueco**, primero llega la voz limpia y luego el cuarto. Pasando de 100 ms ya suena a eco.',
+    },
+    {
+      pregunta: 'Vas a usar **una sola reverb por envío** en un beat. **¿Qué se queda seco?**',
+      opciones: ['El bombo y el 808', 'La caja y las palmas', 'La melodía', 'Nada: todo se manda igual'],
+      correcta: 0,
+      explicacion: 'La cola de los **graves** es lodo: retumba. El bombo y el 808 se quedan secos y a la cola se le cortan los graves.',
+    },
+  ],
 }
