@@ -113,10 +113,11 @@ function crearBajo() {
 
 /**
  * Toca una nota del 808 en el instante `t` (tiempo del contexto de audio), `duracion` segundos.
- * `slide`: desliza desde la nota que sonaba (o la última que sonó) en vez de golpear. `saturado`: el 808 del phonk.
+ * `slide`: desliza desde la nota que sonaba (o la última que sonó) en vez de golpear. `saturado`: el 808 del phonk. `limpio`: sin
+ * nada de saturación (P2.9: casi un tono puro).
  * Las notas se mandan en orden de tiempo (como los golpes de batería).
  */
-export function nota808(nota, t, duracion = 0.5, velocity = 0.9, { slide = false, saturado = false } = {}) {
+export function nota808(nota, t, duracion = 0.5, velocity = 0.9, { slide = false, saturado = false, limpio = false } = {}) {
   if (!bajo) bajo = crearBajo()
   const { osc, vca, saturacion, salida } = bajo
   const hz = Tone.Frequency(nota).toFrequency()
@@ -127,7 +128,7 @@ export function nota808(nota, t, duracion = 0.5, velocity = 0.9, { slide = false
     const g = vca.gain
     f.cancelAndHoldAtTime(t)
     g.cancelAndHoldAtTime(t)
-    saturacion.wet.setValueAtTime(saturado ? 1 : 0.3, t)
+    saturacion.wet.setValueAtTime(saturado ? 1 : limpio ? 0 : 0.3, t)
     salida.gain.setValueAtTime(saturado ? 0.45 : 1, t)
     if (slide) {
       // Glide: del tono anterior al nuevo, sin golpe. Si ya no sonaba, vuelve a sonar desde el tono anterior.

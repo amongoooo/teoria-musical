@@ -44,7 +44,7 @@ const PASOS = 16
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('dinamica')
-  comprobar(r, 'modo: 6 niveles (el 6 de la P2.6), ← 14.4, nivel 5 ← 14.5, rueda «Reducción»', m?.niveles === 6 && m.requiere === '14.4' && m.requiereNivel[5] === '14.5' && m.nombreDificultad === 'Reducción')
+  comprobar(r, 'modo: 7 niveles (el 6 de la P2.6, el 7 de la P2.9), ← 14.4, nivel 5 ← 14.5, rueda «Reducción»', m?.niveles === 7 && m.requiere === '14.4' && m.requiereNivel[5] === '14.5' && m.nombreDificultad === 'Reducción')
   const ids = [1, 2, 3, 4, 5].map((n) => m.opciones(n).map((o) => o.id).join(',')).join(' | ')
   comprobar(r, 'modo: respuestas por nivel', ids === 'a,b | poca,media,mucha | si,no | pegada,aplastado,bombea,pegamento | nada,fuerte,paralelo', ids)
   let raros = []

@@ -4,6 +4,8 @@
 //   { notas: [['C3', 'C4'], ['E3', 'E4']] }  (melodía doblada a la octava)
 //   { frecuencia: 440, duracion: 1.2 }
 //   { ruido: 'rosa', duracion: 1.2, veces: 2, pausa: 0.35 }   (ruido rosa: práctica Frecuencias, P2.2)
+//   { tonos: { base: 220, parciales: [{ n: 1, nivel: 1 }, { n: 3, nivel: 0.4, desde: 1 }], duracion: 2 } }
+//     (tonos puros: los armónicos de una nota, P2.9)
 //   { groove: 'basico', bpm: 90, compases: 2 }   (patrón de batería de theory/bateria.js)
 //   { groove: [{ nota: 'click', inicio: 0 }, …], tiempos: 3, porTiempo: 2 }  (patrón propio)
 // Solo suena UNO a la vez (pedido del usuario): tocar otro sonido para el que estaba sonando (engine.js → `programar`).
@@ -17,7 +19,7 @@
 import { formaGroove } from '../theory/bateria.js'
 import { soloCanales } from './canales.js'
 import { ponerEfectos } from './efectos.js'
-import { bucleCompases, playFrequency, programar, tocarRuido, toneStop } from './engine.js'
+import { bucleCompases, playFrequency, programar, tocarRuido, tocarTonos, toneStop } from './engine.js'
 
 /**
  * Los eventos de un sonido: [{ t, nota, duracion, velocidad, casilla?, compas? }] (t en segundos desde que empieza;
@@ -37,7 +39,7 @@ export function eventosSonido(sonido, { retraso = 0 } = {}) {
         casilla: e.inicio,
         compas: c,
         // El 808 (P1.4): su voz, el glide y la saturación.
-        ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, silaba: e.silaba } : {}),
+        ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba } : {}),
       })),
     ).flat()
   }
@@ -85,6 +87,7 @@ export function reproducir(sonido, opciones = {}) {
 }
 
 function sonar(sonido, { retraso = 0, alSonar, alParar } = {}) {
+  if (sonido.tonos) return tocarTonos({ ...sonido.tonos, retraso, alParar })
   if (sonido.ruido) return tocarRuido({ duracion: sonido.duracion, veces: sonido.veces, pausa: sonido.pausa, retraso, alParar })
   if (sonido.frecuencia) {
     const dur = sonido.duracion ?? 1.2
@@ -129,7 +132,7 @@ export function bucleSonido(sonido, { alParar } = {}) {
     t: e.inicio / forma.porTiempo,
     duracion: Math.max(0.1, (e.duracion ?? 1) * paso * 0.95),
     velocity: e.velocity ?? 0.8,
-    ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, silaba: e.silaba } : {}),
+    ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba } : {}),
   }))
   return bucleCompases(() => eventos, { bpm, tiempos: forma.casillas / forma.porTiempo, alParar })
 }

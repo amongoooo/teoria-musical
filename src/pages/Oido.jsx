@@ -387,11 +387,13 @@ function Entrenador({ modo }) {
     // Espacio: la reverb que sonó, dibujada en el mismo sitio.
     const espacio = pregunta.espacio ?? undefined
     const ecos = pregunta.ecos ?? undefined
+    // Dinámica, nivel 7: la curva de la saturación.
+    const color = pregunta.color ?? undefined
     accion = {
       label: 'Continuar',
       onClick: fin ? terminar : nueva,
       feedback: bien
-        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos }
+        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos, color }
         : {
             tipo: 'mal',
             titulo:
@@ -403,6 +405,7 @@ function Entrenador({ modo }) {
             compresor,
             espacio,
             ecos,
+            color,
           },
     }
   }

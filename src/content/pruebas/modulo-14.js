@@ -192,4 +192,25 @@ export default {
       explicacion: 'El eco necesita un **hueco**: lánzalo solo al final, donde nadie canta.',
     },
   ],
+  '14.9': [
+    {
+      pregunta: 'Saturas un **La** grave. **¿Qué nota nueva es el 3.er armónico?**',
+      opciones: ['Mi', 'La', 'Do', 'Re'],
+      correcta: 0,
+      explicacion: 'El **2.º** es la misma nota una octava arriba; el **3.º**, su quinta: **Mi**.',
+      piano: { notas: ['A3', 'E5'], raiz: 'A3' },
+    },
+    {
+      pregunta: 'Tu 808 suena enorme en audífonos y **desaparece en el celular**. **¿Qué haces?**',
+      opciones: ['Lo saturo un poco', 'Le subo el volumen', 'Le subo los 50 Hz con el EQ', 'Le pongo reverb'],
+      correcta: 0,
+      explicacion: 'La bocina no da ese grave por más que subas. Los **armónicos** de la saturación sí se oyen ahí.',
+    },
+    {
+      pregunta: 'La batería tiene **picos muy altos** que no te dejan subirla. **¿Qué los baja sin tocar lo demás?**',
+      opciones: ['Un clipper con el umbral justo debajo de los picos', 'Un pasa-bajos', 'Un delay corto', 'Bajar el Mix de la reverb'],
+      correcta: 0,
+      explicacion: 'El **clipper** solo corta lo que pasa de su umbral: 3 a 6 dB menos de pico y casi suena igual.',
+    },
+  ],
 }

@@ -12,6 +12,7 @@ import Pulsable from '../ui/Pulsable.jsx'
 import { IconoPlay } from './BotonSonido.jsx'
 import { DibujoCompresor, MedidorVolumen, pintarVolumen } from './Compresor.jsx'
 import DibujoFina from './DinamicaFina.jsx'
+import DibujoColor from './DibujoColor.jsx'
 import DibujoEcos from './DibujoEcos.jsx'
 import DibujoEspacio from './DibujoEspacio.jsx'
 import Perilla from './Perilla.jsx'
@@ -36,6 +37,7 @@ const FINA = { transitorio: true, puerta: true, deesser: true }
  *  - espacio (P2.7) → el sonido directo, el pre-delay en oro y la cola real (components/DibujoEspacio.jsx).
  *    Su `quita` es «Solo la cola»
  *  - delay (P2.8) → el golpe y sus ecos sobre los 16 pasos (components/DibujoEcos.jsx). Su `quita` es «Solo los ecos»
+ *  - color (P2.9) → la curva y los armónicos que agrega, o la onda en escalones (components/DibujoColor.jsx)
  * Arriba, «Reproducir» y, con `comparar`, «Con efecto · Sin efecto» (con `igualar`, al mismo volumen). Con `original`
  * (S7 «Iguala de oído»), «Original · El tuyo»: el original suena con esos valores en el efecto. Con `quita` (P2.6), una
  * tercera opción: «Lo que quita» (solo lo que el efecto le saca al sonido).
@@ -96,8 +98,8 @@ export default function PanelEfecto({
 
   // El worklet de la dinámica fina se carga antes de dar a Reproducir (si no, los primeros golpes pasan sin efecto).
   useEffect(() => {
-    if (fina) cargarDinamicaFina()
-  }, [fina])
+    if (fina || tipo === 'color') cargarDinamicaFina()
+  }, [fina, tipo])
 
   // Desde fuera (S7: ronda nueva o la respuesta en rojo): las perillas toman esos valores, y el efecto también.
   useEffect(() => {
@@ -134,7 +136,7 @@ export default function PanelEfecto({
       t: e.inicio / forma.porTiempo,
       duracion: Math.max(0.1, (e.duracion ?? 1) * paso * 0.95),
       velocity: e.velocity ?? 0.8,
-      ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, silaba: e.silaba } : {}),
+      ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba } : {}),
     }))
     const b = bucleCompases(() => eventos, {
       bpm,
@@ -266,6 +268,8 @@ export default function PanelEfecto({
             soloEcos={oyendoQuita}
           />
         )}
+        {tipo === 'color' && !zona && <DibujoColor valores={valores} color={color} apagada={!conEfecto} />}
+        {tipo === 'color' && zona && <Medidor refMedidor={medidor} zona={zona} color={color} />}
         {tipo === 'compresor' && (
           <DibujoCompresor ref={dibujo} valores={valores} color={color} apagada={!conEfecto} vista={vista} zona={tipoMedidor === 'reduccion' ? zona : null} />
         )}
@@ -303,6 +307,8 @@ export default function PanelEfecto({
             })}
           </div>
         )}
+        {/* Con medidor, la curva va al final: en el celular el medidor y la perilla tienen que verse sin bajar. */}
+        {tipo === 'color' && zona && <DibujoColor valores={valores} color={color} apagada={!conEfecto} />}
       </div>
     </div>
   )

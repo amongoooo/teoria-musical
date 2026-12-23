@@ -884,3 +884,17 @@ Propuesta aprobada: https://claude.ai/artifact/UgwsnPRH7MQAkPDK5azrcZ («sí, co
 - **Nombres de los plugins**: los de Fruity Delay 3 (Time, Tempo sync, Feedback, Cutoff, Ping Pong) salen de su manual, visto por el buscador (la página no abre desde este entorno). El nombre del control de lo seco no se pudo confirmar: el reto lo describe sin nombrarlo.
 - **Fuera**: el eco que se agacha con la voz (P2.10), el eco al revés y el stutter (P2.11).
 - **Pruebas**: `docs/pruebas/delay.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro) y `reverb.mjs`: **Todo bien**; también `efectos`, `espacio`, `dinamica-fina` y `camino`. No se comprobó de oído.
+
+
+## P2.9 «Saturación y distorsión» (2026-12-23)
+
+Propuesta aprobada: https://claude.ai/artifact/MAieeFGdeUt81c97faC1CB («sí, como recomiendas»). Lección `14.9` (requiere 14.1 y 14.2), 15 pasos y el reto.
+
+- **Efecto `color`** (`audio/color.js`; cuentas en `theory/color.js`): cinta, tubo, clipper y bits. El Mix va **dentro de la curva**, así lo limpio y lo saturado nunca se cancelan. Bits y muestreo son un modo nuevo (`bits`) del AudioWorklet de `audio/dinamicaFina.js`. La `saturacion` de la P2.1 no cambia.
+- **Volumen igualado sin medir en vivo**: `scripts/calibrar-color.mjs` guarda el **perfil** de cada loop (cuánto tiempo pasa en cada altura) en `theory/colorCalibrado.js`; con eso `gananciaColor` calcula la salida de cualquier ajuste. Medido: menos de 1 dB de diferencia. La calibración del modo Dinámica no cambió.
+- **808 `limpio`**: la voz del 808 siempre llevaba un 30 % de saturación; con `limpio: true` no lleva nada (para «El 808 que desaparece»). Los demás 808 suenan igual que antes.
+- **Interacciones nuevas**: **L18** la escalera de armónicos (`EscaleraArmonicos.jsx`) y **S13** «Que se oiga en el celular» (paso `celular`, `CelularEjercicio.jsx`; el medidor sale de una tabla medida, `CELULAR`). Sonido nuevo de tonos puros: `tonos` (`tocarTonos` en `engine.js`). Dibujo: `DibujoColor.jsx`.
+- **Dinámica, nivel 7** «¿Cómo lo rompieron?» (`requiereNivel: { 7: '14.9' }`): limpio, saturado suave, recortado o pocos bits; la curva sale en la respuesta (`feedback.color`).
+- **Decisiones**: cinta contra tubo nunca se pregunta de oído. La saturación por bandas solo se menciona; el clipper de la canción entera queda para Mezcla y máster.
+- **Nombres de los plugins** (Fast Dist: Pre, Threshold, Mix, Post; Soft Clipper: Threshold, Post; Saturn 2: Drive, Mix, Tone): vistos por el buscador; las páginas no abren desde este entorno.
+- **Pruebas**: `docs/pruebas/saturacion.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro; con `SOLO=claro` corre una parte): **Todo bien**; también `dinamica`, `dinamica-fina` y el código de tu camino. `prueba-rapida.mjs` da «40 lecciones: FALLA» desde antes (el número está fijo y ya hay más). No se comprobó de oído.

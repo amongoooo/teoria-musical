@@ -103,7 +103,7 @@ const PASOS = 18
   await import('../../src/theory/oido.js')
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('dinamica')
-  comprobar(r, 'modo: 6 niveles, nivel 6 ← 14.6', m.niveles === 6 && m.requiereNivel[6] === '14.6')
+  comprobar(r, 'modo: 7 niveles, nivel 6 ← 14.6', m.niveles === 7 && m.requiereNivel[6] === '14.6')
   comprobar(r, 'modo: respuestas del nivel 6', m.opciones(6).map((o) => o.id).join() === 'masGolpe,menosGolpe,masCola,menosCola')
   const raros = []
   for (let d = 1; d <= 5; d++)
