@@ -79,6 +79,10 @@ export const PERILLAS = {
   'delay.tiempo': { nombre: 'Tiempo', min: 0.01, max: 0.7, escala: 'log', texto: (s) => `${Math.round(s * 1000)} ms` },
   'delay.figura': { nombre: 'Tiempo', min: 0, max: FIGURAS.length - 1, paso: 1, texto: (i) => FIGURAS[Math.round(i)].nombre },
   'delay.feedback': { nombre: 'Feedback', min: 0, max: 0.95, paso: 0.05, texto: (v) => `${Math.round(v * 100)} %` },
+  // El sidechain (P2.10): el Ataque es el general.
+  'sidechain.umbral': { nombre: 'Umbral', min: -40, max: 0, paso: 1, texto: textoDb },
+  'sidechain.baja': { nombre: 'Baja', min: 0, max: 24, paso: 1, texto: (v) => (v ? `−${Math.round(v)} dB` : '0 dB') },
+  'sidechain.release': { nombre: 'Release', min: 0.03, max: 1.2, escala: 'log', texto: (s) => `${Math.round(s * 1000)} ms` },
   // La saturación (P2.9). Sus otras dos perillas, Drive (`cantidad`) y Mix (`mezcla`), son las generales.
   'color.umbral': { nombre: 'Umbral', min: -24, max: 0, paso: 1, texto: textoDb },
   'color.bits': { nombre: 'Bits', min: 2, max: 16, paso: 1, texto: (v) => `${Math.round(v)}` },
@@ -129,6 +133,8 @@ export function aPerilla(id, valor) {
  *  - color       { forma, cantidad | umbral | bits y muestreo, mezcla, perfil } (P2.9, audio/color.js: 'cinta' | 'tubo' |
  *                'clipper' | 'bits', 0–1, dB, bits, Hz, 0–1): saturar y romper; con `perfil` (la fuente que entra, de
  *                theory/colorCalibrado.js) sale siempre igual de fuerte que lo seco
+ *  - sidechain   { canal, umbral y ratio | baja, ataque, release, sigue, salida } (P2.10, audio/dinamicaFina.js: el canal al
+ *                que escucha, dB, x:1, dB, s, s, sí/no, dB): un compresor con llave
  */
 /** Lo que el compresor del navegador mira adelante (s): lo seco del Mix va así de retrasado (medido: 6 ms). */
 export const RETRASO_COMPRESOR = 0.006
@@ -220,6 +226,8 @@ const EFECTOS = {
   puerta: { crear: (v) => crearDinamicaFina('puerta', v), poner: (n, v) => n.poner(v) },
   deesser: { crear: (v) => crearDinamicaFina('deesser', v), poner: (n, v) => n.poner(v) },
   color: { crear: crearColor, poner: (n, v) => n.poner(v) },
+  // Escucha lo que SUENA en el canal llave antes de su fader: con el bombo en silencio (`soloCanales`), la llave sigue.
+  sidechain: { crear: (v) => crearDinamicaFina('llave', v, salidaCanal(v.canal ?? 'bombo')), poner: (n, v) => n.poner(v) },
   espacio: { crear: crearEspacio, poner: (n, v) => n.poner(v) },
   ganancia: {
     crear: (v) => new Tone.Gain(dbAGanancia(v.ganancia ?? 0)),
@@ -457,13 +465,20 @@ let bus = null
 /**
  * Pone un BUS DE ENVÍO (como un canal del Mixer de FL con la reverb): `efecto` (p. ej. `espacio('sala')`) al 100 % mojado y
  * `envios` = cuánto le manda cada canal { caja: 0.5, melodia: 0.4 } (0–1; los que no están, 0). Lo seco sigue saliendo de
- * cada canal. Devuelve { enviar(canal, nivel), enviarEn(canal, nivel, t), poner(valores), conEfecto(sí), quitar() }.
+ * cada canal. `despues` (P2.10) = más efectos detrás, en el mismo bus: [sidechain({ canal: 'voz', … })] = la reverb que se
+ * aparta mientras alguien canta. Devuelve { enviar(canal, nivel), enviarEn(canal, nivel, t), poner(valores), conEfecto(sí), quitar() }.
  */
-export function ponerBus({ efecto, envios = {} }) {
+export function ponerBus({ efecto, envios = {}, despues = [] }) {
   bus?.quitar()
   const nodo = EFECTOS[efecto.tipo].crear({ ...efecto, mezcla: 1 })
   const regreso = new Tone.Gain(1).toDestination()
-  ;(nodo.salida ?? nodo).connect(regreso)
+  const detras = despues.map((e) => EFECTOS[e.tipo].crear(e))
+  let previo = nodo
+  for (const n of detras) {
+    ;(previo.salida ?? previo).connect(n.entrada ?? n)
+    previo = n
+  }
+  ;(previo.salida ?? previo).connect(regreso)
   const tomas = new Map()
   let quitado = false
   const yo = {
@@ -493,6 +508,7 @@ export function ponerBus({ efecto, envios = {} }) {
         toma.dispose()
       }
       nodo.dispose()
+      detras.forEach((n) => n.dispose())
       regreso.dispose()
     },
   }

@@ -50,6 +50,8 @@ const TOLERANCIA = 1 / 3
  * la vez (`si: [{ clave, desde, hasta }]`) y la reducción (`reduccion: { desde, hasta }`, dB, la más alta del último
  * segundo y medio); en ajustar, `medidor: 'reduccion'` (zona en dB de reducción: [3, 6]) o `medidor: 'volumen'` (las
  * barras Sin y Con iguales, ±1 dB, 2 s).
+ * Sidechain (P2.10): `paso.aislar: { nombre: 'Solo el bajo', canal: '808' }` = «Todo · Solo el bajo», y una zona con
+ * `aislado: true` se oye así.
  * Dinámica fina (P2.6): en explorar, una zona con `quita: true` se oye con «Lo que quita» (`paso.quita` lo pone en el
  * control); en ajustar, `medidor: 'reduccion'` también mide al de-esser (`ayudas` cambia los textos).
  *  - { tipo: 'puerta', ruido: -38, golpe: -28, zona: [-35, -30], instruccion, mensaje } (S9 «Cierra la puerta»)
@@ -87,7 +89,8 @@ const dentro = (v, { desde, hasta }) => (desde === undefined || v >= desde) && (
  * ¿La zona suena ahora? (con la perilla en su rango y el efecto puesto, o «Sin efecto»). Con un compresor, también varias
  * perillas a la vez (`si`) y la reducción (`reduccion`, contra la más alta de la ventana).
  */
-function enZona(z, valores, conEfecto, reduccion = 0, quita = false) {
+function enZona(z, valores, conEfecto, reduccion = 0, quita = false, aislado = false) {
+  if (z.aislado && !aislado) return false
   if (z.ab) return z.ab === 'sin' ? !conEfecto : z.ab === 'quita' ? quita : conEfecto && !quita
   if (!conEfecto) return false
   if (z.quita !== 'ambos' && Boolean(z.quita) !== quita) return false
@@ -112,7 +115,7 @@ function Explorar({ paso, color, setAccion, siguiente }) {
   const { objetivo } = paso
   const zonas = objetivo.zonas ?? []
   const [oidas, setOidas] = useState([])
-  const estado = useRef({ valores: valoresDe(paso), conEfecto: true, quita: false, antes: null, tiempo: zonas.map(() => 0), reducciones: [] })
+  const estado = useRef({ valores: valoresDe(paso), conEfecto: true, quita: false, aislado: false, antes: null, tiempo: zonas.map(() => 0), reducciones: [] })
   const listo = zonas.every((_, i) => oidas.includes(i))
 
   const alPico = (_, t, info) => {
@@ -121,7 +124,7 @@ function Explorar({ paso, color, setAccion, siguiente }) {
     e.antes = t
     const red = maxVentana(e.reducciones, t, e.conEfecto ? info?.fina?.reduccion ?? info?.reduccion ?? 0 : 0, VENTANA_ZONA)
     zonas.forEach((z, i) => {
-      if (!enZona(z, e.valores, e.conEfecto, red, e.quita)) return
+      if (!enZona(z, e.valores, e.conEfecto, red, e.quita, e.aislado)) return
       e.tiempo[i] += dt
       if (e.tiempo[i] >= OIR_ZONA) setOidas((o) => (o.includes(i) ? o : [...o, i]))
     })
@@ -174,6 +177,8 @@ function Explorar({ paso, color, setAccion, siguiente }) {
         igualar={paso.igualar}
         vista={paso.vista}
         quita={paso.quita}
+        aislar={paso.aislar}
+        onAislar={(si) => (estado.current.aislado = si)}
         color={color}
         onValores={(v) => (estado.current.valores = v)}
         onComparar={(si) => (estado.current.conEfecto = si)}

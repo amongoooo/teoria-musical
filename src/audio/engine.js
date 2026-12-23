@@ -8,6 +8,7 @@ import { canal, haySolo, soloCanales } from './canales.js'
 import { SALAMANDER_NOTES, SALAMANDER_URL } from './salamander.js'
 import { callarVoz, silabaVoz } from './voz.js'
 import { cargarDinamicaFina } from './dinamicaFina.js'
+import { acordePad } from './pad.js'
 
 /** Estado: 'loading' | 'ready' | 'fallback' */
 let status = 'loading'
@@ -137,6 +138,8 @@ function sonar(inst, nota, duracion, t, velocidad, evento) {
   if (evento?.inst === '808') return nota808(nota, t, duracion, velocidad, evento)
   // La melodía (P2.3): en su sinte y su canal.
   if (evento?.inst === 'melodia') return getLead().triggerAttackRelease(nota, duracion, t, velocidad)
+  // Los acordes sostenidos (P2.10), en el canal de los acordes.
+  if (evento?.inst === 'pad') return acordePad(nota, t, duracion, velocidad)
   // La voz sintética y el soplido de fondo (P2.6).
   if (evento?.inst === 'voz') return silabaVoz(evento.silaba ?? 'a', nota, t, duracion, velocidad)
   if (evento?.inst === 'soplido') return soplido(t, duracion, velocidad)

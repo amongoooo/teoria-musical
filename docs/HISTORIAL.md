@@ -898,3 +898,18 @@ Propuesta aprobada: https://claude.ai/artifact/MAieeFGdeUt81c97faC1CB («sí, co
 - **Decisiones**: cinta contra tubo nunca se pregunta de oído. La saturación por bandas solo se menciona; el clipper de la canción entera queda para Mezcla y máster.
 - **Nombres de los plugins** (Fast Dist: Pre, Threshold, Mix, Post; Soft Clipper: Threshold, Post; Saturn 2: Drive, Mix, Tone): vistos por el buscador; las páginas no abren desde este entorno.
 - **Pruebas**: `docs/pruebas/saturacion.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro; con `SOLO=claro` corre una parte): **Todo bien**; también `dinamica`, `dinamica-fina` y el código de tu camino. `prueba-rapida.mjs` da «40 lecciones: FALLA» desde antes (el número está fijo y ya hay más). No se comprobó de oído.
+
+
+## P2.10 «Sidechain» (2026-12-23)
+
+Propuesta aprobada: https://claude.ai/artifact/X1Hct5c2Zy3PXHwigZBdy2 («sigue» = como recomiendas). Lección `14.10` (requiere 14.4), 15 pasos y el reto.
+
+- **Efecto `sidechain`** (modo `llave` del AudioWorklet de `audio/dinamicaFina.js`, con una segunda entrada): el compresor del navegador no puede escuchar a otro canal. Cada golpe de la llave lo dispara; baja en `ataque` y vuelve en `release` con forma de curva. Es la misma cuenta que `curvaRespira` (`theory/sidechain.js`), así lo que se ve es lo que suena (medido: menos de 0,6 dB de diferencia).
+- **Bombo fantasma**: la llave se toma antes del fader del canal; con el bombo en silencio, sigue mandando.
+- **La reverb que se aparta**: `ponerBus` acepta `despues` (efectos detrás de la reverb o el eco); con `sigue: true` se queda abajo mientras la voz suena.
+- **Pad** (`audio/pad.js`, `inst: 'pad'`): acordes sostenidos; con el piano, que ya se apaga solo, el bombeo no se oía.
+- **Interacciones nuevas**: **L19** quién escucha a quién (`QuienEscucha.jsx`) y **S14** «Que respire» (paso `respira`, `RespiraEjercicio.jsx`: la curva que se arrastra y el modo fantasma). Dibujo: `DibujoRespira.jsx`. El Panel de efecto gana `aislar` («Todo · Solo el 808»).
+- **Dinámica, nivel 8** «¿Cómo respira?» (`requiereNivel: { 8: '14.10' }`): no se agachan, vuelven rápido, a tiempo o no alcanzan; mismo volumen (calculado con `salidaIgual`) y la curva en la respuesta (`feedback.respira`).
+- **Decisiones**: el multibanda con llave solo se menciona; el stutter queda para la P2.11. El clic del ataque en cero se enseña con el 808 solo: con el bombo encima apenas se oye.
+- **Nombres de los plugins** (Fruity Limiter: COMP, SIDECHAIN; Pro-C 2: entrada externa; Peak Controller: Mute; Gross Beat): vistos por el buscador, no en el manual completo.
+- **Pruebas**: `docs/pruebas/sidechain.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro; `SOLO=audio1` corre una parte): **Todo bien**; también `dinamica`, `dinamica-fina`, `compresion`, `espacio`, `saturacion`, `reverb`, `delay` y el código de tu camino. No se comprobó de oído.

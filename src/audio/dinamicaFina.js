@@ -9,6 +9,10 @@
 //    las eses bajan y el resto de la voz queda igual.
 //  - BITS (P2.9): menos bits (los escalones) y menos muestras por segundo (cada muestra se queda quieta un rato); lo usa
 //    el efecto `color` (audio/color.js).
+//  - LLAVE (P2.10, sidechain): un compresor que escucha a OTRO canal (la segunda entrada del worklet). Cada golpe de la
+//    llave lo dispara: baja en `ataque` y vuelve en `release` con forma de curva. Cuánto baja: `baja` (dB) o, sin ella,
+//    lo que sale del `umbral` y el `ratio` con la fuerza de ese golpe. Con `sigue`, se queda abajo mientras la llave
+//    siga por encima del umbral (la voz que aparta su propia reverb). La misma cuenta, dibujada: theory/sidechain.js.
 // Con `quita: true` suena solo LO QUE QUITA el efecto (el «Delta» o «Listen» de los plugins).
 // El procesador informa ~80 veces por segundo de lo que hace (`estado`): nivel que entra (el del detector), nivel que
 // sale, la ganancia (dB, transitorio), si la puerta está abierta y cuánto baja (de-esser).
@@ -59,6 +63,14 @@ export function definirProcesador(registrar, Base, sr) {
       // Bits: la muestra que se quedó quieta (por canal) y cuánto lleva.
       this.quieta = [0, 0]
       this.fase = 1
+      // Llave: sus dos seguidores, muestras desde el último golpe, de dónde venía, cuánto baja ese golpe y cuánto baja ya.
+      this.kf = 0
+      this.kl = 0
+      this.t = 1e9
+      this.desde = 0
+      this.red = 0
+      this.r = 0
+      this.pico = 0
       // Coeficientes [subida, bajada] de cada seguidor.
       this.k = {
         f: [coef(0.0005), coef(0.08)],
@@ -67,6 +79,8 @@ export function definirProcesador(registrar, Base, sr) {
         corto: [coef(0.0005), coef(0.05)],
         puerta: [coef(0.0005), coef(0.03)],
         banda: [coef(0.001), coef(0.06)],
+        kf: [coef(0.0001), coef(0.04)],
+        kl: [coef(0.03), coef(0.03)],
       }
       if (this.port) {
         this.port.onmessage = (ev) => {
@@ -97,6 +111,14 @@ export function definirProcesador(registrar, Base, sr) {
         this.avance = Math.min(1, (v.muestreo ?? sr) / sr)
         this.mezcla = v.mezcla ?? 1
         this.pre = v.pre ?? 1
+      } else if (this.modo === 'llave') {
+        this.umbral = v.umbral ?? -24
+        this.ratio = Math.max(1, v.ratio ?? 4)
+        this.baja = v.baja ?? null
+        this.nAtaque = Math.max(1, (v.ataque ?? 0.005) * sr)
+        this.nRelease = Math.max(1, (v.release ?? 0.3) * sr)
+        this.sigue = Boolean(v.sigue)
+        this.salida = deDb(v.salida ?? 0)
       } else {
         this.umbral = v.umbral ?? -24
         this.ratio = Math.max(1, v.ratio ?? 6)
@@ -130,6 +152,39 @@ export function definirProcesador(registrar, Base, sr) {
             if (nueva) this.quieta[ch] = Math.round(xi * this.q) / this.q
             salida[ch][i] = (1 - this.mezcla) * xi + this.mezcla * this.quieta[ch]
           }
+          continue
+        }
+        if (this.modo === 'llave') {
+          const llave = inputs[1]
+          let k = 0
+          if (llave) for (let ch = 0; ch < llave.length; ch++) k = Math.max(k, Math.abs(llave[ch][i]))
+          this.kf = this.seguir(this.kf, k, this.k.kf)
+          this.kl = this.seguir(this.kl, this.kf, this.k.kl)
+          const nivel = aDb(this.kf)
+          // Un golpe nuevo: el seguidor rápido se despega del lento (45 ms después del anterior, como pronto).
+          if (this.t > 0.045 * sr && nivel > (this.baja === null ? this.umbral : -45) && this.kf > this.kl * 1.5) {
+            this.t = 0
+            this.desde = this.r
+            this.pico = 0
+          }
+          // La fuerza del golpe se mide en sus primeros 12 ms (o todo el tiempo, si lo sigue).
+          if (this.t < 0.012 * sr || (this.sigue && nivel > this.umbral)) {
+            this.pico = this.sigue ? this.kf : Math.max(this.pico, k)
+            this.red = this.baja ?? Math.min(40, Math.max(0, (aDb(this.pico) - this.umbral) * (1 - 1 / this.ratio)))
+          }
+          if (this.t < this.nAtaque) this.r = this.desde + ((this.red - this.desde) * this.t) / this.nAtaque
+          else {
+            const u = (this.t - this.nAtaque) / this.nRelease
+            this.r = u >= 1 ? 0 : this.red * (0.5 + 0.5 * Math.cos(Math.PI * u))
+          }
+          if (!(this.sigue && nivel > this.umbral && this.t >= this.nAtaque)) this.t++
+          const g = deDb(-this.r) * this.salida
+          for (let ch = 0; ch < canales; ch++) {
+            const xi = x(ch, i)
+            salida[ch][i] = this.quita ? xi - xi * g : xi * g
+          }
+          this.mEntra = Math.max(this.mEntra, this.kf)
+          this.mRed = Math.max(this.mRed, this.r)
           continue
         }
         // El detector, enlazado: el más alto de los canales.
@@ -277,12 +332,15 @@ export function cargarDinamicaFina(contexto = Tone.getContext()) {
 /**
  * Un efecto de dinámica fina como par { entrada, salida } para la cadena de audio/efectos.js. Si el worklet aún no está
  * listo, pasa el sonido tal cual y se cambia solo cuando carga. `estado()` = lo último que informó el procesador.
+ * `llave` (P2.10) = el nodo al que escucha el sidechain: entra por la segunda entrada del worklet y no suena.
  */
-export function crearDinamicaFina(modo, valores) {
+export function crearDinamicaFina(modo, valores, llave = null) {
   const contexto = Tone.getContext()
   const entrada = new Tone.Gain()
   const salida = new Tone.Gain()
   entrada.connect(salida)
+  const toma = llave ? new Tone.Gain() : null
+  if (toma) llave.connect(toma)
   let nodo = null
   let quita = false
   let actuales = { ...valores }
@@ -292,7 +350,7 @@ export function crearDinamicaFina(modo, valores) {
     if (!vivo || nodo) return
     try {
       nodo = contexto.createAudioWorkletNode(NOMBRE_PROCESADOR, {
-        numberOfInputs: 1,
+        numberOfInputs: toma ? 2 : 1,
         numberOfOutputs: 1,
         outputChannelCount: [2],
         processorOptions: { modo, valores: actuales, quita },
@@ -301,6 +359,7 @@ export function crearDinamicaFina(modo, valores) {
       entrada.disconnect()
       entrada.connect(nodo)
       Tone.connect(nodo, salida)
+      if (toma) Tone.connect(toma, nodo, 0, 1)
     } catch (e) {
       console.warn('Dinámica fina sin worklet', e)
       nodo = null
@@ -332,6 +391,14 @@ export function crearDinamicaFina(modo, valores) {
         } catch {
           // ya desconectado
         }
+      }
+      if (toma) {
+        try {
+          llave.disconnect(toma)
+        } catch {
+          // ya desconectada
+        }
+        toma.dispose()
       }
       entrada.dispose()
       salida.dispose()
