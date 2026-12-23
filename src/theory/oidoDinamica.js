@@ -6,11 +6,14 @@
 //
 // Nivel = qué se pregunta (las respuestas): 1 ¿Cuál, A o B? · 2 ¿Cuánta? · 3 ¿Tiene o no? (una sola vez) · 4 ¿Qué le
 // hicieron? (Pegada, Aplastado, Bombea, Pegamento) · 5 ¿Nada, normal o en paralelo? (con candado hasta la P2.5) ·
-// 6 ¿Golpe o cola? (un transient shaper: más o menos golpe, más o menos cola; con candado hasta la P2.6).
+// 6 ¿Golpe o cola? (un transient shaper: más o menos golpe, más o menos cola; con candado hasta la P2.6) ·
+// 7 ¿Cómo lo rompieron? (limpio, saturado suave, recortado o pocos bits; con candado hasta la P2.9: su volumen lo iguala el
+// propio efecto `color`, sin calibrar aquí).
 // Dificultad = Reducción: cuánto baja el compresor en los golpes fuertes (−12 … −2 dB), y el sonido pasa de la batería
 // sola al beat con 808 y a todo con la melodía; en el nivel 6, cuánto mueve el transient shaper (100 … 30 %).
 // Se importa vía oido.js.
 import { CALIBRACION } from './dinamicaCalibrada.js'
+import { color } from './color.js'
 import { COMPAS_S, compresor, loopDinamica } from './dinamica.js'
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 
@@ -31,6 +34,13 @@ export const PORCIENTO = [100, 75, 55, 40, 30]
 const PROFUNDIDAD = 12
 /** Los tipos del nivel 6 y qué perilla mueven (+ o −). */
 const FINOS = { masGolpe: ['ataque', 1], menosGolpe: ['ataque', -1], masCola: ['sustain', 1], menosCola: ['sustain', -1] }
+
+/** Nivel 7: cuánto rompe cada uno, de lo que se nota enseguida a lo que apenas se nota. */
+const ROTOS = {
+  saturado: (dif) => ({ forma: 'cinta', cantidad: [0.55, 0.5, 0.45, 0.4, 0.35][dif - 1] }),
+  recortado: (dif) => ({ forma: 'clipper', cantidad: [1, 0.9, 0.8, 0.7, 0.6][dif - 1] }),
+  pocosBits: (dif) => ({ forma: 'bits', bits: [3, 4, 5, 6, 7][dif - 1] }),
+}
 
 /** Qué suena según el nivel y la dificultad: batería sola → con 808 → todo. Los niveles 4 y 5 piden algo sostenido. */
 export function fuenteDe(nivel, dif) {
@@ -84,7 +94,8 @@ export function ajustesDinamica(tipo, dif, fuente, calibracion = CALIBRACION) {
  * shaper { tipo: 'transitorio', ataque | sustain, profundidad, salida }. 'nada' = null.
  */
 export function efectoDinamica(tipo, dif, fuente, calibracion = CALIBRACION) {
-  if (tipo === 'nada') return null
+  if (tipo === 'nada' || tipo === 'limpio') return null
+  if (ROTOS[tipo]) return color({ ...ROTOS[tipo](dif), perfil: fuente })
   if (FINOS[tipo]) {
     const [clave, signo] = FINOS[tipo]
     const salida = calibracion.salida?.[claveCalibracion(tipo, dif, fuente)] ?? 0
@@ -101,6 +112,7 @@ export const claveCalibracion = (tipo, dif, fuente) => `${fuente}|${tipo}|${dif}
 export function ajustesPosibles() {
   const lista = []
   for (let dif = 1; dif <= 5; dif++) {
+    // (El nivel 7 no: el efecto `color` iguala su volumen solo.)
     for (const nivel of [1, 2, 3, 4, 5, 6]) {
       const fuente = fuenteDe(nivel, dif)
       for (const tipo of TIPOS_NIVEL[nivel - 1]) if (tipo !== 'nada') lista.push({ tipo, dif, fuente })
@@ -174,6 +186,16 @@ const NIVELES = [
       { id: 'menosCola', label: 'Menos cola', detalle: 'más seco' },
     ],
   },
+  {
+    nombre: '¿Cómo lo rompieron?',
+    pregunta: '¿Cómo lo rompieron?',
+    respuestas: [
+      { id: 'limpio', label: 'Limpio', detalle: 'nada' },
+      { id: 'saturado', label: 'Saturado suave', detalle: 'más lleno' },
+      { id: 'recortado', label: 'Recortado', detalle: 'raspa' },
+      { id: 'pocosBits', label: 'Pocos bits', detalle: 'granuloso' },
+    ],
+  },
 ]
 const nivelDe = (nivel) => NIVELES[Math.max(1, Math.min(NIVELES.length, nivel)) - 1]
 const NOMBRE = Object.fromEntries(NIVELES.flatMap((n) => n.respuestas.map((r) => [r.id, r.label])))
@@ -201,6 +223,10 @@ const POR_QUE = {
   menosGolpe: 'el transient shaper bajó el principio de cada golpe: suena más blando y lejos',
   masCola: 'el transient shaper subió lo que queda después de cada golpe: la cola del 808 crece',
   menosCola: 'el transient shaper bajó la cola: el 808 y la batería suenan más secos',
+  limpio: 'las dos veces sonó igual, sin nada',
+  saturado: 'la curva se dobla suave: el 808 gana armónicos y todo se siente más lleno',
+  recortado: 'corta en seco lo que se pasa: raspa en cada golpe',
+  pocosBits: 'la onda se vuelve escalones: un ruido granuloso pegado al sonido',
 }
 
 export const modoDinamica = {
@@ -213,12 +239,12 @@ export const modoDinamica = {
     'Siempre suenan **al mismo volumen**, así que no se gana por «suena más fuerte»: escucha la **diferencia entre lo ' +
     'fuerte y lo suave**. Luego: cuánta compresión, si tiene o no (una sola vez), qué le hicieron (pegada, aplastado, ' +
     'bombea, pegamento), con la P2.5 la compresión en paralelo y, con la P2.6, el **golpe y la cola** (un transient ' +
-    'shaper). Subes al acertar **8 de las últimas 10**, con cada ' +
+    'shaper) y, con la P2.9, **cómo lo rompieron**. Subes al acertar **8 de las últimas 10**, con cada ' +
     'respuesta nueva bien **2 veces**. La dificultad hace la compresión más sutil. Mejor con audífonos.',
   pregunta: '¿Tiene compresión?',
   requiere: '14.4',
-  // El nivel 5 (compresión en paralelo) es de la P2.5; el 6 (golpe o cola), de la P2.6.
-  requiereNivel: { 5: '14.5', 6: '14.6' },
+  // El nivel 5 (compresión en paralelo) es de la P2.5; el 6 (golpe o cola), de la P2.6; el 7 (cómo lo rompieron), de la P2.9.
+  requiereNivel: { 5: '14.5', 6: '14.6', 7: '14.9' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
@@ -262,7 +288,8 @@ export const modoDinamica = {
       sonidoDe = (id) => dos(id)
     }
     const fino = Boolean(FINOS[tipo])
-    const v = tipo === 'nada' || fino ? null : ajustesDinamica(tipo, dif, fuente)
+    const roto = tipo === 'limpio' || Boolean(ROTOS[tipo])
+    const v = tipo === 'nada' || fino || roto ? null : ajustesDinamica(tipo, dif, fuente)
     const quien = n === 1 ? `La **${item.toUpperCase()}** tenía el compresor: ` : n === 3 ? (item === 'si' ? '**Sí** tenía compresor: ' : '**No**: ') : `**${NOMBRE[item]}**: `
     const cuanto = v ? ` (−${String(v.reduccion).replace('.', ',')} dB)` : fino ? ` (${FINOS[tipo][1] > 0 ? '+' : '−'}${PORCIENTO[dif - 1]} %)` : ''
     return {
@@ -271,6 +298,8 @@ export const modoDinamica = {
       notas: [],
       sonidoDe,
       // La curva del compresor que sonó, en la tarjeta de la respuesta.
+      // Nivel 7: la curva que lo rompió.
+      color: ROTOS[tipo] ? efectoDinamica(tipo, dif, fuente) : null,
       compresor: v ? { umbral: v.umbral, ratio: v.ratio, rodilla: v.rodilla } : null,
       explicacion: `${quien}${POR_QUE[tipo]}${cuanto}.`,
     }

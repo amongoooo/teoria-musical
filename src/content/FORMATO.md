@@ -666,6 +666,19 @@ Paso **`lanzar`** (S12 «Lanza el eco»; no puntúa):
 }
 ```
 
+**Saturación** (P2.9, `audio/color.js`; curvas, armónicos y loops en `theory/color.js`): `{ tipo: 'color', forma: 'cinta' | 'tubo' |
+'clipper' | 'bits', cantidad (Drive, 0–1), umbral (dB, solo clipper: recorta ahí y no iguala el volumen), bits (2–16), muestreo (Hz),
+mezcla (0–1), perfil }`. **`perfil`** = la fuente que entra ('808', 'beat', 'bateria'… de `FUENTES_COLOR`): con él sale siempre igual de
+fuerte que lo limpio. Si cambias un loop o agregas una fuente, corre `node scripts/calibrar-color.mjs`. Atajos: `color({ … })`,
+`celular()` (la bocina de un celular) y `loopColor('808', { efectos, etiqueta })`. Un evento del 808 con `limpio: true` no lleva nada
+de saturación.
+
+Paso `texto` con **`armonicos: true`** (L18): la escalera de armónicos. Sonido de tonos puros: `tonos(220, [{ n: 1, nivel: 1 },
+{ n: 3, nivel: 0.5, desde: 1.4 }], { duracion: 3 })` (el armónico `n` entra en `desde`).
+
+Paso **`celular`** (S13; no puntúa): `{ fuente: loopColor('con808'), canal: '808', efecto: color({ forma: 'tubo', cantidad: 0, perfil:
+'808' }), objetivo: { zona: [0.55, 0.8] (Drive), instruccion, tituloBien, mensaje } }`.
+
 **Ojo:** en `elegir`, lo que se escucha va en **`sonidos: […]`** (lista). Con `sonido` suelto la pregunta sale sin botón.
 
 ```js

@@ -7,6 +7,8 @@
 //    con ataque, hold y release, e histéresis de 3 dB para que no castañetee.
 //  - DEESSER: un compresor que solo escucha desde `frecuencia` (pasa-altos) y solo baja esa banda (banda partida):
 //    las eses bajan y el resto de la voz queda igual.
+//  - BITS (P2.9): menos bits (los escalones) y menos muestras por segundo (cada muestra se queda quieta un rato); lo usa
+//    el efecto `color` (audio/color.js).
 // Con `quita: true` suena solo LO QUE QUITA el efecto (el «Delta» o «Listen» de los plugins).
 // El procesador informa ~80 veces por segundo de lo que hace (`estado`): nivel que entra (el del detector), nivel que
 // sale, la ganancia (dB, transitorio), si la puerta está abierta y cuánto baja (de-esser).
@@ -54,6 +56,9 @@ export function definirProcesador(registrar, Base, sr) {
       this.mGan = 0
       this.mRed = 0
       this.vivo = true
+      // Bits: la muestra que se quedó quieta (por canal) y cuánto lleva.
+      this.quieta = [0, 0]
+      this.fase = 1
       // Coeficientes [subida, bajada] de cada seguidor.
       this.k = {
         f: [coef(0.0005), coef(0.08)],
@@ -87,6 +92,11 @@ export function definirProcesador(registrar, Base, sr) {
         this.ca = coef(v.ataque ?? 0.0008)
         this.cr = coef(v.release ?? 0.08)
         this.holdN = Math.round((v.hold ?? 0.03) * sr)
+      } else if (this.modo === 'bits') {
+        this.q = Math.pow(2, (v.bits ?? 16) - 1)
+        this.avance = Math.min(1, (v.muestreo ?? sr) / sr)
+        this.mezcla = v.mezcla ?? 1
+        this.pre = v.pre ?? 1
       } else {
         this.umbral = v.umbral ?? -24
         this.ratio = Math.max(1, v.ratio ?? 6)
@@ -111,6 +121,17 @@ export function definirProcesador(registrar, Base, sr) {
         return c ? c[i] : 0
       }
       for (let i = 0; i < n; i++) {
+        if (this.modo === 'bits') {
+          this.fase += this.avance
+          const nueva = this.fase >= 1
+          if (nueva) this.fase -= 1
+          for (let ch = 0; ch < canales; ch++) {
+            const xi = x(ch, i) * this.pre
+            if (nueva) this.quieta[ch] = Math.round(xi * this.q) / this.q
+            salida[ch][i] = (1 - this.mezcla) * xi + this.mezcla * this.quieta[ch]
+          }
+          continue
+        }
         // El detector, enlazado: el más alto de los canales.
         let m = 0
         for (let ch = 0; ch < canales; ch++) m = Math.max(m, Math.abs(x(ch, i)))
@@ -186,6 +207,7 @@ export function definirProcesador(registrar, Base, sr) {
           this.mRed = Math.max(this.mRed, red)
         }
       }
+      if (this.modo === 'bits') return this.vivo
       this.cuenta += n
       if (this.port && this.cuenta >= 512) {
         this.port.postMessage({ entra: aDb(this.mEntra), sale: aDb(this.mSale), ganancia: this.mGan, abierta: this.mGan > 0, reduccion: this.mRed })

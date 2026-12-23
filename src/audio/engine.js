@@ -587,3 +587,34 @@ export function tocarRuido({ duracion = 1.2, veces = 1, pausa = 0.35, retraso = 
   for (let i = 0; i < veces; i++) r.triggerAttackRelease(duracion, t0 + i * (duracion + pausa))
   return retraso + total
 }
+
+/**
+ * Tonos puros a la vez: los ARMÓNICOS de una nota (P2.9). `parciales`: [{ n, nivel (0–1), desde (s) }] sobre `base` (Hz);
+ * `desde` = cuándo entra ese armónico (para oír «sin él y con él»). Es un sonido más: corta y lo cortan los demás.
+ */
+export function tocarTonos({ base, parciales, duracion = 1.4, retraso = 0, alParar }) {
+  startAudio()
+  const total = parciales.reduce((s, p) => s + p.nivel, 0)
+  const volumen = 0.32 / Math.max(1, total)
+  const maestro = new Tone.Gain(1).toDestination()
+  const nodos = [maestro]
+  programar([{ t: retraso, nota: [], duracion }], {
+    alParar: () => {
+      maestro.gain.setTargetAtTime(0, Tone.immediate(), 0.02)
+      setTimeout(() => nodos.forEach((n) => n.dispose()), 250)
+      alParar?.()
+    },
+  })
+  const t0 = Tone.now() + 0.05 + retraso
+  for (const { n, nivel, desde = 0 } of parciales) {
+    const g = new Tone.Gain(0).connect(maestro)
+    const o = new Tone.Oscillator(base * n, 'sine').connect(g)
+    g.gain.setValueAtTime(0, t0 + desde)
+    g.gain.linearRampToValueAtTime(nivel * volumen, t0 + desde + 0.03)
+    g.gain.setValueAtTime(nivel * volumen, t0 + duracion - 0.12)
+    g.gain.linearRampToValueAtTime(0, t0 + duracion)
+    o.start(t0 + desde).stop(t0 + duracion + 0.02)
+    nodos.push(o, g)
+  }
+  return retraso + duracion
+}

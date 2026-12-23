@@ -293,3 +293,9 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 - **Dibujo del delay**: los ecos van sobre las 16 casillas del compás (no sobre un eje de tiempo suelto), para ver si caen en el ritmo.
 - **Lanzar**: lo que se manda a un efecto deja una estela de tres puntitos que se achican.
 - **Aro celeste** (`ring-4 ring-sky-300`) = lo que suena ahora, cuando la pieza ya está rellena de otro color.
+
+## 2026-12-23 · Saturación: la curva y lo que agrega, juntas
+
+- **Curva + armónicos** en el mismo dibujo: la curva dice cómo se dobla y las barras, qué notas salen de ahí. La nota original en `zinc-900` y las nuevas en el color del área: el color = lo que se agregó.
+- **Medidor y perilla arriba, curva abajo** cuando hay que ajustar a una zona: a 375 × 740 la curva los empujaba detrás del botón.
+- **Escuchar en dos bocinas**: un control segmentado con ✓ en cada opción ya oída, en vez de otra fila de casillas.

@@ -13,6 +13,7 @@
 // (clipping) y suena roto.
 import * as Tone from 'tone'
 import { puntoCanal, salidaCanal } from './canales.js'
+import { crearColor } from './color.js'
 import { crearDinamicaFina } from './dinamicaFina.js'
 import { crearEco } from './eco.js'
 import { crearEspacio } from './espacio.js'
@@ -78,6 +79,10 @@ export const PERILLAS = {
   'delay.tiempo': { nombre: 'Tiempo', min: 0.01, max: 0.7, escala: 'log', texto: (s) => `${Math.round(s * 1000)} ms` },
   'delay.figura': { nombre: 'Tiempo', min: 0, max: FIGURAS.length - 1, paso: 1, texto: (i) => FIGURAS[Math.round(i)].nombre },
   'delay.feedback': { nombre: 'Feedback', min: 0, max: 0.95, paso: 0.05, texto: (v) => `${Math.round(v * 100)} %` },
+  // La saturación (P2.9). Sus otras dos perillas, Drive (`cantidad`) y Mix (`mezcla`), son las generales.
+  'color.umbral': { nombre: 'Umbral', min: -24, max: 0, paso: 1, texto: textoDb },
+  'color.bits': { nombre: 'Bits', min: 2, max: 16, paso: 1, texto: (v) => `${Math.round(v)}` },
+  'color.muestreo': { nombre: 'Muestreo', min: 1500, max: 48000, escala: 'log', texto: textoHz },
   'delay.corteAgudos': { nombre: 'Corte agudos', min: 400, max: 18000, escala: 'log', texto: textoHz },
 }
 
@@ -121,6 +126,9 @@ export function aPerilla(id, valor) {
  *    deesser     { frecuencia, umbral, ratio, maximo } (Hz desde donde escucha, dB, x:1, dB que baja como mucho)
  *  - espacio     { lugar, decay, preDelay, corteGraves, corteAgudos, mezcla } (P2.7, audio/espacio.js: 'sala' | 'hall' |
  *                'plate' | 'spring', s, s, Hz, Hz, 0–1): la reverb con cuatro lugares calculados
+ *  - color       { forma, cantidad | umbral | bits y muestreo, mezcla, perfil } (P2.9, audio/color.js: 'cinta' | 'tubo' |
+ *                'clipper' | 'bits', 0–1, dB, bits, Hz, 0–1): saturar y romper; con `perfil` (la fuente que entra, de
+ *                theory/colorCalibrado.js) sale siempre igual de fuerte que lo seco
  */
 /** Lo que el compresor del navegador mira adelante (s): lo seco del Mix va así de retrasado (medido: 6 ms). */
 export const RETRASO_COMPRESOR = 0.006
@@ -211,6 +219,7 @@ const EFECTOS = {
   transitorio: { crear: (v) => crearDinamicaFina('transitorio', v), poner: (n, v) => n.poner(v) },
   puerta: { crear: (v) => crearDinamicaFina('puerta', v), poner: (n, v) => n.poner(v) },
   deesser: { crear: (v) => crearDinamicaFina('deesser', v), poner: (n, v) => n.poner(v) },
+  color: { crear: crearColor, poner: (n, v) => n.poner(v) },
   espacio: { crear: crearEspacio, poner: (n, v) => n.poner(v) },
   ganancia: {
     crear: (v) => new Tone.Gain(dbAGanancia(v.ganancia ?? 0)),

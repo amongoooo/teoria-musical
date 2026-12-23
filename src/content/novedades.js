@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-23-saturacion',
+    fecha: '23 dic 2026',
+    titulo: 'Saturación: romper un poquito para que se oiga más',
+    cosas: [
+      {
+        texto: '**P2.9**: gira el Drive y mira cómo se dobla la curva, toca la **escalera de armónicos** nota por nota, recorta los picos de una batería y haz que tu **808 se oiga en el celular**.',
+        donde: { etiqueta: 'Abrir la P2.9', href: '#/leccion/14.9' },
+      },
+      {
+        texto: 'Nivel nuevo en Entrenar › **Dinámica**: «¿Cómo lo rompieron?» Limpio, saturado suave, recortado o pocos bits. Se abre con la P2.9.',
+        donde: { etiqueta: 'Abrir Dinámica', href: '#/oido/dinamica' },
+      },
+    ],
+  },
+  {
     id: '2026-12-23-delay',
     fecha: '23 dic 2026',
     titulo: 'Delay: un eco que toca contigo',
