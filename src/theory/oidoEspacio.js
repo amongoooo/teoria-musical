@@ -4,10 +4,11 @@
 // gana por «suena más fuerte».
 //
 // Nivel = qué se pregunta: 1 ¿Cuál tiene reverb, A o B? · 2 ¿Cuánto dura? · 3 ¿Qué espacio es? · 4 ¿Dónde está el hueco?
-// (pre-delay) · 5 ¿Qué le hicieron a la cola?
+// (pre-delay) · 5 ¿Qué le hicieron a la cola? · 6 ¿Qué eco es? (delay; se abre con la P2.8)
 // Dificultad = Mezcla: cuánta reverb se oye (50 … 10 %).
 // Se importa vía oido.js.
 import { COMPAS_S } from './dinamica.js'
+import { delay, loopEco } from './ecos.js'
 import { LUGAR, espacio, loopEspacio } from './espacios.js'
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 
@@ -35,7 +36,19 @@ const FORMAS = {
   oscura: ['hall', { decay: 1.8, preDelay: 0, corteGraves: 20, corteAgudos: 1200 }],
 }
 
+/** Nivel 6 (P2.8): los ecos. El slapback es uno solo; los demás se repiten y van al tempo. */
+const ECOS = {
+  slapback: delay(0.11, { feedback: 0 }),
+  corchea: delay('corchea'),
+  puntillo: delay('puntillo'),
+  negra: delay('negra'),
+}
+
 const POR_QUE = {
+  slapback: 'un solo rebote a 110 ms, pegado al sonido',
+  corchea: 'un eco cada 2 pasos: dos por tiempo, parejito',
+  puntillo: 'un eco cada 3 pasos: cae entre los tiempos y empuja',
+  negra: 'un eco cada 4 pasos: contesta justo en el siguiente tiempo',
   corta: 'se apaga en 0,4 s, mucho antes del siguiente golpe',
   media: 'se apaga en 1,4 s, justo cuando llega la siguiente caja',
   larga: 'dura 4,5 s: las colas se enciman y dejan niebla',
@@ -97,6 +110,16 @@ const NIVELES = [
       { id: 'oscura', label: 'Oscura', detalle: 'sin agudos' },
     ],
   },
+  {
+    nombre: '¿Qué eco es?',
+    fuentes: ['pulso', 'melodia'],
+    respuestas: [
+      { id: 'slapback', label: 'Slapback', detalle: 'uno, pegado' },
+      { id: 'corchea', label: 'Corchea', detalle: 'cada 2 pasos' },
+      { id: 'puntillo', label: 'Con puntillo', detalle: 'cada 3 pasos' },
+      { id: 'negra', label: 'Negra', detalle: 'cada 4 pasos' },
+    ],
+  },
 ]
 /**
  * Nivel 5: los graves de la cola suben el volumen del beat entero. Estos dB (medidos con Tone.Offline, por dificultad)
@@ -114,6 +137,9 @@ export const efectoEspacio = (item, dif) => {
   return espacio(lugar, { corteGraves: 150, ...v, mezcla: MEZCLA[dif - 1] })
 }
 
+/** El delay de una respuesta del nivel 6 con esta dificultad. */
+export const efectoEco = (item, dif) => ({ ...ECOS[item], mezcla: MEZCLA[dif - 1] })
+
 /** La cadena de una respuesta: la reverb y, en el nivel 5, la ganancia que iguala el volumen. */
 export const cadenaEspacio = (item, dif) => {
   const db = IGUALAR[item]?.[dif - 1]
@@ -128,10 +154,12 @@ export const modoEspacio = {
   info:
     'Suena una caja, una melodía o un beat con **reverb**. Escucha lo que queda **después** de cada golpe. Primero, cuál la ' +
     'tiene; luego cuánto dura la cola, qué **espacio** es (sala, hall, plate o spring), dónde está el **pre-delay** y qué le ' +
-    'quitaron a la cola. Subes al acertar **8 de las últimas 10**, con cada respuesta nueva bien **2 veces**. La dificultad ' +
-    'pone **menos reverb**. Mejor con audífonos.',
+    'quitaron a la cola. Con la P2.8, qué **eco** suena. Subes al acertar **8 de las últimas 10**, con cada respuesta nueva bien **2 veces**. La dificultad ' +
+    'pone **menos efecto**. Mejor con audífonos.',
   pregunta: '¿Qué espacio es?',
   requiere: '14.7',
+  // El nivel 6 (los ecos) es de la P2.8.
+  requiereNivel: { 6: '14.8' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
@@ -150,6 +178,12 @@ export const modoEspacio = {
     const { respuestas, fuentes } = nivelDe(n)
     const item = elegirPesado(respuestas.map((r) => r.id), contexto)
     const fuente = fuentes[Math.floor(Math.random() * fuentes.length)]
+    if (n === 6) {
+      // Solo la caja (o la melodía) pasa por el delay: el pulso se queda seco.
+      const canal = fuente === 'pulso' ? 'caja' : 'melodia'
+      const sonidoDe = (id) => loopEco(fuente, { efectos: { [canal]: [efectoEco(id, dif)] } })
+      return { item, sonido: sonidoDe(item), notas: [], sonidoDe, ecos: efectoEco(item, dif), explicacion: `**${NOMBRE[item]}**: ${POR_QUE[item]}.` }
+    }
     const efecto = efectoEspacio(item, dif)
     let sonido
     let sonidoDe

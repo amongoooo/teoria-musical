@@ -645,6 +645,28 @@ Paso **`envios`** (S10 «Reparte los envíos»; no puntúa):
 }
 ```
 
+**Delay** (P2.8, `audio/eco.js`; figuras y loops en `theory/ecos.js`): `{ tipo: 'delay', tiempo (s) | figura (posición en FIGURAS),
+feedback (0–0,95), corteGraves, corteAgudos (Hz, dentro del feedback: cada eco más oscuro), pingpong, mezcla }`. Atajos:
+`delay('semicorchea' | 'tresillo' | 'corchea' | 'puntillo' | 'negra' | segundos, { … })` y `loopEco('caja' | 'golpe' | 'pulso' |
+'melodia' | 'riff' | 'beat' | 'voz', { efectos, bus, etiqueta })`. En el panel, la perilla `tiempo` va en ms y la perilla `figura`
+brinca de figura en figura; `quita: true` = «Solo ecos».
+
+Paso **`ecos`** (S11 «¿Dónde cae el eco?»; puntúa): `rondas: [{ figura: 'puntillo', pregunta, pista, explicacion }]`.
+
+Paso **`lanzar`** (S12 «Lanza el eco»; no puntúa):
+
+```js
+{
+  tipo: 'lanzar',
+  fuente: loopEco('voz'),
+  efecto: delay('puntillo', { feedback: 0.55 }),   // el delay del bus
+  palabras: [[0], [1, 2], [3, 4]],                 // las sílabas (índices del groove) de cada palabra
+  inicial: [0, 1, 2],                              // las que empiezan lanzadas
+  objetivo: { instruccion: '…', meta: [4], permitidas: [3, 4], tituloBien: '…', mensaje: '…' },
+}
+```
+
+**Ojo:** en `elegir`, lo que se escucha va en **`sonidos: […]`** (lista). Con `sonido` suelto la pregunta sale sin botón.
 
 ```js
   vista: 'curva' | 'tiempo' | 'ambas',       // qué dibujo; 'ambas' = control «Curva · Tiempo»

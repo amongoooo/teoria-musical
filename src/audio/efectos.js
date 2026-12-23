@@ -14,7 +14,9 @@
 import * as Tone from 'tone'
 import { puntoCanal, salidaCanal } from './canales.js'
 import { crearDinamicaFina } from './dinamicaFina.js'
+import { crearEco } from './eco.js'
 import { crearEspacio } from './espacio.js'
+import { FIGURAS } from '../theory/ecos.js'
 
 /** dB ↔ ganancia. */
 export const dbAGanancia = (db) => Math.pow(10, db / 20)
@@ -72,6 +74,11 @@ export const PERILLAS = {
   'espacio.preDelay': { nombre: 'Pre-delay', min: 0, max: 0.2, paso: 0.005, texto: (s) => `${Math.round(s * 1000)} ms` },
   'espacio.corteGraves': { nombre: 'Corte graves', min: 20, max: 2000, escala: 'log', texto: textoHz },
   'espacio.corteAgudos': { nombre: 'Corte agudos', min: 1000, max: 18000, escala: 'log', texto: textoHz },
+  // El delay (P2.8): el Tiempo libre en ms (`tiempo`) o brincando de figura en figura (`figura`).
+  'delay.tiempo': { nombre: 'Tiempo', min: 0.01, max: 0.7, escala: 'log', texto: (s) => `${Math.round(s * 1000)} ms` },
+  'delay.figura': { nombre: 'Tiempo', min: 0, max: FIGURAS.length - 1, paso: 1, texto: (i) => FIGURAS[Math.round(i)].nombre },
+  'delay.feedback': { nombre: 'Feedback', min: 0, max: 0.95, paso: 0.05, texto: (v) => `${Math.round(v * 100)} %` },
+  'delay.corteAgudos': { nombre: 'Corte agudos', min: 400, max: 18000, escala: 'log', texto: textoHz },
 }
 
 /** El id de la perilla `clave` de un efecto: la propia del efecto si la tiene ('puerta.umbral'), o la general. */
@@ -105,7 +112,8 @@ export function aPerilla(id, valor) {
  *                como un «auto gain»). `mezcla` (P2.5) = el Mix: 1 = solo comprimido, 0,4 = paralelo (seco + comprimido)
  *  - saturacion  { cantidad } (0–1)
  *  - reverb      { mezcla, decay }
- *  - delay       { tiempo, feedback, mezcla } (tiempo en segundos o '8n')
+ *  - delay       { tiempo | figura, feedback, corteGraves, corteAgudos, pingpong, mezcla } (P2.8, audio/eco.js: s o posición
+ *                en FIGURAS de theory/ecos.js, 0–0,95, Hz, Hz, sí/no, 0–1): los filtros van dentro del feedback
  *  - ganancia    { ganancia } en dB · fader { fader } en dB (el volumen del canal: lo que pasa de 0 dB, al techo)
  *  - DINÁMICA FINA (P2.6, audio/dinamicaFina.js, en un AudioWorklet):
  *    transitorio { ataque, sustain } (−100…100 %; `profundidad` = dB al 100 %, 15; `salida` en dB)
@@ -199,13 +207,7 @@ const EFECTOS = {
       if (v.decay !== undefined && Math.abs(n.decay - v.decay) > 0.05) n.decay = v.decay
     },
   },
-  delay: {
-    crear: (v) => new Tone.FeedbackDelay({ delayTime: v.tiempo ?? '8n', feedback: v.feedback ?? 0.35, wet: v.mezcla ?? 0.3 }),
-    poner: (n, v) => {
-      if (v.mezcla !== undefined) n.wet.rampTo(v.mezcla, 0.05)
-      if (v.feedback !== undefined) n.feedback.rampTo(v.feedback, 0.05)
-    },
-  },
+  delay: { crear: crearEco, poner: (n, v) => n.poner(v) },
   transitorio: { crear: (v) => crearDinamicaFina('transitorio', v), poner: (n, v) => n.poner(v) },
   puerta: { crear: (v) => crearDinamicaFina('puerta', v), poner: (n, v) => n.poner(v) },
   deesser: { crear: (v) => crearDinamicaFina('deesser', v), poner: (n, v) => n.poner(v) },
@@ -446,7 +448,7 @@ let bus = null
 /**
  * Pone un BUS DE ENVÍO (como un canal del Mixer de FL con la reverb): `efecto` (p. ej. `espacio('sala')`) al 100 % mojado y
  * `envios` = cuánto le manda cada canal { caja: 0.5, melodia: 0.4 } (0–1; los que no están, 0). Lo seco sigue saliendo de
- * cada canal. Devuelve { enviar(canal, nivel), poner(valores), conEfecto(sí), quitar() }.
+ * cada canal. Devuelve { enviar(canal, nivel), enviarEn(canal, nivel, t), poner(valores), conEfecto(sí), quitar() }.
  */
 export function ponerBus({ efecto, envios = {} }) {
   bus?.quitar()
@@ -466,6 +468,10 @@ export function ponerBus({ efecto, envios = {} }) {
         nueva.connect(nodo.entrada ?? nodo)
         tomas.set(canal, nueva)
       }
+    },
+    /** Abre o cierra el envío de un canal en el instante `t` del reloj de audio (P2.8: el eco de una sola sílaba). */
+    enviarEn(canal, nivel, t) {
+      if (!quitado) tomas.get(canal)?.gain.setTargetAtTime(nivel, t, 0.006)
     },
     poner: (valores) => !quitado && EFECTOS[efecto.tipo].poner(nodo, valores),
     conEfecto: (si) => !quitado && regreso.gain.rampTo(si ? 1 : 0, 0.04),

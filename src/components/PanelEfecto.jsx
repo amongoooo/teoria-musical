@@ -5,16 +5,20 @@ import { cargarDinamicaFina } from '../audio/dinamicaFina.js'
 import { PERILLAS, aPerilla, aValor, cadenaActual, idPerilla, ponerCadena, quitarCadenas, respuestaFiltro, textoHz } from '../audio/efectos.js'
 import { bucleCompases } from '../audio/engine.js'
 import { formaGroove } from '../theory/bateria.js'
+import { FIGURAS, tiempoEco } from '../theory/ecos.js'
 import { claro, tinta } from '../ui/color.js'
 import { RESORTE } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { IconoPlay } from './BotonSonido.jsx'
 import { DibujoCompresor, MedidorVolumen, pintarVolumen } from './Compresor.jsx'
 import DibujoFina from './DinamicaFina.jsx'
+import DibujoEcos from './DibujoEcos.jsx'
 import DibujoEspacio from './DibujoEspacio.jsx'
 import Perilla from './Perilla.jsx'
 
 const ARRANQUE_MS = 1200
+/** Cómo se llama en cada efecto oír solo lo que hace (`quita`). */
+const NOMBRE_QUITA = { espacio: 'Solo la cola', delay: 'Solo ecos' }
 /** Los efectos de dinámica fina (P2.6, audio/dinamicaFina.js): su dibujo y «Lo que quita». */
 const FINA = { transitorio: true, puerta: true, deesser: true }
 
@@ -31,6 +35,7 @@ const FINA = { transitorio: true, puerta: true, deesser: true }
  *    y su lectura (components/DinamicaFina.jsx)
  *  - espacio (P2.7) → el sonido directo, el pre-delay en oro y la cola real (components/DibujoEspacio.jsx).
  *    Su `quita` es «Solo la cola»
+ *  - delay (P2.8) → el golpe y sus ecos sobre los 16 pasos (components/DibujoEcos.jsx). Su `quita` es «Solo los ecos»
  * Arriba, «Reproducir» y, con `comparar`, «Con efecto · Sin efecto» (con `igualar`, al mismo volumen). Con `original`
  * (S7 «Iguala de oído»), «Original · El tuyo»: el original suena con esos valores en el efecto. Con `quita` (P2.6), una
  * tercera opción: «Lo que quita» (solo lo que el efecto le saca al sonido).
@@ -238,7 +243,7 @@ export default function PanelEfecto({
         {original ? (
           <ConSin conEfecto={!oyendoOriginal} onElegir={(tuyo) => elegirOriginal(!tuyo)} nombres={['El tuyo', 'Original']} orden="original" />
         ) : quita ? (
-          <Escucha nombreQuita={tipo === 'espacio' ? 'Solo la cola' : 'Lo que quita'} actual={oyendoQuita ? 'quita' : conEfecto ? 'con' : 'sin'} onElegir={elegirEscucha} />
+          <Escucha nombreQuita={NOMBRE_QUITA[tipo] ?? 'Lo que quita'} actual={oyendoQuita ? 'quita' : conEfecto ? 'con' : 'sin'} onElegir={elegirEscucha} />
         ) : (
           comparar && <ConSin conEfecto={conEfecto} onElegir={elegirAB} />
         )}
@@ -252,6 +257,14 @@ export default function PanelEfecto({
         {tipo === 'reverb' && <ColaReverb mezcla={valores.mezcla ?? 0.3} decay={valores.decay ?? 2.5} color={color} apagada={!conEfecto} />}
         {tipo === 'espacio' && (
           <DibujoEspacio valores={valores} color={color} apagada={!conEfecto} soloCola={oyendoQuita} />
+        )}
+        {tipo === 'delay' && (
+          <DibujoEcos
+            valores={perillas.includes('figura') ? { ...valores, tiempo: tiempoEco(FIGURAS[valores.figura].id, fuente.bpm) } : valores}
+            color={color}
+            apagada={!conEfecto}
+            soloEcos={oyendoQuita}
+          />
         )}
         {tipo === 'compresor' && (
           <DibujoCompresor ref={dibujo} valores={valores} color={color} apagada={!conEfecto} vista={vista} zona={tipoMedidor === 'reduccion' ? zona : null} />

@@ -869,3 +869,18 @@ Propuesta aprobada: https://claude.ai/artifact/Y6GieAvbQzLjcoffgxkA23 («sí, co
 - **Práctica Espacio** (`theory/oidoEspacio.js`, `#/oido/espacio`, candado hasta la P2.7): ¿cuál tiene reverb?, ¿cuánto dura?, ¿qué espacio es?, ¿dónde está el hueco?, ¿qué le hicieron a la cola?; Dificultad «Mezcla» 50 … 10 %. La reverb que sonó se dibuja en la respuesta. En el nivel 5 los graves de la cola subían el volumen hasta 7 dB: `IGUALAR` (medido con Tone.Offline) deja las tres respuestas a la par.
 - **Fuera**: la reverb que se agacha con la voz (P2.10) y la reverb al revés (P2.11).
 - **Pruebas**: `docs/pruebas/reverb.mjs` (matemática, Tone.Offline y 375 px claro y oscuro): **Todo bien**. No se comprobó de oído: los niveles están medidos, el gusto lo dirá el usuario.
+
+
+## P2.8 «Delay» (2026-12-23)
+
+Propuesta aprobada: https://claude.ai/artifact/UgwsnPRH7MQAkPDK5azrcZ («sí, como recomiendas»). Lección `14.8` (requiere 14.1 y 14.2), 15 pasos y el reto.
+
+- **Motor** (`audio/eco.js`, efecto `delay` de `audio/efectos.js`; reemplaza al `Tone.FeedbackDelay`, que ninguna lección usaba): dos líneas que se pasan el eco una a la otra; al centro suenan como una y con `pingpong` se van a los lados. Los cortes van dentro del camino (cada eco, más oscuro) y sin pico de resonancia, para que el feedback alto (tope 95 %) nunca crezca.
+- **Figuras y loops** (`theory/ecos.js`): `FIGURAS`, `tiempoEco`, `pasosEco`, `ecosDe` (el dibujo), `delay()`, `loopEco()`.
+- **Bus**: `enviarEn(canal, nivel, t)` abre y cierra un envío en un instante exacto (una sola sílaba).
+- **Interacciones nuevas**: **S11** «¿Dónde cae el eco?» (paso `ecos`, `EcosEjercicio.jsx`; puntúa) y **S12** «Lanza el eco» (paso `lanzar`, `LanzarEco.jsx`). Dibujo: `DibujoEcos.jsx`. **S7** con el Tiempo que brinca de figura en figura (perilla `figura`).
+- **Espacio, nivel 6** «¿Qué eco es?» (`requiereNivel: { 6: '14.8' }`): slapback, corchea, puntillo o negra; la respuesta dibuja los ecos (`feedback.ecos`).
+- **Error arreglado en la P2.7**: las cuatro rondas de «¿Qué espacio es?» traían `sonido` en lugar de `sonidos` y salían **sin botón para escuchar**; la prueba no lo vio. Ahora `delay.mjs` revisa que ninguna pregunta de ninguna lección lo tenga, y las dos pruebas tocan el botón.
+- **Nombres de los plugins**: los de Fruity Delay 3 (Time, Tempo sync, Feedback, Cutoff, Ping Pong) salen de su manual, visto por el buscador (la página no abre desde este entorno). El nombre del control de lo seco no se pudo confirmar: el reto lo describe sin nombrarlo.
+- **Fuera**: el eco que se agacha con la voz (P2.10), el eco al revés y el stutter (P2.11).
+- **Pruebas**: `docs/pruebas/delay.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro) y `reverb.mjs`: **Todo bien**; también `efectos`, `espacio`, `dinamica-fina` y `camino`. No se comprobó de oído.

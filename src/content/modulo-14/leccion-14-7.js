@@ -20,7 +20,7 @@ const golpe = (lugar, v) => loopEspacio('golpe', { vueltas: 1, efectos: [espacio
 
 const CUATRO = ['Sala', 'Hall', 'Plate', 'Spring']
 /** «¿Qué espacio es?»: los cuatro duran casi lo mismo, para no ganar por la duración. */
-const deLugar = (fuente, lugar) => fuente(undefined, lugar, { decay: lugar === 'sala' ? 1 : 1.8, preDelay: 0, mezcla: 0.45 })
+const deLugar = (fuente, lugar) => fuente('Escuchar', lugar, { decay: lugar === 'sala' ? 1 : 1.8, preDelay: 0, mezcla: 0.45 })
 
 /** El cuarto del beat: una sala que comparten la caja y la melodía. */
 const CUARTO = espacio('sala', { decay: 1, preDelay: 0.02 })
@@ -131,10 +131,10 @@ export default {
       tipo: 'elegir',
       titulo: '¿Qué espacio es?',
       rondas: [
-        { pregunta: 'Escucha la caja. **¿Qué espacio es?**', sonido: deLugar(caja, 'spring'), opciones: CUATRO, ordenFijo: true, correcta: 3, explicacion: '**Spring**: el «boing» metálico que rebota de un lado a otro del resorte.' },
-        { pregunta: '**¿Y esta?**', sonido: deLugar(caja, 'sala'), opciones: CUATRO, ordenFijo: true, correcta: 0, explicacion: '**Sala**: corta y con las paredes cerca.' },
-        { pregunta: 'Ahora con una melodía. **¿Qué espacio es?**', sonido: deLugar(melodia, 'plate'), opciones: CUATRO, ordenFijo: true, correcta: 2, explicacion: '**Plate**: la cola llega de inmediato, densa y brillante.' },
-        { pregunta: '**¿Y esta?**', sonido: deLugar(melodia, 'hall'), opciones: CUATRO, ordenFijo: true, correcta: 1, explicacion: '**Hall**: la cola crece despacio, oscura y grande.' },
+        { pregunta: 'Escucha la caja. **¿Qué espacio es?**', sonidos: [deLugar(caja, 'spring')], opciones: CUATRO, ordenFijo: true, correcta: 3, explicacion: '**Spring**: el «boing» metálico que rebota de un lado a otro del resorte.' },
+        { pregunta: '**¿Y esta?**', sonidos: [deLugar(caja, 'sala')], opciones: CUATRO, ordenFijo: true, correcta: 0, explicacion: '**Sala**: corta y con las paredes cerca.' },
+        { pregunta: 'Ahora con una melodía. **¿Qué espacio es?**', sonidos: [deLugar(melodia, 'plate')], opciones: CUATRO, ordenFijo: true, correcta: 2, explicacion: '**Plate**: la cola llega de inmediato, densa y brillante.' },
+        { pregunta: '**¿Y esta?**', sonidos: [deLugar(melodia, 'hall')], opciones: CUATRO, ordenFijo: true, correcta: 1, explicacion: '**Hall**: la cola crece despacio, oscura y grande.' },
       ],
     },
 

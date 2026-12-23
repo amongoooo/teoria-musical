@@ -5,6 +5,25 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-23-delay',
+    fecha: '23 dic 2026',
+    titulo: 'Delay: un eco que toca contigo',
+    cosas: [
+      {
+        texto: '**P2.8**: gira el tiempo de un golpe **doblado** a un eco de montaña, haz la cuenta para que caiga **en el ritmo**, toca **dónde cae cada eco** y **lánzalo** solo en la última sílaba de la frase.',
+        donde: { etiqueta: 'Abrir la P2.8', href: '#/leccion/14.8' },
+      },
+      {
+        texto: 'Nivel nuevo en Entrenar › **Espacio**: «¿Qué eco es?» Slapback, corchea, con puntillo o negra. Se abre con la P2.8.',
+        donde: { etiqueta: 'Abrir Espacio', href: '#/oido/espacio' },
+      },
+      {
+        texto: 'Arreglado en la **P2.7**: «¿Qué espacio es?» no tenía botón para escuchar. Ya suena.',
+        donde: { etiqueta: 'Abrir la P2.7', href: '#/leccion/14.7' },
+      },
+    ],
+  },
+  {
     id: '2026-12-22-reverb',
     fecha: '22 dic 2026',
     titulo: 'Reverb: ¿dónde suena esto?',

@@ -386,11 +386,12 @@ function Entrenador({ modo }) {
     const compresor = pregunta.compresor ?? undefined
     // Espacio: la reverb que sonó, dibujada en el mismo sitio.
     const espacio = pregunta.espacio ?? undefined
+    const ecos = pregunta.ecos ?? undefined
     accion = {
       label: 'Continuar',
       onClick: fin ? terminar : nueva,
       feedback: bien
-        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio }
+        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos }
         : {
             tipo: 'mal',
             titulo:
@@ -401,6 +402,7 @@ function Entrenador({ modo }) {
             boton,
             compresor,
             espacio,
+            ecos,
           },
     }
   }
