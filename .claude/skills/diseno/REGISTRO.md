@@ -287,3 +287,9 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 - **Dibujo de la reverb**: directo en negro, pre-delay en oro, cola en el color del área; el tiempo estirado al principio (raíz cuadrada).
 - **Envíos**: el destino común va **en medio** de sus canales y cada cable llega directo a él (con el destino hasta abajo, los cables de la fila de arriba parecían entrar en la tarjeta de abajo).
 - **Perilla**: con teclado, Inicio y Fin van al mínimo y al máximo.
+
+## 2026-12-23 · Delay: los ecos sobre el compás
+
+- **Dibujo del delay**: los ecos van sobre las 16 casillas del compás (no sobre un eje de tiempo suelto), para ver si caen en el ritmo.
+- **Lanzar**: lo que se manda a un efecto deja una estela de tres puntitos que se achican.
+- **Aro celeste** (`ring-4 ring-sky-300`) = lo que suena ahora, cuando la pieza ya está rellena de otro color.

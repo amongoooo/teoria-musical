@@ -1,7 +1,7 @@
 // Prueba la P2.7 «Reverb» (propuesta aprobada: https://claude.ai/artifact/Y6GieAvbQzLjcoffgxkA23) y la práctica Espacio, a
 // 375 px en claro y oscuro:
 //  - node: código P2.7, catálogo, banco, 17 pasos y sus códigos (L17, S10), código de tu camino; los cuatro lugares (se
-//    apagan en su decay, misma energía, distintos entre sí) y el modo (5 niveles, 5 dificultades);
+//    apagan en su decay, misma energía, distintos entre sí) y el modo (6 niveles, 5 dificultades; el 6 lo prueba delay.mjs);
 //  - audio (Tone.Offline, en el servidor de desarrollo): el pre-delay retrasa la cola; la mezcla no cambia el volumen; por
 //    el bus solo pasa el canal que manda; el nivel 5 suena igual de fuerte con cada respuesta;
 //  - los 17 pasos se ven, sin errores ni scroll de lado; L17; decay; pre-delay en oro; S7 con dos perillas; S10 en oro y listo;
@@ -35,7 +35,7 @@ const dB = (x) => 20 * Math.log10(x + 1e-12)
   const leccion = getLeccion('14.7')
   const { codigoPaso } = await import('../../src/content/actividad.js')
   const codigos = leccion.pasos.map((p, i) => codigoPaso(p, i)).join(' ')
-  comprobar(r, `códigos de los ${PASOS} pasos`, codigos === 'L2 L17 S3 L2 L2 O3 S3 O2 S7 L2 S10 S3 O8 O2 L2 L1 X1', codigos)
+  comprobar(r, `códigos de los ${PASOS} pasos`, codigos === 'L2 L17 S3 L2 L2 O2 S3 O2 S7 L2 S10 S3 O8 O2 L2 L1 X1', codigos)
   const { ORDEN, VERSIONES } = await import('../../src/progress/codigoCamino.js')
   comprobar(r, 'código de tu camino: tiene la 14.7', ORDEN.includes('14.7') && VERSIONES.at(-1) === ORDEN.length)
 
@@ -66,7 +66,7 @@ const dB = (x) => 20 * Math.log10(x + 1e-12)
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('espacio')
-  comprobar(r, 'modo: 5 niveles, requiere 14.7', m?.niveles === 5 && m.requiere === '14.7')
+  comprobar(r, 'modo: 6 niveles, requiere 14.7', m?.niveles === 6 && m.requiere === '14.7')
   const raros = []
   for (let n = 1; n <= 5; n++)
     for (let d = 1; d <= 5; d++)
@@ -199,6 +199,11 @@ await Promise.all(['claro', 'oscuro'].map(async (tema) => {
   await espera(1600)
   comprobar(r, 'decay: «Catedral» se enciende', (await oida('Catedral')) === 1, await page.locator('[data-perilla="decay"]').textContent())
   await foto('14.7-catedral')
+
+  // O2: cada pregunta trae su botón para escuchar.
+  await irAlPaso(5)
+  await page.getByRole('button', { name: 'Escuchar', exact: true }).click()
+  comprobar(r, '«¿Qué espacio es?» se puede escuchar', (await page.locator('[data-sonando]').count()) === 1)
 
   // S3: el pre-delay deja el hueco en oro.
   await irAlPaso(6)

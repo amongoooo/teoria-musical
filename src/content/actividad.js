@@ -63,6 +63,8 @@ export const INTERACCIONES = {
   S8: ['practicar', 'Golpe y cola'],
   S9: ['practicar', 'Cierra la puerta'],
   S10: ['practicar', 'Reparte los envíos'],
+  S11: ['practicar', '¿Dónde cae el eco?'],
+  S12: ['practicar', 'Lanza el eco'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
 
@@ -130,6 +132,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'S6'
     case 'envios':
       return 'S10'
+    case 'ecos':
+      return 'S11'
+    case 'lanzar':
+      return 'S12'
     case 'reto':
       return 'X1'
     default:
@@ -152,7 +158,7 @@ const FALLAN = {
   rack: ['copiar'],
   efecto: ['igualar'],
 }
-const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow'])
+const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA

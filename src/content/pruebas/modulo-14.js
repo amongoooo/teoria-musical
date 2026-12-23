@@ -171,4 +171,25 @@ export default {
       explicacion: 'La cola de los **graves** es lodo: retumba. El bombo y el 808 se quedan secos y a la cola se le cortan los graves.',
     },
   ],
+  '14.8': [
+    {
+      pregunta: 'Tu beat va a **100 BPM** y quieres un eco de **corchea**. **¿Cuántos ms?**',
+      opciones: ['150 ms', '300 ms', '450 ms', '600 ms'],
+      ordenFijo: true,
+      correcta: 1,
+      explicacion: '60 000 ÷ 100 = 600 ms la negra. La mitad: **300 ms**.',
+    },
+    {
+      pregunta: 'Una caja en el paso **1** con eco de **corchea con puntillo**. **¿En qué pasos caen los ecos?**',
+      opciones: ['3 · 5 · 7', '4 · 7 · 10', '5 · 9 · 13', '2 · 3 · 4'],
+      correcta: 1,
+      explicacion: 'Con puntillo son **3 pasos**: 1 + 3 = 4, luego 7, luego 10.',
+    },
+    {
+      pregunta: 'La voz tiene eco en **toda** la frase y no se entiende. **¿Qué haces?**',
+      opciones: ['Automatizas el envío: solo la última palabra', 'Subes el feedback', 'Le pones más agudos a los ecos', 'Quitas el sync'],
+      correcta: 0,
+      explicacion: 'El eco necesita un **hueco**: lánzalo solo al final, donde nadie canta.',
+    },
+  ],
 }
