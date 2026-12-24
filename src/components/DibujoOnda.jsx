@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import DibujoFiltro from './DibujoFiltro.jsx'
 import DibujoVoces from './DibujoVoces.jsx'
 import { BARRAS, altoBarra, dibujoOnda, esRuido, recetaDe } from '../theory/ondas.js'
 
@@ -7,9 +8,12 @@ import { BARRAS, altoBarra, dibujoOnda, esRuido, recetaDe } from '../theory/onda
  * los armónicos en el color del área.
  *  - valores: { forma, ancho } o { barras } · vueltas: cuántas se ven (más aguda = más vueltas)
  *  - { capas } (P3.2): las voces de cada oscilador (DibujoVoces) o, con `crudo`, su suma
+ *  - { filtro } (P3.3): la curva del filtro y lo que deja pasar (DibujoFiltro)
  *  - otra: otra onda detrás, punteada en gris (la meta de S18) · chica: para la tarjeta de la respuesta
  */
 export default function DibujoOnda(props) {
+  // Con filtro (P3.3): su curva y los armónicos que deja pasar.
+  if (props.valores.filtro) return <DibujoFiltro valores={props.valores} color={props.color} chica={props.chica} />
   // Varias capas (P3.2): sus voces separadas. Con `crudo` (dos iguales), la suma de sus formas, a su altura.
   return props.valores.capas && !props.valores.crudo ? <DibujoVoces {...props} /> : <Forma {...props} />
 }

@@ -4,15 +4,20 @@
 // Nivel = qué ondas entran: 1 seno o sierra · 2 las cuatro · 3 las cuatro, el pulso angosto y el ruido.
 // Dificultad = Contexto: nota larga · otras alturas · melodía corta · acorde · dentro de un beat.
 // Nivel 4 (con la P3.2): ¿qué le sumaron a la sierra? Nada, una octava, otra desafinada o un unísono de 7 (theory/capas.js).
+// Nivel 5 (con la P3.3): ¿qué le hizo el filtro? Nada, lo cerró, le puso pico o le quitó el cuerpo (theory/filtro.js; el corte sigue
+// a la nota, para que cada respuesta suene igual en cualquier altura).
 // Se importa vía oido.js.
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 import { con, unisono } from './capas.js'
+import { filtrada } from './filtro.js'
 import { lineaOnda, notaOnda } from './ondas.js'
 
 const CONTEXTOS = ['Nota larga', 'Otras alturas', 'Melodía', 'Acorde', 'En un beat']
 /** Ancho del pulso de la práctica. */
 export const PULSO = 0.12
 
+/** Todo el nivel 5 suena igual de fuerte entre sí, un poco más bajito: un pasa-altos deja picos muy altos. */
+const bajito = (filtro) => filtrada({ ...filtro, igual: 0.6 })
 const ONDA = {
   seno: { forma: 'seno' },
   triangulo: { forma: 'triangulo' },
@@ -25,6 +30,11 @@ const ONDA = {
   octava: con({ octava: 1, nivel: 0.8 }),
   otra: unisono(2, 16),
   unisono: unisono(7, 34),
+  // Nivel 5: lo que hizo el filtro.
+  libre: bajito({ corte: 14000, sigue: 1 }),
+  cerrado: bajito({ corte: 360, pend: 24, sigue: 1 }),
+  pico: bajito({ corte: 1100, reso: 0.9, sigue: 1 }),
+  cuerpo: bajito({ tipo: 'altos', corte: 850, sigue: 1 }),
 }
 const RESPUESTAS = [
   { id: 'seno', label: 'Seno', detalle: 'redonda' },
@@ -40,6 +50,12 @@ const SUMAS = [
   { id: 'otra', label: 'Otra desafinada', detalle: 'late' },
   { id: 'unisono', label: 'Unísono', detalle: 'un enjambre' },
 ]
+const FILTROS = [
+  { id: 'libre', label: 'Nada', detalle: 'la sierra entera' },
+  { id: 'cerrado', label: 'Lo cerró', detalle: 'tapada' },
+  { id: 'pico', label: 'Le puso pico', detalle: 'silba' },
+  { id: 'cuerpo', label: 'Le quitó el cuerpo', detalle: 'delgada' },
+]
 const POR_QUE = {
   seno: 'solo la nota, sin armónicos: lo más redondo que hay',
   triangulo: 'casi un seno, con unos pocos armónicos impares muy débiles',
@@ -51,14 +67,19 @@ const POR_QUE = {
   octava: 'otra sierra una octava arriba: más brillo, y sigue sin moverse',
   otra: 'dos sierras casi en la misma nota: late parejo',
   unisono: 'siete copias separadas: tantos latidos a la vez que se oye ancha y revuelta',
+  libre: 'pasan todos los armónicos: la sierra, llena y brillante',
+  cerrado: 'el corte está abajo y casi no queda brillo',
+  pico: 'la resonancia resalta lo que está justo en el corte',
+  cuerpo: 'un pasa-altos se llevó lo grave y dejó solo el brillo',
 }
 const NIVELES = [
   { nombre: '¿Seno o sierra?', ids: ['seno', 'sierra'] },
   { nombre: '¿Cuál de las cuatro?', ids: ['seno', 'triangulo', 'cuadrada', 'sierra'] },
   { nombre: '¿Qué onda es?', ids: RESPUESTAS.map((r) => r.id) },
   { nombre: '¿Qué le sumaron?', ids: SUMAS.map((r) => r.id) },
+  { nombre: '¿Qué le hizo el filtro?', ids: FILTROS.map((r) => r.id) },
 ]
-const TODAS = [...RESPUESTAS, ...SUMAS]
+const TODAS = [...RESPUESTAS, ...SUMAS, ...FILTROS]
 const nivelDe = (n) => NIVELES[Math.max(1, Math.min(NIVELES.length, n)) - 1]
 const nombreDe = (id) => TODAS.find((r) => r.id === id)?.label ?? id
 const al = (lista) => lista[Math.floor(Math.random() * lista.length)]
@@ -89,13 +110,13 @@ export const modoTimbre = {
   descripcion: '¿Qué onda suena: seno, cuadrada, sierra…?',
   info:
     'Suena una **onda** de sintetizador, siempre con la misma fuerza. No te fijes en la nota: fíjate en si es **redonda**, **hueca** ' +
-    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Con la P3.2, **qué le sumaron** a una sierra. Subes al acertar ' +
+    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Con la P3.2, **qué le sumaron** a una sierra, y con la P3.3, **qué le hizo el filtro**. Subes al acertar ' +
     '**8 de las últimas 10**, con cada onda nueva bien **2 veces**. La dificultad cambia el **contexto**: de una nota larga a una ' +
     'melodía dentro de un beat.',
   pregunta: '¿Qué onda es?',
   requiere: '13.1',
-  // El nivel 4 (lo que se suma) es de la P3.2.
-  requiereNivel: { 4: '13.2' },
+  // El nivel 4 (lo que se suma) es de la P3.2; el 5 (el filtro), de la P3.3.
+  requiereNivel: { 4: '13.2', 5: '13.3' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',

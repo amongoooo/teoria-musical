@@ -20,6 +20,7 @@ import ArmaOnda from '../components/exercises/ArmaOnda.jsx'
 import AnchoEjercicio from '../components/exercises/AnchoEjercicio.jsx'
 import CapasEjercicio from '../components/exercises/CapasEjercicio.jsx'
 import SeparaEjercicio from '../components/exercises/SeparaEjercicio.jsx'
+import PuntoFiltro from '../components/exercises/PuntoFiltro.jsx'
 import RespiraEjercicio from '../components/exercises/RespiraEjercicio.jsx'
 import LanzarEco from '../components/exercises/LanzarEco.jsx'
 import PasoGeneros from '../components/pasos/PasoGeneros.jsx'
@@ -93,6 +94,7 @@ export const PASOS = {
   ancho: AnchoEjercicio,
   capas: CapasEjercicio,
   separa: SeparaEjercicio,
+  punto: PuntoFiltro,
 }
 
 /**

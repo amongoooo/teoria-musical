@@ -8,15 +8,12 @@ import Pulsable from '../../ui/Pulsable.jsx'
 import { DibujoLatido } from '../DibujoVoces.jsx'
 import Perilla from '../Perilla.jsx'
 import Rich from '../Rich.jsx'
-import { useOscilador } from '../useOscilador.js'
+import { useMelodia } from '../useMelodia.js'
 import CasillasZona from './CasillasZona.jsx'
 import { useAvisarRonda } from './rondaActual.js'
 import { BotonBucle } from './SubidaEjercicio.jsx'
 
 const OIR_ZONA = 1200
-/** Una casilla de la melodía a 90 BPM (ms). */
-const PASO = 60000 / 90 / 4
-const VUELTA = 16
 const OCTAVAS = [-1, 0, 1]
 const VOCES = [1, 3, 7]
 
@@ -29,24 +26,6 @@ const VOCES = [1, 3, 7]
  */
 export default function CapasEjercicio(props) {
   return props.paso.objetivo.tipo === 'arreglar' ? <Arreglar {...props} /> : <Explorar {...props} />
-}
-
-/** Un tono que recorre la melodía en bucle, sin cortar la nota. `alSonar(dt)` en cada cuadro. */
-function useMelodia(onda, linea, alSonar) {
-  const [nota, setNota] = useState(linea[0][0])
-  const reloj = useRef(0)
-  const osc = useOscilador(onda, nota, (dt) => {
-    reloj.current += dt
-    const casilla = (reloj.current / PASO) % VUELTA
-    setNota(linea.findLast(([, inicio]) => inicio <= casilla)[0])
-    alSonar?.(dt)
-  })
-  useEffect(() => {
-    if (osc.sonando) return
-    reloj.current = 0
-    setNota(linea[0][0])
-  }, [osc.sonando, linea])
-  return { ...osc, nota }
 }
 
 const TRAZOS = Object.fromEntries(FORMAS_ONDA.map((f) => [f, dibujoOnda({ forma: f }, 1.5, 60).map((y, i) => `${i ? 'L' : 'M'}${(2 + (i * 24) / 60).toFixed(1)} ${(9 - y * 6.5).toFixed(1)}`).join('')]))

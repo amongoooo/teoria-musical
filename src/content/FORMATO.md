@@ -795,3 +795,20 @@ y `ronda.onda` (la respuesta dibuja las voces).
 - Paso **`separa`** (S20 / S7): `{ tipo: 'explorar', elegir, instruccion, zonas: [{ nombre, una | desde, hasta, voces }], … }`,
   `{ tipo: 'afinar', instruccion, rondas: [{ nota, de, rango, explicacion, pista }] }` (0 = afinada) o
   `{ tipo: 'igualar', voces, instruccion, rondas: [{ valor, inicial, explicacion, pista }] }`.
+
+## El filtro del sinte (P3.3)
+
+Cuentas en `theory/filtro.js`; sonido en `audio/filtro.js`. Cualquier `onda` puede llevar `filtro: { tipo: 'bajos' | 'altos' | 'banda' | 'hueco',
+corte (Hz), reso (0–1), pend: 12 | 24, sigue (0–2: cuánto sube el corte con la nota; 1 = igual que ella), igual }`. `igual: true` = suena con la
+misma energía que sin filtro (un número = esa parte de la energía); sin él, el volumen cambia de verdad, con tope. Atajo: `filtrada(filtro, forma)`
+(sierra e `igual`). Sirve en `notaOnda`, `lineaOnda` y `ronda.onda` (la respuesta dibuja la curva y los armónicos). Un evento con
+`onda: { …, canal: 'acordes' }` va a ese canal. **Ojo:** un pasa-altos con `igual` deja picos muy altos; medir que no pase de 1.
+
+- Paso `texto` con **`quita: true`** (L23), y tarjetas de `curvas.lista` con **`sonido`** propio (una onda con su filtro).
+- Paso **`punto`** (S21; `igualar` = S7), `objetivo`:
+  - `{ tipo: 'explorar', instruccion, filtro, ambos, pendientes, zonas: [{ nombre, corte: [de, a], reso: [de, a], pend }], tituloBien, mensaje }`
+    (`ambos` = también la resonancia; `pendientes` = botones 12 y 24 dB)
+  - `{ tipo: 'atrapar', instruccion, nota, filtro, rango: [Hz, Hz], cuantos, tituloBien, mensaje }`
+  - `{ tipo: 'igualar', instruccion, ambos, rondas: [{ corte, reso, inicial: { corte, reso }, explicacion }] }`
+  - `{ tipo: 'sigue', instruccion, filtro, linea, avisos: { apaga, grita }, tituloBien, tituloMal, explicacion }`
+  - `{ tipo: 'sitio', instruccion, inicial, solucion, avisos: { tapa, perdido }, tituloBien, tituloMal, explicacion }`

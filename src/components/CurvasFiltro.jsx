@@ -3,6 +3,7 @@ import { pararProgramado } from '../audio/engine.js'
 import { reproducir } from '../audio/sonido.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import Rich from './Rich.jsx'
+import DibujoOnda from './DibujoOnda.jsx'
 import { CurvaFiltro } from './PanelEfecto.jsx'
 import { IconoPlay } from './BotonSonido.jsx'
 
@@ -10,6 +11,7 @@ import { IconoPlay } from './BotonSonido.jsx'
  * CURVAS QUE SUENAN (P2.2, paso `texto` con `curvas`): una tarjeta por filtro con su curva (la misma del Panel de efecto,
  * solo para ver) y su nombre; tocarla hace sonar la fuente por ese filtro. Así se comparan formas (pasa-altos, campana,
  * estantería…) o anchos (Q).
+ * Una tarjeta con `sonido` (P3.3: una onda con su `filtro`) suena ese y dibuja su filtro sobre los armónicos.
  * curvas: { fuente: sonido, lista: [{ nombre, detalle, filtro: { modo, frecuencia, q, realce } }], sinFiltro?: 'Sin EQ' }
  */
 export default function CurvasFiltro({ curvas, color }) {
@@ -19,7 +21,7 @@ export default function CurvasFiltro({ curvas, color }) {
   const tocar = (i) => {
     if (sonando === i) return pararProgramado()
     const c = curvas.lista[i]
-    const sonido = c ? { ...curvas.fuente, efectos: [{ tipo: 'filtro', ...c.filtro }] } : curvas.fuente
+    const sonido = c?.sonido ? c.sonido : c ? { ...curvas.fuente, efectos: [{ tipo: 'filtro', ...c.filtro }] } : curvas.fuente
     setSonando(i)
     reproducir(sonido, { alParar: () => setSonando((s) => (s === i ? null : s)) })
   }
@@ -58,7 +60,7 @@ export default function CurvasFiltro({ curvas, color }) {
                 <IconoPlay sonando={suena} />
                 <span className="font-titulo text-base font-bold leading-tight text-zinc-900">{c.nombre}</span>
               </span>
-              <CurvaFiltro valores={c.filtro} color={color} chica />
+              {c.sonido ? <DibujoOnda valores={c.sonido.onda} color={color} chica /> : <CurvaFiltro valores={c.filtro} color={color} chica />}
               {c.detalle && (
                 <span className="px-1 pb-1 text-sm leading-snug text-zinc-600">
                   <Rich>{c.detalle}</Rich>
