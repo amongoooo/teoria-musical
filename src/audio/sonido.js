@@ -7,6 +7,8 @@
 //   { tonos: { base: 220, parciales: [{ n: 1, nivel: 1 }, { n: 3, nivel: 0.4, desde: 1 }], duracion: 2 } }
 //     (tonos puros: los armónicos de una nota, P2.9)
 //   { bufer: { id: 'transicion', stutter: 4 } }   (un sonido ya calculado: theory/cortes.js, P2.11)
+//   { notas: ['A3'], onda: { forma: 'sierra' } }   (las notas, con esa onda: theory/ondas.js, P3.1; en un groove, cada
+//     evento con `inst: 'onda'` lleva la suya)
 //   { groove: 'basico', bpm: 90, compases: 2 }   (patrón de batería de theory/bateria.js)
 //   { groove: [{ nota: 'click', inicio: 0 }, …], tiempos: 3, porTiempo: 2 }  (patrón propio)
 // Solo suena UNO a la vez (pedido del usuario): tocar otro sonido para el que estaba sonando (engine.js → `programar`).
@@ -41,15 +43,16 @@ export function eventosSonido(sonido, { retraso = 0 } = {}) {
         casilla: e.inicio,
         compas: c,
         // El 808 (P1.4): su voz, el glide y la saturación.
-        ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba } : {}),
+        ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba, onda: e.onda } : {}),
       })),
     ).flat()
   }
   if (!sonido.notas) return []
   const { velocidad = 0.8, duracion = 0.9, intervalo = 0.45 } = sonido
   const lista = sonido.notas.map((n) => (Array.isArray(n) ? n : [n]))
-  if (sonido.modo === 'acorde') return [{ nota: lista.flat(), t: retraso, duracion, velocidad }]
-  return lista.map((notas, i) => ({ nota: notas.length === 1 ? notas[0] : notas, t: retraso + i * intervalo, duracion, velocidad }))
+  const conOnda = sonido.onda ? { inst: 'onda', onda: sonido.onda } : {}
+  if (sonido.modo === 'acorde') return [{ nota: lista.flat(), t: retraso, duracion, velocidad, ...conOnda }]
+  return lista.map((notas, i) => ({ nota: notas.length === 1 ? notas[0] : notas, t: retraso + i * intervalo, duracion, velocidad, ...conOnda }))
 }
 
 /**
@@ -141,7 +144,7 @@ export function eventosBucle(sonido) {
     t: e.inicio / forma.porTiempo,
     duracion: Math.max(0.1, (e.duracion ?? 1) * paso * 0.95),
     velocity: e.velocity ?? 0.8,
-    ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba } : {}),
+    ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba, onda: e.onda } : {}),
   }))
   return { eventos, bpm, tiempos: forma.casillas / forma.porTiempo }
 }

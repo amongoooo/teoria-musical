@@ -1,0 +1,41 @@
+import { useMemo } from 'react'
+import { BARRAS, altoBarra, dibujoOnda, esRuido, recetaDe } from '../theory/ondas.js'
+
+/**
+ * LA ONDA dibujada (P3.1, theory/ondas.js) y, con `receta`, sus 16 barras debajo: la primera, oscura = la nota; las demás,
+ * los armónicos en el color del área.
+ *  - valores: { forma, ancho } o { barras } · vueltas: cuántas se ven (más aguda = más vueltas)
+ *  - otra: otra onda detrás, punteada en gris (la meta de S18) · chica: para la tarjeta de la respuesta
+ */
+export default function DibujoOnda({ valores, color = 'var(--color-produccion)', vueltas = 2, receta = false, otra = null, chica = false, apagada = false }) {
+  const W = chica ? 120 : 300
+  const H = chica ? 52 : 110
+  const clave = JSON.stringify(valores)
+  const trazo = useMemo(() => camino(JSON.parse(clave), vueltas, W, H), [clave, vueltas, W, H])
+  const barras = receta && !esRuido(valores) ? recetaDe(valores) : null
+  const id = valores.barras ? 'propia' : valores.forma
+  return (
+    <div className="flex flex-col gap-1.5" data-dibujo-onda={id} aria-hidden>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl bg-zinc-50">
+        <line x1="6" x2={W - 6} y1={H / 2} y2={H / 2} strokeWidth="1.5" style={{ stroke: 'var(--color-zinc-200)' }} />
+        {otra && <path d={camino(otra, vueltas, W, H)} fill="none" strokeWidth="2.5" strokeDasharray="4 4" strokeLinejoin="round" style={{ stroke: 'var(--color-zinc-400)' }} />}
+        <path d={trazo} data-trazo fill="none" strokeWidth={chica ? 2.5 : esRuido(valores) ? 2 : 3.5} strokeLinejoin="round" strokeLinecap="round" style={{ stroke: apagada ? 'var(--color-zinc-300)' : color, transition: 'stroke 200ms' }} />
+      </svg>
+      {barras && (
+        <svg viewBox={`0 0 ${W} ${chica ? 30 : 48}`} className="h-auto w-full" data-receta>
+          {barras.map((a, i) => {
+            const c = (W - 8) / BARRAS
+            const h = altoBarra(a) * (chica ? 28 : 46)
+            return <rect key={i} x={4 + i * c + c * 0.14} y={(chica ? 30 : 48) - Math.max(1.5, h)} width={c * 0.72} height={Math.max(1.5, h)} rx="1.5" style={{ fill: a < 0.001 ? 'var(--color-zinc-300)' : i ? color : 'var(--color-zinc-900)' }} />
+          })}
+        </svg>
+      )}
+    </div>
+  )
+}
+
+function camino(v, vueltas, W, H) {
+  const n = 300
+  const y = dibujoOnda(v, vueltas, n)
+  return y.map((x, i) => `${i ? 'L' : 'M'}${(6 + ((W - 12) * i) / n).toFixed(1)} ${(H / 2 - x * (H / 2 - 9)).toFixed(1)}`).join('')
+}

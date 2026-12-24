@@ -31,6 +31,7 @@ escribe en el contenido (`tipo` + opciones, detalle en `FORMATO.md`) y para qué
 | **L18** | Texto + la escalera de armónicos | Un Do puro y las **notas que le agrega** la saturación: ocho barras (la primera, oscura = la nota; las demás, del color del área), cada una es un botón que suena **sola**, con su nota escrita y su tecla encendida abajo; el **Drive** las hace crecer (`components/EscaleraArmonicos.jsx`) | `texto` con `armonicos: true` | P2.9: «La escalera de armónicos» |
 | **L19** | Texto + quién escucha a quién | Bombo y Acordes, cada uno en su línea, y un **cable de oro** (la llave) del bombo al compresor de los acordes. Cuatro botones: solo el bombo, solo los acordes, acordes agachados (el bombo no se oye y el cable late igual) y todo junto (`components/QuienEscucha.jsx`) | `texto` con `llave: true` | P2.10: «¿Quién escucha a quién?» |
 | **L20** | Texto + la perilla que se gira sola | Cuatro botones (Volumen, Tono, Brillo, Lado): al tocar uno, un acorde suena y un LFO mueve eso; la perilla y el punto sobre la onda se mueven con lo que se oye. Perillas Velocidad y Profundidad. | P2.11 |
+| **L21** | Texto + nota o forma | Un tono sonando y su onda: abajo se cambia la nota (más vueltas) y arriba la forma (otro dibujo, las mismas vueltas). | P3.1 |
 | **L11** | Rack que cambia de género | Un Channel rack con los géneros en fichas arriba: tocar una transforma el beat sin dejar de sonar, lo que cambió brilla en oro, el tempo se desliza en una regla de BPM y abajo sale la huella del género (bombilla). Se sigue al escuchar `minimo` géneros (un compás entero cada uno) | `generos` (`generos: ['pop', 'boomBap', …]` de `theory/rack.js` → `GENEROS`, `minimo`, `mensaje`, `tituloBien`) | «Cinco géneros, un kit» (P1.2); después, el árbol de géneros (ramas que se abren al dominar al padre) |
 
 ## B. Oído y comprensión: elegir (puntúan)
@@ -141,6 +142,7 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S15** | La copia | El original y su copia, que va y viene: se **arrastra** más cerca (flanger), más lejos (chorus) y más (eco); debajo, en oro, los huecos que abre. Listo al oír las tres. No puntúa. | P2.11 |
 | **S16** | Dibuja la subida | Dos compases y entra el beat: con el dedo se **dibuja** cómo se abre el filtro y se oye al momento. Oro con lo que falla (plana, abierta, muy pronto, corta); luego la curva buena en rojo. Puntúa. | P2.11 |
 | **S17** | Arma la transición | El platillo al revés se **arrastra** de paso en paso hasta que termine en el 1, y se elige el stutter del último tiempo. Puntúa. | P2.11 |
+| **S18** | Arma la onda | 16 barras (los armónicos) que se pintan con el dedo; la onda y el sonido cambian al momento. Explorar con zonas, o convertir una onda en otra (puntúa). | P3.1 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

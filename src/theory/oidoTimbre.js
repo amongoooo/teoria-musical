@@ -1,0 +1,102 @@
+// Práctica TIMBRE de Oído («¿Qué onda es?»; Producción 3, se abre con la P3.1; propuesta aprobada:
+// https://claude.ai/artifact/7SGCcR1hUhSCLAiAc7Y1sf). Todas las ondas suenan con la misma energía (audio/ondas.js).
+//
+// Nivel = qué ondas entran: 1 seno o sierra · 2 las cuatro · 3 las cuatro, el pulso angosto y el ruido.
+// Dificultad = Contexto: nota larga · otras alturas · melodía corta · acorde · dentro de un beat.
+// Se importa vía oido.js.
+import { ajusteAbsoluto, elegirPesado } from './oido.js'
+import { lineaOnda, notaOnda } from './ondas.js'
+
+const CONTEXTOS = ['Nota larga', 'Otras alturas', 'Melodía', 'Acorde', 'En un beat']
+/** Ancho del pulso de la práctica. */
+export const PULSO = 0.12
+
+const ONDA = {
+  seno: { forma: 'seno' },
+  triangulo: { forma: 'triangulo' },
+  cuadrada: { forma: 'cuadrada' },
+  sierra: { forma: 'sierra' },
+  pulso: { forma: 'pulso', ancho: PULSO },
+  ruido: { forma: 'blanco' },
+}
+const RESPUESTAS = [
+  { id: 'seno', label: 'Seno', detalle: 'redonda' },
+  { id: 'triangulo', label: 'Triángulo', detalle: 'suave' },
+  { id: 'cuadrada', label: 'Cuadrada', detalle: 'hueca' },
+  { id: 'sierra', label: 'Sierra', detalle: 'brillante' },
+  { id: 'pulso', label: 'Pulso angosto', detalle: 'nasal' },
+  { id: 'ruido', label: 'Ruido', detalle: 'sin nota' },
+]
+const POR_QUE = {
+  seno: 'solo la nota, sin armónicos: lo más redondo que hay',
+  triangulo: 'casi un seno, con unos pocos armónicos impares muy débiles',
+  cuadrada: 'solo armónicos impares, y fuertes: suena hueca',
+  sierra: 'todos los armónicos: llena y brillante',
+  pulso: 'una cuadrada muy delgada: nasal, casi sin cuerpo',
+  ruido: 'no se repite nada, así que no hay nota',
+}
+const NIVELES = [
+  { nombre: '¿Seno o sierra?', ids: ['seno', 'sierra'] },
+  { nombre: '¿Cuál de las cuatro?', ids: ['seno', 'triangulo', 'cuadrada', 'sierra'] },
+  { nombre: '¿Qué onda es?', ids: RESPUESTAS.map((r) => r.id) },
+]
+const nivelDe = (n) => NIVELES[Math.max(1, Math.min(NIVELES.length, n)) - 1]
+const nombreDe = (id) => RESPUESTAS.find((r) => r.id === id)?.label ?? id
+const al = (lista) => lista[Math.floor(Math.random() * lista.length)]
+
+/** El mismo contexto (nota, melodía o acorde al azar) para cualquier onda: así las opciones se comparan. */
+function contexto(dif) {
+  if (dif === 1) return (v) => notaOnda(v, { nota: 'A3', duracion: 1.6 })
+  if (dif === 2) {
+    const nota = al(['D3', 'F3', 'A3', 'C4', 'E4'])
+    return (v) => notaOnda(v, { nota, duracion: 1.2 })
+  }
+  if (dif === 4) {
+    const nota = al([['A3', 'C4', 'E4'], ['F3', 'A3', 'C4'], ['G3', 'B3', 'D4']])
+    return (v) => notaOnda(v, { nota, duracion: 1.6 })
+  }
+  const linea = al([
+    [['A3', 0, 3], ['C4', 3, 3], ['E4', 6, 2], ['D4', 8, 3], ['C4', 11, 2], ['A3', 13, 3]],
+    [['E4', 0, 2], ['D4', 2, 2], ['C4', 4, 4], ['D4', 8, 2], ['C4', 10, 2], ['A3', 12, 4]],
+    [['C4', 0, 4], ['G3', 4, 2], ['A3', 6, 4], ['C4', 10, 2], ['D4', 12, 4]],
+  ])
+  return (v) => lineaOnda(v, { linea, beat: dif === 5, vueltas: dif === 5 ? 2 : 1 })
+}
+
+export const modoTimbre = {
+  id: 'timbre',
+  titulo: 'Timbre',
+  acento: 'var(--color-produccion)',
+  descripcion: '¿Qué onda suena: seno, cuadrada, sierra…?',
+  info:
+    'Suena una **onda** de sintetizador, siempre con la misma fuerza. No te fijes en la nota: fíjate en si es **redonda**, **hueca** ' +
+    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Subes al acertar ' +
+    '**8 de las últimas 10**, con cada onda nueva bien **2 veces**. La dificultad cambia el **contexto**: de una nota larga a una ' +
+    'melodía dentro de un beat.',
+  pregunta: '¿Qué onda es?',
+  requiere: '13.1',
+  sinTeclado: true,
+  dificultad: true,
+  claveDificultad: 'dificultad',
+  nombreDificultad: 'Contexto',
+  puntosDificultad: (d) => ({ encendidos: CONTEXTOS.map((_, i) => i < d), etiquetas: CONTEXTOS }),
+  puntosNivel: (nivel) => ({ encendidos: NIVELES.map((_, i) => i < nivel), etiquetas: NIVELES.map((n) => n.nombre) }),
+  niveles: NIVELES.length,
+  nuevosEnNivel: (nivel) => {
+    const antes = NIVELES[nivel - 2]?.ids ?? []
+    return (NIVELES[nivel - 1]?.ids ?? []).filter((id) => !antes.includes(id)).map(nombreDe)
+  },
+  elementosNuevos: (nivel) => {
+    const antes = NIVELES[nivel - 2]?.ids ?? []
+    return (NIVELES[nivel - 1]?.ids ?? []).filter((id) => !antes.includes(id))
+  },
+  preguntaNivel: (nivel) => nivelDe(nivel).nombre,
+  nombreItem: nombreDe,
+  opciones: (nivel) => RESPUESTAS.filter((r) => nivelDe(nivel).ids.includes(r.id)).map((r) => ({ ...r })),
+  generar(nivel, ajustes = {}, anterior, ctx = {}) {
+    const item = elegirPesado(nivelDe(nivel).ids, ctx)
+    const suena = contexto(ajusteAbsoluto(ajustes, 'dificultad'))
+    const sonidoDe = (id) => suena(ONDA[id])
+    return { item, sonido: sonidoDe(item), notas: [], sonidoDe, onda: ONDA[item], explicacion: `**${nombreDe(item)}**: ${POR_QUE[item]}.` }
+  },
+}

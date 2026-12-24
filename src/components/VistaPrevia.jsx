@@ -2,6 +2,7 @@ import { MotionContext, PresenceContext, motion, useInView, useReducedMotion } f
 import { useEffect, useRef, useState } from 'react'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import { Candado, Check, Oreja } from '../ui/Iconos.jsx'
+import { dibujoOnda } from '../theory/ondas.js'
 
 /**
  * VISTA PREVIA de un ejercicio (pestaña Entrenar; pedido del usuario: «una pequeña preview de cómo se juega»): una
@@ -753,6 +754,29 @@ function Espacio({ activo, acento, n }) {
   )
 }
 
+/** Timbre: se dibuja una onda mientras suena y se elige cuál es. */
+const ONDAS = [2, 0, 1, 0, 2, 1]
+const FORMAS_PREVIA = ['seno', 'cuadrada', 'sierra']
+
+function Timbre({ activo, acento, n }) {
+  const bien = cual(ONDAS, n)
+  const { retraso, falla, k } = useAzar(activo)
+  const d = dibujoOnda({ forma: FORMAS_PREVIA[bien] }, 2, 160)
+    .map((y, i) => `${i ? 'L' : 'M'}${(4 + (112 * i) / 160).toFixed(1)} ${(40 - y * 26).toFixed(1)}`)
+    .join('')
+  return (
+    <div className="flex h-full items-stretch gap-3">
+      <div className="grid flex-1 place-items-center rounded-xl bg-white px-2">
+        <svg viewBox="0 0 120 80" className="w-full" fill="none" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
+          <path d={d} style={{ stroke: 'var(--color-zinc-200)' }} />
+          <motion.path d={d} style={{ stroke: acento }} {...fase(activo, 0.08)} />
+        </svg>
+      </div>
+      <Respuestas activo={activo} opciones={['Seno', 'Cuadrada', 'Sierra']} bien={bien} en={0.56 + retraso} titulo falla={falla} k={k} />
+    </div>
+  )
+}
+
 const ESCENAS = {
   intervalos: Intervalos,
   acordes: Acordes,
@@ -761,6 +785,7 @@ const ESCENAS = {
   frecuencias: Frecuencias,
   dinamica: Dinamica,
   espacio: Espacio,
+  timbre: Timbre,
   absoluto: Absoluto,
   seguir: Seguir,
   eco: Eco,
