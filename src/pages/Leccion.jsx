@@ -1303,7 +1303,7 @@ function Final({ leccion, modulo, enRuta, puntos, repaso = null, xp = null, onRe
 
       <motion.div variants={itemLista} className="flex flex-col gap-3">
         {/* La lección que abre el Sintetizador lleva directo a él. */}
-        {leccion.id === HERRAMIENTAS.sinte.leccion && (
+        {[HERRAMIENTAS.sinte.leccion, '13.5'].includes(leccion.id) && (
           <Pulsable href={rutas.sintetizador()} data-abrir-sinte className="grid min-h-14 place-items-center rounded-2xl px-6 text-lg font-semibold text-blanco" style={{ background: oscuro(acentoLeccion(leccion.id)) }}>
             Abrir el Sintetizador
           </Pulsable>

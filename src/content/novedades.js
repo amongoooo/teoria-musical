@@ -14,6 +14,10 @@ export const NOVEDADES = [
         donde: { etiqueta: 'Abrir la P3.5', href: '#/leccion/13.5' },
       },
       {
+        texto: 'Tu **Sintetizador** ya mueve el filtro: en Envolvente, elige **Filtro**. Trae dos sonidos nuevos, Wow y Amanecer. Se abre con la P3.5.',
+        donde: { etiqueta: 'Abrir Herramientas', href: '#/herramientas' },
+      },
+      {
         texto: '**Timbre** tiene nivel 7: ¿qué se mueve? Se abre con la P3.5.',
         donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
       },

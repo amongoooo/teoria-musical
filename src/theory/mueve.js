@@ -39,7 +39,7 @@ export function salidasMueve(onda, hz) {
   if (!lista) {
     const en = (i) => nivelSalida({ ...onda, filtro: { ...filtro, sigue: 0, corte: llegaA(corteEn(filtro, hz), mueve.cant, i / PASOS) } }, hz)
     if (filtro.igual) lista = Array.from({ length: PASOS + 1 }, (_, i) => en(i))
-    else lista = Array(PASOS + 1).fill(Math.min(en(0), en(PASOS / 2), en(PASOS)))
+    else lista = Array(PASOS + 1).fill(Math.min(...[0, 2, 4, 6, 8].map(en)))
     if (guardadas.size > 60) guardadas.delete(guardadas.keys().next().value)
     guardadas.set(clave, lista)
   }

@@ -17,8 +17,10 @@ const PASO = 0.05
  * Props: valor (0–1), onCambio(v), etiqueta ('Swing'), color.
  *  - texto: el valor como se escribe en su unidad ('250 Hz', '−6 dB'; Panel de efecto, Producción 2). Sin él, «55 %».
  *  - paso: cada cuánto se ajusta (0–1; por defecto 5 %). `id`: el `data-perilla` (si no, la etiqueta en minúsculas).
+ *  - centro (P3.5): el arco sale del medio (cantidades con signo: arriba a la derecha, abajo a la izquierda).
+ *  - hasta (0–1; P3.5): en oro, hasta dónde la mueve otra cosa (como el anillo de la modulación en un sinte).
  */
-export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color = 'var(--color-produccion)', texto = null, paso = PASO, id = null }) {
+export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color = 'var(--color-produccion)', texto = null, paso = PASO, id = null, centro = false, hasta = null }) {
   const arrastre = useRef(null)
   const editable = Boolean(onCambio)
   const v = Math.max(0, Math.min(1, valor))
@@ -59,6 +61,8 @@ export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color
   // Arco de fondo (todo el recorrido) y arco del valor, en un círculo de radio 17 dentro de 44 × 44.
   const R = 17
   const largo = 2 * Math.PI * R * (2 * GIRO / 360)
+  const desde = centro ? Math.min(0.5, v) : 0
+  const largoValor = centro ? Math.abs(v - 0.5) : v
   return (
     <div className="flex items-center gap-2" data-perilla={id ?? etiqueta.toLowerCase()} data-valor={porcentaje}>
       <div
@@ -82,8 +86,10 @@ export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color
         <svg viewBox="0 0 44 44" className="absolute inset-0 size-full -rotate-90" aria-hidden>
           <circle cx="22" cy="22" r={R} fill="none" strokeWidth="4" strokeLinecap="round" style={{ stroke: 'var(--color-zinc-200)' }}
             strokeDasharray={`${largo} 999`} transform={`rotate(${-GIRO} 22 22)`} />
-          {v > 0 && <circle cx="22" cy="22" r={R} fill="none" strokeWidth="4" strokeLinecap="round" style={{ stroke: color, transition: 'stroke-dasharray 120ms' }}
-            strokeDasharray={`${largo * v} 999`} transform={`rotate(${-GIRO} 22 22)`} />}
+          {largoValor > 0.002 && <circle cx="22" cy="22" r={R} fill="none" strokeWidth="4" strokeLinecap="round" style={{ stroke: color, transition: centro ? undefined : 'stroke-dasharray 120ms' }}
+            strokeDasharray={`${largo * largoValor} 999`} transform={`rotate(${-GIRO + desde * 2 * GIRO} 22 22)`} />}
+          {hasta !== null && Math.abs(hasta - v) > 0.005 && <circle data-hasta={Math.round(hasta * 100)} cx="22" cy="22" r={R} fill="none" strokeWidth="4" strokeLinecap="round" style={{ stroke: 'var(--color-fijate)' }}
+            strokeDasharray={`${largo * Math.abs(hasta - v)} 999`} transform={`rotate(${-GIRO + Math.min(hasta, v) * 2 * GIRO} 22 22)`} />}
         </svg>
         <motion.span
           aria-hidden

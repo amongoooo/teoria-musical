@@ -9,13 +9,16 @@ import DibujoEnvolvente from '../components/DibujoEnvolvente.jsx'
 import DibujoFiltro from '../components/DibujoFiltro.jsx'
 import Perilla from '../components/Perilla.jsx'
 import { useBucleOnda } from '../components/useBucleOnda.js'
+import { useOpciones } from '../progress/opciones.js'
+import { useProgreso } from '../progress/progreso.js'
 import { guardarSinte, leerSinte } from '../progress/sinte.js'
 import { CUANTAS } from '../theory/capas.js'
 import { PARTES, dePerilla, enPerilla, textoEnv } from '../theory/envolvente.js'
 import { RANGO_CORTE } from '../theory/filtro.js'
+import { RANGO_CANT, llegaA, redondaCant, textoCant } from '../theory/mueve.js'
 import { FORMAS_ONDA, NOMBRES_ONDA, dibujoOnda } from '../theory/ondas.js'
 import { nombre } from '../theory/notas.js'
-import { APAGADA, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, SEPARA_MAX, SONIDOS, armonicosSuma, fraseSinte, ondaSinte, sumaOndas } from '../theory/sinte.js'
+import { APAGADA, CON_MUEVE, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, SEPARA_MAX, SONIDOS, armonicosSuma, fraseSinte, ondaSinte, sumaOndas } from '../theory/sinte.js'
 import Hoja from '../ui/Hoja.jsx'
 import { claro, tinta } from '../ui/color.js'
 import { itemLista, lista } from '../ui/movimiento.js'
@@ -40,10 +43,15 @@ const caminoDe = (y, ancho, alto, m = 4) => y.map((v, i) => `${i ? 'L' : 'M'}${(
  * SINTETIZADOR (#/sintetizador; herramienta de Producción, se abre con la P3.4; propuesta aprobada:
  * https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR): onda, filtro y envolvente en pestañas, con el teclado siempre a la vista. El
  * sonido de ahora y los guardados se quedan en el dispositivo (progress/sinte.js).
+ * Con la P3.5 (https://claude.ai/artifact/HJX7nup1YbHfMRvMG9FHdm), la pestaña Envolvente mueve también el filtro.
  */
 export default function Sintetizador() {
   const [{ actual: s, mios }, setDatos] = useState(leerSinte)
   const [pestana, setPestana] = useState('env')
+  const { lecciones } = useProgreso()
+  const { admin } = useOpciones()
+  const conMueve = admin || Boolean(lecciones?.['13.5']?.completada)
+  const [mira, setMira] = useState('volumen') // qué envolvente se ve
   const [cual, setCual] = useState(0) // la onda que se mueve
   const [guardando, setGuardando] = useState(false)
   const [suenan, setSuenan] = useState([]) // teclas de la frase, encendidas
@@ -77,6 +85,8 @@ export default function Sintetizador() {
       bucle.empezar(ondaSinte(nuevo))
     }
   }
+  const mover = (n) => cambiar({ mueve: { ...s.mueve, ...n } })
+  const enFiltro = conMueve && mira === 'filtro'
   const elegir = (x) => {
     cambiar(x)
     setCual(0)
@@ -93,7 +103,7 @@ export default function Sintetizador() {
   }, [])
 
   return (
-    <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-3 px-5 pt-4 pb-10 sm:pt-8" data-sintetizador={s.id}>
+    <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-2 px-5 pt-3 pb-10 sm:gap-3 sm:pt-8" data-sintetizador={s.id}>
       <motion.header variants={itemLista} className="flex items-center gap-3">
         <BotonInicio />
         <h1 className="min-w-0 flex-1 truncate font-titulo text-2xl font-bold tracking-tight">Sintetizador</h1>
@@ -103,7 +113,7 @@ export default function Sintetizador() {
       </motion.header>
 
       <motion.div variants={itemLista}>
-        <Sonidos mios={mios} elegido={s.id} onElegir={elegir} />
+        <Sonidos mios={mios} conMueve={conMueve} elegido={s.id} onElegir={elegir} />
       </motion.div>
 
       <motion.div variants={itemLista} className="grid grid-cols-3 gap-1 rounded-2xl bg-zinc-100 p-1" role="tablist" aria-label="Partes del sonido">
@@ -123,8 +133,35 @@ export default function Sintetizador() {
 
       <motion.section variants={itemLista} className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-3" data-panel={pestana}>
         {pestana === 'onda' && <PanelOnda capas={s.capas} cual={cual} setCual={setCual} onCapas={(capas) => cambiar({ capas })} />}
-        {pestana === 'filtro' && <PanelFiltro s={s} onFiltro={(f) => cambiar({ filtro: { ...s.filtro, ...f } })} />}
-        {pestana === 'env' && (
+        {pestana === 'filtro' && <PanelFiltro s={s} vivo={vivo} onFiltro={(f) => cambiar({ filtro: { ...s.filtro, ...f } })} />}
+        {pestana === 'env' && conMueve && (
+          <div className="flex items-center gap-2">
+            <div className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label="Qué mueve la envolvente">
+              {[
+                ['volumen', 'Volumen'],
+                ['filtro', 'Filtro'],
+              ].map(([id, texto]) => (
+                <Pulsable key={id} data-mira={id} aria-pressed={mira === id} onClick={() => setMira(id)} className={`min-h-11 rounded-xl text-base font-semibold ${mira === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>
+                  {texto}
+                </Pulsable>
+              ))}
+            </div>
+            {mira === 'filtro' && (
+              <Perilla id="cant" etiqueta="Cantidad" color={ACENTO} centro paso={0.02} valor={0.5 + s.mueve.cant / (2 * RANGO_CANT)} texto={textoCant(s.mueve.cant)} onCambio={(p) => mover({ cant: redondaCant((p - 0.5) * 2 * RANGO_CANT) })} />
+            )}
+          </div>
+        )}
+        {pestana === 'env' && enFiltro && (
+          <>
+            <DibujoEnvolvente env={s.mueve} corte={s.filtro.corte} vol={s.env} partes={['a', 'd', 's', 'r', 'cant']} color={ACENTO} vivo={vivo} onEnv={mover} />
+            <Perillas>
+              {Object.entries(PARTES).map(([k, texto]) => (
+                <Perilla key={k} id={`filtro-${k}`} etiqueta={texto} color={ACENTO} paso={0.01} valor={enPerilla(k, s.mueve[k])} texto={textoEnv(k, s.mueve[k])} onCambio={(p) => mover({ [k]: dePerilla(k, p) })} />
+              ))}
+            </Perillas>
+          </>
+        )}
+        {pestana === 'env' && !enFiltro && (
           <>
             <DibujoEnvolvente env={s.env} partes={['a', 'd', 's', 'r']} color={ACENTO} vivo={vivo} onEnv={(n) => cambiar({ env: { ...s.env, ...n } })} />
             <Perillas>
@@ -195,7 +232,7 @@ export default function Sintetizador() {
 const Perillas = ({ children }) => <div className="grid grid-cols-2 gap-x-2 gap-y-1">{children}</div>
 
 /** Los sonidos en una fila que se desliza: su envolvente en chiquito y su nombre. Tocar uno lo carga y lo toca. */
-function Sonidos({ mios, elegido, onElegir }) {
+function Sonidos({ mios, conMueve, elegido, onElegir }) {
   const fila = useRef(null)
   useEffect(() => {
     const [f, el] = [fila.current, fila.current?.querySelector('[aria-pressed="true"]')]
@@ -203,7 +240,7 @@ function Sonidos({ mios, elegido, onElegir }) {
   }, [elegido, mios.length])
   return (
     <div ref={fila} className="relative -mx-5 flex gap-2 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none]" role="group" aria-label="Sonidos">
-      {[...mios, ...SONIDOS].map((x) => (
+      {[...mios, ...SONIDOS.filter((x) => conMueve || !CON_MUEVE.includes(x.id))].map((x) => (
         <Pulsable
           key={x.id}
           data-sonido={x.id}
@@ -278,8 +315,9 @@ function PanelOnda({ capas, cual, setCual, onCapas }) {
 }
 
 const [CORTE_MIN, CORTE_MAX] = RANGO_CORTE
-function PanelFiltro({ s, onFiltro }) {
-  const { filtro, capas } = s
+const enCorte = (hz) => Math.max(0, Math.min(1, Math.log(hz / CORTE_MIN) / Math.log(CORTE_MAX / CORTE_MIN)))
+function PanelFiltro({ s, vivo, onFiltro }) {
+  const { filtro, capas, mueve } = s
   const suma = useMemo(() => armonicosSuma(capas), [capas])
   return (
     <>
@@ -291,9 +329,9 @@ function PanelFiltro({ s, onFiltro }) {
         ))}
       </div>
       {/* El dibujo va sin «seguir a la nota»: el punto marca justo el corte de la perilla. */}
-      <DibujoFiltro valores={{ barras: suma.barras, filtro: { ...filtro, sigue: 0 } }} hz={suma.hz} color={ACENTO} ambos onPunto={onFiltro} etiqueta="Corte y resonancia" />
+      <DibujoFiltro valores={{ barras: suma.barras, filtro: { ...filtro, sigue: 0 } }} mueve={mueve} vivo={vivo} hz={suma.hz} color={ACENTO} ambos onPunto={onFiltro} etiqueta="Corte y resonancia" />
       <Perillas>
-        <Perilla id="corte" etiqueta="Corte" color={ACENTO} paso={0.01} valor={Math.log(filtro.corte / CORTE_MIN) / Math.log(CORTE_MAX / CORTE_MIN)} texto={textoHz(filtro.corte)} onCambio={(p) => onFiltro({ corte: CORTE_MIN * (CORTE_MAX / CORTE_MIN) ** p })} />
+        <Perilla id="corte" etiqueta="Corte" color={ACENTO} paso={0.01} valor={enCorte(filtro.corte)} hasta={mueve.cant ? enCorte(llegaA(filtro.corte, mueve.cant)) : null} texto={textoHz(filtro.corte)} onCambio={(p) => onFiltro({ corte: CORTE_MIN * (CORTE_MAX / CORTE_MIN) ** p })} />
         <Perilla id="reso" etiqueta="Resonancia" color={ACENTO} paso={0.01} valor={filtro.reso} onCambio={(reso) => onFiltro({ reso })} />
         <Perilla id="sigue" etiqueta="Sigue la nota" color={ACENTO} valor={filtro.sigue} onCambio={(sigue) => onFiltro({ sigue })} />
         <div className="flex items-center gap-2" role="group" aria-label="Pendiente">

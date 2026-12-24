@@ -1011,3 +1011,16 @@ Propuesta aprobada: https://claude.ai/artifact/HJX7nup1YbHfMRvMG9FHdm («sí, co
 - **Timbre, nivel 7** «¿Qué se mueve?» (`requiereNivel: { 7: '13.5' }`): nada, se abre, se cierra o cae de tono.
 - **Nombres de los plugins**: Mod X, Mod Y, Pitch y AMT de FL y arrastrar la Env 2 al corte en Serum 2, de resultados del buscador y de una guía de terceros; no se pudo abrir el manual de Image-Line ni el de Xfer. La lección no nombra el control de altura de Serum 2.
 - **Pruebas**: `docs/pruebas/mueve.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 6 partes): **Todo bien**; también `envolvente`, y las cuentas y el audio de `filtro`, `ondas`, `osciladores` y `sintetizador`, y el código de tu camino. No se comprobó de oído.
+
+
+## El Sintetizador mueve su filtro (2026-12-24)
+
+Segunda entrega de la P3.5 (misma propuesta: https://claude.ai/artifact/HJX7nup1YbHfMRvMG9FHdm). Sale al terminar la P3.5 (o en modo administrador).
+
+- **Pestaña Envolvente**: selector **Volumen · Filtro**. En Filtro, el dibujo son Hz, la A sube y baja la cantidad y hay una perilla **Cantidad** (−5…+5 octavas, con su arco desde el centro).
+- **Pestaña Filtro**: la curva se mueve con la nota que suena; en oro, hasta dónde llega (en el dibujo y alrededor de la perilla Corte).
+- **El sonido** guarda `mueve: { a, d, s, r, cant }`; los guardados de antes quedan con la cantidad en 0. Sonidos nuevos: **Wow** y **Amanecer**.
+- **Volumen**: la resonancia al tope con cuatro notas graves se pasaba del techo (1,12, también con el filtro quieto, desde la entrega anterior). En el Sintetizador su tope bajó (`TOPE_SINTE`): un sonido guardado con mucha resonancia suena hasta 3 dB más bajo que antes.
+- **Pantalla**: menos espacio entre filas en el celular, para que el teclado quepa con el selector.
+- **Fuera**: la envolvente de la altura (P3.9) y el LFO (P3.6).
+- **Pruebas**: `docs/pruebas/sintetizador.mjs` (ahora 6 partes): **Todo bien**; también `mueve`, `filtro` y `envolvente`. No se comprobó de oído ni en un teléfono de verdad.

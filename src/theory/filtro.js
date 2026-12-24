@@ -22,6 +22,8 @@ const REFERENCIA = 220
 const [Q_MIN, Q_MAX] = [Math.SQRT1_2, 11]
 /** Con mucha resonancia, el sonido no pasa de aquí (veces la energía de la onda sin filtro). */
 const TOPE = 1.4
+/** En el Sintetizador (`onda.tope`) se tocan varias notas a la vez con la resonancia al máximo: el tope es más bajo. */
+const TOPE_SINTE = 1
 const TOPE_IGUAL = 4
 
 export const qDe = (reso = 0) => Q_MIN * (Q_MAX / Q_MIN) ** reso
@@ -85,7 +87,7 @@ export function queda(onda, hz) {
 /** El volumen a la salida del filtro: igualado, o tal cual pero con tope (la resonancia puede lastimar). */
 export function nivelSalida(onda, hz) {
   const q = queda(onda, hz)
-  return onda.filtro.igual ? Math.min(TOPE_IGUAL, Number(onda.filtro.igual) / Math.max(q, 1e-3)) : Math.min(1, TOPE / q)
+  return onda.filtro.igual ? Math.min(TOPE_IGUAL, Number(onda.filtro.igual) / Math.max(q, 1e-3)) : Math.min(1, (onda.tope ? TOPE_SINTE : TOPE) / q)
 }
 
 /** El dibujo de la onda ya filtrada: `n` + 1 alturas de `vueltas` vueltas, con la sierra entera = ±1. */
