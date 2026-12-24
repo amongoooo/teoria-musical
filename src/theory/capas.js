@@ -39,7 +39,8 @@ export function vocesDe(capa) {
 export function todasLasVoces(v) {
   const lista = v.capas.flatMap(vocesDe)
   if (v.crudo) return lista
-  const e = energia(lista)
+  // `tope` (Sintetizador, P3.4): bajarle a una onda se oye; sumar no pasa de lo que suena una sola.
+  const e = v.tope ? Math.max(1, energia(lista)) : energia(lista)
   return lista.map((x) => ({ ...x, nivel: e < 1e-6 ? 0 : x.nivel / Math.sqrt(e) }))
 }
 

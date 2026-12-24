@@ -263,7 +263,7 @@ export default {
         '**En Serum 2**, la **Env 1** siempre maneja el volumen.',
         'Vas a ver dos más: **Delay** espera antes de empezar y **Hold** se queda arriba un momento antes de bajar.',
       ],
-      nota: 'La misma envolvente puede mover **otras cosas**, como el filtro. Eso es lo que sigue.',
+      nota: 'Al terminar se abre el **Sintetizador**, en Herramientas: onda, filtro y envolvente para hacer tus propios sonidos.',
     },
 
     {

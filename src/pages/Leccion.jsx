@@ -49,7 +49,7 @@ import { RondaActual } from '../components/exercises/rondaActual.js'
 import { alternarBandera, bandera as banderaDe, claveRonda, ponerBandera, useBanderas } from '../progress/banderas.js'
 import { acentoLeccion, codigoLeccion, faltanRequisitos, getLeccion, getModulo, leccionDisponible } from '../content/index.js'
 import { datosPrueba, pendientes, pruebaRequisitos } from '../content/pruebas/index.js'
-import { RUTAS } from '../content/rutas.js'
+import { HERRAMIENTAS, RUTAS } from '../content/rutas.js'
 import { contrasteAlto, getOpciones, useOpciones, vidrioOpaco } from '../progress/opciones.js'
 import { completarLeccion, getLeccion as getProgresoLeccion, getProgreso, guardarFalladas, guardarPaso } from '../progress/progreso.js'
 import { navegar, origenDeLeccion, rutas } from '../router.js'
@@ -1300,6 +1300,12 @@ function Final({ leccion, modulo, enRuta, puntos, repaso = null, xp = null, onRe
       )}
 
       <motion.div variants={itemLista} className="flex flex-col gap-3">
+        {/* La lección que abre el Sintetizador lleva directo a él. */}
+        {leccion.id === HERRAMIENTAS.sinte.leccion && (
+          <Pulsable href={rutas.sintetizador()} data-abrir-sinte className="grid min-h-14 place-items-center rounded-2xl px-6 text-lg font-semibold text-blanco" style={{ background: oscuro(acentoLeccion(leccion.id)) }}>
+            Abrir el Sintetizador
+          </Pulsable>
+        )}
         {proximaLista ? (
           <Pulsable
             href={rutas.leccion(proxima.id)}

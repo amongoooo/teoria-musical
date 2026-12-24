@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-24: (Sintetizador, propuesta https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR, «sí, como recomiendas») **Pestañas y teclado fijo**: una parte del sonido a la vez, para que en el celular se vea el dibujo y se toque sin subir y bajar. No se enseñan pestañas vacías: el sinte crece con las lecciones (envolvente del filtro, LFO…).
 - 2026-12-24: (P3.4, propuesta https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR, «sí, como recomiendas») **El dedo es la tecla**: mantener y soltar una tecla grande explica solo qué parte pasa con la tecla abajo y cuál después. Lo que falta («Corto · Largo») vive dentro de la tecla, para que no la tape el botón. Decay y sustain van en **un solo punto** porque uno es hacia dónde baja el otro.
 - 2026-12-24: (P3.3, propuesta https://claude.ai/artifact/D41kBjMhD1kK1tJdvhpLJw, «sí, como recomiendas») **Un punto para dos perillas**: corte y resonancia se arrastran sobre la curva, con los armónicos que se encogen debajo; así se ve qué quita y qué levanta. El pico que «canta» va juntando armónicos en oro, con su nota.
 - 2026-12-24: (P3.2, propuesta https://claude.ai/artifact/KbmZY6ACCKfJDVKmf6ghrm, «sí, como recomiendas») **Separar las voces con el dedo** y ver el latido correr: la distancia y la velocidad se entienden juntas. Al afinar de oído se esconde todo lo que delata la respuesta. El bajo se arregla viendo cuál dibujo se adelgaza.

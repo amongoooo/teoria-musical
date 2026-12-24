@@ -985,3 +985,14 @@ Propuesta aprobada: https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR («sí, co
 - **De paso**: el nivel 5 de Timbre se pasaba 1 % del techo con algunas frases del beat; ahora va a 0,5 de la energía.
 - **Nombres de los plugins**: ATT, DEC, SUS, REL, Delay y Hold, en el manual de FL; que la Env 1 de Serum 2 maneja el volumen, dicho por su autor en KVR (no se encontró el manual oficial).
 - **Pruebas**: `docs/pruebas/envolvente.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 6 partes): **Todo bien**; también `filtro`, `osciladores`, `ondas`, `orden-respuestas` y el código de tu camino. No se comprobó de oído.
+
+
+## Herramienta «Sintetizador» (2026-12-24)
+
+Segunda entrega de la P3.4 (misma propuesta: https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR). `#/sintetizador`, en Herramientas, con candado hasta terminar la P3.4; la pantalla final de la lección lleva directo.
+
+- **El sonido** (`theory/sinte.js`): hasta tres ondas (forma, volumen, octava −2…+2, 1–7 voces, 0–60 cents), un filtro (4 tipos, corte, resonancia, seguir la nota, 12 o 24 dB) y la envolvente. Seis para empezar: Pluck, Bajo, Órgano, Pad, Lead y Vacío. Bajarle a una onda se oye, y sumar ondas no pasa del volumen de una sola (`tope`; medido).
+- **En vivo** (`audio/ondas.js`): las perillas mueven lo que está sonando (`ajustarOndas`); pasados unos 96 osciladores se apagan los más viejos, para que un release largo con mucho unísono no ahogue al celular.
+- **Guardar** (`progress/sinte.js`, `teoria-musical:sinte:v1`): hasta 12, con nombre, solo en el dispositivo (decisión del usuario); se cambian, se guardan aparte o se borran. El sonido de ahora también se recuerda.
+- **Fuera**: exportar audio o presets, mono, legato y glide (P3.9, P3.10). Lo que sigue de cada lección entra como pestaña o perilla nueva: la envolvente del filtro (P3.5), el LFO (P3.6)…
+- **Pruebas**: `docs/pruebas/sintetizador.mjs` (rangos, Tone.Offline, salida medida en vivo, tres dedos con eventos táctiles, guardar y borrar; 375 px claro y oscuro): **Todo bien**; también `envolvente`. No se comprobó de oído ni en un teléfono de verdad.
