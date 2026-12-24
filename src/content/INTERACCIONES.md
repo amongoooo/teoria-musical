@@ -35,6 +35,7 @@ escribe en el contenido (`tipo` + opciones, detalle en `FORMATO.md`) y para qué
 | **L22** | Texto + recetas encimadas | Las barras de una sierra y las de otra que se le suma (octava o quinta): donde caen juntas, oro. Cada opción suena (`components/RecetasEncimadas.jsx`). | P3.2 |
 | **L23** | Texto + lo que el filtro quita | Abierto · A medias · Cerrado sobre una sierra sostenida: la onda se redondea y las barras de la derecha se van (`components/LoQueQuita.jsx`). | P3.3 |
 | **L24** | El dedo en la tecla | Una tecla grande que se mantiene: un punto de oro recorre la envolvente (ataque, decay y sustain con la tecla abajo; release al soltarla) y se enciende el nombre de cada parte. Listo con un toque corto y uno largo; no puntúa (paso `envolvente`, objetivo `dedo`). | P3.4 |
+| **L25** | La mano que abre el filtro | La misma tecla grande, pero la envolvente mueve el corte: la curva del filtro se abre y se cierra sola arriba y su camino se dibuja abajo. Listo con un toque corto y uno largo; no puntúa (paso `envolvente` con `filtro`, objetivo `dedo`). | P3.5 |
 | **L11** | Rack que cambia de género | Un Channel rack con los géneros en fichas arriba: tocar una transforma el beat sin dejar de sonar, lo que cambió brilla en oro, el tempo se desliza en una regla de BPM y abajo sale la huella del género (bombilla). Se sigue al escuchar `minimo` géneros (un compás entero cada uno) | `generos` (`generos: ['pop', 'boomBap', …]` de `theory/rack.js` → `GENEROS`, `minimo`, `mensaje`, `tituloBien`) | «Cinco géneros, un kit» (P1.2); después, el árbol de géneros (ramas que se abren al dominar al padre) |
 
 ## B. Oído y comprensión: elegir (puntúan)
@@ -150,6 +151,8 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S20** | Separa las voces | Las voces de una nota se separan con el dedo y se ve el latido: explorar con zonas (2 voces o 1–7), o afinar de oído sin números (puntúa, 3 cents). | P3.2 |
 | **S21** | El punto del filtro | Un punto sobre la curva: de lado, el corte; hacia arriba, la resonancia. Explorar con zonas, atrapar armónicos con el pico, que el corte siga a la nota (puntúa) o cerrar un acorde para que se oiga la melodía (puntúa). Igualar de oído = S7. | P3.3 |
 | **S22** | La envolvente | Los puntos A, D (de lado el decay, arriba y abajo el sustain) y R sobre el dibujo de una nota, con una frase en bucle: explorar con zonas, o arreglar un problema (puntúa): la nota que no llega, los acordes que se enciman, de pad a pluck. Igualar de oído = S7. | P3.4 |
+| **S23** | El camino del filtro | El dibujo de la envolvente con Hz: la línea de oro es el corte; la A sube y baja la cantidad (por debajo = se cierra). Explorar con zonas, o arreglar (puntúa): el corte ya abierto, el volumen que se va antes, el pad que llega con el beat. Igualar de oído = S7. | P3.5 |
+| **S24** | La caída | Un punto para la altura que cae: arriba, desde más agudo; de lado, tarda más. Explorar (tono, bombo, láser) o arreglar el bombo dentro de un beat (puntúa). | P3.5 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

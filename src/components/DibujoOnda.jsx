@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import DibujoCaida from './DibujoCaida.jsx'
 import DibujoEnvolvente from './DibujoEnvolvente.jsx'
 import DibujoFiltro from './DibujoFiltro.jsx'
 import DibujoVoces from './DibujoVoces.jsx'
@@ -11,9 +12,14 @@ import { BARRAS, altoBarra, dibujoOnda, esRuido, recetaDe } from '../theory/onda
  *  - { capas } (P3.2): las voces de cada oscilador (DibujoVoces) o, con `crudo`, su suma
  *  - { filtro } (P3.3): la curva del filtro y lo que deja pasar (DibujoFiltro)
  *  - { env } (P3.4): cómo entra, se queda y se va (DibujoEnvolvente)
+ *  - { filtro.mueve } y { caida } (P3.5): el camino del filtro y la altura que cae
  *  - otra: otra onda detrás, punteada en gris (la meta de S18) · chica: para la tarjeta de la respuesta
  */
 export default function DibujoOnda(props) {
+  // Lo que mueve la envolvente (P3.5): el filtro o la altura.
+  const { filtro, caida } = props.valores
+  if (caida) return <DibujoCaida caida={caida} color={props.color} chica={props.chica} />
+  if (filtro?.mueve) return <DibujoEnvolvente env={filtro.mueve} corte={filtro.corte} color={props.color} chica={props.chica} />
   // Con envolvente (P3.4): la forma de la nota en el tiempo.
   if (props.valores.env) return <DibujoEnvolvente env={props.valores.env} color={props.color} chica={props.chica} />
   // Con filtro (P3.3): su curva y los armónicos que deja pasar.

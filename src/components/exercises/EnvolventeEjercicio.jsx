@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { soloCanales } from '../../audio/canales.js'
-import { quitarCadenas } from '../../audio/efectos.js'
+import { quitarCadenas, textoHz } from '../../audio/efectos.js'
 import { latenciaAudio, pararProgramado, startAudio, tiempoAudio } from '../../audio/engine.js'
 import { notaSostenida } from '../../audio/ondas.js'
 import { acentoLeccion } from '../../content/index.js'
-import { FALLAS, PARTES, bajoClic, conEnv, fallaIgualar, loopEnv, parteEn, textoEnv } from '../../theory/envolvente.js'
+import { FALLAS, PARTES as TIEMPOS, bajoClic, conEnv, fallaIgualar, loopEnv, parteEn, textoEnv } from '../../theory/envolvente.js'
+import { RANGO_CORTE } from '../../theory/filtro.js'
+import { FALLAS_MUEVE, FIRME, conCamino, textoCant } from '../../theory/mueve.js'
+import { frecuencia } from '../../theory/notas.js'
 import { claro, oscuro, tinta } from '../../ui/color.js'
 import { Check } from '../../ui/Iconos.jsx'
 import DibujoEnvolvente from '../DibujoEnvolvente.jsx'
+import DibujoFiltro from '../DibujoFiltro.jsx'
+import Perilla from '../Perilla.jsx'
 import { useBucleOnda } from '../useBucleOnda.js'
 import CasillasZona from './CasillasZona.jsx'
 import { Instruccion, Segmentado, colorDe } from './PuntoFiltro.jsx'
@@ -16,6 +21,8 @@ import { BotonBucle } from './SubidaEjercicio.jsx'
 import { useJuicio } from './useJuicio.js'
 
 const OIR_ZONA = 1000
+const PARTES = { ...TIEMPOS, cant: 'Cantidad', corte: 'Corte' }
+const textoParte = (k, v) => (k === 'cant' ? textoCant(v) : k === 'corte' ? textoHz(v) : textoEnv(k, v))
 
 /**
  * Paso `envolvente` (S22 «La envolvente», P3.4): los puntos A, D y R sobre el dibujo, con una frase en bucle.
@@ -25,10 +32,29 @@ const OIR_ZONA = 1000
  *  - { tipo: 'igualar', instruccion, partes, frase, rondas: [{ env, inicial, partes, explicacion }] } (S7). PUNTÚA.
  *  - { tipo: 'arreglar', instruccion, falla: 'llega' | 'enciman' | 'pluck', env, partes, frase, beat, solucion, avisos, … }. PUNTÚA.
  * `frase` = una de FRASES (theory/envolvente.js); `clic` = un bajo de seno que truena sin ataque.
+ *
+ * Con `filtro: { corte, reso, vol, … }` (S23 «El camino del filtro», P3.5) la envolvente mueve el CORTE (theory/mueve.js): las partes
+ * suman `cant` (octavas) y `corte` (una perilla). En `dedo` (L25 «La mano que abre el filtro») la curva del filtro se mueve encima.
+ * Con `filtro.mueve` el filtro ya está puesto y lo que se arregla es el VOLUMEN, con un control «Volumen · Filtro» para ver los dos.
  */
 export default function EnvolventeEjercicio(props) {
   const Modo = { dedo: Dedo, explorar: Explorar, igualar: Igualar, arreglar: Arreglar }[props.paso.objetivo.tipo]
   return <Modo {...props} />
+}
+
+/** La onda de un paso: la envolvente en el volumen o, con `filtro`, en el corte. */
+const ondaCon = ({ filtro, clic }, env) => {
+  if (!filtro) return clic ? bajoClic(env) : conEnv(env)
+  const { mueve, vol = FIRME, ...resto } = filtro
+  return conCamino(mueve ?? env, { ...resto, vol: mueve ? env : vol, corte: env.corte ?? filtro.corte })
+}
+/** Lo que el dibujo necesita para enseñar el camino del filtro. */
+const caminoDe = ({ filtro }, env) => (filtro && !filtro.mueve ? { corte: env.corte ?? filtro.corte, vol: filtro.vol } : {})
+
+const [CORTE_MIN, CORTE_MAX] = RANGO_CORTE
+/** El corte de donde sale el filtro, en una perilla (como la del Sintetizador). */
+function PerillaCorte({ corte, color, onCorte }) {
+  return <Perilla id="corte" etiqueta="Corte" color={color} paso={0.01} valor={Math.log(corte / CORTE_MIN) / Math.log(CORTE_MAX / CORTE_MIN)} texto={textoHz(corte)} onCambio={onCorte && ((p) => onCorte(CORTE_MIN * (CORTE_MAX / CORTE_MIN) ** p))} />
 }
 
 /** El dibujo con lo que marcan sus partes. `oculto` = suena el original (sería la respuesta). */
@@ -36,11 +62,11 @@ function Panel({ env, mover = [], oculto = false, children, ...dibujo }) {
   return (
     <div className="flex flex-col gap-2 rounded-3xl border border-zinc-200 bg-white p-3">
       <p className="flex flex-wrap justify-between gap-x-3 text-base font-semibold text-zinc-600">
-        {mover.map((k) => (
+        {mover.filter((k) => k !== 'corte').map((k) => (
           <span key={k} className="whitespace-nowrap">
             {PARTES[k]}{' '}
             <span className="font-dato font-medium text-zinc-900" data-valor={k}>
-              {oculto ? '?' : textoEnv(k, env[k])}
+              {oculto ? '?' : textoParte(k, env[k])}
             </span>
           </span>
         ))}
@@ -54,11 +80,12 @@ function Panel({ env, mover = [], oculto = false, children, ...dibujo }) {
   )
 }
 
-const dentro = (env, zona) => ['a', 'd', 's', 'r'].every((k) => !zona[k] || (env[k] >= zona[k][0] && env[k] <= zona[k][1]))
+const dentro = (env, zona) => ['a', 'd', 's', 'r', 'cant'].every((k) => !zona[k] || (env[k] >= zona[k][0] && env[k] <= zona[k][1]))
 
 function Dedo({ paso, leccionId, setAccion, siguiente }) {
   const { objetivo } = paso
-  const { env, nota = 'A3', corto = 0.3, largo = 1.3 } = objetivo
+  const { env, nota = 'A3', corto = 0.3, largo = 1.3, filtro } = objetivo
+  const nombres = objetivo.partes ?? TIEMPOS
   const color = acentoLeccion(leccionId)
   const [oidas, setOidas] = useState([])
   const [abajo, setAbajo] = useState(false)
@@ -90,7 +117,7 @@ function Dedo({ paso, leccionId, setAccion, siguiente }) {
     quitarCadenas()
     soloCanales(null)
     tecla.current?.voz.soltar()
-    tecla.current = { voz: notaSostenida(nota, conEnv(env)), desde: tiempoAudio(), dura: null }
+    tecla.current = { voz: notaSostenida(nota, ondaCon(objetivo, env)), desde: tiempoAudio(), dura: null }
     setAbajo(true)
   }
   const soltar = useCallback(() => {
@@ -119,8 +146,9 @@ function Dedo({ paso, leccionId, setAccion, siguiente }) {
     <div className="flex flex-col gap-3" data-dedo={listo ? 'listo' : 'jugando'} data-parte={parte ?? undefined}>
       <Instruccion texto={objetivo.instruccion} />
       <div className="flex flex-col gap-2 rounded-3xl border border-zinc-200 bg-white p-3">
-        <ul className="grid grid-cols-4 gap-1" aria-label="Las partes">
-          {Object.entries(PARTES).map(([k, nombre]) => (
+        {filtro && <DibujoFiltro valores={ondaCon(objetivo, env)} mueve={env} vivo={vivo} hz={frecuencia(nota)} color={color} baja />}
+        <ul className={`grid gap-1 ${filtro ? 'grid-cols-3' : 'grid-cols-4'}`} aria-label="Las partes">
+          {Object.entries(nombres).map(([k, nombre]) => (
             <li
               key={k}
               className="grid min-h-9 place-items-center rounded-xl text-base font-semibold transition-colors duration-100"
@@ -130,7 +158,7 @@ function Dedo({ paso, leccionId, setAccion, siguiente }) {
             </li>
           ))}
         </ul>
-        <DibujoEnvolvente env={env} color={color} vivo={vivo} />
+        <DibujoEnvolvente env={env} color={color} vivo={vivo} {...caminoDe(objetivo, env)} />
       </div>
       <button
         type="button"
@@ -169,12 +197,12 @@ function Dedo({ paso, leccionId, setAccion, siguiente }) {
 
 function Explorar({ paso, leccionId, setAccion, siguiente }) {
   const { objetivo } = paso
-  const { zonas, partes, frase = 'linea', clic = false } = objetivo
+  const { zonas, partes, frase = 'linea' } = objetivo
   const color = acentoLeccion(leccionId)
   const [env, setEnv] = useState(objetivo.env)
   const [oidas, setOidas] = useState([])
   const tiempo = useRef(zonas.map(() => 0))
-  const ondaDe = clic ? bajoClic : conEnv
+  const ondaDe = (e) => ondaCon(objetivo, e)
   const { sonando, alternar, empezar, vivo } = useBucleOnda((onda) => loopEnv(frase, onda), ondaDe(env), (dt) =>
     zonas.forEach((z, i) => {
       if (!dentro(env, z)) return
@@ -202,6 +230,7 @@ function Explorar({ paso, leccionId, setAccion, siguiente }) {
         mover={partes}
         color={color}
         vivo={vivo}
+        {...caminoDe(objetivo, env)}
         onEnv={(n) => {
           const nuevo = { ...env, ...n }
           setEnv(nuevo)
@@ -214,6 +243,8 @@ function Explorar({ paso, leccionId, setAccion, siguiente }) {
 }
 
 const COMO_ES = {
+  cMas: ['El original se abre más.', 'Más cantidad: sube el punto.'],
+  cMenos: ['El original se abre menos.', 'Menos cantidad: baja el punto.'],
   aPega: ['El original pega más rápido.', 'Menos ataque: el punto, a la izquierda.'],
   aEntra: ['El original entra más despacio.', 'Más ataque: el punto, a la derecha.'],
   dRapido: ['El original se apaga más rápido.', 'Menos decay: el punto, a la izquierda.'],
@@ -226,6 +257,7 @@ const COMO_ES = {
 
 function Igualar({ paso, leccionId, ...visor }) {
   const { rondas, instruccion, frase = 'linea' } = paso.objetivo
+  const ondaDe = (e) => ondaCon(paso.objetivo, e)
   const color = acentoLeccion(leccionId)
   const inicio = (x) => ({ ...x.env, ...x.inicial })
   const [tuyo, setTuyo] = useState(() => inicio(rondas[0]))
@@ -239,7 +271,7 @@ function Igualar({ paso, leccionId, ...visor }) {
     ayuda: oidos.original ? 'Ahora escucha el tuyo' : 'Escucha el original',
     falla: (x) => fallaIgualar(tuyo, x.env, x.partes),
     aviso: (f) => COMO_ES[f],
-    respuesta: (res, x) => [`${res === 'bien' ? '¡Igual! ' : ''}Era ${x.partes.map((k) => `${PARTES[k].toLowerCase()} ${textoEnv(k, x.env[k])}`).join(' y ')}.`, x.explicacion],
+    respuesta: (res, x) => [`${res === 'bien' ? '¡Igual! ' : ''}Era ${x.partes.map((k) => `${PARTES[k].toLowerCase()} ${textoParte(k, x.env[k])}`).join(' y ')}.`, x.explicacion],
     resolver: (x) => setTuyo(x.env),
     pasar: (x) => {
       setTuyo(inicio(x))
@@ -249,7 +281,7 @@ function Igualar({ paso, leccionId, ...visor }) {
     },
   })
   const suenaOriginal = original && !resultado
-  const { sonando, alternar, empezar, vivo } = useBucleOnda((onda) => loopEnv(frase, onda), conEnv(suenaOriginal ? ronda.env : tuyo), (dt) => {
+  const { sonando, alternar, empezar, vivo } = useBucleOnda((onda) => loopEnv(frase, onda), ondaDe(suenaOriginal ? ronda.env : tuyo), (dt) => {
     tiempo.current += dt
     if (tiempo.current < 1000) return
     const cual = suenaOriginal ? 'original' : 'tuyo'
@@ -270,7 +302,7 @@ function Igualar({ paso, leccionId, ...visor }) {
         onElegir={(si) => {
           tiempo.current = 0
           setOriginal(si)
-          empezar(conEnv(si ? ronda.env : tuyo))
+          empezar(ondaDe(si ? ronda.env : tuyo))
         }}
       />
       <Panel
@@ -279,6 +311,7 @@ function Igualar({ paso, leccionId, ...visor }) {
         oculto={suenaOriginal}
         color={colorDe(resultado, color)}
         vivo={vivo}
+        {...caminoDe(paso.objetivo, tuyo)}
         onEnv={
           resultado
             ? undefined
@@ -297,49 +330,59 @@ const UNA_RONDA = [{}]
 
 function Arreglar({ paso, leccionId, ...visor }) {
   const { objetivo } = paso
-  const { partes, frase, beat = false, avisos } = objetivo
+  const { partes, frase, beat = false, avisos, filtro } = objetivo
   const color = acentoLeccion(leccionId)
   const [env, setEnv] = useState(objetivo.env)
   const [suyo, setSuyo] = useState(null) // lo del usuario, detrás de la respuesta en rojo
   const [oido, setOido] = useState(false)
+  const [ver, setVer] = useState('filtro') // con `filtro.mueve`: cuál de las dos envolventes se ve
   const tiempo = useRef(0)
   const { resultado, aviso, limpiar } = useJuicio({
     ...visor,
     rondas: UNA_RONDA,
     listo: oido,
     ayuda: 'Dale a Reproducir y escúchalo',
-    falla: () => FALLAS[objetivo.falla](env),
+    falla: () => ({ ...FALLAS, ...FALLAS_MUEVE })[objetivo.falla](env, filtro),
     aviso: (f) => avisos[f],
     respuesta: (res) => [res === 'bien' ? objetivo.tituloBien : objetivo.tituloMal, objetivo.explicacion],
     resolver: () => {
       setSuyo(env)
       setEnv({ ...env, ...objetivo.solucion })
+      setVer('volumen')
     },
   })
-  const { sonando, alternar, empezar, vivo } = useBucleOnda((onda) => loopEnv(frase, onda, { beat }), conEnv(env), (dt) => {
+  const { sonando, alternar, empezar, vivo } = useBucleOnda((onda) => loopEnv(frase, onda, { beat }), ondaCon(objetivo, env), (dt) => {
     tiempo.current += dt
     if (tiempo.current > 1500) setOido(true)
   })
+  const mover = (n) => {
+    const nuevo = { ...env, ...n }
+    setEnv(nuevo)
+    limpiar()
+    empezar(ondaCon(objetivo, nuevo))
+  }
+  const enFiltro = filtro?.mueve && ver === 'filtro'
   return (
     <div className="flex flex-col gap-4" data-arreglar={resultado ?? (aviso ? `aviso-${aviso}` : 'jugando')}>
       <Instruccion texto={objetivo.instruccion} />
-      <Panel
-        env={env}
-        mover={partes}
-        otra={suyo}
-        color={colorDe(resultado, color)}
-        vivo={vivo}
-        onEnv={
-          resultado
-            ? undefined
-            : (n) => {
-                const nuevo = { ...env, ...n }
-                setEnv(nuevo)
-                limpiar()
-                empezar(conEnv(nuevo))
-              }
-        }
-      />
+      {filtro?.mueve && (
+        <Segmentado
+          nombre="Qué mueve la envolvente"
+          opciones={[
+            ['volumen', 'Volumen', 'volumen'],
+            ['filtro', 'Filtro', 'filtro'],
+          ]}
+          elegido={ver}
+          onElegir={setVer}
+        />
+      )}
+      {enFiltro ? (
+        <Panel env={filtro.mueve} corte={filtro.corte} vol={env} color={color} vivo={vivo} />
+      ) : (
+        <Panel env={env} mover={partes} otra={suyo} color={colorDe(resultado, color)} vivo={vivo} {...caminoDe(objetivo, env)} onEnv={resultado ? undefined : mover}>
+          {partes.includes('corte') && <PerillaCorte corte={env.corte} color={colorDe(resultado, color)} onCorte={resultado ? undefined : (corte) => mover({ corte })} />}
+        </Panel>
+      )}
       <BotonBucle sonando={sonando} onClick={alternar} />
     </div>
   )

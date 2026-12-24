@@ -996,3 +996,18 @@ Segunda entrega de la P3.4 (misma propuesta: https://claude.ai/artifact/WrjTkn3G
 - **Guardar** (`progress/sinte.js`, `teoria-musical:sinte:v1`): hasta 12, con nombre, solo en el dispositivo (decisión del usuario); se cambian, se guardan aparte o se borran. El sonido de ahora también se recuerda.
 - **Fuera**: exportar audio o presets, mono, legato y glide (P3.9, P3.10). Lo que sigue de cada lección entra como pestaña o perilla nueva: la envolvente del filtro (P3.5), el LFO (P3.6)…
 - **Pruebas**: `docs/pruebas/sintetizador.mjs` (rangos, Tone.Offline, salida medida en vivo, tres dedos con eventos táctiles, guardar y borrar; 375 px claro y oscuro): **Todo bien**; también `envolvente`. No se comprobó de oído ni en un teléfono de verdad.
+
+
+## P3.5 «La envolvente que mueve otras cosas» y el nivel 7 de Timbre (2026-12-24)
+
+Propuesta aprobada: https://claude.ai/artifact/HJX7nup1YbHfMRvMG9FHdm («sí, como recomiendas»; dos entregas: la lección con el nivel 7 y luego la envolvente del filtro en el Sintetizador). Lección `13.5` (requiere 13.3 y 13.4), 15 pasos y el reto.
+
+- **El filtro que se mueve** (`theory/mueve.js`, `audio/filtro.js`): `filtro.mueve: { a, d, s, r, cant }`; `cant` en octavas (−5…5), sobre el `detune` de los biquads, así no estorba a las perillas. Medido con un seno que pasa por él, lo que suena y lo que se dibuja difieren 2 % o menos (también soltando a medio ataque).
+- **La altura que cae**: `caida: { semis, t }` en ondas simples (no en `capas`); medido, 0,1 semitonos de diferencia con el dibujo.
+- **Volumen**: con `igual`, el volumen se empareja en todo el camino (`curvaSalida`): los cuatro del nivel 7 quedan a 0,2 dB entre sí.
+- **Las curvas** de entrar, irse y recorrer salieron de `audio/ondas.js` a `audio/envolvente.js`: las usan el volumen y el filtro.
+- **Interacciones nuevas**: L25 «La mano que abre el filtro» y S23 «El camino del filtro» (paso `envolvente` con `objetivo.filtro`; igualar = S7) y S24 «La caída» (paso `caida`, `CaidaEjercicio.jsx`). Dibujos: `DibujoEnvolvente` con `corte` (la altura son Hz), `DibujoFiltro` con `mueve` y `vivo` (la curva se mueve), `DibujoCaida.jsx`.
+- **Decisiones**: igualar la cantidad vale a 0,8 octavas; el bombo vale con 14 semitonos o más y de 25 a 150 ms; el pad, de 1 a 1,7 s (el beat entra a 1,33 s). LFO y matriz, en la P3.6.
+- **Timbre, nivel 7** «¿Qué se mueve?» (`requiereNivel: { 7: '13.5' }`): nada, se abre, se cierra o cae de tono.
+- **Nombres de los plugins**: Mod X, Mod Y, Pitch y AMT de FL y arrastrar la Env 2 al corte en Serum 2, de resultados del buscador y de una guía de terceros; no se pudo abrir el manual de Image-Line ni el de Xfer. La lección no nombra el control de altura de Serum 2.
+- **Pruebas**: `docs/pruebas/mueve.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 6 partes): **Todo bien**; también `envolvente`, y las cuentas y el audio de `filtro`, `ondas`, `osciladores` y `sintetizador`, y el código de tu camino. No se comprobó de oído.

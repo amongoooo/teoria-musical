@@ -8,11 +8,14 @@
 // a la nota, para que cada respuesta suene igual en cualquier altura).
 // Nivel 6 (con la P3.4): ¿qué forma tiene? Golpe corto, se sostiene, entra lento o se queda sonando (theory/envolvente.js; misma
 // onda y mismo filtro; las notas dejan hueco para oír cómo se va cada una).
+// Nivel 7 (con la P3.5): ¿qué se mueve? Nada, se abre, se cierra o cae de tono (theory/mueve.js). El filtro se iguala en todo su
+// camino, para que no se adivine por el volumen.
 // Se importa vía oido.js.
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 import { con, unisono } from './capas.js'
-import { conEnv, notaEnv } from './envolvente.js'
+import { conEnv } from './envolvente.js'
 import { filtrada } from './filtro.js'
+import { FIRME, conCaida, conCamino } from './mueve.js'
 import { lineaOnda, notaOnda } from './ondas.js'
 
 const CONTEXTOS = ['Nota larga', 'Otras alturas', 'Melodía', 'Acorde', 'En un beat']
@@ -21,6 +24,8 @@ export const PULSO = 0.12
 
 /** Todo el nivel 5 suena igual de fuerte entre sí, un poco más bajito: un pasa-altos deja picos muy altos. */
 const bajito = (filtro) => filtrada({ ...filtro, igual: 0.5 })
+/** El nivel 7: siempre la misma sierra y el mismo volumen; el corte sigue a la nota. */
+const camino = (mueve, corte = 330) => conCamino(mueve, { corte, reso: 0.25, sigue: 1, igual: 0.5 })
 const ONDA = {
   seno: { forma: 'seno' },
   triangulo: { forma: 'triangulo' },
@@ -43,6 +48,11 @@ const ONDA = {
   sostiene: conEnv({ a: 0.005, d: 0.05, s: 1, r: 0.04 }),
   lento: conEnv({ a: 0.4, d: 0.3, s: 1, r: 0.06 }),
   cola: conEnv({ a: 0.005, d: 0.05, s: 1, r: 1.8 }),
+  // Nivel 7: lo que se mueve en cada nota.
+  quieto: camino({ a: 0.01, d: 0.1, s: 1, r: 0.1, cant: 0 }, 1300),
+  abre: camino({ a: 0.38, d: 0.1, s: 1, r: 0.1, cant: 4 }),
+  cierra: camino({ a: 0.003, d: 0.5, s: 0, r: 0.1, cant: 4 }),
+  cae: { ...conCaida({ semis: 12, t: 0.45 }, FIRME), filtro: { corte: 1300, reso: 0.25, pend: 24, sigue: 1, igual: 0.5 } },
 }
 const RESPUESTAS = [
   { id: 'seno', label: 'Seno', detalle: 'redonda' },
@@ -70,6 +80,12 @@ const FORMAS = [
   { id: 'lento', label: 'Entra lento', detalle: 'va subiendo' },
   { id: 'cola', label: 'Se queda sonando', detalle: 'después de soltar' },
 ]
+const MUEVE = [
+  { id: 'quieto', label: 'Nada', detalle: 'igual todo el tiempo' },
+  { id: 'abre', label: 'Se abre', detalle: 'cada vez más brillo' },
+  { id: 'cierra', label: 'Se cierra', detalle: 'pierde el brillo' },
+  { id: 'cae', label: 'Cae de tono', detalle: 'baja hasta su nota' },
+]
 const POR_QUE = {
   seno: 'solo la nota, sin armónicos: lo más redondo que hay',
   triangulo: 'casi un seno, con unos pocos armónicos impares muy débiles',
@@ -89,6 +105,10 @@ const POR_QUE = {
   sostiene: 'el sustain está arriba y el release es corto: suena parejo y se corta al soltar',
   lento: 'el ataque es largo y tarda en llegar arriba',
   cola: 'el release es largo y sigue sonando después de soltar',
+  quieto: 'el filtro y la altura se quedan en su lugar de principio a fin',
+  abre: 'la envolvente sube el corte poco a poco y va entrando el brillo',
+  cierra: 'el corte empieza arriba y baja: el brillo se va, la nota se queda',
+  cae: 'la envolvente mueve la altura: empieza una octava arriba y baja a su nota',
 }
 const NIVELES = [
   { nombre: '¿Seno o sierra?', ids: ['seno', 'sierra'] },
@@ -97,8 +117,9 @@ const NIVELES = [
   { nombre: '¿Qué le sumaron?', ids: SUMAS.map((r) => r.id) },
   { nombre: '¿Qué le hizo el filtro?', ids: FILTROS.map((r) => r.id) },
   { nombre: '¿Qué forma tiene?', ids: FORMAS.map((r) => r.id) },
+  { nombre: '¿Qué se mueve?', ids: MUEVE.map((r) => r.id) },
 ]
-const TODAS = [...RESPUESTAS, ...SUMAS, ...FILTROS, ...FORMAS]
+const TODAS = [...RESPUESTAS, ...SUMAS, ...FILTROS, ...FORMAS, ...MUEVE]
 const nivelDe = (n) => NIVELES[Math.max(1, Math.min(NIVELES.length, n)) - 1]
 const nombreDe = (id) => TODAS.find((r) => r.id === id)?.label ?? id
 const al = (lista) => lista[Math.floor(Math.random() * lista.length)]
@@ -122,16 +143,16 @@ function contexto(dif) {
   return (v) => lineaOnda(v, { linea, beat: dif === 5, vueltas: dif === 5 ? 2 : 1 })
 }
 
-/** Los contextos del nivel 6: cada nota deja un hueco, para oír cómo se va. */
+/** Los contextos de los niveles 6 y 7: cada nota deja un hueco, para oír cómo se va. */
 function contextoForma(dif) {
-  if (dif === 1) return (v) => notaEnv(v.env, { duracion: 0.9 })
+  if (dif === 1) return (v) => notaOnda(v, { duracion: 0.9 })
   if (dif === 2) {
     const nota = al(['D3', 'F3', 'A3', 'C4', 'E4'])
-    return (v) => notaEnv(v.env, { nota, duracion: 0.7 })
+    return (v) => notaOnda(v, { nota, duracion: 0.7 })
   }
   if (dif === 4) {
     const nota = al([['A3', 'C4', 'E4'], ['F3', 'A3', 'C4'], ['G3', 'B3', 'D4']])
-    return (v) => notaEnv(v.env, { nota, duracion: 0.8 })
+    return (v) => notaOnda(v, { nota, duracion: 0.8 })
   }
   const linea = al([
     [['A3', 0, 3], ['C4', 6, 3], ['E4', 11, 3]],
@@ -148,13 +169,13 @@ export const modoTimbre = {
   descripcion: '¿Qué onda suena: seno, cuadrada, sierra…?',
   info:
     'Suena una **onda** de sintetizador, siempre con la misma fuerza. No te fijes en la nota: fíjate en si es **redonda**, **hueca** ' +
-    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Con la P3.2, **qué le sumaron** a una sierra; con la P3.3, **qué le hizo el filtro**, y con la P3.4, **qué forma tiene** cada nota. Subes al acertar ' +
+    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Con la P3.2, **qué le sumaron** a una sierra; con la P3.3, **qué le hizo el filtro**; con la P3.4, **qué forma tiene** cada nota, y con la P3.5, **qué se mueve** en ella. Subes al acertar ' +
     '**8 de las últimas 10**, con cada onda nueva bien **2 veces**. La dificultad cambia el **contexto**: de una nota larga a una ' +
     'melodía dentro de un beat.',
   pregunta: '¿Qué onda es?',
   requiere: '13.1',
-  // El nivel 4 (lo que se suma) es de la P3.2; el 5 (el filtro), de la P3.3; el 6 (la envolvente), de la P3.4.
-  requiereNivel: { 4: '13.2', 5: '13.3', 6: '13.4' },
+  // El nivel 4 (lo que se suma) es de la P3.2; el 5 (el filtro), de la P3.3; el 6 (la envolvente), de la P3.4; el 7 (lo que mueve), de la P3.5.
+  requiereNivel: { 4: '13.2', 5: '13.3', 6: '13.4', 7: '13.5' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',

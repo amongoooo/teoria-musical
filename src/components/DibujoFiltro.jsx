@@ -1,6 +1,8 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { textoHz } from '../audio/efectos.js'
 import { RANGO_CORTE, TIPOS_FILTRO, corteEn, enDb, respuesta } from '../theory/filtro.js'
+import { llegaA } from '../theory/mueve.js'
+import { nivelNota } from '../theory/envolvente.js'
 import { parcialesDe } from '../theory/ondas.js'
 import { tinta } from '../ui/color.js'
 
@@ -13,21 +15,30 @@ const [ABAJO, ARRIBA] = [118, 22]
  * primero, oscuro = la nota. El corte, una línea punteada en oro.
  *  - valores: una onda con `filtro` · rango: [Hz, Hz] a lo ancho · oro: [armónicos] que se resaltan
  *  - onPunto({ corte, reso }): se arrastra el punto (de lado, el corte; con `ambos`, arriba y abajo, la resonancia)
- *  - chica: para la tarjeta de la respuesta
+ *  - chica: para la tarjeta de la respuesta · baja: con menos alto, para que quepa junto a otro dibujo
+ *  - mueve + vivo() (P3.5): su envolvente { a, d, s, r, cant } y la nota que se oye, { x, dura }: la curva se abre y se cierra
+ *    con ella; en oro, hasta dónde llega
  */
-export default function DibujoFiltro({ valores, hz = 220, color = 'var(--color-produccion)', rango = RANGO_CORTE, oro = [], onPunto, ambos = false, fijo = false, chica = false, etiqueta = 'Corte del filtro' }) {
-  const [W, H, base, cielo] = chica ? [120, 66, 62, 4] : [300, 172, 146, 8]
-  const { filtro } = valores
+export default function DibujoFiltro({ valores, mueve = null, vivo, hz = 220, color = 'var(--color-produccion)', rango = RANGO_CORTE, oro = [], onPunto, ambos = false, fijo = false, chica = false, baja = false, etiqueta = 'Corte del filtro' }) {
+  const { filtro: quieto } = valores
+  const nivel = useNivelVivo(mueve, vivo)
+  const filtro = nivel ? { ...quieto, corte: llegaA(quieto.corte, mueve.cant, nivel) } : quieto
+  const [W, H, base, cielo] = chica ? [120, 66, 62, 4] : baja ? [300, 108, 84, 6] : [300, 172, 146, 8]
   const [min, max] = rango
   const jala = useRef(false)
-  const clave = JSON.stringify([valores, hz, rango, chica])
+  const clave = JSON.stringify([valores, filtro.corte, hz, rango, chica])
   const x = (f) => 6 + (Math.log(f / min) / Math.log(max / min)) * (W - 12)
   const y = (db) => cielo + ((DB_MAX - Math.max(DB_MIN, Math.min(DB_MAX, db))) / (DB_MAX - DB_MIN)) * (base - cielo)
 
+  const n = chica ? 90 : 220
+  /** La curva de un filtro. */
+  const trazar = (f) =>
+    Array.from({ length: n + 1 }, (_, i) => {
+      const h = min * (max / min) ** (i / n)
+      return `${i ? 'L' : 'M'}${x(h).toFixed(1)} ${y(enDb(respuesta(f, h, hz).ganancia)).toFixed(1)}`
+    }).join('')
   const { curva, barras } = useMemo(() => {
-    const n = chica ? 90 : 220
     const db = (f) => enDb(respuesta(filtro, f, hz).ganancia)
-    const puntos = Array.from({ length: n + 1 }, (_, i) => min * (max / min) ** (i / n))
     const a = parcialesDe(valores, Math.min(120, Math.floor(max / hz)))
     const lista = []
     a.forEach((amp, i) => {
@@ -39,13 +50,16 @@ export default function DibujoFiltro({ valores, hz = 220, color = 'var(--color-p
       const alto = base - y(enDb(Math.abs(amp / a[0])) + db(f))
       if (alto > 0.8) lista.push({ k: i + 1, x: px, alto })
     })
-    return { curva: puntos.map((f, i) => `${i ? 'L' : 'M'}${x(f).toFixed(1)} ${y(db(f)).toFixed(1)}`).join(''), barras: lista }
+    return { curva: trazar(filtro), barras: lista }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave])
 
-  const corte = corteEn(filtro, hz)
+  // Hasta dónde lo lleva su envolvente.
+  const arriba = mueve?.cant && !chica ? { ...quieto, corte: llegaA(quieto.corte, mueve.cant) } : null
+  const llega = arriba && Math.max(min, Math.min(max, corteEn(arriba, hz)))
+  const corte = corteEn(quieto, hz)
   const xc = x(Math.max(min, Math.min(max, corte)))
-  const yc = ambos ? ABAJO + (ARRIBA - ABAJO) * (filtro.reso ?? 0) : y(enDb(respuesta(filtro, corte, hz).ganancia))
+  const yc = ambos ? ABAJO + (ARRIBA - ABAJO) * (filtro.reso ?? 0) : y(enDb(respuesta(quieto, corte, hz).ganancia))
   const poner = (px, py) =>
     onPunto({
       corte: min * (max / min) ** Math.max(0, Math.min(1, (px - 6) / (W - 12))),
@@ -92,6 +106,12 @@ export default function DibujoFiltro({ valores, hz = 220, color = 'var(--color-p
       data-punto={onPunto ? '' : undefined}
       {...interactivo}
     >
+      {arriba && (
+        <g data-alcance={Math.round(llega)}>
+          <rect x={Math.min(xc, x(llega))} width={Math.abs(x(llega) - xc)} y={cielo} height={base - cielo} rx="6" style={{ fill: 'var(--color-fijate-suave)' }} />
+          <path d={trazar(arriba)} fill="none" strokeWidth="2" strokeDasharray="4 5" style={{ stroke: 'var(--color-fijate)' }} />
+        </g>
+      )}
       {!chica &&
         [100, 200, 300, 500, 1000, 3000, 10000]
           .filter((f) => f >= min && f <= max && (max > 5000 ? ![200, 500].includes(f) : f !== 300))
@@ -113,4 +133,28 @@ export default function DibujoFiltro({ valores, hz = 220, color = 'var(--color-p
       {onPunto && <circle cx={xc} cy={yc} r="12" strokeWidth="3" style={{ fill: 'var(--color-white)', stroke: tinta(color) }} />}
     </svg>
   )
+}
+
+/** El nivel (0–1) de la envolvente en la nota que se oye; 0 sin nota. Solo vuelve a pintar cuando cambia. */
+function useNivelVivo(mueve, vivo) {
+  const [nivel, setNivel] = useState(0)
+  const estado = useRef({})
+  estado.current = { mueve, vivo }
+  const activo = Boolean(mueve?.cant && vivo)
+  useEffect(() => {
+    if (!activo) return
+    let reloj = 0
+    const tic = () => {
+      const { mueve: e, vivo: v } = estado.current
+      const nota = v()
+      setNivel(nota ? Math.round(nivelNota(e, nota.x, nota.dura) * 100) / 100 : 0)
+      reloj = requestAnimationFrame(tic)
+    }
+    reloj = requestAnimationFrame(tic)
+    return () => {
+      cancelAnimationFrame(reloj)
+      setNivel(0)
+    }
+  }, [activo])
+  return activo ? nivel : 0
 }

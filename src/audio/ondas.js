@@ -5,13 +5,16 @@
 //  - Con `filtro` (P3.3, theory/filtro.js), la onda pasa por su filtro (audio/filtro.js). Con `canal`, suena en ese canal.
 //  - Con `env` (P3.4, theory/envolvente.js), cada nota entra, se queda y se va: `duracion` = el dedo en la tecla; el release suena
 //    después. `notaSostenida` = una tecla que suena hasta que se suelta.
+//  - Lo que la envolvente mueve (P3.5, theory/mueve.js): `filtro.mueve` abre o cierra el filtro en cada nota y `caida` la hace caer
+//    desde más agudo.
 //  - `osciladorVivo`: un tono que se queda sonando mientras se cambia la nota, la forma o las barras.
 import * as Tone from 'tone'
 import { enCosenos, esRuido, parcialesDe, rmsDe } from '../theory/ondas.js'
 import { todasLasVoces } from '../theory/capas.js'
-import { CAIDA, nivelEnv } from '../theory/envolvente.js'
+import { CAIDA } from '../theory/envolvente.js'
 import { frecuencia } from '../theory/notas.js'
 import { canal } from './canales.js'
+import { entrar, irse, recorrer } from './envolvente.js'
 import { crearFiltro, mismoFiltro } from './filtro.js'
 import { programar } from './engine.js'
 
@@ -148,6 +151,11 @@ function voz(v, n, t, tope) {
   if (v.capas) x.nodos = (x.capas = conjunto(v, frecuencia(n), g, t)).nodos
   else {
     const f = fuente(v, n ? frecuencia(n) : 0)
+    // La altura que cae hasta su nota (P3.5).
+    if (v.caida && f.nodo.detune) {
+      f.nodo.detune.setValueAtTime(v.caida.semis * 100, t)
+      f.nodo.detune.setTargetAtTime(0, t, v.caida.t / CAIDA)
+    }
     Tone.connect(f.nodo, g)
     f.nodo.start(t)
     x.nodos = [f.nodo]
@@ -161,37 +169,18 @@ function voz(v, n, t, tope) {
   return x
 }
 
-/** Sube por el ataque y baja al sustain (desde `t`). */
-function entrar(G, env, t, tope) {
-  G.setValueAtTime(0, t)
-  G.linearRampToValueAtTime(tope, t + env.a)
-  G.setTargetAtTime(tope * env.s, t + env.a, env.d / CAIDA)
-}
-/** El release desde `t`, con la tecla `dura` segundos abajo. Devuelve cuándo se puede apagar. */
-function irse(G, env, t, dura, tope) {
-  G.setValueAtTime(tope * nivelEnv(env, dura), t)
-  G.setTargetAtTime(0, t, env.r / CAIDA)
-  return t + env.r * 1.4 + 0.01
-}
-
 /** Toca una nota (o varias a la vez) con una onda en el instante `t`. */
 export function notaOndaEn(nota, t, duracion, velocidad = 0.8, v = { forma: 'seno' }) {
   // El ruido no tiene nota: en un acorde suena una sola vez.
   const notas = esRuido(v) ? [null] : [].concat(nota)
   const nivel = (VOLUMEN * velocidad) / 0.8 / Math.sqrt(notas.length)
   for (const n of notas) {
-    const { g, nodos, tope } = voz(v, n, t, nivel)
+    const { g, nodos, tope, filtro } = voz(v, n, t, nivel)
     const dura = Math.max(0.06, duracion)
     let fin = t + dura
     if (v.env) {
-      const { env } = v
-      if (dura > env.a) entrar(g.gain, env, t, tope)
-      else {
-        // Se suelta antes de llegar arriba.
-        g.gain.setValueAtTime(0, t)
-        g.gain.linearRampToValueAtTime(tope * nivelEnv(env, dura), fin)
-      }
-      fin = irse(g.gain, env, fin, dura, tope)
+      fin = recorrer(g.gain, v.env, t, dura, tope)
+      filtro?.recorrer(t, dura)
     } else {
       g.gain.setValueAtTime(0, t)
       g.gain.linearRampToValueAtTime(tope, t + 0.012)
@@ -209,12 +198,14 @@ export function notaSostenida(nota, v, velocidad = 0.8) {
   const x = voz(v, nota, t, (VOLUMEN * velocidad) / 0.8)
   const { env } = v
   entrar(x.g.gain, env, t, x.tope)
+  x.filtro?.entrar(t)
   return {
     soltar() {
       if (!vivas.has(x) || x.callada) return
       const ya = Math.max(Tone.immediate(), t + 0.005)
       x.g.gain.cancelScheduledValues(ya)
       const fin = irse(x.g.gain, env, ya, ya - t, x.tope)
+      x.filtro?.irse(ya, ya - t)
       x.nodos.forEach((o) => o.stop(fin))
     },
   }

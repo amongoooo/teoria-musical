@@ -2,6 +2,7 @@
 import { con, unisono } from '../../theory/capas.js'
 import { conEnv, loopEnv } from '../../theory/envolvente.js'
 import { filtrada } from '../../theory/filtro.js'
+import { conCamino } from '../../theory/mueve.js'
 import { notaOnda } from '../../theory/ondas.js'
 
 export default {
@@ -93,6 +94,28 @@ export default {
       opciones: ['Darle unos milisegundos de ataque y de release', 'Bajarle el volumen', 'Subirle el sustain', 'Darle medio segundo de ataque'],
       correcta: 0,
       explicacion: 'Truena porque aparece y se corta **de golpe**. Con 5 a 20 ms en cada orilla se quita y sigue pegando.',
+    },
+  ],
+  '13.5': [
+    {
+      pregunta: 'Escucha cada nota. **¿Qué está moviendo la envolvente?**',
+      sonidos: [loopEnv('grave', conCamino({ a: 0.12, d: 0.4, s: 0.05, r: 0.1, cant: 4 }), { etiqueta: 'Escuchar' })],
+      opciones: ['El corte del filtro', 'El volumen', 'La altura', 'La resonancia'],
+      correcta: 0,
+      onda: conCamino({ a: 0.12, d: 0.4, s: 0.05, r: 0.1, cant: 4 }),
+      explicacion: 'Tapada, brillante y tapada otra vez, con la misma nota: es el **filtro**.',
+    },
+    {
+      pregunta: 'Le pones una envolvente al corte, le das **toda la cantidad** y no cambia nada. **¿Qué revisas primero?**',
+      opciones: ['Que el corte no esté ya abierto', 'Que el release sea largo', 'Que la nota sea aguda', 'Que haya suficiente volumen'],
+      correcta: 0,
+      explicacion: 'Si el corte ya deja pasar todo, **no hay a dónde subir**. Ciérralo y la envolvente se oye.',
+    },
+    {
+      pregunta: 'Quieres hacer un **bombo** con un seno grave. **¿Qué mueves con la envolvente?**',
+      opciones: ['La altura, con una caída muy rápida', 'La altura, con una caída lenta', 'El filtro, con mucho ataque', 'Solo el volumen'],
+      correcta: 0,
+      explicacion: 'Una caída de unos **30 a 150 ms** se oye como un golpe. Si es más lenta, suena a láser.',
     },
   ],
 }
