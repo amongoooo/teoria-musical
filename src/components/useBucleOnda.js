@@ -8,7 +8,7 @@ import { bucleSonido } from '../audio/sonido.js'
 /**
  * Una frase en bucle con una onda que se mueve mientras suena (P3.4): cada nota sale con la onda de ese momento.
  *  - sonidoDe(onda): el sonido (theory/envolvente.js → `loopEnv`) · onda: la de ahora · alCuadro(ms): en cada cuadro mientras suena
- * Devuelve { sonando, empezar(onda), alternar, vivo }; `vivo()` = la nota que se oye: { x, dura (segundos), nota }, o null.
+ * Devuelve { sonando, empezar(onda), alternar, vivo }; `vivo()` = la nota que se oye: { x, dura (segundos), nota, i (cuál del loop), desde (tiempo de audio en que empezó) }, o null.
  */
 export function useBucleOnda(sonidoDe, onda, alCuadro) {
   const [sonando, setSonando] = useState(false)
@@ -27,7 +27,7 @@ export function useBucleOnda(sonidoDe, onda, alCuadro) {
     if (pasado < 0) return null
     const pos = pasado % b.compas
     const e = b.notas.findLast((n) => n.t <= pos)
-    return e ? { x: pos - e.t, dura: e.dura, nota: e.nota } : null
+    return e ? { x: pos - e.t, dura: e.dura, nota: e.nota, i: b.notas.indexOf(e), desde: b.inicio + pasado - pos + e.t } : null
   }
 
   const empezar = (primera) => {

@@ -2,6 +2,7 @@
 // nota (y en el tono vivo): cada nota lleva el suyo, así el corte puede seguirla.
 import * as Tone from 'tone'
 import { corteEn, etapasDe, nivelSalida } from '../theory/filtro.js'
+import { salidaLfo } from '../theory/lfo.js'
 import { curvaSalida, salidasMueve } from '../theory/mueve.js'
 import { entrar, irse, recorrer } from './envolvente.js'
 
@@ -13,7 +14,7 @@ const qNodo = (tipo, q) => (tipo === 'bajos' || tipo === 'altos' ? 20 * Math.log
 export const mismoFiltro = (a, b) => Boolean(a) === Boolean(b) && (!a || ((a.tipo ?? 'bajos') === (b.tipo ?? 'bajos') && (a.pend ?? 12) === (b.pend ?? 12)))
 
 /** El volumen de salida, quieto (con un filtro que se mueve, donde empieza). */
-const quieto = (onda, hz) => (onda.filtro.mueve?.cant ? salidasMueve(onda, hz)[0] : nivelSalida(onda, hz))
+const quieto = (onda, hz) => (onda.lfo?.filtro ? salidaLfo(onda, hz) : onda.filtro.mueve?.cant ? salidasMueve(onda, hz)[0] : nivelSalida(onda, hz))
 
 /**
  * El filtro de una onda hacia `destino`: { entrada, ajustar(onda), nota(hz) }. Con `filtro.mueve` (P3.5), su envolvente mueve el
@@ -48,6 +49,8 @@ export function crearFiltro(onda, hz, destino) {
   const mueveCon = (f, ...x) => mueve?.cant && nodos.forEach((n) => f(n.detune, mueve, ...x, mueve.cant * 1200))
   return {
     entrada: nodos[0],
+    /** Por donde se mueve el corte (en centésimas de semitono): ahí se suma el LFO (P3.6). */
+    detunes: nodos.map((n) => n.detune),
     entrar: (t) => mueveCon(entrar, t),
     irse(t, dura) {
       if (mueve?.cant) nodos.forEach((n) => n.detune.cancelScheduledValues(t))
@@ -55,7 +58,7 @@ export function crearFiltro(onda, hz, destino) {
     },
     recorrer(t, dura) {
       mueveCon(recorrer, t, dura)
-      if (!mueve?.cant || !onda.filtro.igual) return
+      if (!mueve?.cant || !onda.filtro.igual || onda.lfo?.filtro) return
       const [primero, ...resto] = curvaSalida(onda, hz, dura)
       salida.gain.setValueAtTime(primero[1], t)
       resto.forEach(([x, v]) => salida.gain.linearRampToValueAtTime(v, t + x))

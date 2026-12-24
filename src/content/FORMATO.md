@@ -840,3 +840,19 @@ nota empieza más aguda y cae a su lugar; solo ondas simples, sin `capas`). Ataj
 - Paso **`caida`** (S24), `objetivo`:
   - `{ tipo: 'explorar', instruccion, caida, zonas: [{ nombre, semis: [de, a], t: [de, a] }], tituloBien, mensaje }`
   - `{ tipo: 'arreglar', falla: 'bombo', instruccion, caida, solucion, avisos: { laser, clic, tono }, tituloBien, tituloMal, explicacion }`
+
+## El LFO y la matriz (P3.6)
+
+Cuentas en `theory/lfo.js`. En una `onda`: `lfo: { forma: 'seno' | 'triangulo' | 'sierra' | 'cuadrada', hz, filtro (octavas), altura (semitonos), volumen
+(0–1), entra (s), porNota, ver: { tiempo, tiempos } }`; `ver` = los tiempos que enseña su dibujo. También `afina` (semitonos) y `nivel` (0–1). Atajos:
+`conLfo(lfo, { vol, corte, reso, pend, sigue })` y `loopLfo(frase, onda, { vueltas, etiqueta })`, con `FRASES_LFO` (`quieta`, `dos`, `larga`, `beat`,
+`canta`, `iguales`, `contar`) y `tiempoDe(frase)`.
+
+- Paso **`lfo`**, `objetivo` (`sonido` = lo que no se mueve, como en `conLfo`):
+  - `{ tipo: 'formas', instruccion, lfo, sonido, tituloBien, mensaje }` (L26)
+  - `{ tipo: 'explorar', instruccion, lfo, sonido, frase, zonas: [{ nombre, hz: [de, a], cant: [de, a] }], tituloBien, mensaje }` (S25)
+  - `{ tipo: 'arreglar', falla: 'pelea' | 'sirena', instruccion, lfo, sonido, frase, mover: ['hz' | 'cant'], perillas: ['hz' | 'cant' | 'entra'], tempo, solucion, avisos, tituloBien, tituloMal, explicacion }`
+- Paso **`wobble`** (S26): `objetivo: { instruccion, rondas: [{ meta: [1, 1, 2, 4], explicacion }] }` (vueltas por tiempo: 1, 2, 3 o 4).
+- Paso **`cables`** (S27), con cables como `'lfo-filtro'` (`CABLES`):
+  - `{ tipo: 'explorar', instruccion, zonas: [{ nombre, cable }], tituloBien, mensaje }`
+  - `{ tipo: 'arreglar', instruccion, comparar, notas: 'bajo' | 'acorde', vibra, rondas: [{ cables, meta, pista, explicacion }] }` (falta o sobra **uno**)

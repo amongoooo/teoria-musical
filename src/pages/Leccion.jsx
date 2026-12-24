@@ -20,8 +20,11 @@ import ArmaOnda from '../components/exercises/ArmaOnda.jsx'
 import AnchoEjercicio from '../components/exercises/AnchoEjercicio.jsx'
 import CapasEjercicio from '../components/exercises/CapasEjercicio.jsx'
 import SeparaEjercicio from '../components/exercises/SeparaEjercicio.jsx'
+import CablesEjercicio from '../components/exercises/CablesEjercicio.jsx'
 import CaidaEjercicio from '../components/exercises/CaidaEjercicio.jsx'
 import EnvolventeEjercicio from '../components/exercises/EnvolventeEjercicio.jsx'
+import LfoEjercicio from '../components/exercises/LfoEjercicio.jsx'
+import WobbleEjercicio from '../components/exercises/WobbleEjercicio.jsx'
 import PuntoFiltro from '../components/exercises/PuntoFiltro.jsx'
 import RespiraEjercicio from '../components/exercises/RespiraEjercicio.jsx'
 import LanzarEco from '../components/exercises/LanzarEco.jsx'
@@ -99,6 +102,9 @@ export const PASOS = {
   punto: PuntoFiltro,
   envolvente: EnvolventeEjercicio,
   caida: CaidaEjercicio,
+  lfo: LfoEjercicio,
+  wobble: WobbleEjercicio,
+  cables: CablesEjercicio,
 }
 
 /**
@@ -1303,7 +1309,7 @@ function Final({ leccion, modulo, enRuta, puntos, repaso = null, xp = null, onRe
 
       <motion.div variants={itemLista} className="flex flex-col gap-3">
         {/* La lección que abre el Sintetizador lleva directo a él. */}
-        {[HERRAMIENTAS.sinte.leccion, '13.5'].includes(leccion.id) && (
+        {[HERRAMIENTAS.sinte.leccion, '13.5', '13.6'].includes(leccion.id) && (
           <Pulsable href={rutas.sintetizador()} data-abrir-sinte className="grid min-h-14 place-items-center rounded-2xl px-6 text-lg font-semibold text-blanco" style={{ background: oscuro(acentoLeccion(leccion.id)) }}>
             Abrir el Sintetizador
           </Pulsable>

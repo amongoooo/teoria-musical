@@ -38,7 +38,7 @@ async function datos() {
   comprobar(r, 'puntúan igualar y arreglar; la mano y explorar no', [1, 2, 3, 9].every((i) => !puedeFallar(pasos[i])) && [6, 7, 8, 10, 11].every((i) => puedeFallar(pasos[i])))
   comprobar(r, 'la P3.4 sigue con sus códigos', getLeccion('13.4').pasos.map((p, i) => codigoPaso(p, i)).join(' ') === 'L2 L24 S22 S22 S22 O2 O2 S7 S22 S22 S22 O6 S22 L5 L1 X1')
   const { ORDEN, VERSIONES } = await import('../../src/progress/codigoCamino.js')
-  comprobar(r, 'código de tu camino: la 13.5 al final', ORDEN.at(-1) === '13.5' && VERSIONES.at(-1) === ORDEN.length)
+  comprobar(r, 'código de tu camino: trae la 13.5', ORDEN.includes('13.5') && VERSIONES.at(-1) === ORDEN.length)
   comprobar(r, 'el corte: arriba, a la mitad, al revés y con topes', M.llegaA(250, 4) === 4000 && M.llegaA(250, 4, 0.5) === 1000 && M.llegaA(1600, -3) === 200 && M.llegaA(12000, 5) === 18000 && M.llegaA(80, -5) === 60)
   comprobar(r, 'la cantidad: textos e imán en cero', [M.textoCant(0), M.textoCant(3.5), M.textoCant(-2)].join() === '0,+3.5 oct,−2 oct' && M.redondaCant(0.1) === 0 && M.redondaCant(9) === 5 && M.redondaCant(-1.26) === -1.3)
   comprobar(r, 'la caída: arranca arriba y llega a su nota', M.alturaEn({ semis: 30, t: 0.1 }, 0) === 30 && M.alturaEn({ semis: 30, t: 0.1 }, 0.1) < 0.25)
@@ -54,7 +54,7 @@ async function datos() {
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('timbre')
-  comprobar(r, 'Timbre: 7 niveles, el 7 con la 13.5', m.niveles === 7 && m.requiereNivel[7] === '13.5')
+  comprobar(r, 'Timbre: el nivel 7 con la 13.5', m.niveles >= 7 && m.requiereNivel[7] === '13.5')
   const raros = []
   const salieron = new Set()
   for (let d = 1; d <= 5; d++)

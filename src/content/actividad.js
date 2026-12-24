@@ -34,6 +34,7 @@ export const INTERACCIONES = {
   L23: [null, 'Texto + lo que el filtro quita'],
   L24: ['practicar', 'El dedo en la tecla'],
   L25: ['practicar', 'La mano que abre el filtro'],
+  L26: ['practicar', 'Una vuelta del LFO'],
   O1: ['oido', 'Elegir entre sonidos'],
   O2: ['oido', 'Escuchar y elegir'],
   O3: ['oido', 'Quiz'],
@@ -85,6 +86,9 @@ export const INTERACCIONES = {
   S22: ['practicar', 'La envolvente'],
   S23: ['practicar', 'El camino del filtro'],
   S24: ['practicar', 'La caída'],
+  S25: ['practicar', 'La onda del LFO'],
+  S26: ['oido', 'Escribe el wobble'],
+  S27: ['practicar', 'Los cables'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
 
@@ -187,6 +191,12 @@ export function codigoPaso(paso, indice = -1) {
       return paso.objetivo?.filtro ? ({ dedo: 'L25', igualar: 'S7' }[paso.objetivo.tipo] ?? 'S23') : ({ dedo: 'L24', igualar: 'S7' }[paso.objetivo?.tipo] ?? 'S22')
     case 'caida':
       return 'S24'
+    case 'lfo':
+      return paso.objetivo?.tipo === 'formas' ? 'L26' : 'S25'
+    case 'wobble':
+      return 'S26'
+    case 'cables':
+      return 'S27'
     case 'reto':
       return 'X1'
     default:
@@ -216,8 +226,10 @@ const FALLAN = {
   punto: ['igualar', 'sigue', 'sitio'],
   envolvente: ['igualar', 'arreglar'],
   caida: ['arreglar'],
+  lfo: ['arreglar'],
+  cables: ['arreglar'],
 }
-const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion'])
+const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA

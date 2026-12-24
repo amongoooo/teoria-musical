@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-24-lfo',
+    fecha: '24 dic 2026',
+    titulo: 'El wobble y el vibrato',
+    cosas: [
+      {
+        texto: '**P3.6**: el **LFO** mueve tu sonido sin parar. Escribe un wobble tiempo por tiempo y conecta los **cables** de la matriz.',
+        donde: { etiqueta: 'Abrir la P3.6', href: '#/leccion/13.6' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 8: ¿cada cuánto se mueve? Se abre con la P3.6.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+    ],
+  },
+  {
     id: '2026-12-24-mueve',
     fecha: '24 dic 2026',
     titulo: 'Sonidos que hablan',
