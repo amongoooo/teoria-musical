@@ -14,6 +14,8 @@ import EspacioEjercicio from '../components/exercises/EspacioEjercicio.jsx'
 import EnviosEjercicio from '../components/exercises/EnviosEjercicio.jsx'
 import EcosEjercicio from '../components/exercises/EcosEjercicio.jsx'
 import CelularEjercicio from '../components/exercises/CelularEjercicio.jsx'
+import SubidaEjercicio from '../components/exercises/SubidaEjercicio.jsx'
+import TransicionEjercicio from '../components/exercises/TransicionEjercicio.jsx'
 import RespiraEjercicio from '../components/exercises/RespiraEjercicio.jsx'
 import LanzarEco from '../components/exercises/LanzarEco.jsx'
 import PasoGeneros from '../components/pasos/PasoGeneros.jsx'
@@ -30,6 +32,7 @@ import { CurvaCompresor } from '../components/Compresor.jsx'
 import DibujoColor from '../components/DibujoColor.jsx'
 import DibujoEcos from '../components/DibujoEcos.jsx'
 import DibujoEspacio from '../components/DibujoEspacio.jsx'
+import DibujoModula from '../components/DibujoModula.jsx'
 import DibujoRespira from '../components/DibujoRespira.jsx'
 import { TarjetaXP } from '../components/XP.jsx'
 import { areaDe, xpLeccion } from '../components/useXP.js'
@@ -79,6 +82,8 @@ export const PASOS = {
   lanzar: LanzarEco,
   celular: CelularEjercicio,
   respira: RespiraEjercicio,
+  subida: SubidaEjercicio,
+  transicion: TransicionEjercicio,
 }
 
 /**
@@ -920,6 +925,8 @@ function Retroalimentacion({ feedback, acento = null }) {
   const saturado = plegable ? null : (feedback.color ?? null)
   // CÓMO RESPIRA lo agachado (`feedback.respira`; nivel 8 de Dinámica, P2.10).
   const respira = plegable ? null : (feedback.respira ?? null)
+  // LO QUE SE MUEVE (`feedback.modula`; la P2.11 y el nivel 7 de Espacio): la copia o los huecos.
+  const modula = plegable ? null : (feedback.modula ?? null)
   return (
     <motion.div
       ref={ref}
@@ -934,12 +941,14 @@ function Retroalimentacion({ feedback, acento = null }) {
         <Pulsable tipo="tarjeta" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} className={clase}>
           {contenido}
         </Pulsable>
-      ) : curva || espacio || ecos || saturado || respira ? (
+      ) : curva || espacio || ecos || saturado || respira || modula ? (
         <div className={`flex items-start gap-3 rounded-2xl px-4 py-3 ${color}`}>
           <div className="flex max-h-36 min-w-0 flex-1 flex-col gap-0.5 overflow-y-auto text-left">{contenido}</div>
           <div className="w-24 shrink-0 rounded-xl bg-white p-1" data-curva-respuesta>
             {curva ? (
               <CurvaCompresor valores={curva} color={acento ?? 'var(--color-produccion)'} chica />
+            ) : modula ? (
+              <DibujoModula valores={modula} color={acento ?? 'var(--color-produccion)'} chica />
             ) : respira ? (
               <DibujoRespira valores={respira} color={acento ?? 'var(--color-produccion)'} chica />
             ) : saturado ? (

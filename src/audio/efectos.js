@@ -18,6 +18,7 @@ import { crearDinamicaFina } from './dinamicaFina.js'
 import { crearEco } from './eco.js'
 import { crearEspacio } from './espacio.js'
 import { FIGURAS } from '../theory/ecos.js'
+import { MS_MAX, MS_MIN, ajustesModula } from '../theory/modulacion.js'
 
 /** dB ↔ ganancia. */
 export const dbAGanancia = (db) => Math.pow(10, db / 20)
@@ -87,6 +88,10 @@ export const PERILLAS = {
   'color.umbral': { nombre: 'Umbral', min: -24, max: 0, paso: 1, texto: textoDb },
   'color.bits': { nombre: 'Bits', min: 2, max: 16, paso: 1, texto: (v) => `${Math.round(v)}` },
   'color.muestreo': { nombre: 'Muestreo', min: 1500, max: 48000, escala: 'log', texto: textoHz },
+  // La modulación (P2.11).
+  'modula.velocidad': { nombre: 'Velocidad', min: 0.1, max: 10, escala: 'log', texto: (hz) => `${(hz < 9.95 ? hz.toFixed(1) : Math.round(hz)).toString().replace('.', ',')} Hz` },
+  'modula.profundidad': { nombre: 'Profundidad', min: 0, max: 1, texto: (v) => `${Math.round(v * 100)} %` },
+  'modula.ms': { nombre: 'Distancia', min: MS_MIN, max: MS_MAX, escala: 'log', texto: (ms) => textoMs(ms / 1000) },
   'delay.corteAgudos': { nombre: 'Corte agudos', min: 400, max: 18000, escala: 'log', texto: textoHz },
 }
 
@@ -135,6 +140,9 @@ export function aPerilla(id, valor) {
  *                theory/colorCalibrado.js) sale siempre igual de fuerte que lo seco
  *  - sidechain   { canal, umbral y ratio | baja, ataque, release, sigue, salida } (P2.10, audio/dinamicaFina.js: el canal al
  *                que escucha, dB, x:1, dB, s, s, sí/no, dB): un compresor con llave
+ *  - modula      { forma, velocidad, profundidad, ms, mezcla, feedback, graves } (P2.11, theory/modulacion.js: 'tremolo' |
+ *                'vibrato' | 'filtro' | 'lado' | 'flanger' | 'chorus' | 'eco' | 'phaser' | 'copia' = lo que toque según sus
+ *                ms; Hz, 0–1, ms, 0–1, 0–1, Hz de los que no toca hacia abajo): un LFO que mueve algo
  */
 /** Lo que el compresor del navegador mira adelante (s): lo seco del Mix va así de retrasado (medido: 6 ms). */
 export const RETRASO_COMPRESOR = 0.006
@@ -228,6 +236,20 @@ const EFECTOS = {
   color: { crear: crearColor, poner: (n, v) => n.poner(v) },
   // Escucha lo que SUENA en el canal llave antes de su fader: con el bombo en silencio (`soloCanales`), la llave sigue.
   sidechain: { crear: (v) => crearDinamicaFina('llave', v, salidaCanal(v.canal ?? 'bombo')), poner: (n, v) => n.poner(v) },
+  modula: {
+    crear: (v) => {
+      const n = crearDinamicaFina('modula', ajustesModula(v))
+      let actuales = { ...v }
+      return {
+        ...n,
+        poner(x) {
+          actuales = { ...actuales, ...x }
+          n.poner(ajustesModula(actuales))
+        },
+      }
+    },
+    poner: (n, v) => n.poner(v),
+  },
   espacio: { crear: crearEspacio, poner: (n, v) => n.poner(v) },
   ganancia: {
     crear: (v) => new Tone.Gain(dbAGanancia(v.ganancia ?? 0)),

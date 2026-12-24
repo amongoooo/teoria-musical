@@ -233,4 +233,24 @@ export default {
       explicacion: 'El **bombo fantasma**: solo existe para mover la llave. No se oye, pero manda.',
     },
   ],
+  '14.11': [
+    {
+      pregunta: 'Una copia del sonido va y viene a unos **3 ms** del original. **¿Qué efecto es?**',
+      opciones: ['Flanger', 'Chorus', 'Slapback', 'Trémolo'],
+      correcta: 0,
+      explicacion: 'De **1 a 6 ms** es **flanger**: la copia está tan cerca que se borra a ratos con el original.',
+    },
+    {
+      pregunta: 'Quieres que un filtro **se abra una sola vez**, justo antes del drop. **¿Qué usas?**',
+      opciones: ['Una automatización', 'Un LFO', 'Un sidechain', 'Un phaser'],
+      correcta: 0,
+      explicacion: 'Lo que pasa **una vez**, en un momento de la canción, se **automatiza**. Un LFO se repetiría sin parar.',
+    },
+    {
+      pregunta: 'Pones un platillo **al revés** antes del beat. **¿Dónde debe terminar?**',
+      opciones: ['Justo en el 1', 'Un tiempo antes del 1', 'A la mitad del siguiente compás', 'Da igual'],
+      correcta: 0,
+      explicacion: 'Crece hasta su final. Si ese final cae **en el 1**, empuja al beat.',
+    },
+  ],
 }

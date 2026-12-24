@@ -16,6 +16,7 @@ import DibujoFina from './DinamicaFina.jsx'
 import DibujoColor from './DibujoColor.jsx'
 import DibujoEcos from './DibujoEcos.jsx'
 import DibujoEspacio from './DibujoEspacio.jsx'
+import DibujoModula, { OndaLFO } from './DibujoModula.jsx'
 import DibujoRespira from './DibujoRespira.jsx'
 import Perilla from './Perilla.jsx'
 
@@ -41,6 +42,8 @@ const FINA = { transitorio: true, puerta: true, deesser: true }
  *  - delay (P2.8) → el golpe y sus ecos sobre los 16 pasos (components/DibujoEcos.jsx). Su `quita` es «Solo los ecos»
  *  - color (P2.9) → la curva y los armónicos que agrega, o la onda en escalones (components/DibujoColor.jsx)
  *  - sidechain (P2.10) → el volumen que se agacha en cada bombo a lo largo del compás (components/DibujoRespira.jsx)
+ *  - modula (P2.11) → la copia que va y viene (con `forma: 'copia'` se arrastra), los huecos del phaser o la onda del LFO
+ *    (components/DibujoModula.jsx)
  * Arriba, «Reproducir» y, con `comparar`, «Con efecto · Sin efecto» (con `igualar`, al mismo volumen). Con `original`
  * (S7 «Iguala de oído»), «Original · El tuyo»: el original suena con esos valores en el efecto. Con `quita` (P2.6), una
  * tercera opción: «Lo que quita» (solo lo que el efecto le saca al sonido).
@@ -106,7 +109,7 @@ export default function PanelEfecto({
 
   // El worklet de la dinámica fina se carga antes de dar a Reproducir (si no, los primeros golpes pasan sin efecto).
   useEffect(() => {
-    if (fina || tipo === 'color' || tipo === 'sidechain') cargarDinamicaFina()
+    if (fina || tipo === 'color' || tipo === 'sidechain' || tipo === 'modula') cargarDinamicaFina()
   }, [fina, tipo])
 
   // Desde fuera (S7: ronda nueva o la respuesta en rojo): las perillas toman esos valores, y el efecto también.
@@ -290,6 +293,18 @@ export default function PanelEfecto({
         {tipo === 'sidechain' && (
           <DibujoRespira ref={dibujo} valores={valores} golpes={golpesDe(fuente)} bpm={fuente.bpm} color={colorPerillas ?? color} apagada={!conEfecto} quien={canal} />
         )}
+        {tipo === 'modula' && (['tremolo', 'vibrato', 'filtro', 'lado'].includes(valores.forma) ? (
+          <OndaLFO ref={oyendoOriginal ? null : dibujo} valores={valores} color={colorPerillas ?? color} />
+        ) : (
+          <DibujoModula
+            ref={dibujo}
+            valores={valores}
+            color={colorPerillas ?? color}
+            apagada={!conEfecto}
+            quieto={oyendoOriginal}
+            onMs={valores.forma === 'copia' && !soloVer ? (ms) => cambiar('ms', ms) : null}
+          />
+        ))}
         {tipo === 'compresor' && (
           <DibujoCompresor ref={dibujo} valores={valores} color={color} apagada={!conEfecto} vista={vista} zona={tipoMedidor === 'reduccion' ? zona : null} />
         )}

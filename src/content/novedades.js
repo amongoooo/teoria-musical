@@ -5,6 +5,22 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-24-modulacion',
+    fecha: '24 dic 2026',
+    titulo: 'Efectos completo: que nada se quede quieto',
+    cosas: [
+      {
+        texto: '**P2.11**: chorus, flanger y phaser son una copia que se mueve: **arrástrala** y óyela cambiar. Luego **dibuja con el dedo** cómo se abre el filtro y arma tu transición con stutter y un platillo al revés.',
+        donde: { etiqueta: 'Abrir la P2.11', href: '#/leccion/14.11' },
+      },
+      {
+        texto: 'Nivel nuevo en Entrenar › **Espacio**: «¿Qué se mueve?» Nada, chorus, flanger o phaser. Se abre con la P2.11.',
+        donde: { etiqueta: 'Abrir Espacio', href: '#/oido/espacio' },
+      },
+      { texto: 'Con esta lección, **Producción 2 «Efectos»** queda completa: 11 de 11.', donde: { etiqueta: 'Ver el módulo', href: '#/modulo/14' } },
+    ],
+  },
+  {
     id: '2026-12-23-sidechain',
     fecha: '23 dic 2026',
     titulo: 'Sidechain: tu beat respira',

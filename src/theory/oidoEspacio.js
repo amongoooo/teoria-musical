@@ -4,12 +4,14 @@
 // gana por «suena más fuerte».
 //
 // Nivel = qué se pregunta: 1 ¿Cuál tiene reverb, A o B? · 2 ¿Cuánto dura? · 3 ¿Qué espacio es? · 4 ¿Dónde está el hueco?
-// (pre-delay) · 5 ¿Qué le hicieron a la cola? · 6 ¿Qué eco es? (delay; se abre con la P2.8)
+// (pre-delay) · 5 ¿Qué le hicieron a la cola? · 6 ¿Qué eco es? (delay; se abre con la P2.8) · 7 ¿Qué se
+// mueve? (chorus, flanger o phaser; con la P2.11)
 // Dificultad = Mezcla: cuánta reverb se oye (50 … 10 %).
 // Se importa vía oido.js.
 import { COMPAS_S } from './dinamica.js'
 import { delay, loopEco } from './ecos.js'
 import { LUGAR, espacio, loopEspacio } from './espacios.js'
+import { loopModula, modula } from './modulacion.js'
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 
 /** Dificultad = cuánta reverb se oye. */
@@ -44,7 +46,18 @@ const ECOS = {
   negra: delay('negra'),
 }
 
+/** Nivel 7 (P2.11): lo que se mueve, exagerado (se distinguen por cómo barren, no por cuánto). */
+const MUEVE = {
+  chorus: modula('chorus', { velocidad: 1.1, profundidad: 0.75 }),
+  flanger: modula('flanger', { velocidad: 0.25, profundidad: 1 }),
+  phaser: modula('phaser', { velocidad: 0.5, profundidad: 1 }),
+}
+
 const POR_QUE = {
+  nada: 'el acorde se queda quieto de principio a fin',
+  chorus: 'suena a varios a la vez, sin barrido',
+  flanger: 'barre metálico, como un avión: muchos huecos juntos',
+  phaser: 'barre redondo: solo tres huecos que pasean',
   slapback: 'un solo rebote a 110 ms, pegado al sonido',
   corchea: 'un eco cada 2 pasos: dos por tiempo, parejito',
   puntillo: 'un eco cada 3 pasos: cae entre los tiempos y empuja',
@@ -120,6 +133,16 @@ const NIVELES = [
       { id: 'negra', label: 'Negra', detalle: 'cada 4 pasos' },
     ],
   },
+  {
+    nombre: '¿Qué se mueve?',
+    fuentes: ['pad'],
+    respuestas: [
+      { id: 'nada', label: 'Nada', detalle: 'quieto' },
+      { id: 'chorus', label: 'Chorus', detalle: 'varios a la vez' },
+      { id: 'flanger', label: 'Flanger', detalle: 'un avión' },
+      { id: 'phaser', label: 'Phaser', detalle: 'huecos que pasean' },
+    ],
+  },
 ]
 /**
  * Nivel 5: los graves de la cola suben el volumen del beat entero. Estos dB (medidos con Tone.Offline, por dificultad)
@@ -140,6 +163,9 @@ export const efectoEspacio = (item, dif) => {
 /** El delay de una respuesta del nivel 6 con esta dificultad. */
 export const efectoEco = (item, dif) => ({ ...ECOS[item], mezcla: MEZCLA[dif - 1] })
 
+/** Lo que se mueve en una respuesta del nivel 7 (null = nada). */
+export const efectoModula = (item, dif) => (MUEVE[item] ? { ...MUEVE[item], mezcla: MEZCLA[dif - 1] } : null)
+
 /** La cadena de una respuesta: la reverb y, en el nivel 5, la ganancia que iguala el volumen. */
 export const cadenaEspacio = (item, dif) => {
   const db = IGUALAR[item]?.[dif - 1]
@@ -154,12 +180,12 @@ export const modoEspacio = {
   info:
     'Suena una caja, una melodía o un beat con **reverb**. Escucha lo que queda **después** de cada golpe. Primero, cuál la ' +
     'tiene; luego cuánto dura la cola, qué **espacio** es (sala, hall, plate o spring), dónde está el **pre-delay** y qué le ' +
-    'quitaron a la cola. Con la P2.8, qué **eco** suena. Subes al acertar **8 de las últimas 10**, con cada respuesta nueva bien **2 veces**. La dificultad ' +
+    'quitaron a la cola. Con la P2.8, qué **eco** suena, y con la P2.11, **qué se mueve**. Subes al acertar **8 de las últimas 10**, con cada respuesta nueva bien **2 veces**. La dificultad ' +
     'pone **menos efecto**. Mejor con audífonos.',
   pregunta: '¿Qué espacio es?',
   requiere: '14.7',
-  // El nivel 6 (los ecos) es de la P2.8.
-  requiereNivel: { 6: '14.8' },
+  // El nivel 6 (los ecos) es de la P2.8; el 7 (lo que se mueve), de la P2.11.
+  requiereNivel: { 6: '14.8', 7: '14.11' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
@@ -183,6 +209,10 @@ export const modoEspacio = {
       const canal = fuente === 'pulso' ? 'caja' : 'melodia'
       const sonidoDe = (id) => loopEco(fuente, { efectos: { [canal]: [efectoEco(id, dif)] } })
       return { item, sonido: sonidoDe(item), notas: [], sonidoDe, ecos: efectoEco(item, dif), explicacion: `**${NOMBRE[item]}**: ${POR_QUE[item]}.` }
+    }
+    if (n === 7) {
+      const sonidoDe = (id) => loopModula('pad', { efecto: efectoModula(id, dif) })
+      return { item, sonido: sonidoDe(item), notas: [], sonidoDe, modula: efectoModula(item, dif), explicacion: `**${NOMBRE[item]}**: ${POR_QUE[item]}.` }
     }
     const efecto = efectoEspacio(item, dif)
     let sonido

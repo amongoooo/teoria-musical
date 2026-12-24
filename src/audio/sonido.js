@@ -6,6 +6,7 @@
 //   { ruido: 'rosa', duracion: 1.2, veces: 2, pausa: 0.35 }   (ruido rosa: práctica Frecuencias, P2.2)
 //   { tonos: { base: 220, parciales: [{ n: 1, nivel: 1 }, { n: 3, nivel: 0.4, desde: 1 }], duracion: 2 } }
 //     (tonos puros: los armónicos de una nota, P2.9)
+//   { bufer: { id: 'transicion', stutter: 4 } }   (un sonido ya calculado: theory/cortes.js, P2.11)
 //   { groove: 'basico', bpm: 90, compases: 2 }   (patrón de batería de theory/bateria.js)
 //   { groove: [{ nota: 'click', inicio: 0 }, …], tiempos: 3, porTiempo: 2 }  (patrón propio)
 // Solo suena UNO a la vez (pedido del usuario): tocar otro sonido para el que estaba sonando (engine.js → `programar`).
@@ -17,6 +18,7 @@
 // `solo: ['808']` deja sonar solo esos canales (la melodía va en su canal con `inst: 'melodia'` en el groove).
 // Con `bus: { efecto, envios: { caja: 0.5 } }` (P2.7), una reverb POR ENVÍO que comparten esos canales.
 import { formaGroove } from '../theory/bateria.js'
+import { tocarBufer } from './bufer.js'
 import { soloCanales } from './canales.js'
 import { ponerEfectos } from './efectos.js'
 import { bucleCompases, playFrequency, programar, tocarRuido, tocarTonos, toneStop } from './engine.js'
@@ -87,6 +89,7 @@ export function reproducir(sonido, opciones = {}) {
 }
 
 function sonar(sonido, { retraso = 0, alSonar, alParar } = {}) {
+  if (sonido.bufer) return tocarBufer(sonido.bufer, { retraso, alParar })
   if (sonido.tonos) return tocarTonos({ ...sonido.tonos, retraso, alParar })
   if (sonido.ruido) return tocarRuido({ duracion: sonido.duracion, veces: sonido.veces, pausa: sonido.pausa, retraso, alParar })
   if (sonido.frecuencia) {

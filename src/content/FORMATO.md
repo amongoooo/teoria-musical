@@ -693,6 +693,21 @@ Paso **`respira`** (S14): `{ fuente, canal: 'acordes', efecto: sidechain({ baja:
 lento, rapido, mucho: [título, texto] }, tituloBien, explicacion }] }` (PUNTÚA) o `{ tipo: 'fantasma', instruccion, tituloBien, mensaje }`
 (pintar la llave y silenciar el bombo; no puntúa).
 
+**Modulación** (P2.11, modo `modula` de `audio/dinamicaFina.js`; cuentas y loops en `theory/modulacion.js`): `modula(forma, { velocidad
+(Hz), profundidad (0–1), ms, mezcla, feedback, graves })` con forma = `tremolo` | `vibrato` | `filtro` | `lado` | `flanger` | `chorus` |
+`eco` | `phaser` | `copia` (la que toque según sus `ms`). `graves: 250` = de ahí para abajo no se toca. `loopModula('pad' | 'bajo',
+{ etiqueta, efecto })` = un loop con el efecto en su canal. Con o sin efecto suena igual de fuerte.
+
+**Sonido calculado** `{ bufer }` (`theory/cortes.js`, lo toca `audio/bufer.js`): `{ id: 'transicion', subida, beat, curva, stutter: 0 | 2 |
+4 | 8, reves: 0, chorus }` (acordes con palmas y entra el beat; `curva` = 16 alturas 0–1 del filtro; `reves` = en qué paso desde el 1
+termina el platillo volteado) o `{ id: 'espejo', que: 'platillo' | 'caja' | 'voz' }` (normal y al revés). En pantalla sale su contorno.
+
+Paso `texto` con **`mano: true`** (L20): la perilla que se gira sola. Paso `efecto` con `modula('copia')` y `perillas: ['ms']` (S15): la
+copia se arrastra. En una ronda de `elegir`, **`modula`** = el dibujo de lo que se movía, en la respuesta.
+Paso **`subida`** (S16): `{ instruccion, avisos: { plana, abierta, pronto, corta }, tituloBien, explicacion }` (cada aviso = `[título,
+texto]`). Paso **`transicion`** (S17): `{ instruccion, inicial: { fin, stutter }, avisos: { tarde, hueco, sincorte }, tituloBien,
+explicacion }` (`fin` = pasos desde el 1). Los dos puntúan.
+
 **Ojo:** en `elegir`, lo que se escucha va en **`sonidos: […]`** (lista). Con `sonido` suelto la pregunta sale sin botón.
 
 ```js
