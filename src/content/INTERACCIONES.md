@@ -32,6 +32,7 @@ escribe en el contenido (`tipo` + opciones, detalle en `FORMATO.md`) y para qué
 | **L19** | Texto + quién escucha a quién | Bombo y Acordes, cada uno en su línea, y un **cable de oro** (la llave) del bombo al compresor de los acordes. Cuatro botones: solo el bombo, solo los acordes, acordes agachados (el bombo no se oye y el cable late igual) y todo junto (`components/QuienEscucha.jsx`) | `texto` con `llave: true` | P2.10: «¿Quién escucha a quién?» |
 | **L20** | Texto + la perilla que se gira sola | Cuatro botones (Volumen, Tono, Brillo, Lado): al tocar uno, un acorde suena y un LFO mueve eso; la perilla y el punto sobre la onda se mueven con lo que se oye. Perillas Velocidad y Profundidad. | P2.11 |
 | **L21** | Texto + nota o forma | Un tono sonando y su onda: abajo se cambia la nota (más vueltas) y arriba la forma (otro dibujo, las mismas vueltas). | P3.1 |
+| **L22** | Texto + recetas encimadas | Las barras de una sierra y las de otra que se le suma (octava o quinta): donde caen juntas, oro. Cada opción suena (`components/RecetasEncimadas.jsx`). | P3.2 |
 | **L11** | Rack que cambia de género | Un Channel rack con los géneros en fichas arriba: tocar una transforma el beat sin dejar de sonar, lo que cambió brilla en oro, el tempo se desliza en una regla de BPM y abajo sale la huella del género (bombilla). Se sigue al escuchar `minimo` géneros (un compás entero cada uno) | `generos` (`generos: ['pop', 'boomBap', …]` de `theory/rack.js` → `GENEROS`, `minimo`, `mensaje`, `tituloBien`) | «Cinco géneros, un kit» (P1.2); después, el árbol de géneros (ramas que se abren al dominar al padre) |
 
 ## B. Oído y comprensión: elegir (puntúan)
@@ -143,6 +144,8 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S16** | Dibuja la subida | Dos compases y entra el beat: con el dedo se **dibuja** cómo se abre el filtro y se oye al momento. Oro con lo que falla (plana, abierta, muy pronto, corta); luego la curva buena en rojo. Puntúa. | P2.11 |
 | **S17** | Arma la transición | El platillo al revés se **arrastra** de paso en paso hasta que termine en el 1, y se elige el stutter del último tiempo. Puntúa. | P2.11 |
 | **S18** | Arma la onda | 16 barras (los armónicos) que se pintan con el dedo; la onda y el sonido cambian al momento. Explorar con zonas, o convertir una onda en otra (puntúa). | P3.1 |
+| **S19** | Arma las capas | Tres osciladores (onda, octava, volumen) sobre una melodía en bucle, con zonas; o un bajo que late y hay que arreglar eligiendo voces (puntúa). | P3.2 |
+| **S20** | Separa las voces | Las voces de una nota se separan con el dedo y se ve el latido: explorar con zonas (2 voces o 1–7), o afinar de oído sin números (puntúa, 3 cents). | P3.2 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

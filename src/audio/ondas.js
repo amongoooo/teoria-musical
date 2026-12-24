@@ -1,9 +1,11 @@
 // EL OSCILADOR (P3.1 «Ondas y timbre»): la primera pieza del sinte de Producción 3. Toca cualquier onda de theory/ondas.js
 // —las cuatro de siempre, el pulso con su ancho, unas barras armadas a mano o ruido—, siempre con la misma energía.
 //  - `notaOndaEn`: una nota (o un acorde) programada; la usan los sonidos con `onda` y los eventos con `inst: 'onda'`.
+//  - Una onda con `capas` (P3.2, theory/capas.js) son varios osciladores juntos: octavas, cents, unísono y lados.
 //  - `osciladorVivo`: un tono que se queda sonando mientras se cambia la nota, la forma o las barras.
 import * as Tone from 'tone'
 import { enCosenos, esRuido, parcialesDe, rmsDe } from '../theory/ondas.js'
+import { todasLasVoces } from '../theory/capas.js'
 import { frecuencia } from '../theory/notas.js'
 import { canal } from './canales.js'
 import { programar } from './engine.js'
@@ -64,7 +66,54 @@ function ruido(forma) {
   return g.ruidos[forma]
 }
 
-/** Una fuente de esa onda (sin arrancar): { nodo, poner(v), nota(hz, t) }. */
+/** Qué capas son: si no cambia, basta con mover sus perillas. Al juntarse del todo (0 cents) se vuelven a acomodar. */
+const estructura = (v) => v.capas.map((c) => [c.forma, c.ancho, c.voces ?? 1, !c.cents, !c.lado].join()).join('|') + Boolean(v.crudo)
+
+/** Varios osciladores hacia `destino`: { nodos, ajustar(v), nota(hz) }. Cada voz arranca en su punto de la vuelta. */
+function conjunto(v, hz, destino, t) {
+  const ctx = Tone.getContext()
+  let actual = hz
+  const voces = todasLasVoces(v).map((x) => {
+    const nodo = ctx.createOscillator()
+    nodo.setPeriodicWave(periodica({ forma: x.forma, ancho: x.ancho }))
+    const g = ctx.createGain()
+    let pan = null
+    Tone.connect(nodo, g)
+    if (x.lado) {
+      pan = ctx.createStereoPanner()
+      pan.channelCount = 1 // una voz es mono: como estéreo, el paneo la sube de volumen
+      pan.pan.value = x.lado
+      Tone.connect(g, pan)
+    }
+    Tone.connect(pan ?? g, destino)
+    const f = hz * 2 ** (x.semis / 12)
+    nodo.frequency.value = f
+    nodo.detune.value = x.cents
+    // El paneo reparte la energía entre los dos lados: se compensa para que suene igual que al centro.
+    g.gain.value = x.nivel * (pan ? Math.SQRT2 : 1)
+    nodo.start(t + x.fase / f)
+    return { nodo, g, pan, semis: x.semis }
+  })
+  const mover = () => voces.forEach((x) => x.nodo.frequency.setTargetAtTime(actual * 2 ** (x.semis / 12), Tone.immediate(), 0.008))
+  return {
+    nodos: voces.map((x) => x.nodo),
+    ajustar(otra) {
+      todasLasVoces(otra).forEach((x, i) => {
+        const y = voces[i]
+        y.semis = x.semis
+        y.nodo.detune.setTargetAtTime(x.cents, Tone.immediate(), 0.008)
+        y.g.gain.setTargetAtTime(x.nivel * (y.pan ? Math.SQRT2 : 1), Tone.immediate(), 0.015)
+      })
+      mover()
+    },
+    nota(h) {
+      actual = h
+      mover()
+    },
+  }
+}
+
+/** Una fuente de esa onda (sin arrancar): { nodo, nivel }. */
 function fuente(v, hz) {
   const ctx = Tone.getContext()
   if (esRuido(v)) {
@@ -87,19 +136,22 @@ export function notaOndaEn(nota, t, duracion, velocidad = 0.8, v = { forma: 'sen
   const notas = esRuido(v) ? [null] : [].concat(nota)
   const tope = (VOLUMEN * velocidad) / 0.8 / Math.sqrt(notas.length)
   for (const n of notas) {
-    const f = fuente(v, n ? frecuencia(n) : 0)
     const g = new Tone.Gain(0).connect(canal('melodia'))
-    Tone.connect(f.nodo, g)
+    const f = v.capas ? { nodos: conjunto(v, frecuencia(n), g, t).nodos, nivel: 1 } : fuente(v, n ? frecuencia(n) : 0)
+    if (!v.capas) {
+      Tone.connect(f.nodo, g)
+      f.nodo.start(t)
+      f.nodos = [f.nodo]
+    }
     const fin = t + Math.max(0.06, duracion)
     g.gain.setValueAtTime(0, t)
     g.gain.linearRampToValueAtTime(tope * f.nivel, t + 0.012)
     g.gain.setValueAtTime(tope * f.nivel, fin - 0.03)
     g.gain.linearRampToValueAtTime(0, fin + 0.02)
-    f.nodo.start(t)
-    f.nodo.stop(fin + 0.04)
-    const voz = { g, nodo: f.nodo }
+    f.nodos.forEach((x) => x.stop(fin + 0.04))
+    const voz = { g, nodos: f.nodos }
     vivas.add(voz)
-    f.nodo.onended = () => {
+    f.nodos.at(-1).onended = () => {
       vivas.delete(voz)
       g.dispose()
     }
@@ -109,10 +161,10 @@ export function notaOndaEn(nota, t, duracion, velocidad = 0.8, v = { forma: 'sen
 /** Calla enseguida lo que esté sonando o por sonar. */
 export function callarOndas() {
   const t = Tone.immediate()
-  for (const { g, nodo } of vivas) {
+  for (const { g, nodos } of vivas) {
     g.gain.cancelAndHoldAtTime(t)
     g.gain.linearRampToValueAtTime(0, t + 0.02)
-    nodo.stop(t + 0.03)
+    nodos.forEach((x) => x.stop(t + 0.03))
   }
 }
 
@@ -126,12 +178,12 @@ export function osciladorVivo(v, nota, { alParar } = {}) {
   let g
   let actual = nota
   const apagar = () => {
-    const [viejo, nodo] = [g, f.nodo]
+    const [viejo, nodos] = [g, f.nodos]
     const t = Tone.immediate()
     viejo.gain.cancelAndHoldAtTime(t)
     viejo.gain.linearRampToValueAtTime(0, t + 0.03)
-    nodo.stop(t + 0.04)
-    nodo.onended = () => viejo.dispose()
+    nodos.forEach((x) => x.stop(t + 0.04))
+    nodos.at(-1).onended = () => viejo.dispose()
   }
   const sesion = programar([{ t: 0, nota: [], duracion: 86400 }], {
     alParar: () => {
@@ -141,27 +193,37 @@ export function osciladorVivo(v, nota, { alParar } = {}) {
       alParar?.()
     },
   })
+  let puesta = v
   const encender = (onda) => {
-    f = fuente(onda, frecuencia(actual))
-    g = new Tone.Gain(0).connect(canal('melodia'))
-    Tone.connect(f.nodo, g)
+    puesta = onda
     const t = Tone.immediate()
+    g = new Tone.Gain(0).connect(canal('melodia'))
+    if (onda.capas) f = { ...conjunto(onda, frecuencia(actual), g, t), nivel: 1 }
+    else {
+      const uno = fuente(onda, frecuencia(actual))
+      Tone.connect(uno.nodo, g)
+      uno.nodo.start(t)
+      f = { ...uno, nodos: [uno.nodo], nota: (hz) => uno.nodo.frequency?.setTargetAtTime(hz, Tone.immediate(), 0.008) }
+    }
     const silencio = onda.barras && rmsDe(onda.barras) < 0.01
     g.gain.setValueAtTime(0, t)
     g.gain.linearRampToValueAtTime(silencio ? 0 : VOLUMEN * f.nivel, t + 0.03)
-    f.nodo.start(t)
   }
   encender(v)
   return {
-    /** Cada cambio cruza 30 ms con lo anterior: cambiar la forma de golpe truena. */
+    /** Cada cambio cruza 30 ms con lo anterior: cambiar la forma de golpe truena. Con las mismas capas, solo se mueven. */
     cambiar(otra) {
       if (!vivo) return
+      if (otra.capas && puesta.capas && estructura(otra) === estructura(puesta)) {
+        puesta = otra
+        return f.ajustar(otra)
+      }
       apagar()
       encender(otra)
     },
     nota(n) {
       actual = n
-      if (vivo) f.nodo.frequency?.setTargetAtTime(frecuencia(n), Tone.immediate(), 0.008)
+      if (vivo) f.nota(frecuencia(n))
     },
     parar: sesion.parar,
   }

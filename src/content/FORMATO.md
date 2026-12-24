@@ -780,3 +780,18 @@ Cuentas en `theory/ondas.js`, sonido en `audio/ondas.js`. Una onda es `{ forma: 
   triángulo `fuerte` y `seno`.
 - Paso **`ancho`** (S3 / S7): la perilla Ancho de un pulso. `{ tipo: 'explorar', zonas (0,05–0,5) }` o `{ tipo: 'igualar', instruccion,
   rondas: [{ valor, inicial, explicacion, pista }] }`.
+
+## Osciladores juntos (P3.2)
+
+Cuentas en `theory/capas.js`. Una `onda` también puede ser `{ capas: [{ forma, nivel, octava, semis, cents, voces, sep, lado }], crudo }`:
+`voces` 1 · 2 · 3 · 5 · 7, `sep` = cents entre las orillas, `lado` 0–1 = abiertas a izquierda y derecha. Todo suena con la misma energía que
+una onda sola, salvo con `crudo`. Atajos: `con(capa)` (una sierra más otra) y `unisono(voces, sep, extra)`. Sirve en `notaOnda`, `lineaOnda`
+y `ronda.onda` (la respuesta dibuja las voces).
+
+- Paso `texto` con **`encimadas: true`** (L22).
+- Paso **`capas`** (S19): `objetivo: { tipo: 'explorar', instruccion, capas, zonas: [{ nombre, suena: 'piso' | 'brillo' | 'lleno' }],
+  tituloBien, mensaje }` o `{ tipo: 'arreglar', instruccion, linea, capas: [arriba, abajo], solucion: [voces, voces], avisos: { late, solo },
+  tituloBien, tituloMal, explicacion }`.
+- Paso **`separa`** (S20 / S7): `{ tipo: 'explorar', elegir, instruccion, zonas: [{ nombre, una | desde, hasta, voces }], … }`,
+  `{ tipo: 'afinar', instruccion, rondas: [{ nota, de, rango, explicacion, pista }] }` (0 = afinada) o
+  `{ tipo: 'igualar', voces, instruccion, rondas: [{ valor, inicial, explicacion, pista }] }`.

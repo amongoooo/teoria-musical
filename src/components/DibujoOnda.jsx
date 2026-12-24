@@ -1,19 +1,26 @@
 import { useMemo } from 'react'
+import DibujoVoces from './DibujoVoces.jsx'
 import { BARRAS, altoBarra, dibujoOnda, esRuido, recetaDe } from '../theory/ondas.js'
 
 /**
  * LA ONDA dibujada (P3.1, theory/ondas.js) y, con `receta`, sus 16 barras debajo: la primera, oscura = la nota; las demás,
  * los armónicos en el color del área.
  *  - valores: { forma, ancho } o { barras } · vueltas: cuántas se ven (más aguda = más vueltas)
+ *  - { capas } (P3.2): las voces de cada oscilador (DibujoVoces) o, con `crudo`, su suma
  *  - otra: otra onda detrás, punteada en gris (la meta de S18) · chica: para la tarjeta de la respuesta
  */
-export default function DibujoOnda({ valores, color = 'var(--color-produccion)', vueltas = 2, receta = false, otra = null, chica = false, apagada = false }) {
+export default function DibujoOnda(props) {
+  // Varias capas (P3.2): sus voces separadas. Con `crudo` (dos iguales), la suma de sus formas, a su altura.
+  return props.valores.capas && !props.valores.crudo ? <DibujoVoces {...props} /> : <Forma {...props} />
+}
+
+function Forma({ valores, color = 'var(--color-produccion)', vueltas = 2, receta = false, otra = null, chica = false, apagada = false }) {
   const W = chica ? 120 : 300
   const H = chica ? 52 : 110
   const clave = JSON.stringify(valores)
   const trazo = useMemo(() => camino(JSON.parse(clave), vueltas, W, H), [clave, vueltas, W, H])
   const barras = receta && !esRuido(valores) ? recetaDe(valores) : null
-  const id = valores.barras ? 'propia' : valores.forma
+  const id = valores.capas ? 'suma' : valores.barras ? 'propia' : valores.forma
   return (
     <div className="flex flex-col gap-1.5" data-dibujo-onda={id} aria-hidden>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl bg-zinc-50">
@@ -36,6 +43,9 @@ export default function DibujoOnda({ valores, color = 'var(--color-produccion)',
 
 function camino(v, vueltas, W, H) {
   const n = 300
-  const y = dibujoOnda(v, vueltas, n)
+  // La suma cabe a la mitad: dos iguales la llenan y una volteada la deja en cero.
+  const y = v.capas
+    ? v.capas.map((c) => dibujoOnda(c, vueltas, n).map((x) => (x * (c.nivel ?? 1)) / 2)).reduce((a, b) => a.map((x, i) => x + b[i]))
+    : dibujoOnda(v, vueltas, n)
   return y.map((x, i) => `${i ? 'L' : 'M'}${(6 + ((W - 12) * i) / n).toFixed(1)} ${(H / 2 - x * (H / 2 - 9)).toFixed(1)}`).join('')
 }

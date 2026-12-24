@@ -20,14 +20,16 @@ export function useOscilador(onda, nota, alCuadro) {
   ultima.current = { onda, nota }
   const clave = JSON.stringify(onda)
   const puesta = useRef(clave)
+  const ultimoCambio = useRef(0)
   useEffect(() => () => voz.current?.parar(), [])
   useEffect(() => {
     if (!voz.current || puesta.current === clave) return
-    // Al pintar, un cambio cada 40 ms basta.
+    // Al pintar o arrastrar, un cambio cada 40 ms basta (sin esperar a que el dedo pare).
     const t = setTimeout(() => {
       puesta.current = clave
+      ultimoCambio.current = performance.now()
       voz.current?.cambiar(JSON.parse(clave))
-    }, 40)
+    }, Math.max(0, 40 - (performance.now() - ultimoCambio.current)))
     return () => clearTimeout(t)
   }, [clave])
   useEffect(() => voz.current?.nota(nota), [nota])

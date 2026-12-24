@@ -3,8 +3,10 @@
 //
 // Nivel = qué ondas entran: 1 seno o sierra · 2 las cuatro · 3 las cuatro, el pulso angosto y el ruido.
 // Dificultad = Contexto: nota larga · otras alturas · melodía corta · acorde · dentro de un beat.
+// Nivel 4 (con la P3.2): ¿qué le sumaron a la sierra? Nada, una octava, otra desafinada o un unísono de 7 (theory/capas.js).
 // Se importa vía oido.js.
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
+import { con, unisono } from './capas.js'
 import { lineaOnda, notaOnda } from './ondas.js'
 
 const CONTEXTOS = ['Nota larga', 'Otras alturas', 'Melodía', 'Acorde', 'En un beat']
@@ -18,6 +20,11 @@ const ONDA = {
   sierra: { forma: 'sierra' },
   pulso: { forma: 'pulso', ancho: PULSO },
   ruido: { forma: 'blanco' },
+  // Nivel 4: lo que se le suma a una sierra.
+  nada: { capas: [{ forma: 'sierra' }] },
+  octava: con({ octava: 1, nivel: 0.8 }),
+  otra: unisono(2, 16),
+  unisono: unisono(7, 34),
 }
 const RESPUESTAS = [
   { id: 'seno', label: 'Seno', detalle: 'redonda' },
@@ -27,6 +34,12 @@ const RESPUESTAS = [
   { id: 'pulso', label: 'Pulso angosto', detalle: 'nasal' },
   { id: 'ruido', label: 'Ruido', detalle: 'sin nota' },
 ]
+const SUMAS = [
+  { id: 'nada', label: 'Nada', detalle: 'quieta' },
+  { id: 'octava', label: 'Una octava', detalle: 'más brillo' },
+  { id: 'otra', label: 'Otra desafinada', detalle: 'late' },
+  { id: 'unisono', label: 'Unísono', detalle: 'un enjambre' },
+]
 const POR_QUE = {
   seno: 'solo la nota, sin armónicos: lo más redondo que hay',
   triangulo: 'casi un seno, con unos pocos armónicos impares muy débiles',
@@ -34,14 +47,20 @@ const POR_QUE = {
   sierra: 'todos los armónicos: llena y brillante',
   pulso: 'una cuadrada muy delgada: nasal, casi sin cuerpo',
   ruido: 'no se repite nada, así que no hay nota',
+  nada: 'una sola sierra, firme de principio a fin',
+  octava: 'otra sierra una octava arriba: más brillo, y sigue sin moverse',
+  otra: 'dos sierras casi en la misma nota: late parejo',
+  unisono: 'siete copias separadas: tantos latidos a la vez que se oye ancha y revuelta',
 }
 const NIVELES = [
   { nombre: '¿Seno o sierra?', ids: ['seno', 'sierra'] },
   { nombre: '¿Cuál de las cuatro?', ids: ['seno', 'triangulo', 'cuadrada', 'sierra'] },
   { nombre: '¿Qué onda es?', ids: RESPUESTAS.map((r) => r.id) },
+  { nombre: '¿Qué le sumaron?', ids: SUMAS.map((r) => r.id) },
 ]
+const TODAS = [...RESPUESTAS, ...SUMAS]
 const nivelDe = (n) => NIVELES[Math.max(1, Math.min(NIVELES.length, n)) - 1]
-const nombreDe = (id) => RESPUESTAS.find((r) => r.id === id)?.label ?? id
+const nombreDe = (id) => TODAS.find((r) => r.id === id)?.label ?? id
 const al = (lista) => lista[Math.floor(Math.random() * lista.length)]
 
 /** El mismo contexto (nota, melodía o acorde al azar) para cualquier onda: así las opciones se comparan. */
@@ -70,11 +89,13 @@ export const modoTimbre = {
   descripcion: '¿Qué onda suena: seno, cuadrada, sierra…?',
   info:
     'Suena una **onda** de sintetizador, siempre con la misma fuerza. No te fijes en la nota: fíjate en si es **redonda**, **hueca** ' +
-    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Subes al acertar ' +
+    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Con la P3.2, **qué le sumaron** a una sierra. Subes al acertar ' +
     '**8 de las últimas 10**, con cada onda nueva bien **2 veces**. La dificultad cambia el **contexto**: de una nota larga a una ' +
     'melodía dentro de un beat.',
   pregunta: '¿Qué onda es?',
   requiere: '13.1',
+  // El nivel 4 (lo que se suma) es de la P3.2.
+  requiereNivel: { 4: '13.2' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
@@ -92,7 +113,7 @@ export const modoTimbre = {
   },
   preguntaNivel: (nivel) => nivelDe(nivel).nombre,
   nombreItem: nombreDe,
-  opciones: (nivel) => RESPUESTAS.filter((r) => nivelDe(nivel).ids.includes(r.id)).map((r) => ({ ...r })),
+  opciones: (nivel) => TODAS.filter((r) => nivelDe(nivel).ids.includes(r.id)).map((r) => ({ ...r })),
   generar(nivel, ajustes = {}, anterior, ctx = {}) {
     const item = elegirPesado(nivelDe(nivel).ids, ctx)
     const suena = contexto(ajusteAbsoluto(ajustes, 'dificultad'))

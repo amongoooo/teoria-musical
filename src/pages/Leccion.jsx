@@ -18,6 +18,8 @@ import SubidaEjercicio from '../components/exercises/SubidaEjercicio.jsx'
 import TransicionEjercicio from '../components/exercises/TransicionEjercicio.jsx'
 import ArmaOnda from '../components/exercises/ArmaOnda.jsx'
 import AnchoEjercicio from '../components/exercises/AnchoEjercicio.jsx'
+import CapasEjercicio from '../components/exercises/CapasEjercicio.jsx'
+import SeparaEjercicio from '../components/exercises/SeparaEjercicio.jsx'
 import RespiraEjercicio from '../components/exercises/RespiraEjercicio.jsx'
 import LanzarEco from '../components/exercises/LanzarEco.jsx'
 import PasoGeneros from '../components/pasos/PasoGeneros.jsx'
@@ -89,6 +91,8 @@ export const PASOS = {
   transicion: TransicionEjercicio,
   armar: ArmaOnda,
   ancho: AnchoEjercicio,
+  capas: CapasEjercicio,
+  separa: SeparaEjercicio,
 }
 
 /**

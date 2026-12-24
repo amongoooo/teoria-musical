@@ -942,3 +942,17 @@ Propuesta aprobada: https://claude.ai/artifact/7SGCcR1hUhSCLAiAc7Y1sf («sí, co
 - **Nombres de los plugins**: las siete formas de 3x Osc, en el manual de FL; los tres osciladores de Serum 2 más el de sub y el de ruido, en «What's New» de Xfer. Vistos por el buscador. No se confirmó cómo se llama en Serum 2 la tabla con las formas básicas ni su modo de PWM: la lección los describe sin nombrarlos.
 - **Cuenta del avance corregida**: el plan de Producción tiene 13 lecciones de Sound design y **8** de Mezcla y máster; el «15» que se usaba era el número interno del módulo. Total: 97, no 104.
 - **Pruebas**: `docs/pruebas/ondas.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro; `SOLO=audio,claro`): **Todo bien**; también `modulacion`, `saturacion`, `efectos`, `ver-sonido` y el código de tu camino. No se comprobó de oído.
+
+
+## P3.2 «Osciladores juntos» y el nivel 4 de Timbre (2026-12-24)
+
+Propuesta aprobada: https://claude.ai/artifact/KbmZY6ACCKfJDVKmf6ghrm («sí, como recomiendas»). Lección `13.2` (requiere 13.1), 15 pasos y el reto.
+
+- **Capas** (`theory/capas.js`, `audio/ondas.js`): una `onda` puede ser varios osciladores con octava, semitonos, cents, voces, lados y volumen. La energía de la suma se calcula por armónicos (los que caen en la misma frecuencia se suman) y se iguala a la de una onda sola: medido, menos de 1 dB entre todas. Con las mismas capas, `osciladorVivo` solo mueve sus perillas (arrastrar no corta el sonido).
+- **Unísono**: los lugares de las voces no van parejos (si no, laten todas juntas) y cada una arranca en otro punto de la vuelta. Con menos de 1 cent suena una sola.
+- **Paneo**: el `StereoPanner` va con `channelCount = 1`; como estéreo subía hasta 6 dB.
+- **Interacciones nuevas**: L22 (`RecetasEncimadas.jsx`), S19 (paso `capas`, `CapasEjercicio.jsx`) y S20 (paso `separa`, `SeparaEjercicio.jsx`; igualar = S7). Dibujos en `DibujoVoces.jsx`; `CasillasZona.jsx` para las zonas.
+- **Decisiones**: afinar de oído puntúa, a 3 cents o menos; igualar el unísono vale a 1,5 veces o menos; abrir a los lados se escucha, no se pregunta.
+- **Timbre, nivel 4** «¿Qué le sumaron?» (`requiereNivel: { 4: '13.2' }`): nada, una octava, otra desafinada (16 cents) o unísono (7 voces, 34 cents).
+- **Nombres de los plugins**: afinación gruesa y fina de 3x Osc, en el manual de FL. Unison y Detune salen en el manual de Serum 1; no se pudo leer el de Serum 2, donde solo se confirmaron sus tres osciladores y el Sub.
+- **Pruebas**: `docs/pruebas/osciladores.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro; `SOLO=audio,claro`): **Todo bien**; también `ondas`, `ver-sonido`, `camino` y el código de tu camino. No se comprobó de oído.
