@@ -5,6 +5,25 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-24-mueve',
+    fecha: '24 dic 2026',
+    titulo: 'Sonidos que hablan',
+    cosas: [
+      {
+        texto: '**P3.5**: la envolvente ahora mueve el filtro y la altura. Haz un bajo que dice **«wow»** y convierte un seno en un bombo.',
+        donde: { etiqueta: 'Abrir la P3.5', href: '#/leccion/13.5' },
+      },
+      {
+        texto: 'Tu **Sintetizador** ya mueve el filtro: en Envolvente, elige **Filtro**. Trae dos sonidos nuevos, Wow y Amanecer. Se abre con la P3.5.',
+        donde: { etiqueta: 'Abrir Herramientas', href: '#/herramientas' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 7: ¿qué se mueve? Se abre con la P3.5.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+    ],
+  },
+  {
     id: '2026-12-24-sintetizador',
     fecha: '24 dic 2026',
     titulo: 'Tu propio Sintetizador',

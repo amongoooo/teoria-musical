@@ -826,3 +826,17 @@ sierra con el filtro en 3 kHz), `loopEnv('acordes' | 'golpes' | 'linea' | 'rapid
   - `{ tipo: 'explorar', instruccion, env, partes: ['a' | 'd' | 's' | 'r'], frase, clic, zonas: [{ nombre, a: [de, a], d, s, r }], tituloBien, mensaje }`
   - `{ tipo: 'igualar', instruccion, frase, rondas: [{ env, partes, inicial, explicacion }] }`
   - `{ tipo: 'arreglar', falla: 'llega' | 'enciman' | 'pluck', instruccion, env, partes, frase, beat, solucion, avisos, tituloBien, tituloMal, explicacion }`
+
+## Lo que la envolvente mueve (P3.5)
+
+Cuentas en `theory/mueve.js`. En una `onda`: `filtro.mueve: { a, d, s, r, cant }` (`cant` = octavas desde el corte, −5…5) y `caida: { semis, t }` (la
+nota empieza más aguda y cae a su lugar; solo ondas simples, sin `capas`). Atajos: `conCamino(mueve, { vol, corte, reso, pend, sigue, igual })`,
+`conCaida(caida, vol)`, `bombo(caida)` y `loopBombo(onda, { beat, vueltas, etiqueta })`; frases nuevas de `loopEnv`: `grave`, `larga` y `amanecer`.
+`ronda.onda` con cualquiera de los dos dibuja su camino en la respuesta.
+
+- Paso **`envolvente`** con **`objetivo.filtro: { corte, reso, vol }`** (S23; `dedo` = L25; `igualar` = S7): la envolvente mueve el corte. Las partes
+  suman `cant` (la A, arriba y abajo) y `corte` (perilla; va en `env.corte`); las zonas, `cant`. En `dedo`, `partes: { a: 'Se abre', … }` = sus nombres.
+  - `arreglar` con `falla: 'abierto' | 'amanece'`, o `'antes'` con `filtro.mueve` (el filtro ya está puesto y se arregla el **volumen**).
+- Paso **`caida`** (S24), `objetivo`:
+  - `{ tipo: 'explorar', instruccion, caida, zonas: [{ nombre, semis: [de, a], t: [de, a] }], tituloBien, mensaje }`
+  - `{ tipo: 'arreglar', falla: 'bombo', instruccion, caida, solucion, avisos: { laser, clic, tono }, tituloBien, tituloMal, explicacion }`

@@ -58,16 +58,23 @@ export const FRASES = {
   rapida: [['A4', 0, 1], ['C5', 2, 1], ['E5', 4, 1], ['D5', 6, 1], ['C5', 8, 1], ['E5', 10, 1], ['D5', 12, 1], ['B4', 14, 1]],
   rebote: [[LAm, 0, 2], [LAm, 3, 2], [LAm, 6, 2], [FA, 8, 2], [FA, 11, 2], [FA, 14, 2]],
   bajo: [['A2', 0, 3], ['A2', 4, 2], ['C3', 8, 3], ['G2', 12, 3]],
+  // P3.5: notas graves que duran, para oír cómo se mueve algo dentro de cada una.
+  grave: [['A2', 0, 4], ['C3', 5, 4], ['G2', 10, 5]],
+  larga: [['A2', 0, 7.2], ['G2', 8, 7.2]],
+  // Un pad que entra medio compás antes del beat (dos compases).
+  amanecer: [[LAm, 0, 29]],
 }
 const BEAT = [
   ...[0, 7, 10].map((inicio) => ({ nota: 'kick', inicio, duracion: 1, velocity: 0.7 })),
   ...[4, 12].map((inicio) => ({ nota: 'snare', inicio, duracion: 1, velocity: 0.55 })),
   ...[0, 2, 4, 6, 8, 10, 12, 14].map((inicio) => ({ nota: 'hat', inicio, duracion: 1, velocity: 0.35 })),
 ]
+/** Las frases que duran más de un compás, con su beat (dónde empieza). */
+const LARGAS = { amanecer: { tiempos: 8, beat: [...BEAT, ...BEAT.filter((e) => e.inicio < 8).map((e) => ({ ...e, inicio: e.inicio + 16 }))].map((e) => ({ ...e, inicio: e.inicio + 8 })) } }
 /** Una frase con esa onda, sola o sobre un beat. */
 export const loopEnv = (frase, onda, { beat = false, vueltas = 1, etiqueta } = {}) => ({
-  groove: [...FRASES[frase].map(([nota, inicio, duracion]) => ({ nota, inicio, duracion, velocity: beat ? 0.6 : 0.8, inst: 'onda', onda })), ...(beat ? BEAT : [])],
-  tiempos: 4,
+  groove: [...FRASES[frase].map(([nota, inicio, duracion]) => ({ nota, inicio, duracion, velocity: beat ? 0.6 : 0.8, inst: 'onda', onda })), ...(beat ? (LARGAS[frase]?.beat ?? BEAT) : [])],
+  tiempos: LARGAS[frase]?.tiempos ?? 4,
   porTiempo: 4,
   bpm: 90,
   compases: vueltas,
@@ -82,8 +89,10 @@ const lejos = (x, y) => Math.log(x / y) / Math.log(1.8)
 /** S7: cómo es el original frente al tuyo (lo que anda más lejos), o null = igual. `partes`: las que se mueven. */
 export function fallaIgualar(tuyo, original, partes) {
   // [si el tuyo va de más, si va de menos]
-  const nombres = { a: ['aPega', 'aEntra'], d: ['dRapido', 'dLento'], s: ['sBajo', 'sAlto'], r: ['rCorto', 'rLargo'] }
-  const lista = partes.map((k) => [k, k === 's' ? (tuyo.s - original.s) / 0.15 : lejos(tuyo[k], original[k])]).filter(([, x]) => Math.abs(x) > 1)
+  const nombres = { a: ['aPega', 'aEntra'], d: ['dRapido', 'dLento'], s: ['sBajo', 'sAlto'], r: ['rCorto', 'rLargo'], cant: ['cMenos', 'cMas'] }
+  // `cant` (P3.5): la cantidad, en octavas.
+  const TOLERA = { s: 0.15, cant: 0.8 }
+  const lista = partes.map((k) => [k, TOLERA[k] ? (tuyo[k] - original[k]) / TOLERA[k] : lejos(tuyo[k], original[k])]).filter(([, x]) => Math.abs(x) > 1)
   if (!lista.length) return null
   const [k, x] = lista.sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0]
   return nombres[k][x > 0 ? 0 : 1]
