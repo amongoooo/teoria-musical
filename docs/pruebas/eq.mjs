@@ -60,7 +60,7 @@ const { aPerilla } = await import('../../src/audio/efectos.js')
   comprobar(r, 'modo: nombres', m.nombreItem('barro-') === 'Barro (bajó)' && m.nombreItem('presencia') === 'Presencia (2–6k Hz)', `${m.nombreItem('barro-')} · ${m.nombreItem('presencia')}`)
 }
 
-for (const tema of ['claro', 'oscuro']) {
+for (const tema of process.env.SOLO?.split(',') ?? ['claro', 'oscuro']) {
   const r = (resultados[tema] = {})
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
   const page = await browser.newPage({ viewport: { width: 375, height: 740 }, deviceScaleFactor: carpeta ? 2 : 1, hasTouch: true })
