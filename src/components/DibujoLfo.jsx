@@ -15,10 +15,10 @@ export const destinoDe = (l) => (l.filtro ? 'filtro' : l.altura ? 'altura' : l.v
  *  - lfo, destino, corte (Hz, si mueve el filtro) · tiempo (s) y tiempos: lo que se ve, con una línea por tiempo; sin `tiempo`, dos
  *    vueltas y sin líneas
  *  - onCresta({ hz, cant }): se arrastra la cresta; de lado, más rápido o más lento; hacia afuera, más cantidad. `mover`: cuáles
- *  - vivo(): la nota que se oye, { x, dura, desde }, o null · otra: otro LFO detrás, punteado · chica: para respuestas y opciones
+ *  - vivo(): la nota que se oye, { x, dura, desde }, o null · otra: otro LFO detrás, punteado · chica: para respuestas y opciones · baja: menos alta
  */
-export default function DibujoLfo({ lfo, destino = destinoDe(lfo), corte = 260, tiempo = null, tiempos = 4, color = 'var(--color-produccion)', onCresta, mover = ['hz', 'cant'], vivo, otra = null, chica = false }) {
-  const [W, H, base, cielo, m] = chica ? [120, 66, 58, 8, 6] : [300, 156, 128, 24, 16]
+export default function DibujoLfo({ lfo, destino = destinoDe(lfo), corte = 260, tiempo = null, tiempos = 4, color = 'var(--color-produccion)', onCresta, mover = ['hz', 'cant'], vivo, otra = null, chica = false, baja = false }) {
+  const [W, H, base, cielo, m] = chica ? [120, 66, 58, 8, 6] : baja ? [300, 124, 98, 22, 16] : [300, 156, 128, 24, 16]
   const largo = tiempo ? tiempo * tiempos : 2 / lfo.hz
   const x = (t) => m + (t / largo) * (W - 2 * m)
   const medio = (base + cielo) / 2

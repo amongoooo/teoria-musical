@@ -69,22 +69,25 @@ export const entraDePerilla = (p) => p * p * ENTRA_MAX
 
 // --- El volumen a la salida del filtro ---
 const guardadas = new Map()
+/** En el Sintetizador, varias teclas abren su filtro a la vez: un poco menos, para no pasarse del techo. */
+const A_LA_VEZ = 0.88
 /** Uno solo: el que aguanta la resonancia en todo el camino (el del LFO y el de la envolvente juntos). */
 export function salidaLfo(onda, hz) {
   const { mueve, igual, ...filtro } = onda.filtro
-  if (qDe(filtro.reso) <= 1.4) return 1
+  const menos = onda.tope ? A_LA_VEZ : 1
+  if (!igual && qDe(filtro.reso) <= 1.4) return menos
   const [m, l] = [mueve?.cant ?? 0, onda.lfo.filtro]
-  const clave = JSON.stringify([onda.forma, onda.ancho, onda.capas, onda.tope, filtro, m, l, Math.round(hz * 10)])
+  const clave = JSON.stringify([onda.forma, onda.ancho, onda.capas, onda.tope, igual, filtro, m, l, Math.round(hz * 10)])
   let v = guardadas.get(clave)
   if (v === undefined) {
     const lados = [0, m, l, m + l]
     const [de, a] = [Math.min(...lados), Math.max(...lados)]
-    const en = (o) => nivelSalida({ ...onda, filtro: { ...filtro, sigue: 0, corte: llegaA(corteEn(filtro, hz), o) } }, hz)
+    const en = (o) => nivelSalida({ ...onda, filtro: { ...filtro, igual, sigue: 0, corte: llegaA(corteEn(filtro, hz), o) } }, hz)
     v = Math.min(...Array.from({ length: 7 }, (_, i) => en(de + ((a - de) * i) / 6)))
     if (guardadas.size > 60) guardadas.delete(guardadas.keys().next().value)
     guardadas.set(clave, v)
   }
-  return v
+  return v * menos
 }
 
 // --- Sonidos ---

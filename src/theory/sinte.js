@@ -1,12 +1,14 @@
 // EL SINTETIZADOR (#/sintetizador; se abre con la P3.4; propuesta aprobada: https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR):
 // un sonido = hasta tres ondas (P3.1, P3.2), un filtro (P3.3) y una envolvente (P3.4). Sin navegador. Crece con las lecciones que
-// siguen: ya la envolvente del filtro (P3.5; `mueve`, theory/mueve.js), luego el LFO (P3.6)…
+// siguen: la envolvente del filtro (P3.5; `mueve`, theory/mueve.js) y el LFO (P3.6; `lfo`, theory/lfo.js); luego, las wavetables (P3.7)…
 //
 // Un sonido: { id, nombre, capas: [{ forma, octava, nivel, voces, sep }] × 3 (nivel 0 = apagada), filtro: { tipo, corte, reso, sigue,
-// pend }, env: { a, d, s, r }, mueve: { a, d, s, r, cant } (cant 0 = el filtro no se mueve), frase: 'melodia' | 'acordes', octava }
+// pend }, env: { a, d, s, r }, mueve: { a, d, s, r, cant } (cant 0 = el filtro no se mueve),
+// lfo: { forma, hz, filtro, altura, volumen, entra, aTempo, porNota } (las tres cantidades en 0 = no mueve nada), frase: 'melodia' | 'acordes', octava }
 import { CUANTAS } from './capas.js'
 import { RANGO_ENV } from './envolvente.js'
 import { RANGO_CORTE, TIPOS_FILTRO } from './filtro.js'
+import { ENTRA_MAX, FORMAS_LFO, RANGO_HZ, prendido } from './lfo.js'
 import { RANGO_CANT } from './mueve.js'
 import { FORMAS_ONDA, dibujoOnda, parcialesDe, rmsDe } from './ondas.js'
 
@@ -21,13 +23,17 @@ const capa = (forma, octava = 0, nivel = 1, voces = 1, sep = 12) => ({ forma, oc
 const tres = (lista) => [0, 1, 2].map((i) => lista[i] ?? capa('seno', 0, 0))
 /** La envolvente del filtro de un sonido que aún no la usa: lista para un pluck, con la cantidad en cero. */
 const QUIETA = [0.005, 0.35, 0, 0.3, 0]
-const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, [ma, md, ms, mr, cant] = QUIETA) => ({
+/** Lo que dura un tiempo de las frases (s): con «A tempo», el LFO se mide con él. */
+export const TIEMPO_SINTE = 60 / 72
+const SIN_LFO = { forma: 'seno', hz: 2 / TIEMPO_SINTE, filtro: 0, altura: 0, volumen: 0, entra: 0, aTempo: true, porNota: true }
+const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, [ma, md, ms, mr, cant] = QUIETA, lfo = {}) => ({
   id,
   nombre,
   capas: tres(capas),
   filtro: { tipo: 'bajos', corte: 12000, reso: 0, sigue: 0, pend: 12, ...filtro },
   env: { a, d, s, r },
   mueve: { a: ma, d: md, s: ms, r: mr, cant },
+  lfo: { ...SIN_LFO, ...lfo },
   frase,
   octava,
 })
@@ -41,16 +47,20 @@ export const SONIDOS = [
   crear('lead', 'Lead', [capa('sierra', 0, 1, 3, 16), capa('cuadrada', 0, 0.5)], { corte: 6500, reso: 0.15 }, [0.015, 0.4, 0.7, 0.25], 'melodia', 4),
   crear('wow', 'Wow', [capa('sierra')], { corte: 260, reso: 0.5, sigue: 0.5, pend: 24 }, [0.004, 0.5, 0.8, 0.12], 'melodia', 2, [0.09, 0.5, 0.08, 0.2, 4]),
   crear('amanecer', 'Amanecer', [capa('sierra', 0, 1, 2, 18)], { corte: 280, reso: 0.15, pend: 24 }, [0.25, 0.8, 0.9, 1.2], 'acordes', 3, [1.1, 1.5, 0.8, 1.5, 3.6]),
+  crear('wobble', 'Wobble', [capa('sierra'), capa('cuadrada', -1, 0.6)], { corte: 180, reso: 0.4, pend: 24 }, [0.004, 0.4, 0.95, 0.1], 'melodia', 2, QUIETA, { filtro: 4.2 }),
+  crear('canta', 'Canta', [capa('sierra', 0, 0.8), capa('cuadrada', 0, 0.3)], { corte: 2400, reso: 0.1, sigue: 0.5 }, [0.04, 0.4, 0.85, 0.3], 'melodia', 4, QUIETA, { hz: 5.4, altura: 0.35, entra: 0.7, aTempo: false }),
   crear('vacio', 'Vacío', [capa('sierra')], { corte: 12000 }, [0.005, 0.2, 1, 0.08], 'melodia', 3),
 ]
 /** Los que ya mueven el filtro: salen con la P3.5. */
 export const CON_MUEVE = SONIDOS.filter((s) => s.mueve.cant).map((s) => s.id)
+/** Los que traen LFO: salen con la P3.6. */
+export const CON_LFO = SONIDOS.filter((s) => prendido(s.lfo)).map((s) => s.id)
 export const SONIDO = Object.fromEntries(SONIDOS.map((s) => [s.id, s]))
 
 /** La `onda` que toca audio/ondas.js. `tope`: bajarle a una onda se oye, y sumarle no pasa de una sola. */
-export const ondaSinte = ({ capas, filtro, env, mueve }) => {
+export const ondaSinte = ({ capas, filtro, env, mueve, lfo }) => {
   const suenan = capas.filter((c) => c.nivel >= APAGADA)
-  return { capas: suenan.length ? suenan : [{ ...capas[0], nivel: 0 }], tope: true, filtro: mueve?.cant ? { ...filtro, mueve } : filtro, env }
+  return { capas: suenan.length ? suenan : [{ ...capas[0], nivel: 0 }], tope: true, filtro: mueve?.cant ? { ...filtro, mueve } : filtro, env, lfo }
 }
 
 /** Las frases, en semicorcheas y para la octava 3: [nota, inicio, duración]. */
@@ -58,14 +68,16 @@ const FRASES = {
   melodia: { bpm: 72, notas: [['A3', 0, 1.4], ['C4', 2, 0.9], ['E4', 3, 1.8], ['D4', 6, 1.4], ['C4', 8, 0.9], ['E4', 9, 1.8], ['G4', 12, 1.4], ['E4', 14, 1.4]] },
   acordes: { bpm: 36, notas: [[['A3', 'C4', 'E4'], 0, 3.2], [['A3', 'C4', 'F4'], 4, 3.2], [['G3', 'C4', 'E4'], 8, 3.2], [['G3', 'B3', 'D4'], 12, 3.2]] },
 }
+/** Con el LFO, notas largas: que alcance a dar varias vueltas. */
+const LARGA = { bpm: 72, tiempos: 8, notas: [['A3', 0, 7.4], ['C4', 8, 7.4], ['G3', 16, 7.4], ['E3', 24, 7.4]] }
 const subir = (nota, n) => nota.replace(/-?\d+$/, (o) => Number(o) + n)
 /** La frase de un sonido, en su octava. */
-export function fraseSinte({ frase, octava }, onda) {
-  const { bpm, notas } = FRASES[frase]
+export function fraseSinte({ frase, octava, lfo }, onda) {
+  const { bpm, notas, tiempos = 4 } = frase === 'melodia' && prendido(lfo) ? LARGA : FRASES[frase]
   const sube = (n) => subir(n, octava - 3)
   return {
     groove: notas.map(([nota, inicio, duracion]) => ({ nota: Array.isArray(nota) ? nota.map(sube) : sube(nota), inicio, duracion, velocity: 0.6, inst: 'onda', onda })),
-    tiempos: 4,
+    tiempos,
     porTiempo: 4,
     bpm,
     onda,
@@ -125,6 +137,17 @@ export function limpiarSonido(s) {
     env: tiempos(s.env, v.env),
     // Los guardados antes de la P3.5 no la traen: el filtro se queda quieto y suenan igual.
     mueve: { ...tiempos(s.mueve, v.mueve), cant: entre(s.mueve?.cant, -RANGO_CANT, RANGO_CANT, 0) },
+    // Ni antes de la P3.6 esta: con las cantidades en 0, tampoco cambian.
+    lfo: {
+      forma: deLista(s.lfo?.forma, FORMAS_LFO, 'seno'),
+      hz: entre(s.lfo?.hz, ...RANGO_HZ, SIN_LFO.hz),
+      filtro: entre(s.lfo?.filtro, -RANGO_CANT, RANGO_CANT, 0),
+      altura: entre(s.lfo?.altura, 0, 12, 0),
+      volumen: entre(s.lfo?.volumen, 0, 1, 0),
+      entra: entre(s.lfo?.entra, 0, ENTRA_MAX, 0),
+      aTempo: s.lfo?.aTempo !== false,
+      porNota: s.lfo?.porNota !== false,
+    },
     frase: deLista(s.frase, Object.keys(FRASES), 'melodia'),
     octava: Math.round(entre(s.octava, ...OCTAVAS, 3)),
   }

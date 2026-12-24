@@ -219,7 +219,7 @@ function Arreglar({ paso, leccionId, ...visor }) {
 /** «A tempo» (o cualquier interruptor del LFO). */
 export function BotonTempo({ puesto, onClick, id = 'aTempo', children = 'A tempo' }) {
   return (
-    <Pulsable data-modo-lfo={id} aria-pressed={puesto} disabled={!onClick} onClick={onClick} className={`min-h-12 rounded-xl border-2 px-1 text-base font-semibold ${puesto ? 'border-zinc-900 bg-zinc-100 text-zinc-900' : 'border-zinc-200 bg-white text-zinc-600'}`}>
+    <Pulsable data-modo-lfo={id} aria-pressed={puesto} disabled={!onClick} onClick={onClick} className={`min-h-12 rounded-xl border-2 px-1 text-base leading-tight font-semibold ${puesto ? 'border-zinc-900 bg-zinc-100 text-zinc-900' : 'border-zinc-200 bg-white text-zinc-600'}`}>
       {children}
     </Pulsable>
   )

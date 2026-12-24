@@ -14,6 +14,10 @@ export const NOVEDADES = [
         donde: { etiqueta: 'Abrir la P3.6', href: '#/leccion/13.6' },
       },
       {
+        texto: 'Tu **Sintetizador** gana la pestaña **LFO**, con dos sonidos nuevos: Wobble y Canta. Se abre con la P3.6.',
+        donde: { etiqueta: 'Abrir Herramientas', href: '#/herramientas' },
+      },
+      {
         texto: '**Timbre** tiene nivel 8: ¿cada cuánto se mueve? Se abre con la P3.6.',
         donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
       },

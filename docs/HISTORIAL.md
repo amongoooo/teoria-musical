@@ -1039,3 +1039,16 @@ Propuesta aprobada: https://claude.ai/artifact/EqW5wwjWRoSnSaN8EhXfuK («sí, co
 - **Al probar salió**: las cantidades con zona muerta dejaban trabada la perilla con el teclado; el imán en cero quedó solo en el dibujo. A tempo, la perilla salta de figura en figura.
 - **Fuera**: formas dibujadas a mano, un segundo LFO y un LFO que mueva a otro.
 - **Pruebas**: `docs/pruebas/lfo.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 9 partes): **Todo bien**; también `mueve`. No se comprobó de oído.
+
+
+## El LFO del Sintetizador (2026-12-24)
+
+Segunda entrega de la P3.6 (misma propuesta: https://claude.ai/artifact/EqW5wwjWRoSnSaN8EhXfuK). Sale al terminar la P3.6 (o en modo administrador).
+
+- **Pestaña LFO**: a dónde va (Filtro · Altura · Volumen, cada uno con su cantidad a la vista), el dibujo de un compás con la cresta que se arrastra, cuatro formas, las perillas Velocidad, Cantidad y Entrada, y **A tempo** y **Por nota**. A tempo se mide con el pulso de las frases (72 BPM).
+- **Pestaña Filtro**: la curva también se mueve con el LFO; el oro enseña hasta dónde llegan la envolvente y el LFO juntos.
+- **El sonido** guarda `lfo: { forma, hz, filtro, altura, volumen, entra, aTempo, porNota }`; los guardados de antes quedan con las cantidades en 0. Sonidos nuevos: **Wobble** y **Canta**.
+- **Melodía**: con el LFO prendido toca cuatro notas largas, para que alcance a dar varias vueltas.
+- **Volumen**: el Wobble con la frase y cuatro teclas se pasaba del techo (1,01) porque todas abren su filtro a la vez; en el Sintetizador, con el LFO en el filtro, todo sale 1 dB más bajo (`A_LA_VEZ`) y queda en 0,89.
+- **Fuera**: el tablero de cables en la herramienta, un segundo LFO y formas propias.
+- **Pruebas**: `docs/pruebas/sintetizador.mjs` (ahora 10 partes): **Todo bien**; también las cuentas y el audio de `ondas`, `osciladores`, `filtro` y `envolvente`. No se comprobó de oído ni en un teléfono de verdad.
