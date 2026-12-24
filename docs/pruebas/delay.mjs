@@ -54,7 +54,7 @@ const PASOS = 16
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('espacio')
-  comprobar(r, 'Espacio: 6 niveles, el 6 con la 14.8', m.niveles === 6 && m.requiereNivel[6] === '14.8')
+  comprobar(r, 'Espacio: 7 niveles, el 6 con la 14.8', m.niveles === 7 && m.requiereNivel[6] === '14.8')
   const raros = []
   const salieron = new Set()
   for (let d = 1; d <= 5; d++)

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { golpeAhora, playNotes } from '../audio/engine.js'
 import { eventosSonido, notasDe, reproducir } from '../audio/sonido.js'
 import { PERCUSION, esPercusion, formaGroove } from '../theory/bateria.js'
+import { SR, contorno, muestrasDe } from '../theory/cortes.js'
 import { midi, nombre, notaDesdeMidi } from '../theory/notas.js'
 import { oscuro, tinta } from '../ui/color.js'
 import { Metronomo } from '../ui/Iconos.jsx'
@@ -17,6 +18,7 @@ import { Pad } from './PiezasRitmo.jsx'
 //    lleva piano, también el teclado.
 //  - notas: un teclado de las octavas que usa, con las notas del sonido marcadas; cada una se enciende (celeste = lo que
 //    suena) y abajo su nombre. Tocar una tecla la hace sonar.
+//  - bufer (P2.11): el contorno de un sonido calculado (al revés, la cola va primero), con su cabezal.
 //  - frecuencia: la onda, más apretada cuanto más aguda, que corre mientras suena.
 
 const ORDEN_GOLPES = ['kick', 'snare', 'clap', 'hat', 'ohat', 'tom', 'cencerro']
@@ -24,6 +26,7 @@ const ORDEN_GOLPES = ['kick', 'snare', 'clap', 'hat', 'ohat', 'tom', 'cencerro']
 /** Lo que el sonido trae para ver: { groove?: { bpm, tiempos, golpes, compases }, notas?: [midi…], frecuencia? }. */
 export function partesSonido(sonido) {
   if (sonido.frecuencia) return { frecuencia: sonido.frecuencia }
+  if (sonido.bufer) return { onda: { barras: contorno(muestrasDe(sonido.bufer), 72), duracion: muestrasDe(sonido.bufer).length / SR } }
   const eventos = eventosSonido(sonido)
   const tonos = [...new Set(eventos.flatMap(notasDe).filter((n) => !esPercusion(n)).map(midi))].sort((a, b) => a - b)
   const partes = { notas: tonos.length ? tonos : null }
@@ -86,6 +89,7 @@ export function VerSonido({ sonido, partes, vista, color, sonando, encender, set
       {partes.groove && <VerMetronomo groove={partes.groove} pulso={vista.pulso} color={color} setPulso={setPulso} />}
       {partes.groove?.golpes.length > 0 && <Pads golpes={partes.groove.golpes} vista={vista} color={color} encender={encender} />}
       {partes.notas && <TecladoSonido notas={partes.notas} vista={vista} color={color} encender={encender} />}
+      {partes.onda && <Contorno onda={partes.onda} sonando={sonando} color={color} />}
       {partes.frecuencia && <Onda hz={partes.frecuencia} sonando={sonando} />}
     </div>
   )
@@ -234,6 +238,28 @@ function Onda({ hz, sonando }) {
       >
         <polyline points={puntos} fill="none" style={{ stroke: 'var(--color-sky-500)' }} strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
       </motion.svg>
+    </div>
+  )
+}
+
+/** El contorno de un sonido calculado; mientras suena, lo recorre un cabezal. */
+function Contorno({ onda, sonando, color }) {
+  const n = onda.barras.length
+  return (
+    <div className="relative h-16 overflow-hidden rounded-2xl bg-zinc-100" data-contorno>
+      <svg viewBox={`0 0 ${n * 4} 60`} preserveAspectRatio="none" className="absolute inset-0 size-full px-2" aria-hidden>
+        {onda.barras.map((h, i) => (
+          <rect key={i} x={i * 4 + 0.6} width="2.8" y={30 - Math.max(0.8, h * 26)} height={Math.max(1.6, h * 52)} rx="1" style={{ fill: color }} />
+        ))}
+      </svg>
+      {sonando && (
+        <motion.span
+          className="absolute inset-y-0 w-0.5 rounded-full bg-sky-500"
+          initial={{ left: '2%' }}
+          animate={{ left: '98%' }}
+          transition={{ duration: onda.duracion, ease: 'linear', delay: 0.05 }}
+        />
+      )}
     </div>
   )
 }

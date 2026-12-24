@@ -8,7 +8,7 @@ import { canal, haySolo, soloCanales } from './canales.js'
 import { SALAMANDER_NOTES, SALAMANDER_URL } from './salamander.js'
 import { callarVoz, silabaVoz } from './voz.js'
 import { cargarDinamicaFina } from './dinamicaFina.js'
-import { acordePad } from './pad.js'
+import { acordePad, callarPad } from './pad.js'
 
 /** Estado: 'loading' | 'ready' | 'fallback' */
 let status = 'loading'
@@ -183,6 +183,7 @@ export function releaseAll() {
   callar808()
   callarVoz()
   callarSoplido()
+  callarPad()
   lead?.releaseAll()
   if (sampler && status === 'ready') sampler.releaseAll()
   if (synth) synth.releaseAll()

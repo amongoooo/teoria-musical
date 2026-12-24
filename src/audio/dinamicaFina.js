@@ -13,6 +13,9 @@
 //    llave lo dispara: baja en `ataque` y vuelve en `release` con forma de curva. Cuánto baja: `baja` (dB) o, sin ella,
 //    lo que sale del `umbral` y el `ratio` con la fuerza de ese golpe. Con `sigue`, se queda abajo mientras la llave
 //    siga por encima del umbral (la voz que aparta su propia reverb). La misma cuenta, dibujada: theory/sidechain.js.
+//  - MODULA (P2.11): un LFO que mueve el volumen, el lado, un filtro, una copia retrasada (vibrato, flanger, chorus) o los
+//    huecos de un phaser. Va aquí porque el delay del navegador no deja una copia con feedback a menos de 3 ms. Los
+//    números que recibe salen de `ajustesModula` (theory/modulacion.js), los mismos del dibujo. Informa su `fase`.
 // Con `quita: true` suena solo LO QUE QUITA el efecto (el «Delta» o «Listen» de los plugins).
 // El procesador informa ~80 veces por segundo de lo que hace (`estado`): nivel que entra (el del detector), nivel que
 // sale, la ganancia (dB, transitorio), si la puerta está abierta y cuánto baja (de-esser).
@@ -71,6 +74,17 @@ export function definirProcesador(registrar, Base, sr) {
       this.red = 0
       this.r = 0
       this.pico = 0
+      // Modula: la vuelta del LFO, la línea de retraso de cada canal (0,4 s) y los estados de los filtros.
+      this.lfo = 0
+      if (this.modo === 'modula') {
+        this.linea = [new Float32Array(Math.ceil(sr * 0.4)), new Float32Array(Math.ceil(sr * 0.4))]
+        this.w = 0
+        this.bajos = [[0, 0], [0, 0]]
+        this.svf = [[0, 0], [0, 0]]
+        this.etapas = [0, 1].map(() => Array.from({ length: 6 }, () => [0, 0]))
+        this.vuelve = [0, 0]
+        this.suave = { ...this.m }
+      }
       // Coeficientes [subida, bajada] de cada seguidor.
       this.k = {
         f: [coef(0.0005), coef(0.08)],
@@ -111,6 +125,9 @@ export function definirProcesador(registrar, Base, sr) {
         this.avance = Math.min(1, (v.muestreo ?? sr) / sr)
         this.mezcla = v.mezcla ?? 1
         this.pre = v.pre ?? 1
+      } else if (this.modo === 'modula') {
+        this.m = { velocidad: 0, prof: 0, ms: 0, vaiven: 0, feedback: 0, seco: 1, mojado: 0, salida: 1, desfase: 0, graves: 0, centro: 1000, octavas: 0, ...v }
+        this.kGraves = this.m.graves ? 1 - Math.exp((-2 * Math.PI * this.m.graves) / sr) : 0
       } else if (this.modo === 'llave') {
         this.umbral = v.umbral ?? -24
         this.ratio = Math.max(1, v.ratio ?? 4)
@@ -152,6 +169,16 @@ export function definirProcesador(registrar, Base, sr) {
             if (nueva) this.quieta[ch] = Math.round(xi * this.q) / this.q
             salida[ch][i] = (1 - this.mezcla) * xi + this.mezcla * this.quieta[ch]
           }
+          continue
+        }
+        if (this.modo === 'modula') {
+          const { m, suave } = this
+          // Lo que se gira llega en ~30 ms (un salto en el retraso truena).
+          for (const c of ['prof', 'ms', 'vaiven', 'feedback', 'seco', 'mojado', 'salida', 'octavas']) suave[c] += (m[c] - suave[c]) * 0.0008
+          this.lfo += m.velocidad / sr
+          if (this.lfo >= 1) this.lfo -= 1
+          for (let ch = 0; ch < canales; ch++) salida[ch][i] = this.modular(x(ch, i), ch, Math.sin(2 * Math.PI * (this.lfo + ch * m.desfase)))
+          this.w = (this.w + 1) % this.linea[0].length
           continue
         }
         if (this.modo === 'llave') {
@@ -265,7 +292,7 @@ export function definirProcesador(registrar, Base, sr) {
       if (this.modo === 'bits') return this.vivo
       this.cuenta += n
       if (this.port && this.cuenta >= 512) {
-        this.port.postMessage({ entra: aDb(this.mEntra), sale: aDb(this.mSale), ganancia: this.mGan, abierta: this.mGan > 0, reduccion: this.mRed })
+        this.port.postMessage({ entra: aDb(this.mEntra), sale: aDb(this.mSale), ganancia: this.mGan, abierta: this.mGan > 0, reduccion: this.mRed, fase: this.lfo })
         this.cuenta = 0
         this.mEntra = 0
         this.mSale = 0
@@ -273,6 +300,54 @@ export function definirProcesador(registrar, Base, sr) {
         this.mRed = 0
       }
       return this.vivo
+    }
+
+    /** Una muestra de un canal con el LFO en `s` (−1…1). */
+    modular(xi, ch, s) {
+      const v = this.suave
+      const { clase, centro } = this.m
+      if (clase === 'volumen') return xi * (1 - v.prof * (0.5 - 0.5 * s)) * v.salida
+      if (clase === 'lado') return xi * Math.SQRT2 * (ch ? Math.sin(((v.prof * s + 1) * Math.PI) / 4) : Math.cos(((v.prof * s + 1) * Math.PI) / 4))
+      if (clase === 'filtro' || clase === 'phaser') {
+        const G = Math.tan((Math.PI * Math.min(centro * Math.pow(2, v.octavas * s), sr * 0.45)) / sr)
+        if (clase === 'filtro') {
+          const e = this.svf[ch]
+          const h = (xi - (0.7 + G) * e[0] - e[1]) / (1 + G * (G + 0.7))
+          const bp = G * h + e[0]
+          const lp = G * bp + e[1]
+          e[0] = G * h + bp
+          e[1] = G * bp + lp
+          return lp
+        }
+        const a = (G - 1) / (G + 1)
+        let y = xi + v.feedback * this.vuelve[ch]
+        for (const e of this.etapas[ch]) {
+          const z = a * y + e[0] - a * e[1]
+          e[0] = y
+          e[1] = z
+          y = z
+        }
+        this.vuelve[ch] = y
+        return v.salida * (v.seco * xi + v.mojado * y)
+      }
+      // La copia. Con `graves`, lo de abajo pasa sin tocar.
+      let bajo = 0
+      if (this.kGraves) {
+        const b = this.bajos[ch]
+        // Lo de arriba pasa por dos cortes seguidos (al chorus casi no le llega el 808); lo de abajo es el resto.
+        b[0] += this.kGraves * (xi - b[0])
+        const h = xi - b[0]
+        b[1] += this.kGraves * (h - b[1])
+        bajo = xi - (h - b[1])
+      }
+      const alto = xi - bajo
+      const L = this.linea[ch]
+      const d = Math.min(L.length - 2, Math.max(1, (Math.max(0.3, v.ms + v.vaiven * s) * sr) / 1000))
+      const p = this.w - d + L.length
+      const e = Math.floor(p)
+      const copia = L[e % L.length] * (1 - (p - e)) + L[(e + 1) % L.length] * (p - e)
+      L[this.w] = alto + v.feedback * copia
+      return bajo + v.salida * (v.seco * alto + v.mojado * copia)
     }
 
     seguir(v, m, [sube, baja]) {

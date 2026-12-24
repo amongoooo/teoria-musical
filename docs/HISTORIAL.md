@@ -913,3 +913,19 @@ Propuesta aprobada: https://claude.ai/artifact/X1Hct5c2Zy3PXHwigZBdy2 («sigue»
 - **Decisiones**: el multibanda con llave solo se menciona; el stutter queda para la P2.11. El clic del ataque en cero se enseña con el 808 solo: con el bombo encima apenas se oye.
 - **Nombres de los plugins** (Fruity Limiter: COMP, SIDECHAIN; Pro-C 2: entrada externa; Peak Controller: Mute; Gross Beat): vistos por el buscador, no en el manual completo.
 - **Pruebas**: `docs/pruebas/sidechain.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro; `SOLO=audio1` corre una parte): **Todo bien**; también `dinamica`, `dinamica-fina`, `compresion`, `espacio`, `saturacion`, `reverb`, `delay` y el código de tu camino. No se comprobó de oído.
+
+
+## P2.11 «Modulación y efectos creativos» (2026-12-24)
+
+Propuesta aprobada: https://claude.ai/artifact/QdWBKiWMLwvRaJuSkPf3Vq («sí, como recomiendas»). Lección `14.11` (requiere 14.2 y 14.8), 16 pasos y el reto. **Cierra Producción 2 «Efectos» (11 de 11).**
+
+- **Efecto `modula`** (modo nuevo del AudioWorklet de `audio/dinamicaFina.js`; cuentas en `theory/modulacion.js`): un LFO que mueve volumen, tono, filtro, lado, una copia (flanger, chorus, eco) o un phaser. Va en el worklet porque el delay del navegador no deja feedback a menos de 3 ms. Los huecos dibujados son los que suenan (medido con ruido: menos de 1,5 dB) y con o sin efecto suena igual de fuerte.
+- **Sonidos calculados** (`theory/cortes.js`, `audio/bufer.js`, sonido `{ bufer }`): transición, stutter y sonidos al revés se hacen muestra a muestra. La voz del eco volteado es una voz de robot hecha ahí mismo («so-la»), no la de `audio/voz.js`, porque hay que tener el sonido entero para voltearlo.
+- **Interacciones nuevas**: **L20** (`ManoSola.jsx`), **S15** (la copia, dentro del Panel de efecto), **S16** (`SubidaEjercicio.jsx`) y **S17** (`TransicionEjercicio.jsx`). Dibujo: `DibujoModula.jsx`.
+- **Espacio, nivel 7** «¿Qué se mueve?» (`requiereNivel: { 7: '14.11' }`): nada, chorus, flanger o phaser, con su dibujo en la respuesta (`feedback.modula`).
+- **Parar calla el pad** enseguida (`callarPad` en `releaseAll`): antes terminaba su nota.
+- **Decisiones**: el autopan se escucha pero no se pregunta (en la bocina del celular no se oye). El LFO de un sinte queda para Sound design; vocoder y autotune, fuera.
+- **Nombres de FL**: «Create automation clip», las perillas de Flanger y Phaser y los envelopes de tiempo y volumen de Gross Beat, vistos por el buscador; **Reverse** del Sampler solo en un manual viejo.
+- **Código de tu camino**: con todo hecho ya son 21 caracteres (la prueba permite hasta 24).
+- **Avance del proyecto**: desde hoy se da por lecciones (48 de 104 ≈ 46 %); el «98 %» de antes confundía.
+- **Pruebas**: `docs/pruebas/modulacion.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro; `SOLO=audio,claro`): **Todo bien**; también `delay`, `reverb`, `sidechain`, `dinamica-fina`, `saturacion`, `efectos`, `ver-sonido`, `camino` y el código de tu camino. **Ojo:** si se edita `src/audio/` con vite abierto, reiniciarlo antes de medir (queda el módulo dos veces y el efecto no suena). No se comprobó de oído.

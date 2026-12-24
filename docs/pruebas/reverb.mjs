@@ -66,7 +66,7 @@ const dB = (x) => 20 * Math.log10(x + 1e-12)
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('espacio')
-  comprobar(r, 'modo: 6 niveles, requiere 14.7', m?.niveles === 6 && m.requiere === '14.7')
+  comprobar(r, 'modo: 7 niveles, requiere 14.7', m?.niveles === 7 && m.requiere === '14.7')
   const raros = []
   for (let n = 1; n <= 5; n++)
     for (let d = 1; d <= 5; d++)

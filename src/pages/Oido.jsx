@@ -391,11 +391,13 @@ function Entrenador({ modo }) {
     const color = pregunta.color ?? undefined
     // Dinámica, nivel 8: el volumen que se agacha.
     const respira = pregunta.respira ?? undefined
+    // Espacio, nivel 7: la copia o los huecos que se mueven.
+    const modula = pregunta.modula ?? undefined
     accion = {
       label: 'Continuar',
       onClick: fin ? terminar : nueva,
       feedback: bien
-        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos, color, respira }
+        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos, color, respira, modula }
         : {
             tipo: 'mal',
             titulo:
@@ -409,6 +411,7 @@ function Entrenador({ modo }) {
             ecos,
             color,
             respira,
+            modula,
           },
     }
   }

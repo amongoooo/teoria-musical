@@ -21,3 +21,8 @@ export function acordePad(notas, t, duracion, velocidad = 0.8) {
   pad ??= crearPad()
   pad.triggerAttackRelease(notas, duracion, t, velocidad)
 }
+
+/** Lo calla enseguida (al parar una reproducción). */
+export function callarPad() {
+  pad?.releaseAll(Tone.immediate())
+}
