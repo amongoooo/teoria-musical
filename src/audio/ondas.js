@@ -2,12 +2,14 @@
 // —las cuatro de siempre, el pulso con su ancho, unas barras armadas a mano o ruido—, siempre con la misma energía.
 //  - `notaOndaEn`: una nota (o un acorde) programada; la usan los sonidos con `onda` y los eventos con `inst: 'onda'`.
 //  - Una onda con `capas` (P3.2, theory/capas.js) son varios osciladores juntos: octavas, cents, unísono y lados.
+//  - Con `filtro` (P3.3, theory/filtro.js), la onda pasa por su filtro (audio/filtro.js). Con `canal`, suena en ese canal.
 //  - `osciladorVivo`: un tono que se queda sonando mientras se cambia la nota, la forma o las barras.
 import * as Tone from 'tone'
 import { enCosenos, esRuido, parcialesDe, rmsDe } from '../theory/ondas.js'
 import { todasLasVoces } from '../theory/capas.js'
 import { frecuencia } from '../theory/notas.js'
 import { canal } from './canales.js'
+import { crearFiltro, mismoFiltro } from './filtro.js'
 import { programar } from './engine.js'
 
 /** La energía (RMS) de una nota a toda fuerza. */
@@ -136,7 +138,9 @@ export function notaOndaEn(nota, t, duracion, velocidad = 0.8, v = { forma: 'sen
   const notas = esRuido(v) ? [null] : [].concat(nota)
   const tope = (VOLUMEN * velocidad) / 0.8 / Math.sqrt(notas.length)
   for (const n of notas) {
-    const g = new Tone.Gain(0).connect(canal('melodia'))
+    const g = new Tone.Gain(0)
+    const destino = canal(v.canal ?? 'melodia')
+    Tone.connect(g, v.filtro && n ? crearFiltro(v, frecuencia(n), destino).entrada : destino)
     const f = v.capas ? { nodos: conjunto(v, frecuencia(n), g, t).nodos, nivel: 1 } : fuente(v, n ? frecuencia(n) : 0)
     if (!v.capas) {
       Tone.connect(f.nodo, g)
@@ -194,10 +198,14 @@ export function osciladorVivo(v, nota, { alParar } = {}) {
     },
   })
   let puesta = v
+  let filtro = null
+  const base = (o) => JSON.stringify({ ...o, filtro: null })
   const encender = (onda) => {
     puesta = onda
     const t = Tone.immediate()
-    g = new Tone.Gain(0).connect(canal('melodia'))
+    g = new Tone.Gain(0)
+    filtro = onda.filtro ? crearFiltro(onda, frecuencia(actual), canal('melodia')) : null
+    Tone.connect(g, filtro?.entrada ?? canal('melodia'))
     if (onda.capas) f = { ...conjunto(onda, frecuencia(actual), g, t), nivel: 1 }
     else {
       const uno = fuente(onda, frecuencia(actual))
@@ -211,10 +219,14 @@ export function osciladorVivo(v, nota, { alParar } = {}) {
   }
   encender(v)
   return {
-    /** Cada cambio cruza 30 ms con lo anterior: cambiar la forma de golpe truena. Con las mismas capas, solo se mueven. */
+    /** Cada cambio cruza 30 ms con lo anterior: cambiar la forma de golpe truena. Con las mismas capas o el mismo filtro, solo se mueven. */
     cambiar(otra) {
       if (!vivo) return
-      if (otra.capas && puesta.capas && estructura(otra) === estructura(puesta)) {
+      if (otra.filtro && mismoFiltro(otra.filtro, puesta.filtro) && base(otra) === base(puesta)) {
+        puesta = otra
+        return filtro.ajustar(otra)
+      }
+      if (!otra.filtro && !puesta.filtro && otra.capas && puesta.capas && estructura(otra) === estructura(puesta)) {
         puesta = otra
         return f.ajustar(otra)
       }
@@ -223,7 +235,9 @@ export function osciladorVivo(v, nota, { alParar } = {}) {
     },
     nota(n) {
       actual = n
-      if (vivo) f.nota(frecuencia(n))
+      if (!vivo) return
+      f.nota(frecuencia(n))
+      filtro?.nota(frecuencia(n))
     },
     parar: sesion.parar,
   }

@@ -956,3 +956,17 @@ Propuesta aprobada: https://claude.ai/artifact/KbmZY6ACCKfJDVKmf6ghrm («sí, co
 - **Timbre, nivel 4** «¿Qué le sumaron?» (`requiereNivel: { 4: '13.2' }`): nada, una octava, otra desafinada (16 cents) o unísono (7 voces, 34 cents).
 - **Nombres de los plugins**: afinación gruesa y fina de 3x Osc, en el manual de FL. Unison y Detune salen en el manual de Serum 1; no se pudo leer el de Serum 2, donde solo se confirmaron sus tres osciladores y el Sub.
 - **Pruebas**: `docs/pruebas/osciladores.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro; `SOLO=audio,claro`): **Todo bien**; también `ondas`, `ver-sonido`, `camino` y el código de tu camino. No se comprobó de oído.
+
+
+## P3.3 «El filtro del sinte» y el nivel 5 de Timbre (2026-12-24)
+
+Propuesta aprobada: https://claude.ai/artifact/D41kBjMhD1kK1tJdvhpLJw («sí, como recomiendas»). Lección `13.3` (requiere 13.1 y 14.2), 15 pasos y el reto.
+
+- **El filtro** (`theory/filtro.js`, `audio/filtro.js`): cualquier `onda` puede llevar `filtro` con tipo (pasa-bajos, pasa-altos, pasa-banda, rechaza-banda), corte, resonancia, 12 o 24 dB y cuánto sigue a la nota. La curva se calcula con las mismas fórmulas del navegador: medido armónico por armónico, lo que suena y lo que se dibuja difieren 0,3 dB o menos.
+- **Volumen**: con `igual` suena con la misma energía que sin filtro (menos de 0,3 dB de diferencia); sin él, la resonancia no pasa de 3 dB más. Un pasa-altos igualado deja picos altísimos (llegó a 1,27 y saturaba): el nivel 5 de Timbre y los pasa-altos de la lección van a 0,6 de la energía.
+- **Interacciones nuevas**: L23 (`LoQueQuita.jsx`) y S21 (paso `punto`, `PuntoFiltro.jsx`: explorar, atrapar armónicos, igualar = S7, seguir a la nota y hacer sitio). Dibujo en `DibujoFiltro.jsx`. Las tarjetas de `curvas` aceptan un `sonido` propio. Piezas compartidas: `exercises/useJuicio.js` (rondas con oro y rojo) y `useMelodia.js` (salió de `CapasEjercicio.jsx`).
+- **«Hazle sitio a la melodía»**: usa el efecto `filtro` en el canal de los acordes. Tone no acepta una Q negativa, así que va con Q = 0 dB y el dibujo usa esas mismas dos etapas (`filtroSitio`). Vale de 220 a 700 Hz (medido: abierto, el acorde está 3 dB arriba de la melodía sobre 600 Hz; a 700, 2 dB abajo).
+- **Decisiones**: igualar vale a un tercio del corte y a 15 puntos de resonancia; el filtro que se mueve solo queda para la P3.5 y la P3.6. El Sintetizador se abre con la P3.4.
+- **Timbre, nivel 5** «¿Qué le hizo el filtro?» (`requiereNivel: { 5: '13.3' }`): nada, lo cerró, le puso pico o le quitó el cuerpo; el corte sigue a la nota.
+- **Nombres de los plugins**: Mod X (corte) y Mod Y (resonancia), en el manual de FL; Low 12 y Low 24 de Serum, en una guía de EDMProd, no en el manual de Xfer.
+- **Pruebas**: `docs/pruebas/filtro.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 6 partes que se pueden correr de 3 en 3): **Todo bien**; también `osciladores`, `ondas` y el código de tu camino. No se comprobó de oído.

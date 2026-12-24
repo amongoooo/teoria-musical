@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-24-filtro',
+    fecha: '24 dic 2026',
+    titulo: 'Quitar para dar forma',
+    cosas: [
+      {
+        texto: '**P3.3**: arrastra el **filtro** de un sinte, haz que cante y ve qué armónicos se quedan.',
+        donde: { etiqueta: 'Abrir la P3.3', href: '#/leccion/13.3' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 5: ¿qué le hizo el filtro? Nada, lo cerró, le puso pico o le quitó el cuerpo. Se abre con la P3.3.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+    ],
+  },
+  {
     id: '2026-12-24-osciladores',
     fecha: '24 dic 2026',
     titulo: 'De una sierra a una pared',
