@@ -11,6 +11,7 @@ import BotonSonido from '../BotonSonido.jsx'
 import PianoRoll, { conIds } from '../PianoRoll.jsx'
 import LetraAnalizada from '../LetraAnalizada.jsx'
 import { CurvasCompresor } from '../Compresor.jsx'
+import DibujoOnda from '../DibujoOnda.jsx'
 import Rich from '../Rich.jsx'
 import Rondas from './Rondas.jsx'
 import { ordenNatural } from './ordenOpciones.js'
@@ -40,6 +41,7 @@ const ordenOpciones = (ronda) => {
  *  - pregunta: texto
  *  - sonidos: [{ notas | frecuencia, etiqueta?, velocidad? }]
  *  - opciones: ['texto', …] — si se omite, las tarjetas de sonido SON las opciones
+ *  - dibujos: [onda, …] (P3.4): cada opción es el dibujo de una onda (una envolvente…); su texto sale al responder
  *  - correcta: índice de la opción (o del sonido) correcto
  *  - mezclar: true para ordenar los sonidos al azar
  *  - ordenFijo: true para NO barajar las opciones de texto (se barajan siempre, salvo si tienen un orden natural:
@@ -190,9 +192,24 @@ export default function EscuchaElige({ paso, leccionId, setAccion, siguiente, co
               ))}
             </div>
           )}
-          <div className="flex flex-col gap-3">
+          <div className={ronda.dibujos ? 'grid grid-cols-3 gap-2' : 'flex flex-col gap-3'}>
             {opciones.map((op, i) => {
               const estado = estadoOpcion(i)
+              if (ronda.dibujos)
+                return (
+                  <OpcionDibujo
+                    key={`${r}-${i}`}
+                    onda={ronda.dibujos[ordenOp[r][i]]}
+                    nombre={op}
+                    letra={i + 1}
+                    color={color}
+                    estado={estado}
+                    respondida={respondida}
+                    seleccionada={seleccion === i}
+                    disabled={respondida || descartadas.includes(i)}
+                    onClick={() => setSeleccion(i)}
+                  />
+                )
               return (
                 <motion.div key={`${r}-${i}`} animate={estado === 'bien' || estado === 'rojo' ? SALTO : { scale: 1 }} transition={{ duration: 0.35 }}>
                   <Pulsable
@@ -246,6 +263,30 @@ function IconoEstado({ estado }) {
   if (estado === 'rojo') return <Repaso className="size-5 shrink-0" />
   if (estado === 'mal' || estado === 'descartada') return <Bombilla className="size-5 shrink-0" />
   return null
+}
+
+/** Una respuesta que es un dibujo (P3.4): el recuadro va siempre claro, como el de la tarjeta de la respuesta. */
+function OpcionDibujo({ onda, nombre: texto, letra, color, estado, respondida, seleccionada, disabled, onClick }) {
+  return (
+    <motion.div animate={estado === 'bien' || estado === 'rojo' ? SALTO : { scale: 1 }} transition={{ duration: 0.35 }}>
+      <Pulsable
+        tipo="tarjeta"
+        disabled={disabled}
+        data-estado={estado ?? undefined}
+        data-opcion-dibujo={texto}
+        aria-label={respondida ? texto : `Dibujo ${letra}`}
+        aria-pressed={seleccionada}
+        onClick={onClick}
+        className={`flex min-h-28 w-full flex-col items-center gap-1.5 rounded-2xl border-2 p-1.5 transition-colors duration-200 ${claseEstado(estado, seleccionada)}`}
+      >
+        <DibujoOnda valores={onda} color={color} chica />
+        <span className="flex min-h-10 items-center gap-1 text-center text-sm font-semibold leading-tight">
+          {respondida ? texto.replace(/\*/g, '') : estado ? null : letra}
+          <IconoEstado estado={estado} />
+        </span>
+      </Pulsable>
+    </motion.div>
+  )
 }
 
 /** Tarjeta que suena al tocarla y a la vez sirve como respuesta. */

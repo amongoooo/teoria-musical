@@ -812,3 +812,17 @@ misma energía que sin filtro (un número = esa parte de la energía); sin él, 
   - `{ tipo: 'igualar', instruccion, ambos, rondas: [{ corte, reso, inicial: { corte, reso }, explicacion }] }`
   - `{ tipo: 'sigue', instruccion, filtro, linea, avisos: { apaga, grita }, tituloBien, tituloMal, explicacion }`
   - `{ tipo: 'sitio', instruccion, inicial, solucion, avisos: { tapa, perdido }, tituloBien, tituloMal, explicacion }`
+
+## La envolvente (P3.4)
+
+Cuentas en `theory/envolvente.js`; sonido en `audio/ondas.js`. Cualquier `onda` puede llevar `env: { a, d, s, r }` (segundos; `s` de 0 a 1):
+la `duracion` del evento es lo que dura el dedo en la tecla y el release suena después. Atajos: `conEnv(env)` (la onda de la lección:
+sierra con el filtro en 3 kHz), `loopEnv('acordes' | 'golpes' | 'linea' | 'rapida' | 'rebote' | 'bajo', onda, { beat, vueltas, etiqueta })` y
+`notaEnv(env, { nota, duracion, etiqueta })`. `ronda.onda` con `env` dibuja la envolvente en la respuesta.
+
+- `elegir` con **`dibujos: [onda, …]`**: cada opción es el dibujo de una onda; `opciones` son sus nombres, que salen al responder.
+- Paso **`envolvente`** (S22; `dedo` = L24; `igualar` = S7), `objetivo`:
+  - `{ tipo: 'dedo', instruccion, env, nota, corto, largo, tituloBien, mensaje }`
+  - `{ tipo: 'explorar', instruccion, env, partes: ['a' | 'd' | 's' | 'r'], frase, clic, zonas: [{ nombre, a: [de, a], d, s, r }], tituloBien, mensaje }`
+  - `{ tipo: 'igualar', instruccion, frase, rondas: [{ env, partes, inicial, explicacion }] }`
+  - `{ tipo: 'arreglar', falla: 'llega' | 'enciman' | 'pluck', instruccion, env, partes, frase, beat, solucion, avisos, tituloBien, tituloMal, explicacion }`

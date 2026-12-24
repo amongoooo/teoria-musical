@@ -970,3 +970,18 @@ Propuesta aprobada: https://claude.ai/artifact/D41kBjMhD1kK1tJdvhpLJw («sí, co
 - **Timbre, nivel 5** «¿Qué le hizo el filtro?» (`requiereNivel: { 5: '13.3' }`): nada, lo cerró, le puso pico o le quitó el cuerpo; el corte sigue a la nota.
 - **Nombres de los plugins**: Mod X (corte) y Mod Y (resonancia), en el manual de FL; Low 12 y Low 24 de Serum, en una guía de EDMProd, no en el manual de Xfer.
 - **Pruebas**: `docs/pruebas/filtro.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 6 partes que se pueden correr de 3 en 3): **Todo bien**; también `osciladores`, `ondas` y el código de tu camino. No se comprobó de oído.
+
+
+## P3.4 «La envolvente (ADSR)» y el nivel 6 de Timbre (2026-12-24)
+
+Propuesta aprobada: https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR («sí, como recomiendas»; dos entregas: la lección y luego la herramienta Sintetizador). Lección `13.4` (requiere 13.3 y 14.6), 15 pasos y el reto.
+
+- **La envolvente** (`theory/envolvente.js`, `audio/ondas.js`): cualquier `onda` puede llevar `env: { a, d, s, r }`. El ataque sube derecho; decay y release bajan rápido y luego despacio (al 0,7 % en el tiempo escrito). El dibujo y el sonido usan la misma función: medido en cuatro casos (también soltando a medio ataque y a medio decay), difieren 0,1 % o menos. `notaSostenida` = una tecla que suena hasta que se suelta.
+- **El bucle** (`components/useBucleOnda.js`): cada nota sale con la onda de ese momento, así arrastrar un punto se oye en la siguiente; al parar se calla también la cola.
+- **El clic**: un seno que arranca con la onda arriba (`coseno: true`); con 10 ms de ataque y 60 de release se quita (medido).
+- **Interacciones nuevas**: L24 «El dedo en la tecla» y S22 «La envolvente» (paso `envolvente`, `EnvolventeEjercicio.jsx`; igualar = S7), y **opciones que son dibujos** en `elegir` (`dibujos`). Dibujo en `DibujoEnvolvente.jsx`.
+- **Decisiones**: igualar vale a 1,8 veces en los tiempos y 15 puntos en el sustain; los acordes que se enciman valen con el release de 250 ms a 1 s (el hueco es de medio segundo); decay y sustain se mueven con un solo punto.
+- **Timbre, nivel 6** «¿Qué forma tiene?» (`requiereNivel: { 6: '13.4' }`): golpe corto, se sostiene, entra lento o se queda sonando; sus frases dejan huecos para oír cómo se va cada nota.
+- **De paso**: el nivel 5 de Timbre se pasaba 1 % del techo con algunas frases del beat; ahora va a 0,5 de la energía.
+- **Nombres de los plugins**: ATT, DEC, SUS, REL, Delay y Hold, en el manual de FL; que la Env 1 de Serum 2 maneja el volumen, dicho por su autor en KVR (no se encontró el manual oficial).
+- **Pruebas**: `docs/pruebas/envolvente.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 6 partes): **Todo bien**; también `filtro`, `osciladores`, `ondas`, `orden-respuestas` y el código de tu camino. No se comprobó de oído.

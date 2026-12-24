@@ -1,5 +1,6 @@
 // Banco de la prueba rápida «¿Ya lo sabes?» — Producción 3 «Sound design» (3 preguntas por lección).
 import { con, unisono } from '../../theory/capas.js'
+import { conEnv, loopEnv } from '../../theory/envolvente.js'
 import { filtrada } from '../../theory/filtro.js'
 import { notaOnda } from '../../theory/ondas.js'
 
@@ -70,6 +71,28 @@ export default {
       opciones: ['Que el corte siga a la nota', 'Subirle la resonancia', 'Cambiar a un pasa-altos', 'Cerrar más el filtro'],
       correcta: 0,
       explicacion: 'Con el corte quieto, las agudas quedan **del lado que se quita**. Si sube con la nota, todas brillan igual.',
+    },
+  ],
+  '13.4': [
+    {
+      pregunta: 'Antes y después. **¿Qué parte de la envolvente cambió?**',
+      sonidos: [loopEnv('golpes', conEnv({ a: 0.005, d: 0.3, s: 0.8, r: 0.08 }), { etiqueta: 'Antes' }), loopEnv('golpes', conEnv({ a: 0.005, d: 0.3, s: 0.8, r: 2 }), { etiqueta: 'Después' })],
+      opciones: ['El release', 'El ataque', 'El decay', 'El sustain'],
+      correcta: 0,
+      onda: conEnv({ a: 0.005, d: 0.3, s: 0.8, r: 2 }),
+      explicacion: 'Sigue sonando **después** de soltar la tecla: eso es el **release**.',
+    },
+    {
+      pregunta: 'Tienes el **sustain al 100 %** y mueves el **decay**. ¿Qué pasa?',
+      opciones: ['Nada', 'La nota entra más lento', 'La nota se queda sonando al soltar', 'La nota se apaga sola'],
+      correcta: 0,
+      explicacion: 'El decay es lo que tarda en **bajar** al sustain. Si el sustain está hasta arriba, no hay a dónde bajar.',
+    },
+    {
+      pregunta: 'Tu bajo hace un **clic** al empezar y al terminar cada nota. **¿Qué haces?**',
+      opciones: ['Darle unos milisegundos de ataque y de release', 'Bajarle el volumen', 'Subirle el sustain', 'Darle medio segundo de ataque'],
+      correcta: 0,
+      explicacion: 'Truena porque aparece y se corta **de golpe**. Con 5 a 20 ms en cada orilla se quita y sigue pegando.',
     },
   ],
 }

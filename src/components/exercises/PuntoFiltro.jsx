@@ -41,9 +41,9 @@ export default function PuntoFiltro(props) {
 }
 
 const sierra = (filtro) => ({ forma: 'sierra', filtro })
-const colorDe = (resultado, color) => (resultado === 'rojo' ? 'var(--color-mal)' : resultado === 'bien' ? 'var(--color-bien)' : color)
+export const colorDe = (resultado, color) => (resultado === 'rojo' ? 'var(--color-mal)' : resultado === 'bien' ? 'var(--color-bien)' : color)
 
-function Instruccion({ texto }) {
+export function Instruccion({ texto }) {
   return (
     <p className="text-lg font-semibold leading-snug">
       <Rich>{texto}</Rich>
@@ -52,7 +52,7 @@ function Instruccion({ texto }) {
 }
 
 /** Control segmentado: opciones [[valor, texto, id]]. */
-function Segmentado({ opciones, elegido, onElegir, nombre, disabled = false }) {
+export function Segmentado({ opciones, elegido, onElegir, nombre, disabled = false }) {
   return (
     <div className="grid grid-cols-2 gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label={nombre}>
       {opciones.map(([valor, texto, id]) => (

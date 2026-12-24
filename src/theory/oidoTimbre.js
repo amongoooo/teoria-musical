@@ -6,9 +6,12 @@
 // Nivel 4 (con la P3.2): ¿qué le sumaron a la sierra? Nada, una octava, otra desafinada o un unísono de 7 (theory/capas.js).
 // Nivel 5 (con la P3.3): ¿qué le hizo el filtro? Nada, lo cerró, le puso pico o le quitó el cuerpo (theory/filtro.js; el corte sigue
 // a la nota, para que cada respuesta suene igual en cualquier altura).
+// Nivel 6 (con la P3.4): ¿qué forma tiene? Golpe corto, se sostiene, entra lento o se queda sonando (theory/envolvente.js; misma
+// onda y mismo filtro; las notas dejan hueco para oír cómo se va cada una).
 // Se importa vía oido.js.
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 import { con, unisono } from './capas.js'
+import { conEnv, notaEnv } from './envolvente.js'
 import { filtrada } from './filtro.js'
 import { lineaOnda, notaOnda } from './ondas.js'
 
@@ -17,7 +20,7 @@ const CONTEXTOS = ['Nota larga', 'Otras alturas', 'Melodía', 'Acorde', 'En un b
 export const PULSO = 0.12
 
 /** Todo el nivel 5 suena igual de fuerte entre sí, un poco más bajito: un pasa-altos deja picos muy altos. */
-const bajito = (filtro) => filtrada({ ...filtro, igual: 0.6 })
+const bajito = (filtro) => filtrada({ ...filtro, igual: 0.5 })
 const ONDA = {
   seno: { forma: 'seno' },
   triangulo: { forma: 'triangulo' },
@@ -35,6 +38,11 @@ const ONDA = {
   cerrado: bajito({ corte: 360, pend: 24, sigue: 1 }),
   pico: bajito({ corte: 1100, reso: 0.9, sigue: 1 }),
   cuerpo: bajito({ tipo: 'altos', corte: 850, sigue: 1 }),
+  // Nivel 6: la forma de la nota.
+  corto: conEnv({ a: 0.003, d: 0.2, s: 0, r: 0.1 }),
+  sostiene: conEnv({ a: 0.005, d: 0.05, s: 1, r: 0.04 }),
+  lento: conEnv({ a: 0.4, d: 0.3, s: 1, r: 0.06 }),
+  cola: conEnv({ a: 0.005, d: 0.05, s: 1, r: 1.8 }),
 }
 const RESPUESTAS = [
   { id: 'seno', label: 'Seno', detalle: 'redonda' },
@@ -56,6 +64,12 @@ const FILTROS = [
   { id: 'pico', label: 'Le puso pico', detalle: 'silba' },
   { id: 'cuerpo', label: 'Le quitó el cuerpo', detalle: 'delgada' },
 ]
+const FORMAS = [
+  { id: 'corto', label: 'Golpe corto', detalle: 'pega y se apaga' },
+  { id: 'sostiene', label: 'Se sostiene', detalle: 'pareja y se corta' },
+  { id: 'lento', label: 'Entra lento', detalle: 'va subiendo' },
+  { id: 'cola', label: 'Se queda sonando', detalle: 'después de soltar' },
+]
 const POR_QUE = {
   seno: 'solo la nota, sin armónicos: lo más redondo que hay',
   triangulo: 'casi un seno, con unos pocos armónicos impares muy débiles',
@@ -71,6 +85,10 @@ const POR_QUE = {
   cerrado: 'el corte está abajo y casi no queda brillo',
   pico: 'la resonancia resalta lo que está justo en el corte',
   cuerpo: 'un pasa-altos se llevó lo grave y dejó solo el brillo',
+  corto: 'el sustain está en cero, así que se apaga aunque la tecla siga abajo',
+  sostiene: 'el sustain está arriba y el release es corto: suena parejo y se corta al soltar',
+  lento: 'el ataque es largo y tarda en llegar arriba',
+  cola: 'el release es largo y sigue sonando después de soltar',
 }
 const NIVELES = [
   { nombre: '¿Seno o sierra?', ids: ['seno', 'sierra'] },
@@ -78,8 +96,9 @@ const NIVELES = [
   { nombre: '¿Qué onda es?', ids: RESPUESTAS.map((r) => r.id) },
   { nombre: '¿Qué le sumaron?', ids: SUMAS.map((r) => r.id) },
   { nombre: '¿Qué le hizo el filtro?', ids: FILTROS.map((r) => r.id) },
+  { nombre: '¿Qué forma tiene?', ids: FORMAS.map((r) => r.id) },
 ]
-const TODAS = [...RESPUESTAS, ...SUMAS, ...FILTROS]
+const TODAS = [...RESPUESTAS, ...SUMAS, ...FILTROS, ...FORMAS]
 const nivelDe = (n) => NIVELES[Math.max(1, Math.min(NIVELES.length, n)) - 1]
 const nombreDe = (id) => TODAS.find((r) => r.id === id)?.label ?? id
 const al = (lista) => lista[Math.floor(Math.random() * lista.length)]
@@ -103,6 +122,25 @@ function contexto(dif) {
   return (v) => lineaOnda(v, { linea, beat: dif === 5, vueltas: dif === 5 ? 2 : 1 })
 }
 
+/** Los contextos del nivel 6: cada nota deja un hueco, para oír cómo se va. */
+function contextoForma(dif) {
+  if (dif === 1) return (v) => notaEnv(v.env, { duracion: 0.9 })
+  if (dif === 2) {
+    const nota = al(['D3', 'F3', 'A3', 'C4', 'E4'])
+    return (v) => notaEnv(v.env, { nota, duracion: 0.7 })
+  }
+  if (dif === 4) {
+    const nota = al([['A3', 'C4', 'E4'], ['F3', 'A3', 'C4'], ['G3', 'B3', 'D4']])
+    return (v) => notaEnv(v.env, { nota, duracion: 0.8 })
+  }
+  const linea = al([
+    [['A3', 0, 3], ['C4', 6, 3], ['E4', 11, 3]],
+    [['E4', 0, 3], ['D4', 5, 3], ['A3', 10, 4]],
+    [['C4', 0, 4], ['G3', 6, 3], ['D4', 11, 3]],
+  ])
+  return (v) => lineaOnda(v, { linea, beat: dif === 5, vueltas: dif === 5 ? 2 : 1 })
+}
+
 export const modoTimbre = {
   id: 'timbre',
   titulo: 'Timbre',
@@ -110,13 +148,13 @@ export const modoTimbre = {
   descripcion: '¿Qué onda suena: seno, cuadrada, sierra…?',
   info:
     'Suena una **onda** de sintetizador, siempre con la misma fuerza. No te fijes en la nota: fíjate en si es **redonda**, **hueca** ' +
-    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Con la P3.2, **qué le sumaron** a una sierra, y con la P3.3, **qué le hizo el filtro**. Subes al acertar ' +
+    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Con la P3.2, **qué le sumaron** a una sierra; con la P3.3, **qué le hizo el filtro**, y con la P3.4, **qué forma tiene** cada nota. Subes al acertar ' +
     '**8 de las últimas 10**, con cada onda nueva bien **2 veces**. La dificultad cambia el **contexto**: de una nota larga a una ' +
     'melodía dentro de un beat.',
   pregunta: '¿Qué onda es?',
   requiere: '13.1',
-  // El nivel 4 (lo que se suma) es de la P3.2; el 5 (el filtro), de la P3.3.
-  requiereNivel: { 4: '13.2', 5: '13.3' },
+  // El nivel 4 (lo que se suma) es de la P3.2; el 5 (el filtro), de la P3.3; el 6 (la envolvente), de la P3.4.
+  requiereNivel: { 4: '13.2', 5: '13.3', 6: '13.4' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
@@ -137,7 +175,7 @@ export const modoTimbre = {
   opciones: (nivel) => TODAS.filter((r) => nivelDe(nivel).ids.includes(r.id)).map((r) => ({ ...r })),
   generar(nivel, ajustes = {}, anterior, ctx = {}) {
     const item = elegirPesado(nivelDe(nivel).ids, ctx)
-    const suena = contexto(ajusteAbsoluto(ajustes, 'dificultad'))
+    const suena = (ONDA[item].env ? contextoForma : contexto)(ajusteAbsoluto(ajustes, 'dificultad'))
     const sonidoDe = (id) => suena(ONDA[id])
     return { item, sonido: sonidoDe(item), notas: [], sonidoDe, onda: ONDA[item], explicacion: `**${nombreDe(item)}**: ${POR_QUE[item]}.` }
   },
