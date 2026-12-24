@@ -764,3 +764,19 @@ el solape (`solape`) se calcula de ahí. Mientras suena, encima va una línea fi
    deja avanzar sin modo administrador. Si no usa `setAccion`, se muestra «Continuar» (y el paso cuenta como resuelto).
 3. Llama a `completar({ aciertos, total })` si el paso puntúa, y `siguiente()` para avanzar.
 4. Regístralo en el objeto `PASOS` de `src/pages/Leccion.jsx`.
+
+## Ondas (P3.1, Producción 3)
+
+Cuentas en `theory/ondas.js`, sonido en `audio/ondas.js`. Una onda es `{ forma: 'seno' | 'triangulo' | 'cuadrada' | 'sierra' | 'pulso' |
+'blanco' | 'rosa', ancho }` o `{ barras: [16 amplitudes] }`; todas suenan con la misma energía.
+
+- **Sonido con `onda`**: `{ notas: ['A3'], onda: { forma: 'sierra' } }`; con `receta: true` salen también sus 16 barras. En un groove, cada
+  evento lleva `inst: 'onda'` y su `onda`. Atajos: `notaOnda`, `dosOndas`, `lineaOnda` (con `beat: true`, sobre un beat).
+- `ronda.onda` en `elegir` (y en el banco): la onda y su receta, chicas, en la tarjeta de la respuesta.
+- Paso `texto` con **`notaOForma: true`** (L21) y con **`armonicos: 'sierra'`** (L18 con la receta de esa onda, sin Drive).
+- Paso **`armar`** (S18): `objetivo: { tipo: 'explorar', instruccion, zonas: [{ nombre, desde, hasta }], tituloBien, mensaje }` (zonas por
+  `brillo`: 1 = solo la nota, sierra ≈ 4,7) o `{ tipo: 'meta', rondas: [{ de, a, instruccion, avisos: { falla: [título, texto] },
+  tituloBien, explicacion, soloImpares }] }`. Fallas (`fallaOnda`): `nota`, `pares`, y hacia la cuadrada `vacia` y `chueca`; hacia el
+  triángulo `fuerte` y `seno`.
+- Paso **`ancho`** (S3 / S7): la perilla Ancho de un pulso. `{ tipo: 'explorar', zonas (0,05–0,5) }` o `{ tipo: 'igualar', instruccion,
+  rondas: [{ valor, inicial, explicacion, pista }] }`.

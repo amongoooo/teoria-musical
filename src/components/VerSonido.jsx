@@ -8,6 +8,7 @@ import { midi, nombre, notaDesdeMidi } from '../theory/notas.js'
 import { oscuro, tinta } from '../ui/color.js'
 import { Metronomo } from '../ui/Iconos.jsx'
 import Pulsable from '../ui/Pulsable.jsx'
+import DibujoOnda from './DibujoOnda.jsx'
 import { Pad } from './PiezasRitmo.jsx'
 
 // LO QUE SUENA, A LA VISTA (pedido del usuario: «que salgan los componentes que dice: un botón de metrónomo y pads como
@@ -19,6 +20,7 @@ import { Pad } from './PiezasRitmo.jsx'
 //  - notas: un teclado de las octavas que usa, con las notas del sonido marcadas; cada una se enciende (celeste = lo que
 //    suena) y abajo su nombre. Tocar una tecla la hace sonar.
 //  - bufer (P2.11): el contorno de un sonido calculado (al revés, la cola va primero), con su cabezal.
+//  - onda (P3.1): la forma del oscilador (y su receta con `receta`); ahí no sale el teclado (lo que se compara es la onda).
 //  - frecuencia: la onda, más apretada cuanto más aguda, que corre mientras suena.
 
 const ORDEN_GOLPES = ['kick', 'snare', 'clap', 'hat', 'ohat', 'tom', 'cencerro']
@@ -29,7 +31,7 @@ export function partesSonido(sonido) {
   if (sonido.bufer) return { onda: { barras: contorno(muestrasDe(sonido.bufer), 72), duracion: muestrasDe(sonido.bufer).length / SR } }
   const eventos = eventosSonido(sonido)
   const tonos = [...new Set(eventos.flatMap(notasDe).filter((n) => !esPercusion(n)).map(midi))].sort((a, b) => a - b)
-  const partes = { notas: tonos.length ? tonos : null }
+  const partes = { notas: tonos.length && !sonido.onda ? tonos : null, ...(sonido.onda ? { forma: sonido.onda, receta: sonido.receta } : {}) }
   if (sonido.groove) {
     const forma = formaGroove(sonido.groove, sonido)
     const golpes = ORDEN_GOLPES.filter((g) => eventos.some((e) => notasDe(e).includes(g)))
@@ -89,6 +91,7 @@ export function VerSonido({ sonido, partes, vista, color, sonando, encender, set
       {partes.groove && <VerMetronomo groove={partes.groove} pulso={vista.pulso} color={color} setPulso={setPulso} />}
       {partes.groove?.golpes.length > 0 && <Pads golpes={partes.groove.golpes} vista={vista} color={color} encender={encender} />}
       {partes.notas && <TecladoSonido notas={partes.notas} vista={vista} color={color} encender={encender} />}
+      {partes.forma && <DibujoOnda valores={partes.forma} color={sonando ? tinta(color) : color} receta={partes.receta} />}
       {partes.onda && <Contorno onda={partes.onda} sonando={sonando} color={color} />}
       {partes.frecuencia && <Onda hz={partes.frecuencia} sonando={sonando} />}
     </div>

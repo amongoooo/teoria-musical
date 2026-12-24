@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { pararProgramado } from '../audio/engine.js'
 import { reproducir } from '../audio/sonido.js'
 import { NOTAS_ARMONICO, SEMITONOS_ARMONICO, altoArmonico, armonicos, color as efectoColor, tonos } from '../theory/color.js'
+import { recetaDe } from '../theory/ondas.js'
 import { esNegra } from '../theory/pianoRespuesta.js'
 import { claro, tinta } from '../ui/color.js'
 import Pulsable from '../ui/Pulsable.jsx'
@@ -11,6 +12,7 @@ import Perilla from './Perilla.jsx'
 /**
  * LA ESCALERA DE ARMÓNICOS (L18, P2.9; paso `texto` con `armonicos: true`): un Do puro y las notas que le agrega la
  * saturación según el Drive. Cada barra es un botón que suena SOLO, con su nota escrita y su tecla en el teclado.
+ * Con `receta: 'sierra'` (P3.1, `armonicos: 'sierra'`), sin Drive: los armónicos de esa onda, uno por uno o todos juntos.
  */
 const DO = 261.63 // Do4
 const DESDE = 60
@@ -18,10 +20,10 @@ const HASTA = 96
 /** Debajo de esta altura el armónico no se oye: la barra queda en su puntito. */
 const SE_OYE = 0.04
 
-export default function EscaleraArmonicos({ color }) {
+export default function EscaleraArmonicos({ color, receta = null }) {
   const [drive, setDrive] = useState(0.55)
   const [sonando, setSonando] = useState(null) // número de armónico | 'limpio' | 'saturado'
-  const niveles = useMemo(() => armonicos(efectoColor({ forma: 'tubo', cantidad: drive })), [drive])
+  const niveles = useMemo(() => (receta ? recetaDe({ forma: receta }).slice(0, 8) : armonicos(efectoColor({ forma: 'tubo', cantidad: drive }))), [drive, receta])
   useEffect(() => () => pararProgramado(), [])
 
   const tocar = (id) => {
@@ -36,9 +38,11 @@ export default function EscaleraArmonicos({ color }) {
   return (
     <section className="flex flex-col gap-3" data-escalera-armonicos>
       <div className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-3">
-        <div className="flex justify-center">
-          <Perilla id="cantidad" etiqueta="Drive" valor={drive} texto={`${Math.round(drive * 100)} %`} paso={0.05} onCambio={setDrive} color={color} />
-        </div>
+        {!receta && (
+          <div className="flex justify-center">
+            <Perilla id="cantidad" etiqueta="Drive" valor={drive} texto={`${Math.round(drive * 100)} %`} paso={0.05} onCambio={setDrive} color={color} />
+          </div>
+        )}
         <div className="grid grid-cols-8 gap-1">
           {niveles.map((a, i) => {
             const n = i + 1
@@ -73,8 +77,8 @@ export default function EscaleraArmonicos({ color }) {
       </div>
       <div className="grid grid-cols-2 gap-2">
         {[
-          ['limpio', 'Limpio'],
-          ['saturado', 'Saturado'],
+          ['limpio', receta ? 'Solo la nota' : 'Limpio'],
+          ['saturado', receta ? 'Todos juntos' : 'Saturado'],
         ].map(([id, nombre]) => (
           <Pulsable
             key={id}

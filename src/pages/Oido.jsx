@@ -393,11 +393,13 @@ function Entrenador({ modo }) {
     const respira = pregunta.respira ?? undefined
     // Espacio, nivel 7: la copia o los huecos que se mueven.
     const modula = pregunta.modula ?? undefined
+    // Timbre: la onda y su receta.
+    const onda = pregunta.onda ?? undefined
     accion = {
       label: 'Continuar',
       onClick: fin ? terminar : nueva,
       feedback: bien
-        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos, color, respira, modula }
+        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos, color, respira, modula, onda }
         : {
             tipo: 'mal',
             titulo:
@@ -412,6 +414,7 @@ function Entrenador({ modo }) {
             color,
             respira,
             modula,
+            onda,
           },
     }
   }

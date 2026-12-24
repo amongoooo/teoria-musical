@@ -5,6 +5,22 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-24-ondas',
+    fecha: '24 dic 2026',
+    titulo: 'Empieza Sound design: arma tu propia onda',
+    cosas: [
+      {
+        texto: '**P3.1**: la misma nota puede sonar redonda, hueca o brillante. **Pinta las barras** con el dedo, mira cómo cambia la onda y convierte una sierra en cuadrada.',
+        donde: { etiqueta: 'Abrir la P3.1', href: '#/leccion/13.1' },
+      },
+      {
+        texto: 'Práctica nueva en Entrenar › Oído: **Timbre**. ¿Seno, cuadrada, sierra…? Se abre con la P3.1.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+      { texto: 'Producción 3 ya tiene su lista completa: **13 lecciones**, de la primera onda a tu propio preset.', donde: { etiqueta: 'Ver el módulo', href: '#/modulo/13' } },
+    ],
+  },
+  {
     id: '2026-12-24-modulacion',
     fecha: '24 dic 2026',
     titulo: 'Efectos completo: que nada se quede quieto',

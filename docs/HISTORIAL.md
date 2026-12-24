@@ -929,3 +929,16 @@ Propuesta aprobada: https://claude.ai/artifact/QdWBKiWMLwvRaJuSkPf3Vq («sí, co
 - **Código de tu camino**: con todo hecho ya son 21 caracteres (la prueba permite hasta 24).
 - **Avance del proyecto**: desde hoy se da por lecciones (48 de 104 ≈ 46 %); el «98 %» de antes confundía.
 - **Pruebas**: `docs/pruebas/modulacion.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro; `SOLO=audio,claro`): **Todo bien**; también `delay`, `reverb`, `sidechain`, `dinamica-fina`, `saturacion`, `efectos`, `ver-sonido`, `camino` y el código de tu camino. **Ojo:** si se edita `src/audio/` con vite abierto, reiniciarlo antes de medir (queda el módulo dos veces y el efecto no suena). No se comprobó de oído.
+
+
+## P3.1 «Ondas y timbre» y las 13 lecciones de Sound design (2026-12-24)
+
+Propuesta aprobada: https://claude.ai/artifact/7SGCcR1hUhSCLAiAc7Y1sf («sí, como recomiendas»). Lección `13.1` (requiere 1.1 y 14.9), 15 pasos y el reto. **Abre Producción 3**, que pasa de 6 a **13 lecciones** en `content/modulos.js` (ninguna lección anterior usaba esos ids).
+
+- **El oscilador** (`audio/ondas.js`; cuentas en `theory/ondas.js`): cuatro formas, pulso con ancho, barras a mano y ruido blanco y rosa. Cada onda se hace con su suma de armónicos y se iguala por **energía (RMS)**, sin tabla de calibración: medido, menos de 0,5 dB entre todas. `osciladorVivo` deja un tono sonando mientras se cambia; cada cambio cruza 30 ms con lo anterior para no tronar. Será la base del Sintetizador.
+- **Interacciones nuevas**: **L21** nota o forma (`NotaOForma.jsx`), **S18** «Arma la onda» (paso `armar`, `ArmaOnda.jsx`) y el paso `ancho` (`AnchoEjercicio.jsx`, S3 y S7). L18 acepta la receta de una onda. Dibujo: `DibujoOnda.jsx`; gancho `useOscilador.js`.
+- **Práctica Timbre** (`theory/oidoTimbre.js`, `requiere: '13.1'`): 3 niveles (seno o sierra, las cuatro, + pulso angosto y ruido); Dificultad «Contexto» (nota larga, otras alturas, melodía, acorde, en un beat). La onda sale en la respuesta (`feedback.onda`).
+- **Decisiones**: varios osciladores y desafinar van en la P3.2, el filtro en la P3.3, las wavetables en la P3.7; la herramienta **Sintetizador** se abre hasta la P3.4.
+- **Nombres de los plugins**: las siete formas de 3x Osc, en el manual de FL; los tres osciladores de Serum 2 más el de sub y el de ruido, en «What's New» de Xfer. Vistos por el buscador. No se confirmó cómo se llama en Serum 2 la tabla con las formas básicas ni su modo de PWM: la lección los describe sin nombrarlos.
+- **Cuenta del avance corregida**: el plan de Producción tiene 13 lecciones de Sound design y **8** de Mezcla y máster; el «15» que se usaba era el número interno del módulo. Total: 97, no 104.
+- **Pruebas**: `docs/pruebas/ondas.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro; `SOLO=audio,claro`): **Todo bien**; también `modulacion`, `saturacion`, `efectos`, `ver-sonido` y el código de tu camino. No se comprobó de oído.
