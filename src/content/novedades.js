@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-24-envolvente',
+    fecha: '24 dic 2026',
+    titulo: 'La forma de una nota',
+    cosas: [
+      {
+        texto: '**P3.4**: con el mismo acorde haces un pluck, un órgano o un pad. Mantén la tecla y mira pasar el **ataque, decay, sustain y release**.',
+        donde: { etiqueta: 'Abrir la P3.4', href: '#/leccion/13.4' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 6: ¿qué forma tiene? Golpe corto, se sostiene, entra lento o se queda sonando. Se abre con la P3.4.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+    ],
+  },
+  {
     id: '2026-12-24-filtro',
     fecha: '24 dic 2026',
     titulo: 'Quitar para dar forma',

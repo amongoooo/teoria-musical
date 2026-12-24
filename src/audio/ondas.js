@@ -3,10 +3,13 @@
 //  - `notaOndaEn`: una nota (o un acorde) programada; la usan los sonidos con `onda` y los eventos con `inst: 'onda'`.
 //  - Una onda con `capas` (P3.2, theory/capas.js) son varios osciladores juntos: octavas, cents, unísono y lados.
 //  - Con `filtro` (P3.3, theory/filtro.js), la onda pasa por su filtro (audio/filtro.js). Con `canal`, suena en ese canal.
+//  - Con `env` (P3.4, theory/envolvente.js), cada nota entra, se queda y se va: `duracion` = el dedo en la tecla; el release suena
+//    después. `notaSostenida` = una tecla que suena hasta que se suelta.
 //  - `osciladorVivo`: un tono que se queda sonando mientras se cambia la nota, la forma o las barras.
 import * as Tone from 'tone'
 import { enCosenos, esRuido, parcialesDe, rmsDe } from '../theory/ondas.js'
 import { todasLasVoces } from '../theory/capas.js'
+import { CAIDA, nivelEnv } from '../theory/envolvente.js'
 import { frecuencia } from '../theory/notas.js'
 import { canal } from './canales.js'
 import { crearFiltro, mismoFiltro } from './filtro.js'
@@ -28,14 +31,14 @@ function guardado() {
 /** La PeriodicWave de una onda, con RMS 1 (la fase no se oye). */
 function periodica(v) {
   const g = guardado()
-  const clave = JSON.stringify(v.barras ?? [v.forma, v.ancho])
+  const clave = JSON.stringify(v.barras ?? [v.forma, v.ancho, Boolean(v.coseno)])
   let w = g.ondas.get(clave)
   if (!w) {
     const a = parcialesDe(v)
     const r = rmsDe(a)
     const lista = Float32Array.from([0, ...a.map((x) => (r < 0.01 ? 0 : x / r))])
     const cero = new Float32Array(lista.length)
-    w = g.ctx.createPeriodicWave(...(enCosenos(v) ? [lista, cero] : [cero, lista]), { disableNormalization: true })
+    w = g.ctx.createPeriodicWave(...(enCosenos(v) || v.coseno ? [lista, cero] : [cero, lista]), { disableNormalization: true })
     if (g.ondas.size > 24) g.ondas.delete(g.ondas.keys().next().value)
     g.ondas.set(clave, w)
   }
@@ -132,40 +135,94 @@ function fuente(v, hz) {
 
 const vivas = new Set()
 
+/** Monta una voz (una nota) hacia su canal, ya arrancada en `t` y callada: { g, nodos, tope }. */
+function voz(v, n, t, tope) {
+  const g = new Tone.Gain(0)
+  const destino = canal(v.canal ?? 'melodia')
+  const filtro = v.filtro && n ? crearFiltro(v, frecuencia(n), destino) : null
+  Tone.connect(g, filtro?.entrada ?? destino)
+  const x = { g, tope, filtro, onda: v }
+  if (v.capas) x.nodos = (x.capas = conjunto(v, frecuencia(n), g, t)).nodos
+  else {
+    const f = fuente(v, n ? frecuencia(n) : 0)
+    Tone.connect(f.nodo, g)
+    f.nodo.start(t)
+    x.nodos = [f.nodo]
+    x.tope = tope * f.nivel
+  }
+  vivas.add(x)
+  x.nodos.at(-1).onended = () => {
+    vivas.delete(x)
+    g.dispose()
+  }
+  return x
+}
+
+/** Sube por el ataque y baja al sustain (desde `t`). */
+function entrar(G, env, t, tope) {
+  G.setValueAtTime(0, t)
+  G.linearRampToValueAtTime(tope, t + env.a)
+  G.setTargetAtTime(tope * env.s, t + env.a, env.d / CAIDA)
+}
+/** El release desde `t`, con la tecla `dura` segundos abajo. Devuelve cuándo se puede apagar. */
+function irse(G, env, t, dura, tope) {
+  G.setValueAtTime(tope * nivelEnv(env, dura), t)
+  G.setTargetAtTime(0, t, env.r / CAIDA)
+  return t + env.r * 1.4 + 0.01
+}
+
 /** Toca una nota (o varias a la vez) con una onda en el instante `t`. */
 export function notaOndaEn(nota, t, duracion, velocidad = 0.8, v = { forma: 'seno' }) {
   // El ruido no tiene nota: en un acorde suena una sola vez.
   const notas = esRuido(v) ? [null] : [].concat(nota)
-  const tope = (VOLUMEN * velocidad) / 0.8 / Math.sqrt(notas.length)
+  const nivel = (VOLUMEN * velocidad) / 0.8 / Math.sqrt(notas.length)
   for (const n of notas) {
-    const g = new Tone.Gain(0)
-    const destino = canal(v.canal ?? 'melodia')
-    Tone.connect(g, v.filtro && n ? crearFiltro(v, frecuencia(n), destino).entrada : destino)
-    const f = v.capas ? { nodos: conjunto(v, frecuencia(n), g, t).nodos, nivel: 1 } : fuente(v, n ? frecuencia(n) : 0)
-    if (!v.capas) {
-      Tone.connect(f.nodo, g)
-      f.nodo.start(t)
-      f.nodos = [f.nodo]
+    const { g, nodos, tope } = voz(v, n, t, nivel)
+    const dura = Math.max(0.06, duracion)
+    let fin = t + dura
+    if (v.env) {
+      const { env } = v
+      if (dura > env.a) entrar(g.gain, env, t, tope)
+      else {
+        // Se suelta antes de llegar arriba.
+        g.gain.setValueAtTime(0, t)
+        g.gain.linearRampToValueAtTime(tope * nivelEnv(env, dura), fin)
+      }
+      fin = irse(g.gain, env, fin, dura, tope)
+    } else {
+      g.gain.setValueAtTime(0, t)
+      g.gain.linearRampToValueAtTime(tope, t + 0.012)
+      g.gain.setValueAtTime(tope, fin - 0.03)
+      g.gain.linearRampToValueAtTime(0, fin + 0.02)
+      fin += 0.04
     }
-    const fin = t + Math.max(0.06, duracion)
-    g.gain.setValueAtTime(0, t)
-    g.gain.linearRampToValueAtTime(tope * f.nivel, t + 0.012)
-    g.gain.setValueAtTime(tope * f.nivel, fin - 0.03)
-    g.gain.linearRampToValueAtTime(0, fin + 0.02)
-    f.nodos.forEach((x) => x.stop(fin + 0.04))
-    const voz = { g, nodos: f.nodos }
-    vivas.add(voz)
-    f.nodos.at(-1).onended = () => {
-      vivas.delete(voz)
-      g.dispose()
-    }
+    nodos.forEach((x) => x.stop(fin))
+  }
+}
+
+/** Una tecla que suena hasta soltarla (P3.4): { soltar() }. La onda debe llevar `env`. */
+export function notaSostenida(nota, v, velocidad = 0.8) {
+  const t = Tone.immediate()
+  const x = voz(v, nota, t, (VOLUMEN * velocidad) / 0.8)
+  const { env } = v
+  entrar(x.g.gain, env, t, x.tope)
+  return {
+    soltar() {
+      if (!vivas.has(x) || x.callada) return
+      const ya = Math.max(Tone.immediate(), t + 0.005)
+      x.g.gain.cancelScheduledValues(ya)
+      const fin = irse(x.g.gain, env, ya, ya - t, x.tope)
+      x.nodos.forEach((o) => o.stop(fin))
+    },
   }
 }
 
 /** Calla enseguida lo que esté sonando o por sonar. */
 export function callarOndas() {
   const t = Tone.immediate()
-  for (const { g, nodos } of vivas) {
+  for (const x of vivas) {
+    const { g, nodos } = x
+    x.callada = true
     g.gain.cancelAndHoldAtTime(t)
     g.gain.linearRampToValueAtTime(0, t + 0.02)
     nodos.forEach((x) => x.stop(t + 0.03))
