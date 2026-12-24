@@ -9,6 +9,7 @@ import { SALAMANDER_NOTES, SALAMANDER_URL } from './salamander.js'
 import { callarVoz, silabaVoz } from './voz.js'
 import { cargarDinamicaFina } from './dinamicaFina.js'
 import { acordePad, callarPad } from './pad.js'
+import { fijarOrigenLfo } from './lfo.js'
 import { callarOndas, notaOndaEn } from './ondas.js'
 
 /** Estado: 'loading' | 'ready' | 'fallback' */
@@ -249,6 +250,7 @@ export function programar(eventos, { alSonar, alParar } = {}) {
   startAudio()
   initPiano()
   const t0 = Tone.now() + 0.05
+  fijarOrigenLfo(t0)
   const timers = []
   const lista = [...eventos].sort((a, b) => a.t - b.t)
   const latencia = Math.max(0, t0 - tiempoAudio()) + latenciaAudio()
@@ -368,6 +370,7 @@ export function iniciarPista(porCompas, { bpm = 90, tiempos = 4 } = {}) {
   const pulso = 60 / bpm
   const compas = tiempos * pulso
   const inicio = tiempoAudio() + 0.15
+  fijarOrigenLfo(inicio)
   const cola = [] // sonidos pendientes, en orden de tiempo
   let k = 0
   let fin = false

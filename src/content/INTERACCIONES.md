@@ -36,6 +36,7 @@ escribe en el contenido (`tipo` + opciones, detalle en `FORMATO.md`) y para qué
 | **L23** | Texto + lo que el filtro quita | Abierto · A medias · Cerrado sobre una sierra sostenida: la onda se redondea y las barras de la derecha se van (`components/LoQueQuita.jsx`). | P3.3 |
 | **L24** | El dedo en la tecla | Una tecla grande que se mantiene: un punto de oro recorre la envolvente (ataque, decay y sustain con la tecla abajo; release al soltarla) y se enciende el nombre de cada parte. Listo con un toque corto y uno largo; no puntúa (paso `envolvente`, objetivo `dedo`). | P3.4 |
 | **L25** | La mano que abre el filtro | La misma tecla grande, pero la envolvente mueve el corte: la curva del filtro se abre y se cierra sola arriba y su camino se dibuja abajo. Listo con un toque corto y uno largo; no puntúa (paso `envolvente` con `filtro`, objetivo `dedo`). | P3.5 |
+| **L26** | Una vuelta del LFO | Una onda lenta con un punto de oro que la recorre y, encima, el filtro que se abre y se cierra con él; cuatro formas. Listo al oír las cuatro; no puntúa (paso `lfo`, objetivo `formas`). | P3.6 |
 | **L11** | Rack que cambia de género | Un Channel rack con los géneros en fichas arriba: tocar una transforma el beat sin dejar de sonar, lo que cambió brilla en oro, el tempo se desliza en una regla de BPM y abajo sale la huella del género (bombilla). Se sigue al escuchar `minimo` géneros (un compás entero cada uno) | `generos` (`generos: ['pop', 'boomBap', …]` de `theory/rack.js` → `GENEROS`, `minimo`, `mensaje`, `tituloBien`) | «Cinco géneros, un kit» (P1.2); después, el árbol de géneros (ramas que se abren al dominar al padre) |
 
 ## B. Oído y comprensión: elegir (puntúan)
@@ -153,6 +154,9 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S22** | La envolvente | Los puntos A, D (de lado el decay, arriba y abajo el sustain) y R sobre el dibujo de una nota, con una frase en bucle: explorar con zonas, o arreglar un problema (puntúa): la nota que no llega, los acordes que se enciman, de pad a pluck. Igualar de oído = S7. | P3.4 |
 | **S23** | El camino del filtro | El dibujo de la envolvente con Hz: la línea de oro es el corte; la A sube y baja la cantidad (por debajo = se cierra). Explorar con zonas, o arreglar (puntúa): el corte ya abierto, el volumen que se va antes, el pad que llega con el beat. Igualar de oído = S7. | P3.5 |
 | **S24** | La caída | Un punto para la altura que cae: arriba, desde más agudo; de lado, tarda más. Explorar (tono, bombo, láser) o arreglar el bombo dentro de un beat (puntúa). | P3.5 |
+| **S25** | La onda del LFO | La cresta de la onda se arrastra: de lado la velocidad, hacia afuera la cantidad; las líneas son los tiempos. Explorar con zonas o arreglar (puntúa): el wobble que no va con el beat, el vibrato que suena a sirena. | P3.6 |
+| **S26** | Escribe el wobble | Un compás con cuatro casillas; en cada una, cuántas vueltas da el LFO (1/4, 1/8, 1/8 T, 1/16), de oído con «Original · El tuyo» (puntúa; en oro, las que no son). | P3.6 |
+| **S27** | Los cables | La matriz: LFO, envolvente y fuerza a la izquierda; filtro, altura y volumen a la derecha. Tocar uno de cada lado pone el cable; su ✕ lo quita. Explorar, o poner el que falta y quitar el que sobra (puntúa). | P3.6 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

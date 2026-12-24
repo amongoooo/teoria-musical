@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { textoHz } from '../audio/efectos.js'
+import { faseLfo } from '../audio/lfo.js'
 import { RANGO_CORTE, TIPOS_FILTRO, corteEn, enDb, respuesta } from '../theory/filtro.js'
+import { nivelLfo } from '../theory/lfo.js'
 import { llegaA } from '../theory/mueve.js'
 import { nivelNota } from '../theory/envolvente.js'
 import { parcialesDe } from '../theory/ondas.js'
@@ -17,12 +19,12 @@ const [ABAJO, ARRIBA] = [118, 22]
  *  - onPunto({ corte, reso }): se arrastra el punto (de lado, el corte; con `ambos`, arriba y abajo, la resonancia)
  *  - chica: para la tarjeta de la respuesta · baja: con menos alto, para que quepa junto a otro dibujo
  *  - mueve + vivo() (P3.5): su envolvente { a, d, s, r, cant } y la nota que se oye, { x, dura }: la curva se abre y se cierra
- *    con ella; en oro, hasta dónde llega
+ *    con ella; en oro, hasta dónde llega. `lfo` (P3.6): lo mismo con su LFO (se suman)
  */
-export default function DibujoFiltro({ valores, mueve = null, vivo, hz = 220, color = 'var(--color-produccion)', rango = RANGO_CORTE, oro = [], onPunto, ambos = false, fijo = false, chica = false, baja = false, etiqueta = 'Corte del filtro' }) {
+export default function DibujoFiltro({ valores, mueve = null, lfo = null, vivo, hz = 220, color = 'var(--color-produccion)', rango = RANGO_CORTE, oro = [], onPunto, ambos = false, fijo = false, chica = false, baja = false, etiqueta = 'Corte del filtro' }) {
   const { filtro: quieto } = valores
-  const nivel = useNivelVivo(mueve, vivo)
-  const filtro = nivel ? { ...quieto, corte: llegaA(quieto.corte, mueve.cant, nivel) } : quieto
+  const octavas = useOctavasVivas(mueve, lfo, vivo)
+  const filtro = octavas ? { ...quieto, corte: llegaA(quieto.corte, octavas) } : quieto
   const [W, H, base, cielo] = chica ? [120, 66, 62, 4] : baja ? [300, 108, 84, 6] : [300, 172, 146, 8]
   const [min, max] = rango
   const jala = useRef(false)
@@ -54,8 +56,9 @@ export default function DibujoFiltro({ valores, mueve = null, vivo, hz = 220, co
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave])
 
-  // Hasta dónde lo lleva su envolvente.
-  const arriba = mueve?.cant && !chica ? { ...quieto, corte: llegaA(quieto.corte, mueve.cant) } : null
+  // Hasta dónde lo llevan su envolvente y su LFO.
+  const total = (mueve?.cant ?? 0) + (lfo?.filtro ?? 0)
+  const arriba = Math.abs(total) > 0.05 && !chica ? { ...quieto, corte: llegaA(quieto.corte, total) } : null
   const llega = arriba && Math.max(min, Math.min(max, corteEn(arriba, hz)))
   const corte = corteEn(quieto, hz)
   const xc = x(Math.max(min, Math.min(max, corte)))
@@ -135,26 +138,29 @@ export default function DibujoFiltro({ valores, mueve = null, vivo, hz = 220, co
   )
 }
 
-/** El nivel (0–1) de la envolvente en la nota que se oye; 0 sin nota. Solo vuelve a pintar cuando cambia. */
-function useNivelVivo(mueve, vivo) {
-  const [nivel, setNivel] = useState(0)
+/** Cuántas octavas mueven el corte la envolvente y el LFO en la nota que se oye; 0 sin nota. Solo vuelve a pintar cuando cambia. */
+function useOctavasVivas(mueve, lfo, vivo) {
+  const [octavas, setOctavas] = useState(0)
   const estado = useRef({})
-  estado.current = { mueve, vivo }
-  const activo = Boolean(mueve?.cant && vivo)
+  estado.current = { mueve, lfo, vivo }
+  const activo = Boolean((mueve?.cant || lfo?.filtro) && vivo)
   useEffect(() => {
     if (!activo) return
     let reloj = 0
     const tic = () => {
-      const { mueve: e, vivo: v } = estado.current
+      const { mueve: e, lfo: l, vivo: v } = estado.current
       const nota = v()
-      setNivel(nota ? Math.round(nivelNota(e, nota.x, nota.dura) * 100) / 100 : 0)
+      let x = 0
+      if (nota && e?.cant) x += e.cant * nivelNota(e, nota.x, nota.dura)
+      if (nota && l?.filtro) x += l.filtro * nivelLfo(l, nota.x, 'filtro', faseLfo(l, nota.desde))
+      setOctavas(Math.round(x * 25) / 25)
       reloj = requestAnimationFrame(tic)
     }
     reloj = requestAnimationFrame(tic)
     return () => {
       cancelAnimationFrame(reloj)
-      setNivel(0)
+      setOctavas(0)
     }
   }, [activo])
-  return activo ? nivel : 0
+  return activo ? octavas : 0
 }

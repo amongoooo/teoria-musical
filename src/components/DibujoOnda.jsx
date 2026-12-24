@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import DibujoCaida from './DibujoCaida.jsx'
 import DibujoEnvolvente from './DibujoEnvolvente.jsx'
 import DibujoFiltro from './DibujoFiltro.jsx'
+import DibujoLfo from './DibujoLfo.jsx'
 import DibujoVoces from './DibujoVoces.jsx'
+import { prendido } from '../theory/lfo.js'
 import { BARRAS, altoBarra, dibujoOnda, esRuido, recetaDe } from '../theory/ondas.js'
 
 /**
@@ -13,11 +15,13 @@ import { BARRAS, altoBarra, dibujoOnda, esRuido, recetaDe } from '../theory/onda
  *  - { filtro } (P3.3): la curva del filtro y lo que deja pasar (DibujoFiltro)
  *  - { env } (P3.4): cómo entra, se queda y se va (DibujoEnvolvente)
  *  - { filtro.mueve } y { caida } (P3.5): el camino del filtro y la altura que cae
+ *  - { lfo } (P3.6): lo que se mueve sin parar (DibujoLfo; `lfo.ver` = los tiempos que se ven)
  *  - otra: otra onda detrás, punteada en gris (la meta de S18) · chica: para la tarjeta de la respuesta
  */
 export default function DibujoOnda(props) {
   // Lo que mueve la envolvente (P3.5): el filtro o la altura.
-  const { filtro, caida } = props.valores
+  const { filtro, caida, lfo } = props.valores
+  if (lfo?.ver || prendido(lfo)) return <DibujoLfo lfo={lfo} corte={filtro?.corte} {...lfo.ver} color={props.color} chica={props.chica} />
   if (caida) return <DibujoCaida caida={caida} color={props.color} chica={props.chica} />
   if (filtro?.mueve) return <DibujoEnvolvente env={filtro.mueve} corte={filtro.corte} color={props.color} chica={props.chica} />
   // Con envolvente (P3.4): la forma de la nota en el tiempo.

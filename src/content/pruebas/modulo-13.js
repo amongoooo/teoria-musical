@@ -2,6 +2,7 @@
 import { con, unisono } from '../../theory/capas.js'
 import { conEnv, loopEnv } from '../../theory/envolvente.js'
 import { filtrada } from '../../theory/filtro.js'
+import { conLfo, loopLfo } from '../../theory/lfo.js'
 import { conCamino } from '../../theory/mueve.js'
 import { notaOnda } from '../../theory/ondas.js'
 
@@ -116,6 +117,28 @@ export default {
       opciones: ['La altura, con una caída muy rápida', 'La altura, con una caída lenta', 'El filtro, con mucho ataque', 'Solo el volumen'],
       correcta: 0,
       explicacion: 'Una caída de unos **30 a 150 ms** se oye como un golpe. Si es más lenta, suena a láser.',
+    },
+  ],
+  '13.6': [
+    {
+      pregunta: 'Un bajo de una sola nota larga. **¿Qué mueve al filtro?**',
+      sonidos: [loopLfo('contar', conLfo({ hz: 8 / 3, filtro: 4 }), { etiqueta: 'Escuchar' })],
+      opciones: ['Un LFO a dos vueltas por tiempo', 'Un LFO a una vuelta por tiempo', 'Una envolvente, una vez por nota', 'La fuerza con la que se toca'],
+      correcta: 0,
+      onda: conLfo({ hz: 8 / 3, filtro: 4, ver: { tiempo: 0.75, tiempos: 4 } }),
+      explicacion: 'Se abre **dos veces entre pulso y pulso**, sin que la nota vuelva a sonar: es un LFO en **1/8**.',
+    },
+    {
+      pregunta: 'Tu vibrato suena a **sirena**. **¿Qué haces?**',
+      opciones: ['Bajarle la cantidad y que entre tarde', 'Subirle la velocidad', 'Mandarlo al filtro', 'Ponerlo a tempo'],
+      correcta: 0,
+      explicacion: 'Un vibrato que canta mueve **menos de un semitono** y aparece cuando la nota ya está firme.',
+    },
+    {
+      pregunta: 'Quieres que las notas **fuertes** suenen más **brillantes**. **¿Qué conectas?**',
+      opciones: ['La fuerza al filtro', 'El LFO al filtro', 'La fuerza a la altura', 'La envolvente al volumen'],
+      correcta: 0,
+      explicacion: 'La **fuente** es la fuerza y el **destino** es el corte del filtro, que es el brillo.',
     },
   ],
 }

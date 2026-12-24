@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-24: (P3.6, propuesta https://claude.ai/artifact/EqW5wwjWRoSnSaN8EhXfuK, «sí, como recomiendas») **Los cables se tocan, no se arrastran**: en el celular, arrastrar de un lado a otro tapa el destino con el dedo; tocar uno de cada lado es más seguro y sirve igual con teclado. Quitar tiene su ficha con ✕. Reproducir va **arriba** cuando el dibujo es alto, para que no lo tape el botón.
 - 2026-12-24: (Sintetizador con la P3.5, misma propuesta) **Oro alrededor de una perilla = hasta dónde la mueve otra cosa** (envolvente hoy; LFO después). **Arco desde el centro** en las cantidades con signo.
 - 2026-12-24: (P3.5, propuesta https://claude.ai/artifact/HJX7nup1YbHfMRvMG9FHdm, «sí, como recomiendas») **La línea de oro = el lugar de donde sale y a donde vuelve** lo que mueve una envolvente (el corte, la nota). La forma es la misma del volumen; cambia lo que hay en el eje.
 - 2026-12-24: (Sintetizador, propuesta https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR, «sí, como recomiendas») **Pestañas y teclado fijo**: una parte del sonido a la vez, para que en el celular se vea el dibujo y se toque sin subir y bajar. No se enseñan pestañas vacías: el sinte crece con las lecciones (envolvente del filtro, LFO…).

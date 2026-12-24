@@ -7,7 +7,9 @@ import { ajustarOndas, notaSostenida } from '../audio/ondas.js'
 import { IconoPlay } from '../components/BotonSonido.jsx'
 import DibujoEnvolvente from '../components/DibujoEnvolvente.jsx'
 import DibujoFiltro from '../components/DibujoFiltro.jsx'
+import DibujoLfo, { FormaLfo, destinoDe } from '../components/DibujoLfo.jsx'
 import Perilla from '../components/Perilla.jsx'
+import { BotonTempo } from '../components/exercises/LfoEjercicio.jsx'
 import { useBucleOnda } from '../components/useBucleOnda.js'
 import { useOpciones } from '../progress/opciones.js'
 import { useProgreso } from '../progress/progreso.js'
@@ -15,10 +17,11 @@ import { guardarSinte, leerSinte } from '../progress/sinte.js'
 import { CUANTAS } from '../theory/capas.js'
 import { PARTES, dePerilla, enPerilla, textoEnv } from '../theory/envolvente.js'
 import { RANGO_CORTE } from '../theory/filtro.js'
+import { CANTIDAD, DESTINOS_LFO, FORMAS_LFO, RANGO_HZ, aTempo, entraDePerilla, entraEnPerilla, perillaHz, prendido, textoEntra } from '../theory/lfo.js'
 import { RANGO_CANT, llegaA, redondaCant, textoCant } from '../theory/mueve.js'
 import { FORMAS_ONDA, NOMBRES_ONDA, dibujoOnda } from '../theory/ondas.js'
 import { nombre } from '../theory/notas.js'
-import { APAGADA, CON_MUEVE, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, SEPARA_MAX, SONIDOS, armonicosSuma, fraseSinte, ondaSinte, sumaOndas } from '../theory/sinte.js'
+import { APAGADA, CON_LFO, CON_MUEVE, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, SEPARA_MAX, SONIDOS, TIEMPO_SINTE, armonicosSuma, fraseSinte, ondaSinte, sumaOndas } from '../theory/sinte.js'
 import Hoja from '../ui/Hoja.jsx'
 import { claro, tinta } from '../ui/color.js'
 import { itemLista, lista } from '../ui/movimiento.js'
@@ -30,6 +33,7 @@ const PESTANAS = [
   ['onda', 'Onda'],
   ['filtro', 'Filtro'],
   ['env', 'Envolvente'],
+  ['lfo', 'LFO'],
 ]
 const FILTROS = [
   ['bajos', 'Bajos'],
@@ -44,6 +48,7 @@ const caminoDe = (y, ancho, alto, m = 4) => y.map((v, i) => `${i ? 'L' : 'M'}${(
  * https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR): onda, filtro y envolvente en pestañas, con el teclado siempre a la vista. El
  * sonido de ahora y los guardados se quedan en el dispositivo (progress/sinte.js).
  * Con la P3.5 (https://claude.ai/artifact/HJX7nup1YbHfMRvMG9FHdm), la pestaña Envolvente mueve también el filtro.
+ * Con la P3.6 (https://claude.ai/artifact/EqW5wwjWRoSnSaN8EhXfuK), una cuarta pestaña: el LFO.
  */
 export default function Sintetizador() {
   const [{ actual: s, mios }, setDatos] = useState(leerSinte)
@@ -51,6 +56,8 @@ export default function Sintetizador() {
   const { lecciones } = useProgreso()
   const { admin } = useOpciones()
   const conMueve = admin || Boolean(lecciones?.['13.5']?.completada)
+  const conLfo = admin || Boolean(lecciones?.['13.6']?.completada)
+  const [va, setVa] = useState(() => destinoDe(s.lfo)) // a dónde va el LFO que se ve
   const [mira, setMira] = useState('volumen') // qué envolvente se ve
   const [cual, setCual] = useState(0) // la onda que se mueve
   const [guardando, setGuardando] = useState(false)
@@ -80,7 +87,9 @@ export default function Sintetizador() {
     sonidoRef.current = nuevo
     setDatos((d) => ({ ...d, actual: nuevo }))
     ajustarOndas(ondaSinte(nuevo))
-    if ((n.frase || n.octava !== undefined || n.id) && bucle.sonando) {
+    // Con el LFO, la melodía toca notas largas: al prenderlo o apagarlo cambia la frase.
+    const otraFrase = nuevo.frase === 'melodia' && prendido(nuevo.lfo) !== prendido(s.lfo)
+    if ((n.frase || n.octava !== undefined || n.id || otraFrase) && bucle.sonando) {
       bucle.alternar()
       bucle.empezar(ondaSinte(nuevo))
     }
@@ -90,6 +99,7 @@ export default function Sintetizador() {
   const elegir = (x) => {
     cambiar(x)
     setCual(0)
+    setVa(destinoDe(x.lfo))
     if (!bucle.sonando) bucle.empezar(ondaSinte(x))
   }
 
@@ -97,7 +107,7 @@ export default function Sintetizador() {
     const k = tecla.current
     if (k) {
       const x = tiempoAudio() - latenciaAudio() - k.desde
-      if (k.dura === null || x < k.dura + sonidoRef.current.env.r) return { x: Math.max(0, x), dura: k.dura ?? Infinity }
+      if (k.dura === null || x < k.dura + sonidoRef.current.env.r) return { x: Math.max(0, x), dura: k.dura ?? Infinity, desde: k.desde }
     }
     return bucleVivo.current()
   }, [])
@@ -113,18 +123,18 @@ export default function Sintetizador() {
       </motion.header>
 
       <motion.div variants={itemLista}>
-        <Sonidos mios={mios} conMueve={conMueve} elegido={s.id} onElegir={elegir} />
+        <Sonidos mios={mios} fuera={[...(conMueve ? [] : CON_MUEVE), ...(conLfo ? [] : CON_LFO)]} elegido={s.id} onElegir={elegir} />
       </motion.div>
 
-      <motion.div variants={itemLista} className="grid grid-cols-3 gap-1 rounded-2xl bg-zinc-100 p-1" role="tablist" aria-label="Partes del sonido">
-        {PESTANAS.map(([id, texto]) => (
+      <motion.div variants={itemLista} className="flex gap-1 rounded-2xl bg-zinc-100 p-1" role="tablist" aria-label="Partes del sonido">
+        {PESTANAS.filter(([id]) => id !== 'lfo' || conLfo).map(([id, texto]) => (
           <Pulsable
             key={id}
             role="tab"
             aria-selected={pestana === id}
             data-pestana={id}
             onClick={() => setPestana(id)}
-            className={`min-h-11 rounded-xl text-base font-semibold transition-colors duration-200 ${pestana === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}
+            className={`min-h-11 flex-auto rounded-xl px-1.5 text-base font-semibold transition-colors duration-200 ${pestana === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}
           >
             {texto}
           </Pulsable>
@@ -134,6 +144,7 @@ export default function Sintetizador() {
       <motion.section variants={itemLista} className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-3" data-panel={pestana}>
         {pestana === 'onda' && <PanelOnda capas={s.capas} cual={cual} setCual={setCual} onCapas={(capas) => cambiar({ capas })} />}
         {pestana === 'filtro' && <PanelFiltro s={s} vivo={vivo} onFiltro={(f) => cambiar({ filtro: { ...s.filtro, ...f } })} />}
+        {pestana === 'lfo' && <PanelLfo s={s} va={va} setVa={setVa} vivo={vivo} onLfo={(n) => cambiar({ lfo: { ...s.lfo, ...n } })} />}
         {pestana === 'env' && conMueve && (
           <div className="flex items-center gap-2">
             <div className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label="Qué mueve la envolvente">
@@ -232,7 +243,7 @@ export default function Sintetizador() {
 const Perillas = ({ children }) => <div className="grid grid-cols-2 gap-x-2 gap-y-1">{children}</div>
 
 /** Los sonidos en una fila que se desliza: su envolvente en chiquito y su nombre. Tocar uno lo carga y lo toca. */
-function Sonidos({ mios, conMueve, elegido, onElegir }) {
+function Sonidos({ mios, fuera, elegido, onElegir }) {
   const fila = useRef(null)
   useEffect(() => {
     const [f, el] = [fila.current, fila.current?.querySelector('[aria-pressed="true"]')]
@@ -240,7 +251,7 @@ function Sonidos({ mios, conMueve, elegido, onElegir }) {
   }, [elegido, mios.length])
   return (
     <div ref={fila} className="relative -mx-5 flex gap-2 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none]" role="group" aria-label="Sonidos">
-      {[...mios, ...SONIDOS.filter((x) => conMueve || !CON_MUEVE.includes(x.id))].map((x) => (
+      {[...mios, ...SONIDOS.filter((x) => !fuera.includes(x.id))].map((x) => (
         <Pulsable
           key={x.id}
           data-sonido={x.id}
@@ -317,7 +328,8 @@ function PanelOnda({ capas, cual, setCual, onCapas }) {
 const [CORTE_MIN, CORTE_MAX] = RANGO_CORTE
 const enCorte = (hz) => Math.max(0, Math.min(1, Math.log(hz / CORTE_MIN) / Math.log(CORTE_MAX / CORTE_MIN)))
 function PanelFiltro({ s, vivo, onFiltro }) {
-  const { filtro, capas, mueve } = s
+  const { filtro, capas, mueve, lfo } = s
+  const alcance = mueve.cant + lfo.filtro
   const suma = useMemo(() => armonicosSuma(capas), [capas])
   return (
     <>
@@ -329,9 +341,9 @@ function PanelFiltro({ s, vivo, onFiltro }) {
         ))}
       </div>
       {/* El dibujo va sin «seguir a la nota»: el punto marca justo el corte de la perilla. */}
-      <DibujoFiltro valores={{ barras: suma.barras, filtro: { ...filtro, sigue: 0 } }} mueve={mueve} vivo={vivo} hz={suma.hz} color={ACENTO} ambos onPunto={onFiltro} etiqueta="Corte y resonancia" />
+      <DibujoFiltro valores={{ barras: suma.barras, filtro: { ...filtro, sigue: 0 } }} mueve={mueve} lfo={lfo} vivo={vivo} hz={suma.hz} color={ACENTO} ambos onPunto={onFiltro} etiqueta="Corte y resonancia" />
       <Perillas>
-        <Perilla id="corte" etiqueta="Corte" color={ACENTO} paso={0.01} valor={enCorte(filtro.corte)} hasta={mueve.cant ? enCorte(llegaA(filtro.corte, mueve.cant)) : null} texto={textoHz(filtro.corte)} onCambio={(p) => onFiltro({ corte: CORTE_MIN * (CORTE_MAX / CORTE_MIN) ** p })} />
+        <Perilla id="corte" etiqueta="Corte" color={ACENTO} paso={0.01} valor={enCorte(filtro.corte)} hasta={Math.abs(alcance) > 0.05 ? enCorte(llegaA(filtro.corte, alcance)) : null} texto={textoHz(filtro.corte)} onCambio={(p) => onFiltro({ corte: CORTE_MIN * (CORTE_MAX / CORTE_MIN) ** p })} />
         <Perilla id="reso" etiqueta="Resonancia" color={ACENTO} paso={0.01} valor={filtro.reso} onCambio={(reso) => onFiltro({ reso })} />
         <Perilla id="sigue" etiqueta="Sigue la nota" color={ACENTO} valor={filtro.sigue} onCambio={(sigue) => onFiltro({ sigue })} />
         <div className="flex items-center gap-2" role="group" aria-label="Pendiente">
@@ -340,6 +352,56 @@ function PanelFiltro({ s, vivo, onFiltro }) {
               {p} dB
             </Pulsable>
           ))}
+        </div>
+      </Perillas>
+    </>
+  )
+}
+
+/** El LFO: a dónde va (cada destino con su cantidad), su dibujo de un compás, su forma y sus perillas. */
+function PanelLfo({ s, va, setVa, vivo, onLfo }) {
+  const { lfo, filtro } = s
+  const T = TIEMPO_SINTE
+  const velocidad = perillaHz(lfo, T)
+  const { en, de, texto } = CANTIDAD[va]
+  const rapido = (hz) => Math.max(RANGO_HZ[0], Math.min(RANGO_HZ[1], lfo.aTempo ? aTempo(hz, T) : hz))
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label="Qué mueve el LFO">
+        {Object.entries(DESTINOS_LFO).map(([id, nombreDe]) => (
+          <Pulsable key={id} data-destino-lfo={id} aria-pressed={va === id} onClick={() => setVa(id)} className={`flex min-h-11 flex-col items-center justify-center rounded-xl text-base font-semibold leading-tight ${va === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>
+            {nombreDe}
+            <span className="font-dato text-xs font-medium" style={lfo[id] ? { color: tinta(ACENTO) } : undefined}>
+              {lfo[id] ? CANTIDAD[id].texto(lfo[id]) : '—'}
+            </span>
+          </Pulsable>
+        ))}
+      </div>
+      <DibujoLfo lfo={lfo} destino={va} corte={filtro.corte} tiempo={T} color={ACENTO} baja vivo={vivo} onCresta={({ hz, cant }) => onLfo({ hz: rapido(hz), [va]: cant })} />
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Forma del LFO">
+        {FORMAS_LFO.map((f) => (
+          <Pulsable
+            key={f}
+            data-forma-lfo={f}
+            aria-label={NOMBRES_ONDA[f]}
+            aria-pressed={lfo.forma === f}
+            onClick={() => onLfo({ forma: f })}
+            className={`grid min-h-11 place-items-center rounded-2xl border-2 px-2 ${lfo.forma === f ? '' : 'border-zinc-200 bg-white text-zinc-500'}`}
+            style={lfo.forma === f ? { borderColor: tinta(ACENTO), background: claro(ACENTO), color: tinta(ACENTO) } : undefined}
+          >
+            <FormaLfo forma={f} />
+          </Pulsable>
+        ))}
+      </div>
+      <Perillas>
+        <Perilla id="hz" etiqueta="Velocidad" color={ACENTO} paso={velocidad.paso} valor={velocidad.valor} texto={velocidad.texto} onCambio={(p) => onLfo({ hz: velocidad.de(p) })} />
+        <Perilla id="cuanto" etiqueta="Cantidad" color={ACENTO} centro={va === 'filtro'} paso={0.01} valor={en(lfo[va])} texto={texto(lfo[va])} onCambio={(p) => onLfo({ [va]: de(p) })} />
+        <Perilla id="entra" etiqueta="Entrada" color={ACENTO} paso={0.01} valor={entraEnPerilla(lfo.entra)} texto={textoEntra(lfo.entra)} onCambio={(p) => onLfo({ entra: entraDePerilla(p) })} />
+        <div className="grid grid-cols-2 gap-1.5">
+          <BotonTempo puesto={lfo.aTempo} onClick={() => onLfo(lfo.aTempo ? { aTempo: false } : { aTempo: true, hz: aTempo(lfo.hz, T) })} />
+          <BotonTempo id="porNota" puesto={lfo.porNota} onClick={() => onLfo({ porNota: !lfo.porNota })}>
+            Por nota
+          </BotonTempo>
         </div>
       </Perillas>
     </>
