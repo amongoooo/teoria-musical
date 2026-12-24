@@ -39,7 +39,7 @@ async function datos() {
   comprobar(r, `códigos de los ${PASOS} pasos`, codigos === 'L2 S3 L18 O2 L2 S4 S3 O2 L2 S13 S3 S7 L2 O2 L1 X1', codigos)
   comprobar(r, 'S13 no lleva bandera', !puedeFallar(leccion.pasos[9]))
   const { ORDEN, VERSIONES } = await import('../../src/progress/codigoCamino.js')
-  comprobar(r, 'código de tu camino: tiene la 14.9', ORDEN.at(-1) === '14.9' && VERSIONES.at(-1) === ORDEN.length)
+  comprobar(r, 'código de tu camino: tiene la 14.9', ORDEN.includes('14.9') && VERSIONES.at(-1) === ORDEN.length)
 
   const h = (forma) => armonicos(color({ forma, cantidad: 0.6 }))
   comprobar(r, 'cinta y clipper: solo impares', ['cinta', 'clipper'].every((f) => h(f)[1] < 1e-6 && h(f)[2] > 0.05 && h(f)[3] < 1e-6))
@@ -49,7 +49,7 @@ async function datos() {
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('dinamica')
-  comprobar(r, 'Dinámica: 7 niveles, el 7 con la 14.9', m.niveles === 7 && m.requiereNivel[7] === '14.9')
+  comprobar(r, 'Dinámica: 8 niveles, el 7 con la 14.9', m.niveles === 8 && m.requiereNivel[7] === '14.9')
   const raros = []
   const salieron = new Set()
   for (let d = 1; d <= 5; d++)

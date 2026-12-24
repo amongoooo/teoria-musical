@@ -14,6 +14,7 @@ import EspacioEjercicio from '../components/exercises/EspacioEjercicio.jsx'
 import EnviosEjercicio from '../components/exercises/EnviosEjercicio.jsx'
 import EcosEjercicio from '../components/exercises/EcosEjercicio.jsx'
 import CelularEjercicio from '../components/exercises/CelularEjercicio.jsx'
+import RespiraEjercicio from '../components/exercises/RespiraEjercicio.jsx'
 import LanzarEco from '../components/exercises/LanzarEco.jsx'
 import PasoGeneros from '../components/pasos/PasoGeneros.jsx'
 import Pulso from '../components/exercises/Pulso.jsx'
@@ -29,6 +30,7 @@ import { CurvaCompresor } from '../components/Compresor.jsx'
 import DibujoColor from '../components/DibujoColor.jsx'
 import DibujoEcos from '../components/DibujoEcos.jsx'
 import DibujoEspacio from '../components/DibujoEspacio.jsx'
+import DibujoRespira from '../components/DibujoRespira.jsx'
 import { TarjetaXP } from '../components/XP.jsx'
 import { areaDe, xpLeccion } from '../components/useXP.js'
 import { XP, sumarXP } from '../progress/xp.js'
@@ -76,6 +78,7 @@ export const PASOS = {
   ecos: EcosEjercicio,
   lanzar: LanzarEco,
   celular: CelularEjercicio,
+  respira: RespiraEjercicio,
 }
 
 /**
@@ -915,6 +918,8 @@ function Retroalimentacion({ feedback, acento = null }) {
   const ecos = plegable ? null : (feedback.ecos ?? null)
   // LA CURVA de la saturación que sonó (`feedback.color`; nivel 7 de Dinámica, P2.9).
   const saturado = plegable ? null : (feedback.color ?? null)
+  // CÓMO RESPIRA lo agachado (`feedback.respira`; nivel 8 de Dinámica, P2.10).
+  const respira = plegable ? null : (feedback.respira ?? null)
   return (
     <motion.div
       ref={ref}
@@ -929,12 +934,14 @@ function Retroalimentacion({ feedback, acento = null }) {
         <Pulsable tipo="tarjeta" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} className={clase}>
           {contenido}
         </Pulsable>
-      ) : curva || espacio || ecos || saturado ? (
+      ) : curva || espacio || ecos || saturado || respira ? (
         <div className={`flex items-start gap-3 rounded-2xl px-4 py-3 ${color}`}>
           <div className="flex max-h-36 min-w-0 flex-1 flex-col gap-0.5 overflow-y-auto text-left">{contenido}</div>
           <div className="w-24 shrink-0 rounded-xl bg-white p-1" data-curva-respuesta>
             {curva ? (
               <CurvaCompresor valores={curva} color={acento ?? 'var(--color-produccion)'} chica />
+            ) : respira ? (
+              <DibujoRespira valores={respira} color={acento ?? 'var(--color-produccion)'} chica />
             ) : saturado ? (
               <DibujoColor valores={saturado} color={acento ?? 'var(--color-produccion)'} chica />
             ) : ecos ? (

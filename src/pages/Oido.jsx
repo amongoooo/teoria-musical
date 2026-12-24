@@ -389,11 +389,13 @@ function Entrenador({ modo }) {
     const ecos = pregunta.ecos ?? undefined
     // Dinámica, nivel 7: la curva de la saturación.
     const color = pregunta.color ?? undefined
+    // Dinámica, nivel 8: el volumen que se agacha.
+    const respira = pregunta.respira ?? undefined
     accion = {
       label: 'Continuar',
       onClick: fin ? terminar : nueva,
       feedback: bien
-        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos, color }
+        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos, color, respira }
         : {
             tipo: 'mal',
             titulo:
@@ -406,6 +408,7 @@ function Entrenador({ modo }) {
             espacio,
             ecos,
             color,
+            respira,
           },
     }
   }

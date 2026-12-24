@@ -16,8 +16,9 @@ import { CurvasCompresor } from '../Compresor.jsx'
 import Envolvente from '../Envolvente.jsx'
 import EscaleraArmonicos from '../EscaleraArmonicos.jsx'
 import PartesReverb from '../PartesReverb.jsx'
+import QuienEscucha from '../QuienEscucha.jsx'
 
-/** Paso de explicación: párrafos, una letra analizada (colores de rima, esquema, sílabas), Piano Roll de ejemplo, círculo de quintas, mapa de funciones (T · S · D), rejilla de compases (blues), mapa de bandas (P2.2), mapa de canales (P2.3), curvas de filtro que suenan (P2.2), curvas del compresor (P2.4), el golpe y la cola (P2.6), las partes de una reverb (P2.7), la escalera de armónicos (P2.9), fichas que suenan y botones de sonido opcionales, y una nota al pie. */
+/** Paso de explicación: párrafos, una letra analizada (colores de rima, esquema, sílabas), Piano Roll de ejemplo, círculo de quintas, mapa de funciones (T · S · D), rejilla de compases (blues), mapa de bandas (P2.2), mapa de canales (P2.3), curvas de filtro que suenan (P2.2), curvas del compresor (P2.4), el golpe y la cola (P2.6), las partes de una reverb (P2.7), la escalera de armónicos (P2.9), quién escucha a quién en un sidechain (P2.10), fichas que suenan y botones de sonido opcionales, y una nota al pie. */
 export default function PasoTexto({ paso, leccionId }) {
   const [notasRoll] = useState(() => (paso.roll ? conIds(paso.roll.notas) : null))
   const color = acentoLeccion(leccionId)
@@ -53,6 +54,7 @@ export default function PasoTexto({ paso, leccionId }) {
 
       {paso.partes && <PartesReverb color={color} />}
       {paso.armonicos && <EscaleraArmonicos color={color} />}
+      {paso.llave && <QuienEscucha color={color} />}
 
       {paso.fichas && <Fichas fichas={paso.fichas} />}
 

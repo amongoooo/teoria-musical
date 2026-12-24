@@ -124,6 +124,12 @@ export function seguirNotas(sonido, onNotas, opciones) {
  * Devuelve { inicio, compas, parar }.
  */
 export function bucleSonido(sonido, { alParar } = {}) {
+  const { eventos, bpm, tiempos } = eventosBucle(sonido)
+  return bucleCompases(() => eventos, { bpm, tiempos, alParar })
+}
+
+/** Lo que pide `bucleCompases` para repetir un sonido con `groove`: { eventos, bpm, tiempos }. */
+export function eventosBucle(sonido) {
   const forma = formaGroove(sonido.groove, sonido)
   const bpm = sonido.bpm ?? 90
   const paso = 60 / bpm / forma.porTiempo
@@ -134,5 +140,5 @@ export function bucleSonido(sonido, { alParar } = {}) {
     velocity: e.velocity ?? 0.8,
     ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba } : {}),
   }))
-  return bucleCompases(() => eventos, { bpm, tiempos: forma.casillas / forma.porTiempo, alParar })
+  return { eventos, bpm, tiempos: forma.casillas / forma.porTiempo }
 }

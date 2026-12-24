@@ -8,14 +8,17 @@
 // hicieron? (Pegada, Aplastado, Bombea, Pegamento) · 5 ¿Nada, normal o en paralelo? (con candado hasta la P2.5) ·
 // 6 ¿Golpe o cola? (un transient shaper: más o menos golpe, más o menos cola; con candado hasta la P2.6) ·
 // 7 ¿Cómo lo rompieron? (limpio, saturado suave, recortado o pocos bits; con candado hasta la P2.9: su volumen lo iguala el
-// propio efecto `color`, sin calibrar aquí).
+// propio efecto `color`, sin calibrar aquí) · 8 ¿Cómo respira? (unos acordes que se agachan con el bombo: con candado hasta la
+// P2.10; el volumen se iguala con la cuenta de `salidaIgual` en theory/sidechain.js).
 // Dificultad = Reducción: cuánto baja el compresor en los golpes fuertes (−12 … −2 dB), y el sonido pasa de la batería
-// sola al beat con 808 y a todo con la melodía; en el nivel 6, cuánto mueve el transient shaper (100 … 30 %).
+// sola al beat con 808 y a todo con la melodía; en el nivel 6, cuánto mueve el transient shaper (100 … 30 %); en el 8, cuánto
+// se agachan (−18 … −7 dB).
 // Se importa vía oido.js.
 import { CALIBRACION } from './dinamicaCalibrada.js'
 import { color } from './color.js'
 import { COMPAS_S, compresor, loopDinamica } from './dinamica.js'
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
+import { BPM_HOUSE, loopLlave, salidaIgual, sidechain } from './sidechain.js'
 
 /** Dificultad = cuánto baja el compresor en los golpes fuertes (dB). */
 export const REDUCCION = [12, 9, 6, 4, 2]
@@ -40,6 +43,19 @@ const ROTOS = {
   saturado: (dif) => ({ forma: 'cinta', cantidad: [0.55, 0.5, 0.45, 0.4, 0.35][dif - 1] }),
   recortado: (dif) => ({ forma: 'clipper', cantidad: [1, 0.9, 0.8, 0.7, 0.6][dif - 1] }),
   pocosBits: (dif) => ({ forma: 'bits', bits: [3, 4, 5, 6, 7][dif - 1] }),
+}
+
+/** Nivel 8: cuánto se agachan los acordes (dB) y cuánto tardan en volver (s): hay 500 ms entre bombos. */
+export const AGACHA = [18, 14, 11, 9, 7]
+const RESPIRA = { rapido: 0.09, tiempo: 0.42, nunca: 1.1 }
+/** Un compás del loop de house (s): la vuelta seca. */
+const COMPAS_HOUSE = (4 * 60) / BPM_HOUSE
+
+/** El sidechain de una respuesta del nivel 8, al mismo volumen que los acordes quietos; 'quieto' = null. */
+export function respiraDe(tipo, dif) {
+  if (!RESPIRA[tipo]) return null
+  const v = { baja: AGACHA[dif - 1], release: RESPIRA[tipo] }
+  return sidechain({ ...v, salida: salidaIgual(v) })
 }
 
 /** Qué suena según el nivel y la dificultad: batería sola → con 808 → todo. Los niveles 4 y 5 piden algo sostenido. */
@@ -196,6 +212,16 @@ const NIVELES = [
       { id: 'pocosBits', label: 'Pocos bits', detalle: 'granuloso' },
     ],
   },
+  {
+    nombre: '¿Cómo respira?',
+    pregunta: '¿Cómo vuelven los acordes?',
+    respuestas: [
+      { id: 'quieto', label: 'No se agachan', detalle: 'nada' },
+      { id: 'rapido', label: 'Vuelven rápido', detalle: 'hipo' },
+      { id: 'tiempo', label: 'Vuelven a tiempo', detalle: 'respira' },
+      { id: 'nunca', label: 'No alcanzan', detalle: 'siguen abajo' },
+    ],
+  },
 ]
 const nivelDe = (nivel) => NIVELES[Math.max(1, Math.min(NIVELES.length, nivel)) - 1]
 const NOMBRE = Object.fromEntries(NIVELES.flatMap((n) => n.respuestas.map((r) => [r.id, r.label])))
@@ -227,6 +253,10 @@ const POR_QUE = {
   saturado: 'la curva se dobla suave: el 808 gana armónicos y todo se siente más lleno',
   recortado: 'corta en seco lo que se pasa: raspa en cada golpe',
   pocosBits: 'la onda se vuelve escalones: un ruido granuloso pegado al sonido',
+  quieto: 'las dos veces sonó igual: nadie escucha al bombo',
+  rapido: 'el release es muy corto: bajan y brincan de vuelta enseguida',
+  tiempo: 'el release dura casi lo que hay entre bombos: llegan arriba justo antes del siguiente',
+  nunca: 'el release es muy largo: llega otro bombo y todavía están abajo',
 }
 
 export const modoDinamica = {
@@ -239,12 +269,13 @@ export const modoDinamica = {
     'Siempre suenan **al mismo volumen**, así que no se gana por «suena más fuerte»: escucha la **diferencia entre lo ' +
     'fuerte y lo suave**. Luego: cuánta compresión, si tiene o no (una sola vez), qué le hicieron (pegada, aplastado, ' +
     'bombea, pegamento), con la P2.5 la compresión en paralelo y, con la P2.6, el **golpe y la cola** (un transient ' +
-    'shaper) y, con la P2.9, **cómo lo rompieron**. Subes al acertar **8 de las últimas 10**, con cada ' +
+    'shaper) y, con la P2.9, **cómo lo rompieron** y, con la P2.10, **cómo respira** un sidechain. Subes al acertar **8 de las últimas 10**, con cada ' +
     'respuesta nueva bien **2 veces**. La dificultad hace la compresión más sutil. Mejor con audífonos.',
   pregunta: '¿Tiene compresión?',
   requiere: '14.4',
-  // El nivel 5 (compresión en paralelo) es de la P2.5; el 6 (golpe o cola), de la P2.6; el 7 (cómo lo rompieron), de la P2.9.
-  requiereNivel: { 5: '14.5', 6: '14.6', 7: '14.9' },
+  // El nivel 5 (compresión en paralelo) es de la P2.5; el 6 (golpe o cola), de la P2.6; el 7 (cómo lo rompieron), de la P2.9;
+  // el 8 (cómo respira), de la P2.10.
+  requiereNivel: { 5: '14.5', 6: '14.6', 7: '14.9', 8: '14.10' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
@@ -263,6 +294,15 @@ export const modoDinamica = {
     const fuente = fuenteDe(n, dif)
     const ids = nivelDe(n).respuestas.map((r) => r.id)
     const item = elegirPesado(ids, contexto)
+    if (n === 8) {
+      const de = (id) => {
+        const e = respiraDe(id, dif)
+        return loopLlave('house', e ? { efectos: { acordes: [e] }, cambio: COMPAS_HOUSE } : {})
+      }
+      const v = respiraDe(item, dif)
+      const cuanto = v ? ` (−${v.baja} dB, ${Math.round(v.release * 1000)} ms)` : ''
+      return { item, sonido: de(item), notas: [], sonidoDe: de, respira: v, explicacion: `**${NOMBRE[item]}**: ${POR_QUE[item]}${cuanto}.` }
+    }
     // Una vuelta de un compás.
     const una = (tipo, etiqueta) => loopDinamica(fuente, { etiqueta, ...(efectosDe(tipo, dif, fuente) ? { efectos: efectosDe(tipo, dif, fuente) } : {}) })
     // Dos vueltas: la primera seca y la segunda con `tipo` (o al revés con `alReves`).

@@ -679,6 +679,20 @@ Paso `texto` con **`armonicos: true`** (L18): la escalera de armónicos. Sonido 
 Paso **`celular`** (S13; no puntúa): `{ fuente: loopColor('con808'), canal: '808', efecto: color({ forma: 'tubo', cantidad: 0, perfil:
 '808' }), objetivo: { zona: [0.55, 0.8] (Drive), instruccion, tituloBien, mensaje } }`.
 
+**Sidechain** (P2.10, modo `llave` de `audio/dinamicaFina.js`; cuentas y loops en `theory/sidechain.js`): `sidechain({ canal: 'bombo'
+(la LLAVE: a quién escucha), umbral y ratio | baja (dB fijos), ataque, release (s), sigue (se queda abajo mientras la llave suene),
+salida })`. Se pone en el canal que se agacha: `loopLlave('house' | 'duo' | 'melodia' | 'trap' | 'sub' | 'voz', { efectos: { acordes:
+[sidechain({ baja: 12 })] } })`. Con el bombo en silencio (`solo`) la llave sigue mandando. En un `bus`, `despues: [sidechain({ canal:
+'voz', sigue: true, … })]` = la reverb que se aparta de la voz. `inst: 'pad'` en un evento = acordes sostenidos (`audio/pad.js`).
+En el paso `efecto`, `aislar: { nombre: 'Solo el 808', canal: '808' }` = «Todo · Solo el 808» (y una zona con `aislado: true`).
+
+Paso `texto` con **`llave: true`** (L19): quién escucha a quién.
+
+Paso **`respira`** (S14): `{ fuente, canal: 'acordes', efecto: sidechain({ baja: 4, release: 1 }), objetivo }`, con `objetivo` =
+`{ tipo: 'soltar', rondas: [{ instruccion, meta: { baja: [8, 20], release: [0.28, 0.5] }, solucion: { baja, release }, avisos: { poco,
+lento, rapido, mucho: [título, texto] }, tituloBien, explicacion }] }` (PUNTÚA) o `{ tipo: 'fantasma', instruccion, tituloBien, mensaje }`
+(pintar la llave y silenciar el bombo; no puntúa).
+
 **Ojo:** en `elegir`, lo que se escucha va en **`sonidos: […]`** (lista). Con `sonido` suelto la pregunta sale sin botón.
 
 ```js

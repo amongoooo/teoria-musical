@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-23-sidechain',
+    fecha: '23 dic 2026',
+    titulo: 'Sidechain: tu beat respira',
+    cosas: [
+      {
+        texto: '**P2.10**: los acordes se agachan con cada bombo. Arrastra la curva hasta que vuelvan a tiempo, abre paso en el **808** y haz un **bombo fantasma** que no se oye pero manda.',
+        donde: { etiqueta: 'Abrir la P2.10', href: '#/leccion/14.10' },
+      },
+      {
+        texto: 'Nivel nuevo en Entrenar › **Dinámica**: «¿Cómo respira?» No se agachan, vuelven rápido, a tiempo o no alcanzan. Se abre con la P2.10.',
+        donde: { etiqueta: 'Abrir Dinámica', href: '#/oido/dinamica' },
+      },
+    ],
+  },
+  {
     id: '2026-12-23-saturacion',
     fecha: '23 dic 2026',
     titulo: 'Saturación: romper un poquito para que se oiga más',

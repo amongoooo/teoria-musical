@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { soloCanales } from '../audio/canales.js'
 import { cargarDinamicaFina } from '../audio/dinamicaFina.js'
 import { PERILLAS, aPerilla, aValor, cadenaActual, idPerilla, ponerCadena, quitarCadenas, respuestaFiltro, textoHz } from '../audio/efectos.js'
-import { bucleCompases } from '../audio/engine.js'
+import { bucleCompases, latenciaAudio, tiempoAudio } from '../audio/engine.js'
 import { formaGroove } from '../theory/bateria.js'
 import { FIGURAS, tiempoEco } from '../theory/ecos.js'
+import { golpesDe } from '../theory/sidechain.js'
 import { claro, tinta } from '../ui/color.js'
 import { RESORTE } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
@@ -15,6 +16,7 @@ import DibujoFina from './DinamicaFina.jsx'
 import DibujoColor from './DibujoColor.jsx'
 import DibujoEcos from './DibujoEcos.jsx'
 import DibujoEspacio from './DibujoEspacio.jsx'
+import DibujoRespira from './DibujoRespira.jsx'
 import Perilla from './Perilla.jsx'
 
 const ARRANQUE_MS = 1200
@@ -38,6 +40,7 @@ const FINA = { transitorio: true, puerta: true, deesser: true }
  *    Su `quita` es «Solo la cola»
  *  - delay (P2.8) → el golpe y sus ecos sobre los 16 pasos (components/DibujoEcos.jsx). Su `quita` es «Solo los ecos»
  *  - color (P2.9) → la curva y los armónicos que agrega, o la onda en escalones (components/DibujoColor.jsx)
+ *  - sidechain (P2.10) → el volumen que se agacha en cada bombo a lo largo del compás (components/DibujoRespira.jsx)
  * Arriba, «Reproducir» y, con `comparar`, «Con efecto · Sin efecto» (con `igualar`, al mismo volumen). Con `original`
  * (S7 «Iguala de oído»), «Original · El tuyo»: el original suena con esos valores en el efecto. Con `quita` (P2.6), una
  * tercera opción: «Lo que quita» (solo lo que el efecto le saca al sonido).
@@ -51,6 +54,8 @@ const FINA = { transitorio: true, puerta: true, deesser: true }
  *  - medidor: 'picos' (fader y ganancia) | 'reduccion' | 'volumen' (dos barras, Sin y Con) · vista (compresor)
  *  - original: { ataque: 0.04 } · fijar: { n, valores } (cambia las perillas desde fuera: cada `n` nuevo las pone)
  *  - quita: «Lo que quita» en el control · marcas: [{ db, nombre, tono }] (líneas en el dibujo de la puerta, S9)
+ *  - aislar: { nombre: 'Solo el bajo', canal: '808' } (P2.10) → «Todo · Solo el bajo»: los demás canales en silencio (la
+ *    llave de un sidechain los sigue escuchando); onAislar(sí)
  *  - soloVer: las perillas no se giran · colorPerillas: el color del arco (rojo al enseñar la respuesta)
  *  - onValores(valores) al girar · onPico(db, t, info) en cada cuadro mientras suena (info = { reduccion, entrada,
  *    niveles }) · onSonando(sí) · onComparar(conEfecto) · onOriginal(sí)
@@ -79,7 +84,10 @@ export default function PanelEfecto({
   quita = false,
   marcas = [],
   onQuita,
+  aislar = null,
+  onAislar,
 }) {
+  const [aislado, setAislado] = useState(false)
   const [valores, setValores] = useState(() => ({ ...efectos[efecto] }))
   const [sonando, setSonando] = useState(false)
   const [conEfecto, setConEfecto] = useState(true)
@@ -92,13 +100,13 @@ export default function PanelEfecto({
   const dibujo = useRef(null)
   const volumen = useRef(null)
   const actual = useRef({})
-  actual.current = { valores, conEfecto, onPico, igualar, oyendoOriginal, original, oyendoQuita }
+  actual.current = { valores, conEfecto, onPico, igualar, oyendoOriginal, original, oyendoQuita, aislado }
   const tipo = efectos[efecto].tipo
   const fina = FINA[tipo]
 
   // El worklet de la dinámica fina se carga antes de dar a Reproducir (si no, los primeros golpes pasan sin efecto).
   useEffect(() => {
-    if (fina || tipo === 'color') cargarDinamicaFina()
+    if (fina || tipo === 'color' || tipo === 'sidechain') cargarDinamicaFina()
   }, [fina, tipo])
 
   // Desde fuera (S7: ronda nueva o la respuesta en rojo): las perillas toman esos valores, y el efecto también.
@@ -123,7 +131,7 @@ export default function PanelEfecto({
     const lista = efectos.map((e, i) => (i === efecto ? { ...e, ...propios } : { ...e }))
     // Solo esta cadena (en la salida general): fuera las de los canales que hubieran quedado, y todos los canales abiertos.
     quitarCadenas()
-    soloCanales(null)
+    soloCanales(aislar && actual.current.aislado ? [aislar.canal] : null)
     const c = ponerCadena(lista, canal ? { canal } : undefined)
     c.conEfecto(actual.current.conEfecto)
     if (actual.current.oyendoQuita) c.soloQuita(true)
@@ -149,6 +157,7 @@ export default function PanelEfecto({
         setSonando(false)
         onSonando?.(false)
         pintarMedidor(-Infinity)
+        if (aislar) soloCanales(null)
         dibujo.current?.reiniciar()
         pintarVolumen(volumen.current, { entrada: -Infinity, efecto: -Infinity })
       },
@@ -163,7 +172,7 @@ export default function PanelEfecto({
       pintarMedidor(db)
       // Al arrancar, el compresor del navegador marca una reducción que no es (su detector empieza de cero): 1,2 s en 0.
       const reduccion = performance.now() - arranque < ARRANQUE_MS ? 0 : c.reduccion()
-      const info = { reduccion, entrada: c.picoEntrada(), niveles: c.niveles(), fina: c.estadoDinamica() }
+      const info = { reduccion, entrada: c.picoEntrada(), niveles: c.niveles(), fina: c.estadoDinamica(), pos: (tiempoAudio() - latenciaAudio() - b.inicio) / b.compas }
       dibujo.current?.pintar({ ...info, salida: db }, actual.current.conEfecto)
       pintarVolumen(volumen.current, info.niveles)
       actual.current.onPico?.(db, performance.now(), info)
@@ -221,6 +230,12 @@ export default function PanelEfecto({
     elegirAB(cual !== 'sin')
   }
 
+  const elegirAislar = (si) => {
+    setAislado(si)
+    if (bucle.current) soloCanales(si ? [aislar.canal] : null)
+    onAislar?.(si)
+  }
+
   const elegirOriginal = (si) => {
     actual.current.oyendoOriginal = si
     setOyendoOriginal(si)
@@ -242,7 +257,9 @@ export default function PanelEfecto({
           <IconoPlay sonando={sonando} />
           {sonando ? 'Parar' : 'Reproducir'}
         </Pulsable>
-        {original ? (
+        {aislar ? (
+          <ConSin conEfecto={!aislado} onElegir={(todo) => elegirAislar(!todo)} nombres={['Todo', aislar.nombre]} orden="aislar" />
+        ) : original ? (
           <ConSin conEfecto={!oyendoOriginal} onElegir={(tuyo) => elegirOriginal(!tuyo)} nombres={['El tuyo', 'Original']} orden="original" />
         ) : quita ? (
           <Escucha nombreQuita={NOMBRE_QUITA[tipo] ?? 'Lo que quita'} actual={oyendoQuita ? 'quita' : conEfecto ? 'con' : 'sin'} onElegir={elegirEscucha} />
@@ -270,6 +287,9 @@ export default function PanelEfecto({
         )}
         {tipo === 'color' && !zona && <DibujoColor valores={valores} color={color} apagada={!conEfecto} />}
         {tipo === 'color' && zona && <Medidor refMedidor={medidor} zona={zona} color={color} />}
+        {tipo === 'sidechain' && (
+          <DibujoRespira ref={dibujo} valores={valores} golpes={golpesDe(fuente)} bpm={fuente.bpm} color={colorPerillas ?? color} apagada={!conEfecto} quien={canal} />
+        )}
         {tipo === 'compresor' && (
           <DibujoCompresor ref={dibujo} valores={valores} color={color} apagada={!conEfecto} vista={vista} zona={tipoMedidor === 'reduccion' ? zona : null} />
         )}
@@ -332,7 +352,7 @@ function ConSin({ conEfecto, onElegir, nombres = ['Con efecto', 'Sin efecto'], o
             type="button"
             role="radio"
             aria-checked={activa}
-            data-ab={orden === 'original' ? (si ? 'tuyo' : 'original') : si ? 'con' : 'sin'}
+            data-ab={orden === 'aislar' ? (si ? 'todo' : 'solo') : orden === 'original' ? (si ? 'tuyo' : 'original') : si ? 'con' : 'sin'}
             onClick={() => onElegir(si)}
             className={`relative min-h-11 rounded-xl px-3 text-sm font-bold whitespace-nowrap transition-colors duration-200 ${activa ? 'text-zinc-900' : 'text-zinc-500'}`}
           >

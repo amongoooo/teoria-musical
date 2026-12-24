@@ -213,4 +213,24 @@ export default {
       explicacion: 'El **clipper** solo corta lo que pasa de su umbral: 3 a 6 dB menos de pico y casi suena igual.',
     },
   ],
+  '14.10': [
+    {
+      pregunta: 'Quieres que los **acordes** se agachen con cada bombo. **¿Dónde va el compresor y a quién escucha?**',
+      opciones: ['En los acordes, y escucha al bombo', 'En el bombo, y escucha a los acordes', 'En los acordes, y se escuchan a sí mismos', 'En el máster, y escucha a todos'],
+      correcta: 0,
+      explicacion: 'El compresor va en **quien se agacha**. La **llave** es quien manda: el bombo.',
+    },
+    {
+      pregunta: 'A **120 BPM** hay un bombo cada **500 ms**, y tus acordes **nunca alcanzan a volver**. **¿Qué release pruebas?**',
+      opciones: ['Uno de unos 400 ms', 'Uno de 1000 ms', 'Uno de 2000 ms', 'El mismo, con más ratio'],
+      correcta: 0,
+      explicacion: 'Tienen que volver **antes del siguiente bombo**: un poco menos de 500 ms.',
+    },
+    {
+      pregunta: 'Pones el bombo en **silencio**, pero los acordes **se siguen agachando**. **¿Cómo se llama eso?**',
+      opciones: ['Bombo fantasma', 'Compresión en paralelo', 'De-esser', 'Pre-delay'],
+      correcta: 0,
+      explicacion: 'El **bombo fantasma**: solo existe para mover la llave. No se oye, pero manda.',
+    },
+  ],
 }
