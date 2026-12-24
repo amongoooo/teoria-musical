@@ -30,6 +30,7 @@ export const INTERACCIONES = {
   L19: [null, 'Texto + quién escucha a quién'],
   L20: [null, 'Texto + la perilla que se gira sola'],
   L21: [null, 'Texto + nota o forma'],
+  L22: [null, 'Texto + recetas encimadas'],
   O1: ['oido', 'Elegir entre sonidos'],
   O2: ['oido', 'Escuchar y elegir'],
   O3: ['oido', 'Quiz'],
@@ -75,6 +76,8 @@ export const INTERACCIONES = {
   S16: ['practicar', 'Dibuja la subida'],
   S17: ['practicar', 'Arma la transición'],
   S18: ['practicar', 'Arma la onda'],
+  S19: ['practicar', 'Arma las capas'],
+  S20: ['practicar', 'Separa las voces'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
 
@@ -98,6 +101,7 @@ export function codigoPaso(paso, indice = -1) {
       if (paso.llave) return 'L19'
       if (paso.mano) return 'L20'
       if (paso.notaOForma) return 'L21'
+      if (paso.encimadas) return 'L22'
       return paso.roll ? 'L3' : paso.sonidos?.length || paso.fichas?.filas?.length ? 'L2' : 'L1'
     case 'siente':
       return 'L5'
@@ -164,6 +168,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'S18'
     case 'ancho': // P3.1: la perilla Ancho de un pulso (como el Panel de efecto, sobre un oscilador)
       return paso.objetivo?.tipo === 'igualar' ? 'S7' : 'S3'
+    case 'capas':
+      return 'S19'
+    case 'separa':
+      return paso.objetivo?.tipo === 'igualar' ? 'S7' : 'S20'
     case 'reto':
       return 'X1'
     default:
@@ -188,6 +196,8 @@ const FALLAN = {
   respira: ['soltar'],
   armar: ['meta'],
   ancho: ['igualar'],
+  capas: ['arreglar'],
+  separa: ['afinar', 'igualar'],
 }
 const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion'])
 

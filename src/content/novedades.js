@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-24-osciladores',
+    fecha: '24 dic 2026',
+    titulo: 'De una sierra a una pared',
+    cosas: [
+      {
+        texto: '**P3.2**: suma osciladores, **separa las voces** con el dedo y mira cómo laten. También afinas una de oído.',
+        donde: { etiqueta: 'Abrir la P3.2', href: '#/leccion/13.2' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 4: ¿qué le sumaron? Nada, una octava, otra desafinada o un unísono. Se abre con la P3.2.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+    ],
+  },
+  {
     id: '2026-12-24-ondas',
     fecha: '24 dic 2026',
     titulo: 'Empieza Sound design: arma tu propia onda',

@@ -16,6 +16,7 @@ import { CurvasCompresor } from '../Compresor.jsx'
 import Envolvente from '../Envolvente.jsx'
 import ManoSola from '../ManoSola.jsx'
 import NotaOForma from '../NotaOForma.jsx'
+import RecetasEncimadas from '../RecetasEncimadas.jsx'
 import EscaleraArmonicos from '../EscaleraArmonicos.jsx'
 import PartesReverb from '../PartesReverb.jsx'
 import QuienEscucha from '../QuienEscucha.jsx'
@@ -58,6 +59,7 @@ export default function PasoTexto({ paso, leccionId }) {
       {paso.armonicos && <EscaleraArmonicos color={color} receta={paso.armonicos === true ? null : paso.armonicos} />}
       {paso.mano && <ManoSola color={color} />}
       {paso.notaOForma && <NotaOForma color={color} />}
+      {paso.encimadas && <RecetasEncimadas color={color} />}
       {paso.llave && <QuienEscucha color={color} />}
 
       {paso.fichas && <Fichas fichas={paso.fichas} />}
