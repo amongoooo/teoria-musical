@@ -536,6 +536,69 @@ export function TarjetaCaja({ abierta }) {
   )
 }
 
+const LECCION_SINTE = codigoLeccion(HERRAMIENTAS.sinte.leccion)
+
+/** Tarjetita del SINTETIZADOR (Herramientas; área Producción): una sierra dentro de su envolvente. Con candado hasta la P3.4. */
+export function TarjetaSinte({ abierta }) {
+  const [ref, temblar] = useTemblor()
+  const acento = 'var(--color-produccion)'
+  // Una nota: la sierra que entra, baja y se va.
+  const alto = (x) => (x < 14 ? x / 14 : x < 50 ? 0.5 + 0.5 * Math.exp(-(x - 14) / 9) : 0.5 * Math.exp(-(x - 50) / 8))
+  const onda = Array.from({ length: 13 }, (_, i) => [2 + i * 6, alto(2 + i * 6)]).map(([x, a]) => `L${x} ${20 - 17 * a}L${x} ${20 + 17 * a}`).join('')
+  const dibujo = (
+    <span className="relative grid size-20 shrink-0 place-items-center" aria-hidden>
+      <svg viewBox="0 0 80 40" className="w-full">
+        <path d={`M2 20${onda}`} fill="none" strokeWidth="2.5" strokeLinejoin="round" style={{ stroke: abierta ? acento : 'var(--color-zinc-300)' }} />
+      </svg>
+      {!abierta && (
+        <span className="absolute -right-1 -top-1 grid size-6 place-items-center rounded-full bg-zinc-400 text-white">
+          <Candado className="size-3.5" />
+        </span>
+      )}
+    </span>
+  )
+  if (!abierta) {
+    return (
+      <div ref={ref}>
+        <Pulsable
+          tipo="tarjeta"
+          onClick={temblar}
+          data-tarjeta-sinte="bloqueada"
+          aria-label={`Sintetizador: se abre al terminar la lección ${LECCION_SINTE}`}
+          className="flex w-full items-center gap-4 rounded-3xl border-2 border-dashed border-zinc-300 p-3 pr-4 text-left"
+        >
+          {dibujo}
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="font-juego text-lg uppercase tracking-wide text-zinc-500">Sintetizador</span>
+            <span className="text-base font-semibold text-zinc-500">Termina la {LECCION_SINTE}</span>
+          </span>
+        </Pulsable>
+      </div>
+    )
+  }
+  return (
+    <Pulsable
+      href={rutas.sintetizador()}
+      tipo="tarjeta"
+      data-tarjeta-sinte="abierta"
+      aria-label="Sintetizador: haz tus propios sonidos"
+      className="flex items-center gap-4 rounded-3xl border-2 border-zinc-200 bg-white p-3 pr-4 text-left"
+      style={{ boxShadow: RELIEVE }}
+    >
+      {dibujo}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-juego text-lg uppercase tracking-wide text-zinc-800">Sintetizador</span>
+        <span className="font-titulo text-xl font-bold leading-tight" style={{ color: tinta(acento) }}>
+          Haz tus propios sonidos
+        </span>
+      </span>
+      <span className="text-2xl text-zinc-400" aria-hidden>
+        ›
+      </span>
+    </Pulsable>
+  )
+}
+
 /**
  * Tarjetita del Laboratorio de Gigantes (Herramientas; siempre abierta): un radar de muestra sobre el perfil típico
  * de su género, en el neutro de «Todo junto» (el laboratorio mira música y letra a la vez).

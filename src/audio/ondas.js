@@ -134,14 +134,17 @@ function fuente(v, hz) {
 }
 
 const vivas = new Set()
+/** Con envolvente, cuántos osciladores pueden sonar a la vez: un release largo con muchas voces ahoga a un celular. */
+const MUCHOS = 96
 
 /** Monta una voz (una nota) hacia su canal, ya arrancada en `t` y callada: { g, nodos, tope }. */
 function voz(v, n, t, tope) {
+  if (v.env) hacerLugar()
   const g = new Tone.Gain(0)
   const destino = canal(v.canal ?? 'melodia')
   const filtro = v.filtro && n ? crearFiltro(v, frecuencia(n), destino) : null
   Tone.connect(g, filtro?.entrada ?? destino)
-  const x = { g, tope, filtro, onda: v }
+  const x = { g, tope, filtro, onda: { ...v } }
   if (v.capas) x.nodos = (x.capas = conjunto(v, frecuencia(n), g, t)).nodos
   else {
     const f = fuente(v, n ? frecuencia(n) : 0)
@@ -217,16 +220,36 @@ export function notaSostenida(nota, v, velocidad = 0.8) {
   }
 }
 
+/** Si ya suenan demasiados osciladores, se apagan los más viejos. */
+function hacerLugar() {
+  let total = [...vivas].reduce((s, x) => s + (x.callada ? 0 : x.nodos.length), 0)
+  for (const x of vivas) {
+    if (total < MUCHOS) return
+    if (x.callada || !x.onda.env) continue
+    total -= x.nodos.length
+    callar(x)
+  }
+}
+
+/** Lo que suena con envolvente se mueve con las perillas (Sintetizador): filtro, volúmenes y desafinación, sin cortar. */
+export function ajustarOndas(v) {
+  for (const x of vivas) {
+    if (x.callada || !x.onda.env) continue
+    if (x.filtro && mismoFiltro(v.filtro, x.onda.filtro)) x.filtro.ajustar({ ...v, env: x.onda.env })
+    if (x.capas && v.capas && estructura(v) === estructura(x.onda)) x.capas.ajustar(v)
+  }
+}
+
 /** Calla enseguida lo que esté sonando o por sonar. */
 export function callarOndas() {
+  for (const x of vivas) callar(x)
+}
+function callar(x) {
   const t = Tone.immediate()
-  for (const x of vivas) {
-    const { g, nodos } = x
-    x.callada = true
-    g.gain.cancelAndHoldAtTime(t)
-    g.gain.linearRampToValueAtTime(0, t + 0.02)
-    nodos.forEach((x) => x.stop(t + 0.03))
-  }
+  x.callada = true
+  x.g.gain.cancelAndHoldAtTime(t)
+  x.g.gain.linearRampToValueAtTime(0, t + 0.02)
+  x.nodos.forEach((o) => o.stop(t + 0.03))
 }
 
 /**

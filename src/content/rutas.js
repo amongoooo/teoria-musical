@@ -35,6 +35,7 @@ export const HERRAMIENTAS = {
   flow: { nombre: 'Flow', leccion: '2.4' },
   circulo: { nombre: 'Círculo de quintas', leccion: '3.5' },
   caja: { nombre: 'Caja de ritmos', leccion: '12.1' },
+  sinte: { nombre: 'Sintetizador', leccion: '13.4' },
 }
 
 /** ¿Está abierta la herramienta? */

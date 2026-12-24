@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-24-sintetizador',
+    fecha: '24 dic 2026',
+    titulo: 'Tu propio Sintetizador',
+    cosas: [
+      {
+        texto: '**Sintetizador**: hasta tres ondas, filtro y envolvente, con su teclado. Parte de un pluck, un bajo o un pad y **guarda los tuyos**. Se abre con la P3.4.',
+        donde: { etiqueta: 'Abrir Herramientas', href: '#/herramientas' },
+      },
+    ],
+  },
+  {
     id: '2026-12-24-envolvente',
     fecha: '24 dic 2026',
     titulo: 'La forma de una nota',

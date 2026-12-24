@@ -1,0 +1,472 @@
+import { motion } from 'motion/react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { soloCanales } from '../audio/canales.js'
+import { quitarCadenas, textoHz } from '../audio/efectos.js'
+import { latenciaAudio, startAudio, tiempoAudio } from '../audio/engine.js'
+import { ajustarOndas, notaSostenida } from '../audio/ondas.js'
+import { IconoPlay } from '../components/BotonSonido.jsx'
+import DibujoEnvolvente from '../components/DibujoEnvolvente.jsx'
+import DibujoFiltro from '../components/DibujoFiltro.jsx'
+import Perilla from '../components/Perilla.jsx'
+import { useBucleOnda } from '../components/useBucleOnda.js'
+import { guardarSinte, leerSinte } from '../progress/sinte.js'
+import { CUANTAS } from '../theory/capas.js'
+import { PARTES, dePerilla, enPerilla, textoEnv } from '../theory/envolvente.js'
+import { RANGO_CORTE } from '../theory/filtro.js'
+import { FORMAS_ONDA, NOMBRES_ONDA, dibujoOnda } from '../theory/ondas.js'
+import { nombre } from '../theory/notas.js'
+import { APAGADA, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, SEPARA_MAX, SONIDOS, armonicosSuma, fraseSinte, ondaSinte, sumaOndas } from '../theory/sinte.js'
+import Hoja from '../ui/Hoja.jsx'
+import { claro, tinta } from '../ui/color.js'
+import { itemLista, lista } from '../ui/movimiento.js'
+import Pulsable from '../ui/Pulsable.jsx'
+import { BotonInicio } from '../ui/Volver.jsx'
+
+const ACENTO = 'var(--color-produccion)'
+const PESTANAS = [
+  ['onda', 'Onda'],
+  ['filtro', 'Filtro'],
+  ['env', 'Envolvente'],
+]
+const FILTROS = [
+  ['bajos', 'Bajos'],
+  ['altos', 'Altos'],
+  ['banda', 'Banda'],
+  ['hueco', 'Hueco'],
+]
+const caminoDe = (y, ancho, alto, m = 4) => y.map((v, i) => `${i ? 'L' : 'M'}${(m + (i / (y.length - 1)) * (ancho - 2 * m)).toFixed(1)} ${(alto / 2 - v * (alto / 2 - m)).toFixed(1)}`).join('')
+
+/**
+ * SINTETIZADOR (#/sintetizador; herramienta de Producción, se abre con la P3.4; propuesta aprobada:
+ * https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR): onda, filtro y envolvente en pestañas, con el teclado siempre a la vista. El
+ * sonido de ahora y los guardados se quedan en el dispositivo (progress/sinte.js).
+ */
+export default function Sintetizador() {
+  const [{ actual: s, mios }, setDatos] = useState(leerSinte)
+  const [pestana, setPestana] = useState('env')
+  const [cual, setCual] = useState(0) // la onda que se mueve
+  const [guardando, setGuardando] = useState(false)
+  const [suenan, setSuenan] = useState([]) // teclas de la frase, encendidas
+  const tecla = useRef(null) // la última que se tocó: { desde, dura }
+  useEffect(() => {
+    guardarSinte({ actual: s, mios })
+  }, [s, mios])
+
+  const onda = useMemo(() => ondaSinte(s), [s])
+  const sonidoRef = useRef(s)
+  sonidoRef.current = s
+  const bucle = useBucleOnda((o) => fraseSinte(sonidoRef.current, o), onda, () => {
+    const v = bucleVivo.current()
+    const notas = v && v.x < v.dura ? [].concat(v.nota) : []
+    setSuenan((a) => (a.join() === notas.join() ? a : notas))
+  })
+  const bucleVivo = useRef(bucle.vivo)
+  bucleVivo.current = bucle.vivo
+  useEffect(() => {
+    if (!bucle.sonando) setSuenan([])
+  }, [bucle.sonando])
+
+  /** Cambia algo del sonido; lo que esté sonando se mueve con él. */
+  const cambiar = (n) => {
+    const nuevo = { ...s, ...n }
+    sonidoRef.current = nuevo
+    setDatos((d) => ({ ...d, actual: nuevo }))
+    ajustarOndas(ondaSinte(nuevo))
+    if ((n.frase || n.octava !== undefined || n.id) && bucle.sonando) {
+      bucle.alternar()
+      bucle.empezar(ondaSinte(nuevo))
+    }
+  }
+  const elegir = (x) => {
+    cambiar(x)
+    setCual(0)
+    if (!bucle.sonando) bucle.empezar(ondaSinte(x))
+  }
+
+  const vivo = useCallback(() => {
+    const k = tecla.current
+    if (k) {
+      const x = tiempoAudio() - latenciaAudio() - k.desde
+      if (k.dura === null || x < k.dura + sonidoRef.current.env.r) return { x: Math.max(0, x), dura: k.dura ?? Infinity }
+    }
+    return bucleVivo.current()
+  }, [])
+
+  return (
+    <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-3 px-5 pt-4 pb-10 sm:pt-8" data-sintetizador={s.id}>
+      <motion.header variants={itemLista} className="flex items-center gap-3">
+        <BotonInicio />
+        <h1 className="min-w-0 flex-1 truncate font-titulo text-2xl font-bold tracking-tight">Sintetizador</h1>
+        <Pulsable onClick={() => setGuardando(true)} data-guardar className="min-h-11 rounded-full bg-zinc-900 px-4 text-base font-semibold text-white">
+          Guardar
+        </Pulsable>
+      </motion.header>
+
+      <motion.div variants={itemLista}>
+        <Sonidos mios={mios} elegido={s.id} onElegir={elegir} />
+      </motion.div>
+
+      <motion.div variants={itemLista} className="grid grid-cols-3 gap-1 rounded-2xl bg-zinc-100 p-1" role="tablist" aria-label="Partes del sonido">
+        {PESTANAS.map(([id, texto]) => (
+          <Pulsable
+            key={id}
+            role="tab"
+            aria-selected={pestana === id}
+            data-pestana={id}
+            onClick={() => setPestana(id)}
+            className={`min-h-11 rounded-xl text-base font-semibold transition-colors duration-200 ${pestana === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}
+          >
+            {texto}
+          </Pulsable>
+        ))}
+      </motion.div>
+
+      <motion.section variants={itemLista} className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-3" data-panel={pestana}>
+        {pestana === 'onda' && <PanelOnda capas={s.capas} cual={cual} setCual={setCual} onCapas={(capas) => cambiar({ capas })} />}
+        {pestana === 'filtro' && <PanelFiltro s={s} onFiltro={(f) => cambiar({ filtro: { ...s.filtro, ...f } })} />}
+        {pestana === 'env' && (
+          <>
+            <DibujoEnvolvente env={s.env} partes={['a', 'd', 's', 'r']} color={ACENTO} vivo={vivo} onEnv={(n) => cambiar({ env: { ...s.env, ...n } })} />
+            <Perillas>
+              {Object.entries(PARTES).map(([k, texto]) => (
+                <Perilla key={k} id={k} etiqueta={texto} color={ACENTO} paso={0.01} valor={enPerilla(k, s.env[k])} texto={textoEnv(k, s.env[k])} onCambio={(p) => cambiar({ env: { ...s.env, [k]: dePerilla(k, p) } })} />
+              ))}
+            </Perillas>
+          </>
+        )}
+      </motion.section>
+
+      <motion.div variants={itemLista} className="flex items-center gap-2">
+        <Pulsable
+          onClick={bucle.alternar}
+          data-panel-play
+          aria-pressed={bucle.sonando}
+          aria-label={bucle.sonando ? 'Parar' : 'Reproducir'}
+          className={`grid size-12 shrink-0 place-items-center rounded-2xl border transition-colors duration-200 ${bucle.sonando ? 'border-sky-300 bg-sky-50 text-sky-900' : 'border-zinc-200 bg-white text-zinc-800'}`}
+        >
+          <IconoPlay sonando={bucle.sonando} />
+        </Pulsable>
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label="Qué toca">
+          {[
+            ['melodia', 'Melodía'],
+            ['acordes', 'Acordes'],
+          ].map(([id, texto]) => (
+            <Pulsable key={id} data-frase={id} aria-pressed={s.frase === id} onClick={() => cambiar({ frase: id })} className={`min-h-11 rounded-xl text-base font-semibold ${s.frase === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>
+              {texto}
+            </Pulsable>
+          ))}
+        </div>
+        <div className="flex shrink-0 items-center" role="group" aria-label="Octava">
+          <Pulsable onClick={() => cambiar({ octava: s.octava - 1 })} disabled={s.octava <= OCTAVAS[0]} aria-label="Octava abajo" data-octava-menos className="grid size-11 place-items-center rounded-full text-2xl text-zinc-700 disabled:text-zinc-300">
+            ‹
+          </Pulsable>
+          <span className="w-9 text-center font-dato text-base font-medium text-zinc-700" data-octava={s.octava}>
+            Do{s.octava}
+          </span>
+          <Pulsable onClick={() => cambiar({ octava: s.octava + 1 })} disabled={s.octava >= OCTAVAS[1]} aria-label="Octava arriba" data-octava-mas className="grid size-11 place-items-center rounded-full text-2xl text-zinc-700 disabled:text-zinc-300">
+            ›
+          </Pulsable>
+        </div>
+      </motion.div>
+
+      <motion.div variants={itemLista}>
+        <Teclado octava={s.octava} onda={onda} suenan={suenan} ultima={tecla} />
+      </motion.div>
+
+      <HojaGuardar
+        abierta={guardando}
+        onCerrar={() => setGuardando(false)}
+        sonido={s}
+        mios={mios}
+        onGuardar={(id, nombre) => {
+          const listo = { ...s, id, nombre }
+          setDatos({ actual: listo, mios: mios.some((m) => m.id === id) ? mios.map((m) => (m.id === id ? listo : m)) : [...mios, listo] })
+          setGuardando(false)
+        }}
+        onBorrar={() => {
+          setDatos({ actual: { ...s, id: 'vacio', nombre: 'Vacío' }, mios: mios.filter((m) => m.id !== s.id) })
+          setGuardando(false)
+        }}
+      />
+    </motion.main>
+  )
+}
+
+const Perillas = ({ children }) => <div className="grid grid-cols-2 gap-x-2 gap-y-1">{children}</div>
+
+/** Los sonidos en una fila que se desliza: su envolvente en chiquito y su nombre. Tocar uno lo carga y lo toca. */
+function Sonidos({ mios, elegido, onElegir }) {
+  const fila = useRef(null)
+  useEffect(() => {
+    const [f, el] = [fila.current, fila.current?.querySelector('[aria-pressed="true"]')]
+    if (el) f.scrollTo({ left: el.offsetLeft - f.clientWidth / 2 + el.clientWidth / 2, behavior: 'smooth' })
+  }, [elegido, mios.length])
+  return (
+    <div ref={fila} className="relative -mx-5 flex gap-2 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none]" role="group" aria-label="Sonidos">
+      {[...mios, ...SONIDOS].map((x) => (
+        <Pulsable
+          key={x.id}
+          data-sonido={x.id}
+          aria-pressed={elegido === x.id}
+          onClick={() => onElegir(x)}
+          className={`flex min-h-12 shrink-0 items-center gap-2 rounded-2xl border-2 py-1 pl-1 pr-3 text-base font-semibold ${elegido === x.id ? 'border-zinc-900 bg-zinc-100 text-zinc-900' : 'border-zinc-200 bg-white text-zinc-700'}`}
+        >
+          <span className="w-14">
+            <DibujoEnvolvente env={x.env} chica color={ACENTO} />
+          </span>
+          {x.nombre}
+        </Pulsable>
+      ))}
+    </div>
+  )
+}
+
+function PanelOnda({ capas, cual, setCual, onCapas }) {
+  const c = capas[cual]
+  const poner = (n) => onCapas(capas.map((x, i) => (i === cual ? { ...x, ...n } : x)))
+  const suma = useMemo(() => caminoDe(sumaOndas(capas), 300, 84, 10), [capas])
+  return (
+    <>
+      <svg viewBox="0 0 300 84" className="h-auto w-full rounded-xl bg-zinc-50" role="img" aria-label="La suma de tus ondas" data-suma>
+        <path d={suma} fill="none" strokeWidth="3" strokeLinejoin="round" style={{ stroke: tinta(ACENTO) }} />
+      </svg>
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Ondas">
+        {capas.map((x, i) => {
+          const prendida = x.nivel >= APAGADA
+          return (
+            <Pulsable
+              key={i}
+              data-capa={i}
+              aria-pressed={cual === i}
+              onClick={() => {
+                setCual(i)
+                // Tocar una apagada la prende.
+                if (!prendida) onCapas(capas.map((y, j) => (j === i ? { ...y, nivel: 0.6 } : y)))
+              }}
+              className={`min-h-11 rounded-2xl border-2 text-base font-semibold ${cual === i ? 'border-zinc-900 bg-zinc-100 text-zinc-900' : prendida ? 'border-zinc-200 bg-white text-zinc-700' : 'border-dashed border-zinc-300 text-zinc-500'}`}
+            >
+              {prendida ? '' : '+ '}Onda {i + 1}
+            </Pulsable>
+          )
+        })}
+      </div>
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Forma">
+        {FORMAS_ONDA.map((f) => (
+          <Pulsable
+            key={f}
+            data-forma={f}
+            aria-label={NOMBRES_ONDA[f]}
+            aria-pressed={c.forma === f}
+            onClick={() => poner({ forma: f })}
+            className={`grid min-h-12 place-items-center rounded-2xl border-2 px-2 ${c.forma === f ? '' : 'border-zinc-200 bg-white'}`}
+            style={c.forma === f ? { borderColor: tinta(ACENTO), background: claro(ACENTO) } : undefined}
+          >
+            <svg viewBox="0 0 48 24" className="w-full max-w-14" aria-hidden>
+              <path d={caminoDe(dibujoOnda({ forma: f }, 1.5, 60), 48, 24, 3)} fill="none" strokeWidth="2.5" strokeLinejoin="round" style={{ stroke: c.forma === f ? tinta(ACENTO) : 'var(--color-zinc-500)' }} />
+            </svg>
+          </Pulsable>
+        ))}
+      </div>
+      <Perillas>
+        <Perilla id="nivel" etiqueta="Volumen" color={ACENTO} valor={c.nivel} onCambio={(nivel) => poner({ nivel })} />
+        <Perilla id="octava" etiqueta="Octava" color={ACENTO} paso={0.25} valor={(c.octava + 2) / 4} texto={c.octava > 0 ? `+${c.octava}` : `${c.octava}`.replace('-', '−')} onCambio={(p) => poner({ octava: OCTAVAS_CAPA[Math.round(p * 4)] })} />
+        <Perilla id="voces" etiqueta="Voces" color={ACENTO} paso={0.25} valor={CUANTAS.indexOf(c.voces) / 4} texto={`${c.voces}`} onCambio={(p) => poner({ voces: CUANTAS[Math.round(p * 4)] })} />
+        <Perilla id="sep" etiqueta="Separar" color={ACENTO} paso={0.05} valor={c.sep / SEPARA_MAX} texto={c.voces === 1 ? '—' : `${Math.round(c.sep)} cents`} onCambio={(p) => poner({ sep: p * SEPARA_MAX })} />
+      </Perillas>
+    </>
+  )
+}
+
+const [CORTE_MIN, CORTE_MAX] = RANGO_CORTE
+function PanelFiltro({ s, onFiltro }) {
+  const { filtro, capas } = s
+  const suma = useMemo(() => armonicosSuma(capas), [capas])
+  return (
+    <>
+      <div className="grid grid-cols-4 gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label="Tipo de filtro">
+        {FILTROS.map(([id, texto]) => (
+          <Pulsable key={id} data-tipo-filtro={id} aria-pressed={filtro.tipo === id} onClick={() => onFiltro({ tipo: id })} className={`min-h-11 rounded-xl text-base font-semibold ${filtro.tipo === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>
+            {texto}
+          </Pulsable>
+        ))}
+      </div>
+      {/* El dibujo va sin «seguir a la nota»: el punto marca justo el corte de la perilla. */}
+      <DibujoFiltro valores={{ barras: suma.barras, filtro: { ...filtro, sigue: 0 } }} hz={suma.hz} color={ACENTO} ambos onPunto={onFiltro} etiqueta="Corte y resonancia" />
+      <Perillas>
+        <Perilla id="corte" etiqueta="Corte" color={ACENTO} paso={0.01} valor={Math.log(filtro.corte / CORTE_MIN) / Math.log(CORTE_MAX / CORTE_MIN)} texto={textoHz(filtro.corte)} onCambio={(p) => onFiltro({ corte: CORTE_MIN * (CORTE_MAX / CORTE_MIN) ** p })} />
+        <Perilla id="reso" etiqueta="Resonancia" color={ACENTO} paso={0.01} valor={filtro.reso} onCambio={(reso) => onFiltro({ reso })} />
+        <Perilla id="sigue" etiqueta="Sigue la nota" color={ACENTO} valor={filtro.sigue} onCambio={(sigue) => onFiltro({ sigue })} />
+        <div className="flex items-center gap-2" role="group" aria-label="Pendiente">
+          {[12, 24].map((p) => (
+            <Pulsable key={p} data-pend={p} aria-pressed={filtro.pend === p} onClick={() => onFiltro({ pend: p })} className={`min-h-11 flex-1 rounded-xl border-2 font-dato text-base font-medium ${filtro.pend === p ? 'border-zinc-900 bg-zinc-100 text-zinc-900' : 'border-zinc-200 text-zinc-600'}`}>
+              {p} dB
+            </Pulsable>
+          ))}
+        </div>
+      </Perillas>
+    </>
+  )
+}
+
+/** Do a Do: [nota sin octava, octava de más, tecla de la computadora]. */
+const BLANCAS = [['C', 0, 'KeyZ'], ['D', 0, 'KeyX'], ['E', 0, 'KeyC'], ['F', 0, 'KeyV'], ['G', 0, 'KeyB'], ['A', 0, 'KeyN'], ['B', 0, 'KeyM'], ['C', 1, 'Comma']]
+/** Las negras y entre qué blancas van (la línea n). */
+const NEGRAS = [['C#', 1, 'KeyS'], ['D#', 2, 'KeyD'], ['F#', 4, 'KeyG'], ['G#', 5, 'KeyH'], ['A#', 6, 'KeyJ']]
+
+/** El teclado: varios dedos a la vez, y deslizar pasa a la tecla de al lado. En la computadora, Z…M y S D G H J. */
+function Teclado({ octava, onda, suenan, ultima }) {
+  const dedos = useRef(new Map()) // dedo (o tecla) → { nota, voz, desde }
+  const [abajo, setAbajo] = useState([])
+  const ahora = useRef(onda)
+  ahora.current = onda
+  const pintar = () => setAbajo([...dedos.current.values()].map((d) => d.nota))
+
+  const soltar = useCallback((id) => {
+    const d = dedos.current.get(id)
+    if (!d) return
+    dedos.current.delete(id)
+    d.voz.soltar()
+    if (ultima.current?.id === id) ultima.current = { ...ultima.current, id: null, dura: tiempoAudio() - d.desde }
+    pintar()
+  }, [ultima])
+  const tocar = useCallback((id, nota) => {
+    if (dedos.current.get(id)?.nota === nota) return
+    soltar(id)
+    startAudio()
+    quitarCadenas()
+    soloCanales(null)
+    const desde = tiempoAudio()
+    dedos.current.set(id, { nota, voz: notaSostenida(nota, ahora.current, 0.6), desde })
+    ultima.current = { id, desde, dura: null }
+    pintar()
+  }, [soltar, ultima])
+
+  useEffect(() => {
+    const todas = () => [...dedos.current.keys()].forEach(soltar)
+    const conTecla = Object.fromEntries([...BLANCAS.map(([n, o, k]) => [k, `${n}${octava + o}`]), ...NEGRAS.map(([n, , k]) => [k, `${n}${octava}`])])
+    const baja = (e) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !conTecla[e.code] || e.target.closest?.('input, [role="dialog"]')) return
+      e.preventDefault()
+      tocar(e.code, conTecla[e.code])
+    }
+    const sube = (e) => soltar(e.code)
+    window.addEventListener('keydown', baja)
+    window.addEventListener('keyup', sube)
+    window.addEventListener('blur', todas)
+    document.addEventListener('visibilitychange', todas)
+    return () => {
+      todas()
+      window.removeEventListener('keydown', baja)
+      window.removeEventListener('keyup', sube)
+      window.removeEventListener('blur', todas)
+      document.removeEventListener('visibilitychange', todas)
+    }
+  }, [octava, soltar, tocar])
+
+  const notaEn = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-tecla]')?.dataset.tecla
+  const encendida = (n) => abajo.includes(n) || suenan.includes(n)
+  const color = (n) => (encendida(n) ? { background: ACENTO } : undefined)
+  return (
+    <div
+      className="relative h-32 touch-none select-none overflow-hidden rounded-2xl border border-zinc-300 bg-zinc-300"
+      style={{ WebkitTouchCallout: 'none' }}
+      role="group"
+      aria-label="Teclado"
+      data-teclado
+      onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => {
+        const n = notaEn(e)
+        if (!n) return
+        // El dedo no se queda atado a su primera tecla.
+        if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId)
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+        tocar(e.pointerId, n)
+      }}
+      onPointerMove={(e) => {
+        if (!dedos.current.has(e.pointerId)) return
+        const n = notaEn(e)
+        if (n) tocar(e.pointerId, n)
+      }}
+      onPointerUp={(e) => soltar(e.pointerId)}
+      onPointerCancel={(e) => soltar(e.pointerId)}
+    >
+      <div className="flex h-full gap-px">
+        {BLANCAS.map(([n, o]) => {
+          const nota = `${n}${octava + o}`
+          return (
+            <div key={nota} data-tecla={nota} data-on={encendida(nota) || undefined} aria-label={nombre(nota)} className="flex flex-1 items-end justify-center rounded-b-lg bg-blanco pb-1.5 text-sm font-semibold text-[#6b7080]" style={color(nota)}>
+              <span style={encendida(nota) ? { color: 'var(--color-blanco)' } : undefined}>{n === 'C' ? `Do${octava + o}` : ''}</span>
+            </div>
+          )
+        })}
+      </div>
+      {NEGRAS.map(([n, i]) => {
+        const nota = `${n}${octava}`
+        return <div key={nota} data-tecla={nota} data-on={encendida(nota) || undefined} aria-label={nombre(nota)} className="absolute top-0 h-[60%] w-[8%] -translate-x-1/2 rounded-b-md bg-[#1b1d27]" style={{ left: `${(i / 8) * 100}%`, ...color(nota) }} />
+      })}
+    </div>
+  )
+}
+
+/** Guardar con nombre; si el sonido es tuyo, también cambiarlo, renombrarlo o borrarlo. */
+function HojaGuardar({ abierta, onCerrar, ...datos }) {
+  return (
+    <Hoja abierta={abierta} onCerrar={onCerrar} etiqueta="Guardar sonido">
+      {abierta && <FormaGuardar {...datos} />}
+    </Hoja>
+  )
+}
+
+function FormaGuardar({ sonido, mios, onGuardar, onBorrar }) {
+  const mio = mios.some((m) => m.id === sonido.id)
+  const numero = () => {
+    let n = 1
+    while (mios.some((m) => m.nombre === `Mi sonido ${n}`)) n++
+    return n
+  }
+  const [nombreNuevo, setNombre] = useState(() => (mio ? sonido.nombre : `Mi sonido ${numero()}`))
+  const [seguro, setSeguro] = useState(false)
+  const limpio = nombreNuevo.trim()
+  const lleno = mios.length >= MAX_MIOS
+  const nuevo = () => onGuardar(`mio-${Date.now().toString(36)}`, limpio)
+  return (
+    <form
+      className="flex flex-col gap-4"
+      data-forma-guardar
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!limpio) return
+        if (mio) onGuardar(sonido.id, limpio)
+        else if (!lleno) nuevo()
+      }}
+    >
+      <h2 className="font-titulo text-2xl font-bold tracking-tight">{mio ? 'Tu sonido' : 'Guardar sonido'}</h2>
+      <label className="flex flex-col gap-1.5 text-base font-semibold text-zinc-600">
+        Nombre
+        <input
+          value={nombreNuevo}
+          maxLength={20}
+          onChange={(e) => setNombre(e.target.value)}
+          autoComplete="off"
+          data-nombre-sonido
+          className="min-h-13 rounded-2xl border-2 border-zinc-200 bg-white px-4 text-lg font-medium text-zinc-900"
+        />
+      </label>
+      {lleno && <p className="text-base text-zinc-600">Ya tienes {MAX_MIOS}. Borra uno para guardar otro.</p>}
+      <Pulsable type="submit" disabled={!limpio || (!mio && lleno)} data-guardar-listo className="min-h-14 rounded-2xl bg-zinc-900 text-lg font-semibold text-white disabled:opacity-40">
+        {mio ? 'Guardar cambios' : 'Guardar'}
+      </Pulsable>
+      {mio && (
+        <div className="grid grid-cols-2 gap-2">
+          <Pulsable type="button" onClick={nuevo} disabled={!limpio || lleno} data-guardar-nuevo className="min-h-12 rounded-2xl border-2 border-zinc-200 bg-white text-base font-semibold text-zinc-800 disabled:opacity-40">
+            Guardar aparte
+          </Pulsable>
+          <Pulsable type="button" onClick={() => (seguro ? onBorrar() : setSeguro(true))} data-borrar={seguro ? 'seguro' : 'pregunta'} className="min-h-12 rounded-2xl border-2 border-zinc-200 bg-white text-base font-semibold text-mal-tinta">
+            {seguro ? 'Sí, borrar' : 'Borrar'}
+          </Pulsable>
+        </div>
+      )}
+      <p className="text-base text-zinc-500">Se queda en este dispositivo.</p>
+    </form>
+  )
+}
