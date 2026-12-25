@@ -1110,3 +1110,17 @@ Segunda entrega de la P3.8 (misma propuesta: https://claude.ai/artifact/8GKRgtLK
 - **Medido con Tone.Offline**: las barras que suenan son las que se dibujan (menos de 0,1 % quieta y hasta 0,9 % con la envolvente en movimiento), una pareja suena tan fuerte como una onda y lo más cargado llega a 0,23.
 - **Fuera**: cadenas de tres o más, feedback, los algoritmos del DX7 y el anillo.
 - **Pruebas**: `docs/pruebas/sintetizador.mjs` (ahora 16 partes: `fm`, `claro6` y `oscuro6`): **Todo bien**; también `fm` completa y las cuentas y el audio de `osciladores`, `filtro`, `tabla` y `mueve`. No se comprobó de oído ni en un teléfono de verdad.
+
+## P3.9 «Diseña tu 808» y el nivel 11 de Timbre (2026-12-25)
+
+Propuesta aprobada: https://claude.ai/artifact/37WcT2QhGUFD1gUPwGvUbA («sí todo como recomiendas»; dos entregas: la lección con el nivel 11 y luego la pestaña «Toque» del Sintetizador). Lección `13.9`, 15 pasos y el reto.
+
+- **El sonido** (`theory/ocho.js`): un 808 es un seno con cuatro decisiones: golpe (la altura que cae), cola (el decay), suciedad y glide. No usa samples.
+- **El motor** (`audio/ondas.js`, `audio/sucio.js`): `sucio` = saturación por nota después de la envolvente (4x, con el volumen igualado), `sucioAntes`, `fase` (dónde arranca la onda) y `desliza` (la altura que va de nota en nota sin volver a golpear). Por ahora el glide solo en ondas simples.
+- **Interacciones nuevas**: S33 «El taller del 808» (paso `taller`) y S34 «Las uniones» (paso `uniones`). Dibujo: `Dibujo808.jsx`, la onda con menos vueltas que las de verdad (a escala real sería una mancha).
+- **Timbre, nivel 11** «¿Qué le falta a este 808?» (`requiereNivel: { 11: '13.9' }`): nada, el golpe, la cola o la suciedad.
+- **Corrección en la P1.4**: decía que «Cut itself» corta el 808 anterior; el manual de FL dice que no funciona con las notas del Piano roll. Ahora dice **Max poly en 1**.
+- **Medido con Tone.Offline**: las cuatro versiones del nivel 11 y todas las suciedades suenan igual de fuerte (0,6 dB de diferencia como mucho), los armónicos que suenan son los que se dibujan (0,3 %), el glide pasa por las notas escritas y una nota ligada no vuelve a golpear. Lo más cargado llega a 0,77.
+- **Plugins**: lo de 3x Osc, Mono, SLIDE y Max poly sale del manual de Image-Line. Lo de Serum 2 (Mono y Rand en 0) sale de un tutorial; su manual no se pudo abrir.
+- **Fuera**: afinar un sample de 808 (P3.12), la capa de ruido, el «reese» y el sidechain (P2.10).
+- **Pruebas**: `docs/pruebas/808-sinte.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 8 partes): **Todo bien**; también las cuentas y el audio de `fm`, `mueve` y `sintetizador`. No se comprobó de oído ni en un teléfono de verdad.

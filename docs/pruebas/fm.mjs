@@ -37,7 +37,7 @@ async function datos() {
   comprobar(r, 'S23 dice qué se mueve', etiquetaPaso(pasos[7], 7).ejercicio === 'El camino de la cantidad')
   comprobar(r, 'puntúan arreglar, adivinar y las preguntas; explorar no', [0, 2, 4, 7, 11].every((i) => !puedeFallar(pasos[i])) && [3, 5, 6, 8, 9, 12].every((i) => puedeFallar(pasos[i])))
   const { ORDEN, VERSIONES } = await import('../../src/progress/codigoCamino.js')
-  comprobar(r, 'código de tu camino: la 13.8 al final', ORDEN.at(-1) === '13.8' && VERSIONES.at(-1) === ORDEN.length)
+  comprobar(r, 'código de tu camino: tiene la 13.8', ORDEN.includes('13.8') && VERSIONES.at(-1) === ORDEN.length)
   // Las barras contra la onda dibujada, sin Bessel: su transformada.
   const N = 4096
   const directo = (prop, cant, f) => {
@@ -64,7 +64,7 @@ async function datos() {
   comprobar(r, 'el vibrato llega justo a la nota', F.rapidezDe(1) === F.VIBRATO.hz && Math.round(F.rapidezDe(0)) === 5)
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('timbre')
-  comprobar(r, 'Timbre: 10 niveles, el 10 con la 13.8', m.niveles === 10 && m.requiereNivel[10] === '13.8')
+  comprobar(r, 'Timbre: el nivel 10 con la 13.8', m.niveles >= 10 && m.requiereNivel[10] === '13.8')
   const raros = []
   const salieron = new Set()
   for (let d = 1; d <= 5; d++)

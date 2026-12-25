@@ -6,6 +6,7 @@ import { conLfo, loopLfo } from '../../theory/lfo.js'
 import { conCamino } from '../../theory/mueve.js'
 import { notaOnda } from '../../theory/ondas.js'
 import { CAMPANA, conCaidaFm, conFm, loopFm, notaFm } from '../../theory/fm.js'
+import { ENTERO, SIN, con808, nota808Sola } from '../../theory/ocho.js'
 import { conTabla, conViaje, loopTabla } from '../../theory/tabla.js'
 
 export default {
@@ -191,6 +192,29 @@ export default {
       opciones: ['Que la cantidad caiga pronto en cada nota', 'Subir la cantidad', 'Usar una proporción partida', 'Alargar el ataque'],
       correcta: 0,
       explicacion: 'Al órgano le falta el **martillo**: un golpe brillante que se apaga enseguida.',
+    },
+  ],
+
+  '13.9': [
+    {
+      pregunta: '**¿Qué le falta** a este 808?',
+      sonidos: [nota808Sola(con808({ ...ENTERO, ...SIN.golpe }), { etiqueta: 'Escuchar' })],
+      opciones: ['El golpe', 'La cola', 'La suciedad', 'Nada'],
+      correcta: 0,
+      onda: con808({ ...ENTERO, ...SIN.golpe }),
+      explicacion: 'Raspa y dura, pero la altura **no cae** al entrar: suena a bajo, no a bombo.',
+    },
+    {
+      pregunta: 'Ensuciaste el 808 y ahora **tapa el bombo que sigue**. **¿Qué haces?**',
+      opciones: ['Acortar la cola', 'Subir el golpe', 'Alargar la nota', 'Bajarle al bombo'],
+      correcta: 0,
+      explicacion: 'Al ensuciar, lo suave sube y la cola parece crecer. Se compensa con **menos cola**.',
+    },
+    {
+      pregunta: 'Quieres que el 808 **se deslice** de La a Do. **¿Cómo escribes las notas?**',
+      opciones: ['Encimadas, con Mono prendido', 'Con un hueco en medio', 'Una sola nota más larga', 'Las dos al mismo tiempo'],
+      correcta: 0,
+      explicacion: 'Si una **toca a la siguiente**, se liga y se desliza. Con un hueco, vuelve a golpear.',
     },
   ],
 }

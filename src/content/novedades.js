@@ -5,6 +5,25 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-808',
+    fecha: '25 dic 2026',
+    titulo: 'Diseña tu propio 808',
+    cosas: [
+      {
+        texto: '**P3.9**: quítale piezas a un **808** para oír qué hace cada una, ensúcialo hasta que se oiga en el celular y haz que sus notas se deslicen.',
+        donde: { etiqueta: 'Abrir la P3.9', href: '#/leccion/13.9' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 11: ¿qué le falta a este 808? Se abre con la P3.9.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+      {
+        texto: 'Corregimos la **P1.4**: para que un 808 corte al anterior en FL se usa **Max poly en 1**, no «Cut itself».',
+        donde: { etiqueta: 'Abrir la P1.4', href: '#/leccion/12.4' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-sinte-fm',
     fecha: '25 dic 2026',
     titulo: 'FM en tu Sintetizador',

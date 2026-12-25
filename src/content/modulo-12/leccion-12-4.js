@@ -345,7 +345,7 @@ export default {
       titulo: 'En FL Studio',
       parrafos: [
         'Carga un sample de **808** en un canal y comprueba su nota: en el *Channel settings*, **clic derecho** en el teclado de abajo › *Set root note*.',
-        'Dibújalo en el **Piano roll** del canal. La cola es **el largo de la nota**; activa ***Cut itself*** para que cada nota corte a la anterior.',
+        'Dibújalo en el **Piano roll** del canal. La cola es **el largo de la nota**; en los ajustes del canal, pon ***Max poly* en 1** para que cada nota corte a la anterior.',
         'El glide: la herramienta **Slide** del Piano roll (las notas salen con su triangulito) o el modo **Porta** del canal. Para saturarlo, un ***Fruity Soft Clipper*** o el ***Distructor***.',
       ],
       sonidos: [sonidoGenero('phonk', { etiqueta: 'Escuchar: 808 saturado con glide' })],
@@ -374,7 +374,7 @@ export default {
         'Proyecto a **140** en **La menor**: Kick en **1, 8 y 12**, Clap en el **9** y el Hat en los **16** pasos. Patrón de **4 compases**.',
         'Pon los acordes **Am – F – C – G** (un compás cada uno) con cualquier piano o pad.',
         'Carga un **808**, comprueba su nota (*Set root note*) y dibuja en el Piano roll la **fundamental** de cada acorde con cada bombo.',
-        'Recorta cada nota para que la cola se apague **antes del siguiente bombo**. Activa *Cut itself*.',
+        'Recorta cada nota para que la cola se apague **antes del siguiente bombo**. En los ajustes del canal, *Max poly* en **1**.',
         'Al final del **compás 4**, haz un **slide** hacia la nota del primer acorde. Y súmale un saturador suave.',
       ],
       consejo: 'Escúchalo en el celular y en audífonos: si en el celular no se oye, satúralo un poco más.',
