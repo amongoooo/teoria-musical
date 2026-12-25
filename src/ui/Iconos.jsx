@@ -359,6 +359,45 @@ export function Saltar(props) {
   )
 }
 
+/** Más: agregar. */
+export function Mas({ grosor = 2.6, ...props }) {
+  return (
+    <Icono grosor={grosor} {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </Icono>
+  )
+}
+
+/** Micrófono: grabar. */
+export function Microfono(props) {
+  return (
+    <Icono {...props}>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" />
+    </Icono>
+  )
+}
+
+/** Carpeta: abrir un archivo. */
+export function Carpeta(props) {
+  return (
+    <Icono {...props}>
+      <path d="M3.500 18V6.500A1.500 1.500 0 0 1 5 5h4l2 2.500h8a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 18z" />
+    </Icono>
+  )
+}
+
+/** Tijeras: recortar. */
+export function Tijeras(props) {
+  return (
+    <Icono {...props}>
+      <circle cx="6" cy="6.500" r="2.500" />
+      <circle cx="6" cy="17.500" r="2.500" />
+      <path d="M8.200 7.800L20 17M8.200 16.200L20 7" />
+    </Icono>
+  )
+}
+
 /** Barajar: dos flechas que se cruzan (revolver los pedazos de un sample). */
 export function Barajar(props) {
   return (

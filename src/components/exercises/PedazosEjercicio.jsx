@@ -266,12 +266,12 @@ function Libre({ paso, leccionId, setAccion, siguiente }) {
   )
 }
 
-/** Los pedazos en otro orden, al azar. */
-export function BotonRevolver({ onClick }) {
+/** Los pedazos en otro orden, al azar. `chico`: solo el ícono (la Cortadora). */
+export function BotonRevolver({ onClick, chico = false }) {
   return (
-    <Pulsable onClick={onClick} data-revolver className="flex min-h-12 items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-4 text-base font-medium text-zinc-800">
-      <Barajar className="size-5" />
-      Revolver
+    <Pulsable onClick={onClick} data-revolver aria-label="Revolver" className={`flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white text-base font-medium text-zinc-800 ${chico ? '' : 'px-4'}`}>
+      <Barajar className={chico ? 'size-6' : 'size-5'} />
+      {!chico && 'Revolver'}
     </Pulsable>
   )
 }

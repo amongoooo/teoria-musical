@@ -73,12 +73,12 @@ function Explorar({ paso, leccionId, setAccion, siguiente }) {
   )
 }
 
-/** Cuántos cortes salen: de los golpes más fuertes a cualquier ruidito. */
-export function Sensibilidad({ valor, onCambio, color }) {
+/** Cuántos cortes salen: de los golpes más fuertes a cualquier ruidito (0–1, en `pasos`). */
+export function Sensibilidad({ valor, onCambio, color, pasos = 12, etiqueta = 'Sensibilidad' }) {
   return (
     <label className="flex items-center gap-3 px-1 text-base font-semibold text-zinc-600">
       Pocos
-      <input type="range" min="0" max="12" step="1" value={Math.round(valor * 12)} onChange={(e) => onCambio(Number(e.target.value) / 12)} aria-label="Sensibilidad" data-sensibilidad className="h-11 min-w-0 flex-1" style={{ accentColor: color }} />
+      <input type="range" min="0" max={pasos} step="1" value={Math.round(valor * pasos)} onChange={(e) => onCambio(Number(e.target.value) / pasos)} aria-label={etiqueta} data-sensibilidad className="h-11 min-w-0 flex-1" style={{ accentColor: color }} />
       Muchos
     </label>
   )

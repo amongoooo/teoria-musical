@@ -599,6 +599,69 @@ export function TarjetaSinte({ abierta }) {
   )
 }
 
+const LECCION_CORTADORA = codigoLeccion(HERRAMIENTAS.cortadora.leccion)
+
+/** Tarjetita de la CORTADORA (Herramientas; área Producción): una onda con dos cortes. Con candado hasta la P3.11. */
+export function TarjetaCortadora({ abierta }) {
+  const [ref, temblar] = useTemblor()
+  const acento = 'var(--color-produccion)'
+  // Tres golpes que se apagan, separados por sus cortes.
+  const onda = Array.from({ length: 19 }, (_, i) => [4 + i * 4, 1 + 15 * Math.exp(-(i % 7) / 2.2)]).map(([x, a]) => `M${x} ${20 - a}V${20 + a}`).join('')
+  const dibujo = (
+    <span className="relative grid size-20 shrink-0 place-items-center" aria-hidden>
+      <svg viewBox="0 0 80 40" className="w-full">
+        <path d={onda} fill="none" strokeWidth="2.2" strokeLinecap="round" style={{ stroke: abierta ? acento : 'var(--color-zinc-300)' }} />
+        <path d="M30 2V38M58 2V38" strokeWidth="2" style={{ stroke: abierta ? 'var(--color-zinc-900)' : 'var(--color-zinc-400)' }} />
+      </svg>
+      {!abierta && (
+        <span className="absolute -right-1 -top-1 grid size-6 place-items-center rounded-full bg-zinc-400 text-white">
+          <Candado className="size-3.5" />
+        </span>
+      )}
+    </span>
+  )
+  if (!abierta) {
+    return (
+      <div ref={ref}>
+        <Pulsable
+          tipo="tarjeta"
+          onClick={temblar}
+          data-tarjeta-cortadora="bloqueada"
+          aria-label={`Cortadora: se abre al terminar la lección ${LECCION_CORTADORA}`}
+          className="flex w-full items-center gap-4 rounded-3xl border-2 border-dashed border-zinc-300 p-3 pr-4 text-left"
+        >
+          {dibujo}
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="font-juego text-lg uppercase tracking-wide text-zinc-500">Cortadora</span>
+            <span className="text-base font-semibold text-zinc-500">Termina la {LECCION_CORTADORA}</span>
+          </span>
+        </Pulsable>
+      </div>
+    )
+  }
+  return (
+    <Pulsable
+      href={rutas.cortadora()}
+      tipo="tarjeta"
+      data-tarjeta-cortadora="abierta"
+      aria-label="Cortadora: corta un sonido y tócalo en otro orden"
+      className="flex items-center gap-4 rounded-3xl border-2 border-zinc-200 bg-white p-3 pr-4 text-left"
+      style={{ boxShadow: RELIEVE }}
+    >
+      {dibujo}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-juego text-lg uppercase tracking-wide text-zinc-800">Cortadora</span>
+        <span className="font-titulo text-xl font-bold leading-tight" style={{ color: tinta(acento) }}>
+          Corta y toca los pedazos
+        </span>
+      </span>
+      <span className="text-2xl text-zinc-400" aria-hidden>
+        ›
+      </span>
+    </Pulsable>
+  )
+}
+
 /**
  * Tarjetita del Laboratorio de Gigantes (Herramientas; siempre abierta): un radar de muestra sobre el perfil típico
  * de su género, en el neutro de «Todo junto» (el laboratorio mira música y letra a la vez).

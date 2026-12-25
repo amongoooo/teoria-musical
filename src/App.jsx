@@ -16,6 +16,7 @@ import Circulo from './pages/Circulo.jsx'
 import PianoLibre from './pages/PianoLibre.jsx'
 import CajaRitmos from './pages/CajaRitmos.jsx'
 import Sintetizador from './pages/Sintetizador.jsx'
+import Cortadora from './pages/Cortadora.jsx'
 import Generos from './pages/Generos.jsx'
 import Gigantes from './pages/Gigantes.jsx'
 import Historia from './pages/Historia.jsx'
@@ -47,6 +48,7 @@ function Pagina({ ruta }) {
   if (ruta.pagina === 'circulo') return <Circulo />
   if (ruta.pagina === 'piano') return <PianoLibre />
   if (ruta.pagina === 'sintetizador') return <Sintetizador />
+  if (ruta.pagina === 'cortadora') return <Cortadora />
   if (ruta.pagina === 'caja') return <CajaRitmos key={ruta.id ?? ''} breakId={ruta.id} />
   if (ruta.pagina === 'generos') return <Generos id={ruta.id} />
   if (ruta.pagina === 'gigantes') return <Gigantes id={ruta.id} />

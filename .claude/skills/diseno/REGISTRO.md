@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-25: (Cortadora, misma propuesta que la P3.11) **Un toque cerca de un corte lo quita, uno un poco más lejos pone otro**: para arrastrar se agarra desde más lejos que para tocar. Lo que grabas se guarda solo, porque no hay de dónde volver a sacarlo.
 - 2026-12-25: (P3.11, propuesta https://claude.ai/artifact/Mnigg69wY4WnQHTxFwfwn4) **Una sola onda para todo lo que se corta**: tocar, mover el inicio, cerrar el loop y poner cortes pasan en el mismo dibujo, con las mismas manijas. Los pedazos se reconocen por su **número** y su mini onda, igual en los pads que en los pasos.
 - 2026-12-25: (Sintetizador con la P3.10, misma propuesta) **Quien acompaña toca lo que falta** y, si tocas el teclado, la app calla su melodía: nadie tiene que elegir qué parte lleva cada uno. **Dedo también se oye en la frase** (las notas largas crecen): si no, girar la perilla no cambiaba nada.
 - 2026-12-25: (P3.10, propuesta https://claude.ai/artifact/NQQ8HfKQCA5FGmSMaTacCg) **Una nota se toca para cambiar cómo va** (recta, se desliza, tiembla, las dos) en vez de dos interruptores por nota: a 375 px caben seis notas. **Sin zonas repetidas**: cuando el control segmentado decía lo mismo que las zonas, el ✓ se mudó adentro.
