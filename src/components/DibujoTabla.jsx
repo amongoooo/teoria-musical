@@ -6,14 +6,16 @@ import { tinta } from '../ui/color.js'
 const entre = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 /** Las líneas que se ven del montón. */
 const LINEAS = 17
-const [W, DX, DY, X0, ALTO] = [300, 4, 5.5, 22, 9]
+const [W, DX, X0] = [300, 4, 22]
 const ANCHO = W - 2 * X0 - (LINEAS - 1) * DX
-const SUBE = (LINEAS - 1) * DY
-const [BASE, H] = [SUBE + 48, SUBE + 72]
-const lugar = (p) => [X0 + p * (LINEAS - 1) * DX, BASE - p * SUBE]
+const LARGO = (LINEAS - 1) * DX
+/** Cuánto sube el montón, de la primera a la última. `baja`: para que quepa con el teclado del Sintetizador. */
+const medidas = (baja) => (baja ? { sube: 54, base: 88, H: 108, ALTO: 7.5 } : { sube: 88, base: 136, H: 160, ALTO: 9 })
+const lugar = (p, { base, sube }) => [X0 + p * LARGO, base - p * sube]
 
-function camino(tabla, p) {
-  const [x0, y0] = lugar(p)
+function camino(tabla, p, g) {
+  const { ALTO } = g
+  const [x0, y0] = lugar(p, g)
   return dibujoEn(tabla, p)
     .map((y, i) => `${i ? 'L' : 'M'}${(x0 + (i / PUNTOS) * ANCHO).toFixed(1)} ${(y0 - y * ALTO).toFixed(1)}`)
     .join('')
@@ -25,10 +27,12 @@ function camino(tabla, p) {
  *  - viaje: { de, a }: de dónde sale (aro del área, a la izquierda) y a dónde llega (en oro, a la derecha); con onViaje({ de } | { a }),
  *    cada punto se arrastra
  *  - vivo(): la posición que se oye, o null · otra: { de, a } detrás, punteado (lo que pusiste) · receta: sus 16 armónicos debajo
+ *  - baja: menos alta
  */
-export default function DibujoTabla({ tabla, pos = 0, onPos, viaje = null, onViaje, vivo, otra = null, receta = false, color = 'var(--color-produccion)' }) {
+export default function DibujoTabla({ tabla, pos = 0, onPos, viaje = null, onViaje, vivo, otra = null, receta = false, baja = false, color = 'var(--color-produccion)' }) {
+  const g = medidas(baja)
   const clave = JSON.stringify(tabla)
-  const fondo = useMemo(() => Array.from({ length: LINEAS }, (_, i) => (LINEAS - 1 - i) / (LINEAS - 1)).map((p) => camino(JSON.parse(clave), p)), [clave])
+  const fondo = useMemo(() => Array.from({ length: LINEAS }, (_, i) => (LINEAS - 1 - i) / (LINEAS - 1)).map((p) => camino(JSON.parse(clave), p, medidas(baja))), [clave, baja])
   const quieta = viaje ? viaje.de : pos
   const jala = useRef(null)
   const partes = useRef({})
@@ -39,7 +43,7 @@ export default function DibujoTabla({ tabla, pos = 0, onPos, viaje = null, onVia
   const poner = (p) => {
     const { linea, halo, nombre, barras } = partes.current
     const { tabla: t } = estado.current
-    const d = camino(t, p)
+    const d = camino(t, p, g)
     linea?.setAttribute('d', d)
     halo?.setAttribute('d', d)
     linea?.setAttribute('data-pos', p.toFixed(3))
@@ -89,7 +93,7 @@ export default function DibujoTabla({ tabla, pos = 0, onPos, viaje = null, onVia
       const j = jala.current
       if (!j) return
       // Hacia arriba avanza; hacia la derecha también, para quien arrastra de lado.
-      mover(entre(j.p + (j.y - e.clientY + (e.clientX - j.x) * (onPos ? 0.5 : 0)) / (SUBE * j.escala)))
+      mover(entre(j.p + (j.y - e.clientY + (e.clientX - j.x) * (onPos ? 0.5 : 0)) / (g.sube * j.escala)))
     },
     onPointerUp: () => (jala.current = null),
     onPointerCancel: () => (jala.current = null),
@@ -101,7 +105,7 @@ export default function DibujoTabla({ tabla, pos = 0, onPos, viaje = null, onVia
     },
   })
   const punta = (cual, p) => {
-    const [x0, y] = lugar(p)
+    const [x0, y] = lugar(p, g)
     const x = cual === 'de' ? x0 - 6 : x0 + ANCHO + 6
     const tono = cual === 'de' ? tinta(color) : 'var(--color-fijate)'
     if (!onViaje) return <circle cx={x} cy={y} r="5" style={{ fill: tono }} />
@@ -115,13 +119,13 @@ export default function DibujoTabla({ tabla, pos = 0, onPos, viaje = null, onVia
   const comun = { fill: 'none', strokeLinejoin: 'round' }
   return (
     <div className="flex flex-col gap-1.5" data-dibujo-onda="tabla" data-tabla-pos={pos.toFixed(3)} data-viaje={viaje ? `${viaje.de.toFixed(3)},${viaje.a.toFixed(3)}` : undefined}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full select-none rounded-xl bg-zinc-50" {...(onPos ? gestos(pos, onPos, 'Posición en la tabla') : onViaje ? {} : { role: 'img', 'aria-label': `Tabla en ${lugarEn(tabla, quieta)}` })}>
+      <svg viewBox={`0 0 ${W} ${g.H}`} className="h-auto w-full select-none rounded-xl bg-zinc-50" {...(onPos ? gestos(pos, onPos, 'Posición en la tabla') : onViaje ? {} : { role: 'img', 'aria-label': `Tabla en ${lugarEn(tabla, quieta)}` })}>
         <g aria-hidden>
           {fondo.map((d, i) => (
             <path key={i} d={d} {...comun} strokeWidth="1.2" style={{ stroke: 'var(--color-zinc-400)', opacity: 0.35 + (0.5 * i) / LINEAS }} />
           ))}
-          {otra && [otra.de, otra.a].map((p, i) => <path key={i} d={camino(tabla, p)} {...comun} strokeWidth="2" strokeDasharray="3 5" style={{ stroke: 'var(--color-zinc-600)' }} />)}
-          {viaje && <path d={camino(tabla, viaje.a)} data-llega {...comun} strokeWidth="2.5" strokeDasharray="6 4" style={{ stroke: 'var(--color-fijate)' }} />}
+          {otra && [otra.de, otra.a].map((p, i) => <path key={i} d={camino(tabla, p, g)} {...comun} strokeWidth="2" strokeDasharray="3 5" style={{ stroke: 'var(--color-zinc-600)' }} />)}
+          {viaje && <path d={camino(tabla, viaje.a, g)} data-llega {...comun} strokeWidth="2.5" strokeDasharray="6 4" style={{ stroke: 'var(--color-fijate)' }} />}
           <path ref={(n) => (partes.current.halo = n)} {...comun} strokeWidth="8" style={{ stroke: 'var(--color-zinc-50)' }} />
           <path ref={(n) => (partes.current.linea = n)} data-trazo {...comun} strokeWidth="3.5" style={{ stroke: tinta(color) }} />
         </g>

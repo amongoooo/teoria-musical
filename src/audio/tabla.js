@@ -28,19 +28,23 @@ function curvasDe(tabla) {
   }
   return curvas[clave]
 }
+/** Una sola voz, en su nota. */
+const SOLA = [{ semis: 0, cents: 0, nivel: 1, fase: 0 }]
 /** La señal va de −1 a 1. */
 const señal = (p) => 2 * p - 1
 
 /**
  * Una nota de `v.tabla` en `hz` hacia `destino`, sonando desde `t`: { nodos, detunes, posicion, … }. `posicion` = donde se suma el LFO.
  * `recorrer(t, dura)` = una nota entera; `entrar(t)` e `irse(t, dura)` = una tecla.
+ * `copias` (una capa del Sintetizador; theory/capas.js → `vocesDe`): [{ semis, cents, nivel, fase }]; cada una lleva todas sus hojas.
  */
-export function crearTabla(v, hz, destino, t) {
+export function crearTabla(v, hz, destino, t, copias = SOLA) {
   const ctx = Tone.getContext()
   const { tabla } = v
   const posicion = ctx.createGain()
   const fija = ctx.createConstantSource()
   fija.offset.value = señal(tabla.pos)
+  fija.start(t)
   const nodos = [fija]
   Tone.connect(fija, posicion)
   let env = null
@@ -52,29 +56,46 @@ export function crearTabla(v, hz, destino, t) {
     hondo.gain.value = 2 * tabla.mueve.cant
     Tone.connect(env, hondo)
     Tone.connect(hondo, posicion)
+    env.start(t)
     nodos.push(env)
   }
   const forma = curvasDe(tabla)
-  const voces = hojasDe(tabla.hojas).map((id, i) => {
-    const o = ctx.createOscillator()
-    o.setPeriodicWave(periodica(id))
-    o.frequency.value = hz
+  const hojas = hojasDe(tabla.hojas).map((id, i) => {
     const cuanto = ctx.createWaveShaper()
     cuanto.curve = forma[i]
     const g = ctx.createGain()
     g.gain.value = 0
     Tone.connect(posicion, cuanto)
     Tone.connect(cuanto, g.gain)
-    Tone.connect(o, g)
     Tone.connect(g, destino)
-    return o
+    return { onda: periodica(id), g }
   })
-  nodos.push(...voces)
-  nodos.forEach((n) => n.start(t))
+  const voces = copias.map((x) => {
+    const f = hz * 2 ** (x.semis / 12)
+    const osc = []
+    const gs = []
+    for (const { onda, g } of hojas) {
+      const o = ctx.createOscillator()
+      o.setPeriodicWave(onda)
+      o.frequency.value = f
+      o.detune.value = x.cents
+      const suya = ctx.createGain()
+      suya.gain.value = x.nivel
+      Tone.connect(o, suya)
+      Tone.connect(suya, g)
+      o.start(t + x.fase / f)
+      osc.push(o)
+      gs.push(suya)
+    }
+    return { osc, gs, semis: x.semis }
+  })
+  const osciladores = voces.flatMap((x) => x.osc)
+  nodos.push(...osciladores)
   const con = (f, ...x) => env && f(env.offset, tabla.mueve, ...x, 1)
   return {
     nodos,
-    detunes: voces.map((o) => o.detune),
+    voces,
+    detunes: osciladores.map((o) => o.detune),
     posicion,
     entrar: (cuando) => con(entrar, cuando),
     irse(cuando, dura) {

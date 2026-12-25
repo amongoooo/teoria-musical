@@ -6,84 +6,13 @@
 //  - pos: 0 (la primera) a 1 (la última); entre dos hojas suena la mezcla de las dos, siempre con el mismo volumen
 //  - mueve: { a, d, s, r, cant }: una envolvente que suma `cant` (−1…1) a la posición en cada nota · lfo.tabla: lo que le suma el LFO
 //  - saltos: pasa de una hoja a otra de golpe, sin mezclarlas
+// En el Sintetizador, la tabla va dentro de una capa (theory/capas.js): `capas: [{ tabla, nivel, octava, voces, sep }]`.
 import { nivelNota } from './envolvente.js'
 import { lfo, loopLfo, nivelLfo } from './lfo.js'
-import { BARRAS, coeficiente } from './ondas.js'
+import { TABLAS, entre, hojasDe, nombreHoja, parcialesHoja, pesos } from './hojas.js'
+import { BARRAS } from './ondas.js'
 
-const entre = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
-/** Armónicos de cada hoja: a 110 Hz llegan a 17 kHz (los que no caben, los quita el navegador). */
-export const PARCIALES_HOJA = 160
-
-// --- Las hojas: cada armónico, [coseno, seno] ---
-const forma = (f) => (k) => [0, coeficiente({ forma: f }, k)]
-const pulso = (w) => (k) => [Math.sin(2 * Math.PI * k * w) / k, (1 - Math.cos(2 * Math.PI * k * w)) / k]
-/** Las montañas de una vocal ([Hz, fuerza, ancho]), medidas sobre un La grave: con otra nota se corren, como en cualquier wavetable. */
-const HZ_VOZ = 110
-const vocal = (...montanas) => (k) => [0, montanas.reduce((s, [hz, g, w]) => s + g / (1 + ((k * HZ_VOZ - hz) / w) ** 2), 0) + 0.03 / k]
-const peldano = (h) => (k) => [0, (k === 1 ? 0.6 : 0) + (k === h ? 1 : 0) + (k === h + 1 ? 0.25 : 0)]
-
-export const HOJAS = {
-  seno: ['Seno', forma('seno')],
-  triangulo: ['Triángulo', forma('triangulo')],
-  cuadrada: ['Cuadrada', forma('cuadrada')],
-  sierra: ['Sierra', forma('sierra')],
-  ...Object.fromEntries([50, 35, 22, 12, 6].map((w) => [`p${w}`, [`Pulso ${w} %`, pulso(w / 100)]])),
-  U: ['U', vocal([310, 1, 70], [690, 0.35, 80], [2300, 0.02, 150])],
-  O: ['O', vocal([450, 1, 80], [850, 0.7, 90], [2500, 0.04, 150])],
-  A: ['A', vocal([780, 1, 100], [1250, 0.8, 110], [2600, 0.2, 170])],
-  E: ['E', vocal([450, 1, 80], [1950, 0.6, 130], [2600, 0.35, 170])],
-  I: ['I', vocal([290, 1, 60], [2300, 0.55, 140], [3050, 0.4, 180])],
-  h1: ['Solo la nota', peldano(1)],
-  ...Object.fromEntries([2, 3, 4, 6, 8].map((h) => [`h${h}`, [`Armónico ${h}`, peldano(h)]])),
-}
-export const TABLAS = {
-  basica: ['Básica', ['seno', 'triangulo', 'cuadrada', 'sierra']],
-  pulso: ['Pulso', ['p50', 'p35', 'p22', 'p12', 'p6']],
-  voz: ['Voz', ['U', 'O', 'A', 'E', 'I']],
-  escalera: ['Escalera', ['h1', 'h2', 'h3', 'h4', 'h6', 'h8']],
-}
-export const hojasDe = (hojas) => (typeof hojas === 'string' ? TABLAS[hojas][1] : hojas)
-export const nombreHoja = (id) => HOJAS[id][0]
-
-const hechas = {}
-/** Los armónicos de una hoja, con RMS 1: { re, im } (el índice es el armónico; el 0, vacío). */
-export function parcialesHoja(id) {
-  if (!hechas[id]) {
-    const re = new Float32Array(PARCIALES_HOJA + 1)
-    const im = new Float32Array(PARCIALES_HOJA + 1)
-    let e = 0
-    for (let k = 1; k <= PARCIALES_HOJA; k++) {
-      ;[re[k], im[k]] = HOJAS[id][1](k)
-      e += (re[k] ** 2 + im[k] ** 2) / 2
-    }
-    const r = Math.sqrt(e)
-    hechas[id] = { re: re.map((x) => x / r), im: im.map((x) => x / r) }
-  }
-  return hechas[id]
-}
-
-const parecidos = {}
-/** Cuánto se parecen dos hojas (1 = iguales): de ahí sale el volumen de su mezcla. */
-function parecido(a, b) {
-  const clave = `${a}|${b}`
-  if (parecidos[clave] === undefined) {
-    const [x, y] = [parcialesHoja(a), parcialesHoja(b)]
-    parecidos[clave] = x.re.reduce((s, v, k) => s + (v * y.re[k] + x.im[k] * y.im[k]) / 2, 0)
-  }
-  return parecidos[clave]
-}
-
-/** A saltos: lo que dura el cruce entre dos hojas (en hojas). De golpe tronaría. */
-const CRUCE = 0.08
-/** Cuánto suena cada hoja en la posición `p`: juntas dan siempre el mismo volumen. */
-export function pesos({ hojas, saltos = false }, p) {
-  const lista = hojasDe(hojas)
-  const x = entre(p) * (lista.length - 1)
-  const i = Math.min(lista.length - 2, Math.floor(x))
-  const f = saltos ? entre((x - i - 0.5) / CRUCE + 0.5) : x - i
-  const r = Math.sqrt((1 - f) ** 2 + f ** 2 + 2 * f * (1 - f) * parecido(lista[i], lista[i + 1]))
-  return lista.map((_, j) => (j === i ? (1 - f) / r : j === i + 1 ? f / r : 0))
-}
+export { HOJAS, PARCIALES_HOJA, TABLAS, hojasDe, nombreHoja, parcialesHoja, pesos } from './hojas.js'
 
 /** En qué posición va, `x` segundos después de empezar la nota (`dura` = el dedo en la tecla; `f0` = la fase del LFO). */
 export const posEn = ({ tabla, lfo: l }, x, dura = Infinity, f0 = 0) =>
@@ -97,6 +26,7 @@ export function viajeDe({ tabla, lfo: l }) {
 // --- Dibujos ---
 /** Puntos de una vuelta y media. */
 export const PUNTOS = 120
+const VUELTA = 80
 const dibujos = {}
 function alturas(id) {
   dibujos[id] ??= Array.from({ length: PUNTOS + 1 }, (_, i) => {
@@ -108,6 +38,13 @@ function alturas(id) {
     return y
   })
   return dibujos[id]
+}
+/** La altura de la onda en `p`, con la vuelta en `fase` (0–1). */
+export function alturaTabla(tabla, p, fase) {
+  const w = pesos(tabla, p)
+  const j = (fase - Math.floor(fase)) * VUELTA
+  const i = Math.floor(j)
+  return hojasDe(tabla.hojas).reduce((s, id, k) => (w[k] ? s + w[k] * (alturas(id)[i] + (alturas(id)[i + 1] - alturas(id)[i]) * (j - i)) : s), 0)
 }
 /** La onda en la posición `p`: PUNTOS + 1 alturas (la energía es 1: una sierra llega a ±1,7). */
 export function dibujoEn(tabla, p) {

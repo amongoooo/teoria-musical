@@ -4,8 +4,11 @@
 //
 // { capas: [{ forma, ancho, nivel, octava, semis, cents, voces, sep, lado }], crudo }
 //  - voces: copias (unísono) · sep: cents entre la más grave y la más aguda · lado: 0 = al centro, 1 = abiertas a los lados
+//  - tabla: { hojas, pos, mueve, va }: la capa es una wavetable (P3.7, theory/hojas.js) en vez de una forma; `va` = [de, a], lo que
+//    la envolvente y el LFO le suman a su posición
 //  - nivel negativo = la onda volteada · crudo: sin igualar el volumen (solo para enseñar qué pasa al sumar dos iguales)
 // Sin `crudo`, todo suena con la misma energía que una onda sola.
+import { entre, parcialesEn } from './hojas.js'
 import { enCosenos, parcialesDe, rmsDe } from './ondas.js'
 
 /** Los lugares de las voces (−1…1). No van parejos: si lo fueran, todas latirían juntas. */
@@ -25,6 +28,7 @@ export function vocesDe(capa) {
   const una = esUna(capa)
   return LUGARES[voces].map((l, i) => ({
     forma: capa.forma ?? 'sierra',
+    ...(capa.tabla ? { tabla: capa.tabla } : {}),
     ancho: capa.ancho,
     semis: octava * 12 + semis,
     cents: cents + (una ? 0 : (l * sep) / 2),
@@ -37,11 +41,49 @@ export function vocesDe(capa) {
 
 /** Todas las voces de una onda con capas, ya con su nivel final. */
 export function todasLasVoces(v) {
-  const lista = v.capas.flatMap(vocesDe)
+  const lista = v.capas.flatMap((c, capa) => vocesDe(c).map((x) => ({ ...x, capa })))
   if (v.crudo) return lista
+  const suma = conTablas(v) ? energiaMayor(v.capas) : energia(lista)
   // `tope` (Sintetizador, P3.4): bajarle a una onda se oye; sumar no pasa de lo que suena una sola.
-  const e = v.tope ? Math.max(1, energia(lista)) : energia(lista)
+  const e = v.tope ? Math.max(1, suma) : suma
   return lista.map((x) => ({ ...x, nivel: e < 1e-6 ? 0 : x.nivel / Math.sqrt(e) }))
+}
+
+// --- Con wavetables: lo que suena cambia con la posición ---
+const conTablas = (v) => Boolean(v.capas?.some((c) => c.tabla))
+/** Cuántas paradas de su viaje se miran. */
+const PARADAS = 7
+/** La onda parada en cada punto de su viaje: [onda] si no lleva tablas. `una`: sin las copias del unísono (no cambian el timbre). */
+export function posturas(v, una = false) {
+  if (!conTablas(v)) return [v]
+  const viajes = v.capas.map((c) => c.tabla?.va ?? [0, 0])
+  const [de, a] = [Math.min(...viajes.map((x) => x[0])), Math.max(...viajes.map((x) => x[1]))]
+  const lista = a - de < 0.01 ? [0] : Array.from({ length: PARADAS }, (_, i) => de + ((a - de) * i) / (PARADAS - 1))
+  return lista.map((o) => ({ ...v, capas: v.capas.map((c) => ({ ...c, ...(una ? { voces: 1, sep: 0 } : {}), ...(c.tabla ? { tabla: { hojas: c.tabla.hojas, pos: entre(c.tabla.pos + o) } } : {}) })) }))
+}
+const mayores = new Map()
+/** La energía donde más suena: el volumen se queda quieto aunque la tabla se mueva. */
+function energiaMayor(capas) {
+  const clave = JSON.stringify(capas)
+  let e = mayores.get(clave)
+  if (e === undefined) {
+    e = Math.max(...posturas({ capas }).map((p) => energia(p.capas.flatMap(vocesDe))))
+    if (mayores.size > 60) mayores.delete(mayores.keys().next().value)
+    mayores.set(clave, e)
+  }
+  return e
+}
+/** Los armónicos de una voz, con RMS 1: { sen, cos } (el índice 0 es la nota). */
+export function armonicosVoz(x, cuantos = 128) {
+  if (x.tabla) {
+    const { re, im } = parcialesEn(x.tabla, x.tabla.pos)
+    return { sen: im.subarray(1, cuantos + 1), cos: re.subarray(1, cuantos + 1) }
+  }
+  const a = parcialesDe(x, cuantos)
+  const r = rmsDe(a) || 1
+  const lista = a.map((y) => y / r)
+  const nada = lista.map(() => 0)
+  return enCosenos(x) ? { sen: nada, cos: lista } : { sen: lista, cos: nada }
 }
 
 /** La energía de la suma (1 = una onda sola). Los armónicos que caen en la misma frecuencia se suman; los demás, aparte. */
@@ -49,14 +91,14 @@ function energia(lista) {
   const suma = new Map()
   for (const x of lista) {
     if (!x.nivel) continue
-    const a = parcialesDe(x, 128)
-    const r = rmsDe(a)
+    const { sen, cos } = armonicosVoz(x)
     const razon = 2 ** ((x.semis + x.cents / 100) / 12)
-    a.forEach((y, i) => {
-      if (!y) return
+    sen.forEach((y, i) => {
+      if (!y && !cos[i]) return
       const clave = Math.round((i + 1) * razon * 1e6)
       const antes = suma.get(clave) ?? [0, 0]
-      antes[enCosenos(x) ? 1 : 0] += (y / r) * x.nivel
+      antes[0] += y * x.nivel
+      antes[1] += cos[i] * x.nivel
       suma.set(clave, antes)
     })
   }

@@ -30,7 +30,7 @@ export const haciaArriba = (forma, p) => FORMAS[forma](vuelta(p))
 /** La altura: sube y baja alrededor de su nota (−1…1), y empieza en ella. */
 export const aLosLados = (forma, p) => 2 * haciaArriba(forma, p + corre(forma)) - 1
 
-export const DESTINOS_LFO = { filtro: 'Filtro', altura: 'Altura', volumen: 'Volumen' }
+export const DESTINOS_LFO = { filtro: 'Filtro', altura: 'Altura', volumen: 'Volumen', tabla: 'Tabla' }
 export const prendido = (l) => Boolean(l && (l.filtro || l.altura || l.volumen))
 /** Cuánto ha entrado (0–1) a los `x` segundos de la nota. */
 export const entrada = ({ entra = 0 }, x) => (entra < 0.02 ? 1 : entre((x - entra / 2) / (entra / 2), [0, 1]))
@@ -63,6 +63,8 @@ export const CANTIDAD = {
   filtro: { en: (x) => x / 10 + 0.5, de: (p) => entre(Math.round((p * 10 - 5) * 10) / 10, [-5, 5]), texto: textoCant },
   altura: { en: (x) => Math.sqrt(x / 12), de: (p) => p * p * 12, texto: textoAltura },
   volumen: { en: (x) => x, de: (p) => p, texto: (x) => `${Math.round(x * 100)} %` },
+  // Cuánta tabla recorre; negativa = hacia atrás.
+  tabla: { en: (x) => x / 2 + 0.5, de: (p) => entre(Math.round((p * 2 - 1) * 100) / 100, [-1, 1]), texto: (x) => (Math.abs(x) < 0.005 ? '0' : `${x > 0 ? '+' : '−'}${Math.round(Math.abs(x) * 100)} %`) },
 }
 export const ENTRA_MAX = 2
 export const entraEnPerilla = (t) => Math.sqrt(t / ENTRA_MAX)

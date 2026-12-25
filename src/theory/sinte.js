@@ -1,16 +1,21 @@
 // EL SINTETIZADOR (#/sintetizador; se abre con la P3.4; propuesta aprobada: https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR):
 // un sonido = hasta tres ondas (P3.1, P3.2), un filtro (P3.3) y una envolvente (P3.4). Sin navegador. Crece con las lecciones que
-// siguen: la envolvente del filtro (P3.5; `mueve`, theory/mueve.js) y el LFO (P3.6; `lfo`, theory/lfo.js); luego, las wavetables (P3.7)…
+// siguen: la envolvente del filtro (P3.5; `mueve`, theory/mueve.js), el LFO (P3.6; `lfo`, theory/lfo.js) y las wavetables (P3.7;
+// theory/tabla.js; propuesta aprobada: https://claude.ai/artifact/XK2fZndUGUpEKwv4dDHFYt)…
 //
-// Un sonido: { id, nombre, capas: [{ forma, octava, nivel, voces, sep }] × 3 (nivel 0 = apagada), filtro: { tipo, corte, reso, sigue,
+// Un sonido: { id, nombre, capas: [{ forma, octava, nivel, voces, sep, tabla, pos }] × 3 (nivel 0 = apagada; `tabla` = el nombre
+// de una de TABLAS, o null = una onda con esa `forma`; `pos` 0–1), filtro: { tipo, corte, reso, sigue,
 // pend }, env: { a, d, s, r }, mueve: { a, d, s, r, cant } (cant 0 = el filtro no se mueve),
-// lfo: { forma, hz, filtro, altura, volumen, entra, aTempo, porNota } (las tres cantidades en 0 = no mueve nada), frase: 'melodia' | 'acordes', octava }
+// pasa: { a, d, s, r, cant } (la envolvente que pasa las hojas; cant −1…1 de la tabla),
+// lfo: { forma, hz, filtro, altura, volumen, tabla, entra, aTempo, porNota } (las cuatro cantidades en 0 = no mueve nada), frase: 'melodia' | 'acordes', octava }
 import { CUANTAS } from './capas.js'
 import { RANGO_ENV } from './envolvente.js'
 import { RANGO_CORTE, TIPOS_FILTRO } from './filtro.js'
 import { ENTRA_MAX, FORMAS_LFO, RANGO_HZ, prendido } from './lfo.js'
 import { RANGO_CANT } from './mueve.js'
 import { FORMAS_ONDA, dibujoOnda, parcialesDe, rmsDe } from './ondas.js'
+import { TABLAS, parcialesEn } from './hojas.js'
+import { alturaTabla } from './tabla.js'
 
 export const APAGADA = 0.02
 export const SEPARA_MAX = 60
@@ -18,21 +23,30 @@ export const OCTAVAS_CAPA = [-2, -1, 0, 1, 2]
 /** La octava de la primera tecla (Do). */
 export const OCTAVAS = [1, 5]
 export const MAX_MIOS = 12
+/** Las voces de una tabla: cada una lleva todas sus hojas, y más ahogan a un celular. */
+export const VOCES_TABLA = CUANTAS.filter((n) => n <= 3)
+/** Dónde está cada forma en la tabla Básica: al pasar de «Una onda» a «Tabla», suena igual. */
+export const POS_FORMA = Object.fromEntries(TABLAS.basica[1].map((f, i, l) => [f, i / (l.length - 1)]))
 
-const capa = (forma, octava = 0, nivel = 1, voces = 1, sep = 12) => ({ forma, octava, nivel, voces, sep })
+const capa = (forma, octava = 0, nivel = 1, voces = 1, sep = 12) => ({ forma, octava, nivel, voces, sep, tabla: null, pos: 0 })
+const deTabla = (tabla, pos = 0, octava = 0, nivel = 1, voces = 1, sep = 12) => ({ ...capa('seno', octava, nivel, voces, sep), tabla, pos })
 const tres = (lista) => [0, 1, 2].map((i) => lista[i] ?? capa('seno', 0, 0))
 /** La envolvente del filtro de un sonido que aún no la usa: lista para un pluck, con la cantidad en cero. */
 const QUIETA = [0.005, 0.35, 0, 0.3, 0]
+/** Y la que pasa las hojas. */
+const SIN_PASAR = [0.002, 0.5, 0, 0.3, 0]
 /** Lo que dura un tiempo de las frases (s): con «A tempo», el LFO se mide con él. */
 export const TIEMPO_SINTE = 60 / 72
-const SIN_LFO = { forma: 'seno', hz: 2 / TIEMPO_SINTE, filtro: 0, altura: 0, volumen: 0, entra: 0, aTempo: true, porNota: true }
-const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, [ma, md, ms, mr, cant] = QUIETA, lfo = {}) => ({
+const SIN_LFO = { forma: 'seno', hz: 2 / TIEMPO_SINTE, filtro: 0, altura: 0, volumen: 0, tabla: 0, entra: 0, aTempo: true, porNota: true }
+const partes = ([a, d, s, r, cant]) => ({ a, d, s, r, cant })
+const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, mueve = QUIETA, lfo = {}, pasa = SIN_PASAR) => ({
   id,
   nombre,
   capas: tres(capas),
   filtro: { tipo: 'bajos', corte: 12000, reso: 0, sigue: 0, pend: 12, ...filtro },
   env: { a, d, s, r },
-  mueve: { a: ma, d: md, s: ms, r: mr, cant },
+  mueve: partes(mueve),
+  pasa: partes(pasa),
   lfo: { ...SIN_LFO, ...lfo },
   frase,
   octava,
@@ -49,19 +63,31 @@ export const SONIDOS = [
   crear('amanecer', 'Amanecer', [capa('sierra', 0, 1, 2, 18)], { corte: 280, reso: 0.15, pend: 24 }, [0.25, 0.8, 0.9, 1.2], 'acordes', 3, [1.1, 1.5, 0.8, 1.5, 3.6]),
   crear('wobble', 'Wobble', [capa('sierra'), capa('cuadrada', -1, 0.6)], { corte: 180, reso: 0.4, pend: 24 }, [0.004, 0.4, 0.95, 0.1], 'melodia', 2, QUIETA, { filtro: 4.2 }),
   crear('canta', 'Canta', [capa('sierra', 0, 0.8), capa('cuadrada', 0, 0.3)], { corte: 2400, reso: 0.1, sigue: 0.5 }, [0.04, 0.4, 0.85, 0.3], 'melodia', 4, QUIETA, { hz: 5.4, altura: 0.35, entra: 0.7, aTempo: false }),
+  crear('cristal', 'Cristal', [deTabla('escalera', 0.05)], {}, [0.002, 1.1, 0, 0.7], 'melodia', 4, QUIETA, {}, [0.002, 0.6, 0, 0.4, 0.85]),
+  crear('habla', 'Habla', [deTabla('voz')], {}, [0.01, 0.4, 0.95, 0.12], 'melodia', 2, QUIETA, { hz: 1 / TIEMPO_SINTE, tabla: 0.5 }),
   crear('vacio', 'Vacío', [capa('sierra')], { corte: 12000 }, [0.005, 0.2, 1, 0.08], 'melodia', 3),
 ]
 /** Los que ya mueven el filtro: salen con la P3.5. */
 export const CON_MUEVE = SONIDOS.filter((s) => s.mueve.cant).map((s) => s.id)
 /** Los que traen LFO: salen con la P3.6. */
 export const CON_LFO = SONIDOS.filter((s) => prendido(s.lfo)).map((s) => s.id)
+/** Los que llevan una tabla: salen con la P3.7. */
+export const CON_TABLA = SONIDOS.filter((s) => s.capas.some((c) => c.tabla)).map((s) => s.id)
 export const SONIDO = Object.fromEntries(SONIDOS.map((s) => [s.id, s]))
 
 /** La `onda` que toca audio/ondas.js. `tope`: bajarle a una onda se oye, y sumarle no pasa de una sola. */
-export const ondaSinte = ({ capas, filtro, env, mueve, lfo }) => {
+export const ondaSinte = ({ capas: todas, filtro, env, mueve, pasa, lfo }) => {
+  const va = [Math.min(0, pasa.cant) + Math.min(0, lfo.tabla), Math.max(0, pasa.cant) + Math.max(0, lfo.tabla)]
+  const capas = todas.map(({ tabla, pos, ...c }) => (tabla ? { ...c, tabla: { hojas: tabla, pos, mueve: pasa.cant ? pasa : null, va } } : c))
   const suenan = capas.filter((c) => c.nivel >= APAGADA)
   return { capas: suenan.length ? suenan : [{ ...capas[0], nivel: 0 }], tope: true, filtro: mueve?.cant ? { ...filtro, mueve } : filtro, env, lfo }
 }
+
+/** ¿La onda `i` es una tabla y se oye? Y la primera que sí (o −1). */
+export const esTabla = (c) => Boolean(c?.tabla) && c.nivel >= APAGADA
+export const primeraTabla = (capas) => capas.findIndex(esTabla)
+/** ¿El LFO mueve algo que se oye? */
+export const conVueltas = ({ lfo, capas }) => prendido(lfo) || Boolean(lfo.tabla && capas.some(esTabla))
 
 /** Las frases, en semicorcheas y para la octava 3: [nota, inicio, duración]. */
 const FRASES = {
@@ -72,8 +98,9 @@ const FRASES = {
 const LARGA = { bpm: 72, tiempos: 8, notas: [['A3', 0, 7.4], ['C4', 8, 7.4], ['G3', 16, 7.4], ['E3', 24, 7.4]] }
 const subir = (nota, n) => nota.replace(/-?\d+$/, (o) => Number(o) + n)
 /** La frase de un sonido, en su octava. */
-export function fraseSinte({ frase, octava, lfo }, onda) {
-  const { bpm, notas, tiempos = 4 } = frase === 'melodia' && prendido(lfo) ? LARGA : FRASES[frase]
+export function fraseSinte(s, onda) {
+  const { frase, octava } = s
+  const { bpm, notas, tiempos = 4 } = frase === 'melodia' && conVueltas(s) ? LARGA : FRASES[frase]
   const sube = (n) => subir(n, octava - 3)
   return {
     groove: notas.map(([nota, inicio, duracion]) => ({ nota: Array.isArray(nota) ? nota.map(sube) : sube(nota), inicio, duracion, velocity: 0.6, inst: 'onda', onda })),
@@ -85,10 +112,13 @@ export function fraseSinte({ frase, octava, lfo }, onda) {
 }
 
 // --- Dibujos ---
+/** Una sierra de una tabla llega a ±1,7. */
+const ALTO_TABLA = 1.75
 const prendidas = (capas) => capas.filter((c) => c.nivel >= APAGADA)
 /** La onda sumada: `n` + 1 alturas (−1…1) de `vueltas` vueltas de la nota. */
 export function sumaOndas(capas, vueltas = 3, n = 360) {
-  const listas = prendidas(capas).map((c) => dibujoOnda({ forma: c.forma }, vueltas * 2 ** c.octava, n).map((y) => y * c.nivel))
+  const una = (c, v) => (c.tabla ? Array.from({ length: n + 1 }, (_, i) => alturaTabla({ hojas: c.tabla }, c.pos, (i / n) * v) / ALTO_TABLA) : dibujoOnda({ forma: c.forma }, v, n))
+  const listas = prendidas(capas).map((c) => una(c, vueltas * 2 ** c.octava).map((y) => y * c.nivel))
   const y = Array.from({ length: n + 1 }, (_, i) => listas.reduce((s, l) => s + l[i], 0))
   const pico = Math.max(1, ...y.map(Math.abs))
   return y.map((x) => x / pico)
@@ -99,8 +129,9 @@ export function armonicosSuma(capas, hz = 220) {
   const abajo = Math.min(...(lista.length ? lista : [{ octava: 0 }]).map((c) => c.octava))
   const barras = Array(120).fill(0)
   for (const c of lista) {
-    const a = parcialesDe({ forma: c.forma }, 120)
-    const r = rmsDe(a)
+    const { re, im } = c.tabla ? parcialesEn({ hojas: c.tabla }, c.pos) : {}
+    const a = c.tabla ? Array.from({ length: 120 }, (_, i) => Math.hypot(re[i + 1], im[i + 1])) : parcialesDe({ forma: c.forma }, 120)
+    const r = c.tabla ? 1 : rmsDe(a)
     const salto = 2 ** (c.octava - abajo)
     a.forEach((x, i) => {
       if ((i + 1) * salto <= 120) barras[(i + 1) * salto - 1] += (Math.abs(x) / r) * c.nivel
@@ -124,8 +155,11 @@ export function limpiarSonido(s) {
       forma: deLista(c?.forma, FORMAS_ONDA, 'sierra'),
       octava: deLista(c?.octava, OCTAVAS_CAPA, 0),
       nivel: entre(c?.nivel, 0, 1, 0),
-      voces: deLista(c?.voces, CUANTAS, 1),
+      voces: c?.tabla in TABLAS ? Math.min(3, deLista(c.voces, CUANTAS, 1)) : deLista(c?.voces, CUANTAS, 1),
       sep: entre(c?.sep, 0, SEPARA_MAX, 12),
+      // Los guardados antes de la P3.7 no la traen: son una onda, como siempre.
+      tabla: deLista(c?.tabla, Object.keys(TABLAS), null),
+      pos: entre(c?.pos, 0, 1, 0),
     }))),
     filtro: {
       tipo: deLista(s.filtro?.tipo, Object.keys(TIPOS_FILTRO), 'bajos'),
@@ -137,6 +171,7 @@ export function limpiarSonido(s) {
     env: tiempos(s.env, v.env),
     // Los guardados antes de la P3.5 no la traen: el filtro se queda quieto y suenan igual.
     mueve: { ...tiempos(s.mueve, v.mueve), cant: entre(s.mueve?.cant, -RANGO_CANT, RANGO_CANT, 0) },
+    pasa: { ...tiempos(s.pasa, v.pasa), cant: entre(s.pasa?.cant, -1, 1, 0) },
     // Ni antes de la P3.6 esta: con las cantidades en 0, tampoco cambian.
     lfo: {
       forma: deLista(s.lfo?.forma, FORMAS_LFO, 'seno'),
@@ -144,6 +179,7 @@ export function limpiarSonido(s) {
       filtro: entre(s.lfo?.filtro, -RANGO_CANT, RANGO_CANT, 0),
       altura: entre(s.lfo?.altura, 0, 12, 0),
       volumen: entre(s.lfo?.volumen, 0, 1, 0),
+      tabla: entre(s.lfo?.tabla, -1, 1, 0),
       entra: entre(s.lfo?.entra, 0, ENTRA_MAX, 0),
       aTempo: s.lfo?.aTempo !== false,
       porNota: s.lfo?.porNota !== false,

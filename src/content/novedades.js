@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-sinte-tablas',
+    fecha: '25 dic 2026',
+    titulo: 'Tablas en tu Sintetizador',
+    cosas: [
+      {
+        texto: 'Cada onda del **Sintetizador** puede ser una **tabla**: arrastra su posición o deja que la muevan la envolvente y el LFO. Trae dos sonidos nuevos, **Cristal** y **Habla**. Se abre con la P3.7.',
+        donde: { etiqueta: 'Abrir Herramientas', href: '#/herramientas' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-tabla',
     fecha: '25 dic 2026',
     titulo: 'Una onda que son muchas',
