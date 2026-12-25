@@ -5,6 +5,18 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-sinte-macro',
+    fecha: '25 dic 2026',
+    titulo: 'Macro y Espacio en el Sintetizador',
+    cosas: [
+      {
+        texto: 'Con la P3.13, la pestaña **Toque** trae **Macro** (una perilla que mueve hasta tres cosas, cada una con su 0 y su 100) y **Espacio** (reverb y eco). Los sonidos que ya tenías suenan igual.',
+        donde: { etiqueta: 'Abrir Herramientas', href: '#/herramientas' },
+      },
+      { texto: 'En **Toque** vuelve a verse la onda del sonido: no se dibujaba desde la P3.10.' },
+    ],
+  },
+  {
     id: '2026-12-25-preset',
     fecha: '25 dic 2026',
     titulo: 'De la idea al preset',

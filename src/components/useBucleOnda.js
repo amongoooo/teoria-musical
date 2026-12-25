@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { soloCanales } from '../audio/canales.js'
-import { ponerCadena, quitarCadenas } from '../audio/efectos.js'
+import { cadenaActual, ponerCadena, quitarCadenas } from '../audio/efectos.js'
 import { latenciaAudio, tiempoAudio } from '../audio/engine.js'
 import { callarOndas, notaOndaEn } from '../audio/ondas.js'
 import { bucleSonido } from '../audio/sonido.js'
@@ -11,7 +11,8 @@ import { bucleSonido } from '../audio/sonido.js'
  * Las notas con `fondo` (otro sonido que acompaña, P3.10) suenan pero no cuentan para `vivo`.
  * `efectos()` (P3.13) = los efectos del canal de la melodía ([{ tipo, … }], o null); `cadena.current` es la que está puesta.
  * `relevar(onda)` (P3.13): la nota que suena sigue con otra onda, sin esperar a la siguiente; si no sonaba nada, empieza.
- * Devuelve { sonando, empezar(onda), alternar, relevar, cadena, vivo, donde }; `donde()` = los segundos desde que empezó, lo que dura una vuelta y cuándo empezó ({ t, vuelta, inicio }), o null; `vivo()` = la nota que se oye: { x, dura (segundos), nota, i (cuál del loop), desde (tiempo de audio en que empezó) }, o null.
+ * `ponerEfectos()` los deja puestos sin tocar la frase (para el teclado).
+ * Devuelve { sonando, empezar(onda), alternar, relevar, cadena, ponerEfectos, vivo, donde }; `donde()` = los segundos desde que empezó, lo que dura una vuelta y cuándo empezó ({ t, vuelta, inicio }), o null; `vivo()` = la nota que se oye: { x, dura (segundos), nota, i (cuál del loop), desde (tiempo de audio en que empezó) }, o null.
  */
 export function useBucleOnda(sonidoDe, onda, alCuadro, efectos) {
   const [sonando, setSonando] = useState(false)
@@ -44,13 +45,19 @@ export function useBucleOnda(sonidoDe, onda, alCuadro, efectos) {
     return e ? { x: pos - e.t, dura: e.dura, nota: e.liga.findLast(([, dt]) => dt <= pos - e.t)?.[0] ?? e.nota, i: b.notas.indexOf(e), desde: b.inicio + pasado - pos + e.t } : null
   }
 
+  /** Deja puestos los efectos de la melodía: los que ya están siguen (con su cola), y sin ellos no queda ninguno. */
+  const ponerEfectos = () => {
+    const lista = efectos?.()
+    if (lista && cadena.current && cadenaActual('melodia') === cadena.current) return
+    quitarCadenas()
+    cadena.current = lista ? ponerCadena(lista, { canal: 'melodia' }) : null
+  }
+
   const empezar = (primera) => {
     if (primera) Object.assign(viva.current, primera)
     if (bucle.current) return
-    quitarCadenas()
+    ponerEfectos()
     soloCanales(null)
-    const lista = efectos?.()
-    cadena.current = lista ? ponerCadena(lista, { canal: 'melodia' }) : null
     const sonido = sonidoDe(viva.current)
     let reloj = 0
     const b = bucleSonido(sonido, {
@@ -91,5 +98,5 @@ export function useBucleOnda(sonidoDe, onda, alCuadro, efectos) {
       notaOndaEn(s.nota, ya + ((s.t - pos + b.compas) % b.compas), s.dura, s.fuerza, { ...viva.current })
     }
   }
-  return { sonando, empezar, relevar, cadena, vivo, donde, alternar: () => (bucle.current ? bucle.current.parar() : empezar()) }
+  return { sonando, empezar, relevar, cadena, ponerEfectos, vivo, donde, alternar: () => (bucle.current ? bucle.current.parar() : empezar()) }
 }

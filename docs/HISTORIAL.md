@@ -1222,3 +1222,11 @@ Propuesta aprobada: https://claude.ai/artifact/56m7L9MMSpFY8GSaGo8UNR («como re
 - **Timbre, nivel 15 «¿Qué parte cambió?»**: el mismo sonido dos veces, con una sola carta distinta.
 - **Fuera**: mandar presets por link y los arpegiadores. La ruta «Sound design» será otra tarea, con su propuesta.
 - **Pruebas**: `docs/pruebas/preset.mjs` (cuentas, audio con Tone.Offline y 375 px claro y oscuro, en 10 partes). No se comprobó de oído ni en un teléfono de verdad.
+
+## Macro y Espacio en el Sintetizador (P3.13, segunda entrega; 2026-12-25)
+
+- **Dónde**: dentro de la pestaña Toque, con un selector Toque · Macro · Espacio que sale al terminar la P3.13 (una sexta pestaña no cabía a 375 px). El dibujo del toque lleva `baja` para que el teclado siga a la vista.
+- **Macro**: la perilla de la lección y seis cosas que puede mover, hasta tres a la vez: brillo, reverb, suciedad, eco, pico y velocidad del LFO. El primer riel deja la perilla en 0, con el sonido como estaba: nada cambia hasta girarla (`sumarRiel`).
+- **Espacio**: Reverb y Eco, solo en el canal de la melodía; el que acompaña va seco. Sin espacio no se pone ningún efecto, así que lo guardado antes suena igual. El teclado y la frase comparten la misma cadena (`ponerEfectos` de `useBucleOnda`, `alTocar` de `TecladoSinte`).
+- **Arreglo**: la onda de la pestaña Toque no se dibujaba desde la P3.10 (el `dedo` del sonido chocaba con el `dedo` del dibujo).
+- **Pruebas**: `docs/pruebas/sintetizador.mjs`, parte 9 nueva. No se comprobó de oído ni en un teléfono de verdad.

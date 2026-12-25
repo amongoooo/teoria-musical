@@ -12,6 +12,7 @@ import DibujoLfo, { FormaLfo, destinoDe } from '../components/DibujoLfo.jsx'
 import DibujoFm from '../components/DibujoFm.jsx'
 import DibujoTabla from '../components/DibujoTabla.jsx'
 import Perilla from '../components/Perilla.jsx'
+import { PerillaGrande, Rieles } from '../components/PerillaMacro.jsx'
 import TecladoSinte from '../components/TecladoSinte.jsx'
 import { BotonTempo } from '../components/exercises/LfoEjercicio.jsx'
 import { useBucleOnda } from '../components/useBucleOnda.js'
@@ -27,6 +28,7 @@ import { RANGO_CANT, llegaA, redondaCant, textoCant } from '../theory/mueve.js'
 import { GLIDE, RANGO_808, TARDA, que808 } from '../theory/ocho.js'
 import { FORMAS_ONDA, NOMBRES_ONDA, dibujoOnda } from '../theory/ondas.js'
 import { APAGADA, CON_FM, CON_LFO, CON_MUEVE, CON_PAD, CON_TABLA, CON_TOQUE, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, POS_FORMA, SEPARA_MAX, SONIDO, SONIDOS, TIEMPO_SINTE, VOCES_POCAS, armonicosSuma, esFm, esTabla, fraseSinte, ondaSinte, primeraFm, primeraTabla, queFrase, sumaOndas } from '../theory/sinte.js'
+import { DESTINOS, MAX_RIELES, conEspacio, conRieles, efectosDe, girar, sumarRiel } from '../theory/macro.js'
 import { cantEn } from '../theory/fm.js'
 import { PROPORCIONES_SINTE } from '../theory/parejas.js'
 import { posEn } from '../theory/tabla.js'
@@ -68,6 +70,8 @@ const caminoDe = (y, ancho, alto, m = 4) => y.map((v, i) => `${i ? 'L' : 'M'}${(
  * Con la P3.8 (https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD), también una pareja de FM; una envolvente mueve su cantidad.
  * Con la P3.9 (https://claude.ai/artifact/37WcT2QhGUFD1gUPwGvUbA), la pestaña Toque: golpe, cola, suciedad y glide.
  * Con la P3.10 (https://claude.ai/artifact/NQQ8HfKQCA5FGmSMaTacCg), «Dedo» en Toque, «Lados» en Onda y otro sonido que acompaña.
+ * Con la P3.13 (https://claude.ai/artifact/56m7L9MMSpFY8GSaGo8UNR), Toque lleva también la Macro (una perilla que mueve hasta tres cosas) y
+ * el Espacio (la reverb y el eco de ese sonido; el que acompaña va seco).
  */
 export default function Sintetizador() {
   const [{ actual: s, mios, fondo: idFondo }, setDatos] = useState(leerSinte)
@@ -80,6 +84,8 @@ export default function Sintetizador() {
   const conFm = admin || Boolean(lecciones?.['13.8']?.completada)
   const conToque = admin || Boolean(lecciones?.['13.9']?.completada)
   const conPad = admin || Boolean(lecciones?.['13.10']?.completada)
+  const conMacro = admin || Boolean(lecciones?.['13.13']?.completada)
+  const [parte, setParte] = useState(conMacro ? 'macro' : 'toque') // qué se ve en Toque
   const [va, setVa] = useState(() => destinoDe(s.lfo)) // a dónde va el LFO que se ve
   const [mira, setMira] = useState('volumen') // qué envolvente se ve
   const [cual, setCual] = useState(0) // la onda que se mueve
@@ -106,7 +112,7 @@ export default function Sintetizador() {
     const v = callada ? null : bucleVivo.current()
     const notas = v && v.x < v.dura ? [].concat(v.nota) : []
     setSuenan((a) => (a.join() === notas.join() ? a : notas))
-  })
+  }, () => (conEspacio(sonidoRef.current.espacio) ? efectosDe(sonidoRef.current.espacio) : null))
   const bucleVivo = useRef(bucle.vivo)
   bucleVivo.current = bucle.vivo
   useEffect(() => {
@@ -121,10 +127,18 @@ export default function Sintetizador() {
     sonidoRef.current = nuevo
     setDatos((d) => ({ ...d, actual: nuevo }))
     ajustarOndas(ondaSinte(nuevo), 'melodia')
+    if (nuevo.espacio !== s.espacio) moverEspacio(nuevo.espacio)
     // Al prender o apagar el LFO, el golpe o el glide cambia la frase.
     const otraFrase = queFrase(nuevo, Boolean(fondo)) !== queFrase(s, Boolean(fondo))
     if ((n.octava !== undefined || n.id || otraFrase) && bucle.sonando) otraVez(ondaSinte(nuevo))
   }
+  /** La reverb y el eco siguen a sus perillas. Si estaba seco, entran ahora; al volver a cero se quedan puestos, sin oírse, hasta la próxima. */
+  const moverEspacio = (espacio) => {
+    if (conEspacio(espacio)) bucle.ponerEfectos()
+    efectosDe(espacio).forEach(({ mezcla }, i) => bucle.cadena.current?.poner(i, { mezcla }))
+  }
+  /** Gira la macro o cambia sus rieles: escribe en lo que mueve (así, cada pestaña enseña lo que suena). */
+  const conMacroEn = ({ macro, filtro, toque, lfo, espacio }) => cambiar({ macro, filtro, toque, lfo, espacio })
   const otraVez = (con) => {
     if (bucle.sonando) bucle.alternar()
     bucle.empezar({ ...con, muda: callada })
@@ -141,6 +155,7 @@ export default function Sintetizador() {
   /** La tabla que dibujan la envolvente y el LFO: la de la onda elegida o, si no lleva, la primera. */
   const queTabla = esTabla(s.capas[cual]) ? cual : primeraTabla(s.capas)
   const tabla = queTabla < 0 ? null : { hojas: s.capas[queTabla].tabla, pos: s.capas[queTabla].pos }
+  const parteToque = !conMacro ? 'toque' : parte === 'toque' && !conToque ? 'macro' : parte
   const pasar = (n) => cambiar({ pasa: { ...s.pasa, ...n } })
   const queFm = esFm(s.capas[cual]) ? cual : primeraFm(s.capas)
   const brillar = (n) => cambiar({ fm: { ...s.fm, ...n } })
@@ -179,7 +194,7 @@ export default function Sintetizador() {
       </motion.div>
 
       <motion.div variants={itemLista} className="flex gap-1 rounded-2xl bg-zinc-100 p-1" role="tablist" aria-label="Partes del sonido">
-        {PESTANAS.filter(([id]) => (id !== 'lfo' || conLfo) && (id !== 'toque' || conToque)).map(([id, texto]) => (
+        {PESTANAS.filter(([id]) => (id !== 'lfo' || conLfo) && (id !== 'toque' || conToque || conMacro)).map(([id, texto]) => (
           <Pulsable
             key={id}
             role="tab"
@@ -196,7 +211,18 @@ export default function Sintetizador() {
       <motion.section variants={itemLista} className={`flex flex-col rounded-3xl border border-zinc-200 bg-white p-3 ${pestana === 'onda' && conPad ? 'gap-2' : 'gap-3'}`} data-panel={pestana}>
         {pestana === 'onda' && <PanelOnda s={s} conPad={conPad} conTabla={conTabla} conFm={conFm} vivo={vivo} cual={cual} setCual={setCual} onCapas={(capas) => cambiar({ capas })} />}
         {pestana === 'filtro' && <PanelFiltro s={s} vivo={vivo} onFiltro={(f) => cambiar({ filtro: { ...s.filtro, ...f } })} />}
-        {pestana === 'toque' && <PanelToque s={s} conPad={conPad} vivo={vivo} onToque={(n) => cambiar({ toque: { ...s.toque, ...n } })} onCola={(d) => cambiar({ env: { ...s.env, d } })} />}
+        {pestana === 'toque' && conMacro && (
+          <div className="flex gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label="Partes del toque">
+            {[...(conToque ? [['toque', 'Toque']] : []), ['macro', 'Macro'], ['espacio', 'Espacio']].map(([id, texto]) => (
+              <Pulsable key={id} data-parte-toque={id} aria-pressed={parteToque === id} onClick={() => setParte(id)} className={`min-h-11 flex-1 rounded-xl text-base font-semibold ${parteToque === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>
+                {texto}
+              </Pulsable>
+            ))}
+          </div>
+        )}
+        {pestana === 'toque' && parteToque === 'macro' && <PanelMacro s={s} onGirar={(v) => conMacroEn(girar(s, v))} onSumar={(que) => conMacroEn(sumarRiel(s, que))} onRieles={(l) => conMacroEn(conRieles(s, l))} />}
+        {pestana === 'toque' && parteToque === 'espacio' && <PanelEspacio s={s} onEspacio={(n) => cambiar({ espacio: { ...s.espacio, ...n } })} />}
+        {pestana === 'toque' && parteToque === 'toque' && <PanelToque s={s} baja={conMacro} conPad={conPad} vivo={vivo} onToque={(n) => cambiar({ toque: { ...s.toque, ...n } })} onCola={(d) => cambiar({ env: { ...s.env, d } })} />}
         {pestana === 'lfo' && <PanelLfo s={s} conTabla={conTabla} tabla={tabla} sinTabla={sinTabla} va={va} setVa={setVa} vivo={vivo} onLfo={(n) => cambiar({ lfo: { ...s.lfo, ...n } })} />}
         {pestana === 'env' && (conMueve || conTabla || conFm) && (
           <div className="flex items-center gap-2">
@@ -327,7 +353,7 @@ export default function Sintetizador() {
       </motion.div>
 
       <motion.div variants={itemLista}>
-        <TecladoSinte octava={s.octava} onda={onda} suenan={suenan} ultima={tecla} onGesto={(que) => que === 'toca' && fondo && bucle.sonando && setTocas(true)} />
+        <TecladoSinte octava={s.octava} onda={onda} suenan={suenan} ultima={tecla} alTocar={bucle.ponerEfectos} onGesto={(que) => que === 'toca' && fondo && bucle.sonando && setTocas(true)} />
       </motion.div>
 
       <Hoja abierta={eligiendo} onCerrar={() => setEligiendo(false)} etiqueta="Acompaña">
@@ -647,9 +673,10 @@ function PanelLfo({ s, conTabla, tabla, sinTabla, va, setVa, vivo, onLfo }) {
 }
 
 /** El toque (P3.9): golpe, cola, suciedad y glide. La cola es el decay de «Volumen». */
-function PanelToque({ s, conPad, vivo, onToque, onCola }) {
+function PanelToque({ s, baja, conPad, vivo, onToque, onCola }) {
   const { toque, env } = s
-  const ocho = { ...toque, cola: env.d, a: env.a, s: env.s }
+  // El `dedo` del dibujo es otra cosa (cuándo se suelta la tecla): aquí no va.
+  const ocho = { ...toque, dedo: undefined, cola: env.d, a: env.a, s: env.s }
   // Solo se llama «808» lo que lo es: un seno solo que se apaga.
   const suenan = s.capas.filter((c) => c.nivel >= APAGADA)
   const es808 = suenan.length === 1 && !suenan[0].tabla && !suenan[0].fm && suenan[0].forma === 'seno' && env.s < 0.1 && env.a < 0.03
@@ -659,6 +686,7 @@ function PanelToque({ s, conPad, vivo, onToque, onCola }) {
         ocho={ocho}
         nombre={es808 ? que808(ocho) : ''}
         mover={['golpe', 'cola', 'sucio']}
+        baja={baja}
         color={ACENTO}
         vivo={vivo}
         onOcho={({ cola, ...n }) => (cola === undefined ? onToque(n) : onCola(cola))}
@@ -673,5 +701,54 @@ function PanelToque({ s, conPad, vivo, onToque, onCola }) {
         {conPad && <Perilla id="dedo" etiqueta="Dedo" color={ACENTO} paso={0.05} valor={toque.dedo} texto={toque.dedo ? `${Math.round(toque.dedo * 100)} %` : 'No'} onCambio={(dedo) => onToque({ dedo })} />}
       </div>
     </>
+  )
+}
+
+/** La macro (P3.13): una perilla y hasta tres cosas que mueve, cada una con su 0 y su 100. */
+function PanelMacro({ s, onGirar, onSumar, onRieles }) {
+  const { valor, rieles } = s.macro
+  const lleno = rieles.length >= MAX_RIELES
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <div className={rieles.length ? '' : 'pointer-events-none opacity-30'} inert={!rieles.length}>
+          <PerillaGrande valor={rieles.length ? valor : 0} onValor={onGirar} color={ACENTO} className="w-28" />
+        </div>
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5" role="group" aria-label="Qué mueve tu perilla">
+          {Object.entries(DESTINOS).map(([que, { nombre, corto = nombre }]) => {
+            const puesto = rieles.some((r) => r.que === que)
+            return (
+              <Pulsable
+                key={que}
+                data-destino-macro={que}
+                aria-pressed={puesto}
+                disabled={lleno && !puesto}
+                onClick={() => (puesto ? onRieles(rieles.filter((r) => r.que !== que)) : onSumar(que))}
+                className={`min-h-11 rounded-xl border-2 text-base font-semibold ${puesto ? '' : lleno ? 'border-zinc-200 text-zinc-400' : 'border-dashed border-zinc-300 text-zinc-700'}`}
+                style={puesto ? { borderColor: tinta(ACENTO), background: claro(ACENTO), color: tinta(ACENTO) } : undefined}
+              >
+                {corto}
+              </Pulsable>
+            )
+          })}
+        </div>
+      </div>
+      {rieles.length > 0 && (
+        <div>
+          <Rieles juntos rieles={rieles} valor={valor} color={ACENTO} onRiel={(que, n) => onRieles(rieles.map((r) => (r.que === que ? { ...r, ...n } : r)))} />
+        </div>
+      )}
+    </>
+  )
+}
+
+/** El espacio de este sonido (P3.13): su reverb y su eco. */
+function PanelEspacio({ s: { espacio }, onEspacio }) {
+  const texto = (v) => (v > 0.005 ? `${Math.round(v * 100)} %` : 'No')
+  return (
+    <Perillas>
+      <Perilla id="reverb" etiqueta="Reverb" color={ACENTO} valor={espacio.reverb} texto={texto(espacio.reverb)} onCambio={(reverb) => onEspacio({ reverb })} />
+      <Perilla id="eco" etiqueta="Eco" color={ACENTO} valor={espacio.eco} texto={texto(espacio.eco)} onCambio={(eco) => onEspacio({ eco })} />
+    </Perillas>
   )
 }
