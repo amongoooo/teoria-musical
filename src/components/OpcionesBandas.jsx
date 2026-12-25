@@ -4,7 +4,7 @@ import Pulsable from '../ui/Pulsable.jsx'
  * Respuestas de la práctica FRECUENCIAS (modo con `bandas`, theory/oidoFrecuencias.js): las bandas EN ORDEN, de graves a
  * agudos, como el eje de un EQ, cada una con el color de su zona del MAPA DE BANDAS y su rango en Hz. Con dirección
  * (nivel «¿Subió o bajó?»), una fila por banda con ▲ y ▼.
- * opciones: [{ id, label, detalle, color, banda, dir? }] · clase(id) = colores según la respuesta (los de Oido.jsx)
+ * opciones: [{ id, label, detalle, color, banda, dir?, texto? }] (`texto` = lo que dice el botón en vez de ▲ Subió / ▼ Bajó) · clase(id) = colores según la respuesta (los de Oido.jsx)
  */
 export default function OpcionesBandas({ opciones, clase, pista, disabled, onResponder }) {
   if (opciones.some((o) => o.dir)) return <ConDireccion opciones={opciones} clase={clase} pista={pista} disabled={disabled} onResponder={onResponder} />
@@ -55,13 +55,17 @@ function ConDireccion({ opciones, clase, pista, disabled, onResponder }) {
               disabled={disabled}
               data-opcion={op.id}
               data-pista={pista === op.id || undefined}
-              aria-label={`${b.label}: ${op.dir === '+' ? 'subió' : 'bajó'}`}
+              aria-label={`${b.label}: ${(op.texto ?? (op.dir === '+' ? 'Subió' : 'Bajó')).toLowerCase()}`}
               className={`flex min-h-12 w-24 items-center justify-center gap-1 rounded-2xl border-2 text-base font-semibold transition-colors duration-200 disabled:opacity-50 ${
                 pista === op.id ? 'border-fijate bg-fijate-suave text-fijate-tinta' : clase(op.id)
               }`}
             >
-              <span aria-hidden>{op.dir === '+' ? '▲' : '▼'}</span>
-              {op.dir === '+' ? 'Subió' : 'Bajó'}
+              {op.texto ?? (
+                <>
+                  <span aria-hidden>{op.dir === '+' ? '▲' : '▼'}</span>
+                  {op.dir === '+' ? 'Subió' : 'Bajó'}
+                </>
+              )}
             </Pulsable>
           ))}
         </div>

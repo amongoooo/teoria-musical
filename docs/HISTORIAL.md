@@ -1230,3 +1230,15 @@ Propuesta aprobada: https://claude.ai/artifact/56m7L9MMSpFY8GSaGo8UNR («como re
 - **Espacio**: Reverb y Eco, solo en el canal de la melodía; el que acompaña va seco. Sin espacio no se pone ningún efecto, así que lo guardado antes suena igual. El teclado y la frase comparten la misma cadena (`ponerEfectos` de `useBucleOnda`, `alTocar` de `TecladoSinte`).
 - **Arreglo**: la onda de la pestaña Toque no se dibujaba desde la P3.10 (el `dedo` del sonido chocaba con el `dedo` del dibujo).
 - **Pruebas**: `docs/pruebas/sintetizador.mjs`, parte 9 nueva. No se comprobó de oído ni en un teléfono de verdad.
+
+## P4.1 «Balance y paneo» y la práctica Mezcla (2026-12-25)
+
+Propuesta aprobada: https://claude.ai/artifact/RVqWqnVci1yVYwmpNCeJi7 («si adelante»). Primera de dos entregas; la segunda pone el escenario en la Caja de ritmos. Abre **Producción 4 «Mezcla y máster»** (módulo 15).
+
+- **La lección** (`content/modulo-15/leccion-15-1.js`, 15 pasos y reto): cerca y lejos, de lado a lado, y tu mezcla. Ningún efecto: solo volumen y paneo.
+- **S45 «El escenario»** (paso `escenario`, `components/Escenario.jsx` y `exercises/EscenarioEjercicio.jsx`): explorar, construir de uno en uno, arreglar (puntúa), poner un sonido donde sonaba (puntúa) y libre. Arreglar no tiene una sola respuesta: `falla` de `theory/mezcla.js` mira, en orden, si algo tapa, se pierde, si un grave está de lado, si no se abrió o si se ladea.
+- **Audífonos**: con «Suena igual», la lección recuerda que suena en una bocina y «¿Dónde lo oíste?» se salta sin contar como error.
+- **Audio** (`ponerMezcla` de `audio/canales.js`): cada canal gana volumen y lado **solo mientras una mezcla está puesta**; sin ella, todo suena como antes. En el centro suena igual que sin paneo. Los hats y la caja tienen ruido estéreo y al hacerse mono perdían 3 y 1,9 dB: se compensan. La mezcla baja 5 dB para dejar lugar y lleva un techo suave.
+- **Beat** sin piano (el sampler cambia de volumen según cargue): la melodía y los acordes son del sinte, con sus fuerzas medidas.
+- **Práctica «Mezcla»** (`theory/oidoMezcla.js`, Entrenar › Oído, se abre con la P4.1): ¿quién cambió?, ¿quién y hacia dónde?, ¿de qué lado?, ¿qué tan al lado? Dificultad «Cambio»: 9, 6, 4,5, 3 y 2 dB. La respuesta enseña el escenario en chiquito.
+- **Pruebas**: `docs/pruebas/mezcla.mjs` (cuentas, audio con Tone.Offline y 375 px claro y oscuro, en 10 partes). No se comprobó de oído ni en un teléfono de verdad.

@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-balance',
+    fecha: '25 dic 2026',
+    titulo: 'Balance y paneo',
+    cosas: [
+      {
+        texto: '**P4.1**, la primera de **Mezcla y máster**: un **escenario** donde cada sonido tiene su lugar. Hacia ti es el volumen; de lado a lado, el paneo.',
+        donde: { etiqueta: 'Abrir la P4.1', href: '#/leccion/15.1' },
+      },
+      {
+        texto: 'Práctica nueva en Oído: **Mezcla**. ¿Quién se movió? ¿De qué lado quedó? Se abre con la P4.1.',
+        donde: { etiqueta: 'Abrir Mezcla', href: '#/oido/mezcla' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-sinte-macro',
     fecha: '25 dic 2026',
     titulo: 'Macro y Espacio en el Sintetizador',

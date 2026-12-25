@@ -17,6 +17,7 @@ export const CANAL_GOLPE = { kick: 'bombo', snare: 'caja', clap: 'caja', hat: 'h
 
 const canales = new Map()
 let solos = null
+let mezcla = null
 
 function crear(id) {
   const entrada = new Tone.Gain()
@@ -26,6 +27,7 @@ function crear(id) {
   salida.connect(fader)
   const c = { id, entrada, salida, fader }
   canales.set(id, c)
+  if (mezcla?.canales[id]) conectarMezcla(c, mezcla.canales[id])
   return c
 }
 
@@ -71,6 +73,88 @@ export const haySolo = () => solos !== null
 
 /** Los canales en solo (o null). */
 export const canalesSolo = () => solos
+
+// LA MEZCLA (P4.1): el volumen y el lado de cada canal, después del fader. Solo mientras una mezcla está puesta: sin ella,
+// cada canal va derecho a la salida y suena como siempre.
+let salidaMezcla = null
+function haciaMezcla() {
+  const ctx = Tone.getContext()
+  if (salidaMezcla?.ctx !== ctx) {
+    // Techo suave: si algo se acerca demasiado, se aplasta en vez de tronar. Hasta 0,7 no toca nada.
+    const entra = ctx.createGain()
+    const techo = ctx.createWaveShaper()
+    const TOPE = 4
+    entra.gain.value = 1 / TOPE
+    techo.curve = Float32Array.from({ length: 8193 }, (_, i) => {
+      const v = TOPE * (i / 4096 - 1)
+      const a = Math.abs(v)
+      return a < 0.7 ? v : Math.sign(v) * (0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28))
+    })
+    Tone.connect(entra, techo)
+    Tone.connect(techo, Tone.getDestination())
+    salidaMezcla = { ctx, entra }
+  }
+  return salidaMezcla.entra
+}
+function conectarMezcla(c, { db, lado }, t = Tone.immediate()) {
+  const { id } = c
+  c.nivel = Tone.getContext().createGain()
+  c.pan = Tone.getContext().createStereoPanner()
+  // Cada canal es mono: como estéreo, el paneo cambia de regla y de volumen.
+  c.pan.channelCount = 1
+  c.pan.channelCountMode = 'explicit'
+  c.nivel.gain.setValueAtTime(aGanancia(id, db), t)
+  c.pan.pan.setValueAtTime(lado, t)
+  c.fader.disconnect()
+  Tone.connect(c.fader, c.nivel)
+  Tone.connect(c.nivel, c.pan)
+  Tone.connect(c.pan, haciaMezcla())
+}
+/** Lo que pierden al hacerse mono (dB): su ruido es estéreo, distinto en cada lado. Medido con Tone.Offline. */
+const POR_MONO = { hats: 3, caja: 1.9 }
+/** El paneo reparte la energía entre los dos lados (−3 dB en el centro): se compensa para que en el centro suene igual que sin él. */
+const aGanancia = (id, db) => (db <= -80 ? 0 : Math.SQRT2 * 10 ** ((db + (POR_MONO[id] ?? 0)) / 20))
+
+/**
+ * Pone una mezcla: { canal: { db, lado (−1 … 1) } } (o null para quitarla). Devuelve { mover(canales, en), quitar() }: `mover`
+ * la cambia sin cortes (`en` = dentro de cuántos segundos) y `quitar` no toca la que otro sonido haya puesto después.
+ */
+export function ponerMezcla(nuevos) {
+  for (const c of canales.values()) {
+    if (!c.pan) continue
+    c.fader.disconnect()
+    c.nivel.disconnect()
+    c.pan.disconnect()
+    c.nivel = c.pan = null
+    c.fader.toDestination()
+  }
+  mezcla = null
+  if (!nuevos) return null
+  const yo = {
+    canales: { ...nuevos },
+    mover(otros, en = 0) {
+      if (mezcla !== yo) return
+      const venian = yo.canales
+      yo.canales = { ...venian, ...otros }
+      const t = Tone.immediate() + en
+      for (const [id, { db, lado }] of Object.entries(otros)) {
+        if (venian[id]?.db === db && venian[id].lado === lado) continue
+        const c = obtener(id)
+        c.nivel.gain.setTargetAtTime(aGanancia(id, db), t, 0.015)
+        c.pan.pan.setTargetAtTime(lado, t, 0.015)
+      }
+    },
+    quitar: () => {
+      if (mezcla === yo) ponerMezcla(null)
+    },
+  }
+  mezcla = yo
+  for (const [id, v] of Object.entries(nuevos)) {
+    if (canales.has(id)) conectarMezcla(canales.get(id), v)
+    else obtener(id)
+  }
+  return yo
+}
 
 /**
  * El ESPECTRO de un canal mientras se dibuja: pide un analizador (solo mientras se usa, para no gastar batería) y lo

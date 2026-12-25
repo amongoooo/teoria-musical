@@ -121,13 +121,14 @@ export default function EscuchaElige({ paso, leccionId, setAccion, siguiente, co
       avanza: ultima, // el último «Continuar» pasa de paso
       feedback:
         resultado === 'bien'
-          ? { tipo: 'bien', titulo: '¡Correcto!', texto: explicacion, piano: ronda.piano, modula: ronda.modula, onda: ronda.onda }
+          ? { tipo: 'bien', titulo: '¡Correcto!', texto: explicacion, piano: ronda.piano, modula: ronda.modula, onda: ronda.onda, mezcla: ronda.mezcla }
           : {
               tipo: resultado === 'rojo' ? 'error' : 'mal',
               titulo: `La respuesta era: ${respuesta}`,
               texto: explicacion ?? 'Escucha otra vez los sonidos para notar la diferencia.',
               modula: ronda.modula, // lo que se movía (P2.11)
               onda: ronda.onda, // la onda y su receta (P3.1)
+              mezcla: ronda.mezcla, // lo que se movió en el escenario (P4.1)
               piano: ronda.piano, // el mini piano de la respuesta: solo cuando ya se ve (nunca con el oro)
             },
       onClick: () => {

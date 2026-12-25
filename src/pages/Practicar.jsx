@@ -51,6 +51,8 @@ const TIPOS = [
       { id: 'espacio', nombre: 'Espacio', descripcion: '¿Tiene reverb? ¿Cuánto dura? ¿Qué lugar es?', acento: PRODUCCION, href: rutas.oido('espacio'), requiere: '14.7' },
       // Timbre (Producción): ¿qué onda suena? Se abre con la P3.1.
       { id: 'timbre', nombre: 'Timbre', descripcion: '¿Qué onda suena: seno, cuadrada, sierra…?', acento: PRODUCCION, href: rutas.oido('timbre'), requiere: '13.1' },
+      // Mezcla (Producción): qué se movió y a dónde. Se abre con la P4.1.
+      { id: 'mezcla', nombre: 'Mezcla', descripcion: '¿Quién se movió? ¿De qué lado?', acento: PRODUCCION, href: rutas.oido('mezcla'), requiere: '15.1' },
       { id: 'absoluto', nombre: 'Oído absoluto', descripcion: 'Adivina la nota sin ninguna referencia.', acento: MELODIA, href: rutas.oido('absoluto') },
     ],
   },

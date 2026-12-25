@@ -18,10 +18,12 @@
 // al revés: empieza CON efecto y lo apaga (modo Dinámica: «¿cuál tiene compresión, A o B?»).
 // Desde la P2.3, `efectos` también puede ir POR CANAL (audio/canales.js): { '808': [campana], acordes: [pasaAltos] }, y
 // `solo: ['808']` deja sonar solo esos canales (la melodía va en su canal con `inst: 'melodia'` en el groove).
+// Con `mezcla: { caja: { db: -6, lado: 0.5 } }` (P4.1), el volumen y el lado de cada canal; con `mezclaDespues` y `cambio`,
+// a los N segundos pasa a la otra (práctica Mezcla).
 // Con `bus: { efecto, envios: { caja: 0.5 } }` (P2.7), una reverb POR ENVÍO que comparten esos canales.
 import { formaGroove } from '../theory/bateria.js'
 import { tocarBufer } from './bufer.js'
-import { soloCanales } from './canales.js'
+import { ponerMezcla, soloCanales } from './canales.js'
 import { ponerEfectos } from './efectos.js'
 import { bucleCompases, playFrequency, programar, tocarRuido, tocarTonos, toneStop } from './engine.js'
 
@@ -69,7 +71,11 @@ export function reproducir(sonido, opciones = {}) {
   const cadena = ponerEfectos(sonido.efectos, sonido.bus)
   // Los canales en solo (o todos): un sonido sin `solo` los vuelve a abrir.
   soloCanales(sonido.solo ?? null)
+  const mezcla = ponerMezcla(sonido.mezcla ?? null)
+  if (sonido.mezclaDespues) mezcla.mover(sonido.mezclaDespues, 0.05 + (opciones.retraso ?? 0) + sonido.cambio)
   const alParar = () => {
+    // Un poco después, para que la última nota termine en su lugar.
+    if (mezcla) setTimeout(mezcla.quitar, 300)
     if (sonido.solo) setTimeout(() => yo === ultimo && soloCanales(null), 2500)
     opciones.alParar?.()
   }
