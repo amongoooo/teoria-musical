@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-cortadora-afinar',
+    fecha: '25 dic 2026',
+    titulo: 'La Cortadora afina',
+    cosas: [
+      {
+        texto: 'Con la P3.12, **Afinar** lleva todo tu sample a otra **nota** y otro **tempo**, le da su nota a **cada pad** (con un solo sonido haces una melodía) y le pone encima un bombo, una caja o un hat.',
+        donde: { etiqueta: 'Abrir Herramientas', href: '#/herramientas' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-afinar',
     fecha: '25 dic 2026',
     titulo: 'Afinar, estirar y encimar',

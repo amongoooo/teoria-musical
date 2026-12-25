@@ -9,9 +9,9 @@ const OIR = 1500
 /**
  * El bucle de un sonido calculado (S16 y S17, P2.11): `bufer` cambia al dibujar o arrastrar y se oye enseguida, sin perder
  * el compás. `alCuadro(segundo | null)` en cada cuadro mientras suena (null al parar). `proporcion`: al cambiar de largo
- * sigue en la misma parte del compás (P3.12). `oido` = ya sonó un momento.
+ * sigue en la misma parte del compás (P3.12). `espera` = cuánto (ms) debe descansar el dedo antes de calcular. `oido` = ya sonó un momento.
  */
-export function useBufer(bufer, alCuadro, { proporcion = false } = {}) {
+export function useBufer(bufer, alCuadro, { proporcion = false, espera = 90 } = {}) {
   const [sonando, setSonando] = useState(false)
   const [oido, setOido] = useState(false)
   const bucle = useRef(null)
@@ -22,9 +22,9 @@ export function useBufer(bufer, alCuadro, { proporcion = false } = {}) {
   useEffect(() => {
     if (!bucle.current) return
     // Espera a que el dedo descanse un instante: calcular el sonido en cada píxel trabaría el dibujo.
-    const t = setTimeout(() => bucle.current?.cambiar(JSON.parse(clave), proporcion), 90)
+    const t = setTimeout(() => bucle.current?.cambiar(JSON.parse(clave), proporcion), espera)
     return () => clearTimeout(t)
-  }, [clave, proporcion])
+  }, [clave, proporcion, espera])
 
   const alternar = () => {
     if (bucle.current) return bucle.current.parar()

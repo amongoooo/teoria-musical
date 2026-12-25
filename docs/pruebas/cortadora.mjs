@@ -2,8 +2,9 @@
 //  - node: las cuentas de theory/cortadora.js (cortes, orden que sigue a sus pedazos, tempo, lo guardado);
 //  - la mesa: original y tu orden, por golpes y por tiempos, poner, mover y quitar cortes, pads y pasos, revolver, beat, tempo y guardar;
 //  - tus audios: un WAV, un archivo que no es audio, el micrófono (de mentira), recortar, y que siga ahí al volver a entrar;
+//  - Afinar (P3.12; propuesta: https://claude.ai/artifact/KMV7ZxgubkWJs3oYj3a63z): el mapa para todo el sample, la nota de cada pad, repetirlo y el golpe encima;
 //  - la tarjeta con su candado, el botón al terminar la P3.11 y la pantalla a 1280 px.
-// Uso: npm run dev -- --port 5199   y   node docs/pruebas/cortadora.mjs [carpeta-de-capturas]   (SOLO=datos,claro1,claro2,claro3,oscuro1…)
+// Uso: npm run dev -- --port 5199   y   node docs/pruebas/cortadora.mjs [carpeta-de-capturas]   (SOLO=datos,claro1,claro2,claro3,claro4,oscuro1…)
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
@@ -68,6 +69,49 @@ function datos() {
   S.ponerDisco('palmada', C.nivelar(una.slice(Math.round(de * SR))))
   const p = C.corteDe('palmada', 'Palmada')
   comprobar(r, 'un solo golpe también sirve', p.cortes.length >= 1 && p.orden[0] === 0 && C.cuantosHay('palmada', 'golpes').length >= 1)
+  // Afinar (P3.12).
+  const iguales = (x, y) => x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) < 1e-3)
+  comprobar(r, 'sin afinar nada, tu orden suena como en la P3.11', iguales(muestrasDe(C.suenaCorte(mio, false)), muestrasDe({ id: 'orden', disco: 'bateria', cortes: c.cortes, orden: mio.orden, paso: C.pasoDe(90) })))
+  const rms = (d, de = 0, a = d.length / SR) => Math.sqrt(d.subarray(Math.round(de * SR), Math.round(a * SR)).reduce((s, x) => s + x * x, 0) / ((a - de) * SR))
+  const cinta = C.afinar(c, { semis: -4 })
+  comprobar(r, 'en cinta, bajar la nota baja el tempo, el de tu orden también', Math.abs(cinta.tempo - 71.4) < 0.1 && cinta.bpm === 71)
+  comprobar(r, 'y todo dura más', Math.abs(muestrasDe(C.suenaCorte(cinta, true)).length / SR - (S.COMPAS * 90) / cinta.tempo) < 0.01)
+  const estirado = C.afinar(C.afinar(c, { como: 'estirar' }), { semis: 3, bpm: 100 })
+  comprobar(r, 'estirado, cada cosa por su lado', estirado.semis === 3 && estirado.tempo === 100 && estirado.bpm === 100)
+  comprobar(r, 'y sigue en su lugar al poner otros cortes', C.cortar(estirado, 'tiempos', 4).orden.join() === '0,,,,1,,,,2,,,,3,,,')
+  const vuelta = C.afinar(estirado, { semis: 0, bpm: 90 })
+  comprobar(r, 'como estaba', vuelta.tempo === null && vuelta.bpm === 90 && iguales(muestrasDe(C.suenaCorte(vuelta, true)), S.disco('bateria')))
+  const dura = (x, i) => C.muestrasPad(x, i).length / SR
+  comprobar(r, 'un pad una octava arriba dura la mitad', Math.abs(dura(C.ponerPad(c, 0, { semis: 12 }), 0) - dura(c, 0) / 2) < 0.001)
+  // Dónde va la aguja: lo que se oye en ese segundo es lo que hay ahí.
+  const agudo = C.ponerPad({ ...c, orden: [3, ...Array(15).fill(null)] }, 3, { semis: 12 })
+  const d1 = C.dondeVa(agudo, 0.05, false)
+  comprobar(r, 'la aguja sigue a un pad más agudo', d1.pad === 3 && Math.abs(d1.t - c.cortes[3] - 0.1) < 1e-6 && C.dondeVa(agudo, dura(agudo, 3) + 0.01, false).pad === null)
+  comprobar(r, 'y a todo el sample más lento', Math.abs(C.dondeVa(cinta, 1, true).t - cinta.tempo / 90) < 1e-6)
+  // Copias.
+  comprobar(r, 'con 8 pads no caben copias', C.repetirPad(c, 0) === null)
+  const pocos = C.cortar(c, 'tiempos', 2)
+  const con = C.ponerPad(C.repetirPad(C.repetirPad(pocos, 1), 0), 2, { semis: 5 })
+  comprobar(r, 'un pedazo en otro pad, con otra nota', con.pads.length === 4 && con.copias.join() === '1,0' && con.pads[1].semis === 0 && con.pads[2].semis === 5)
+  const usa = { ...con, orden: [2, 3, 1, 0, ...Array(12).fill(null)] }
+  const mas = C.ponerCorte(usa, S.GOLPES.bateria[3] + 0.01)
+  comprobar(r, 'otro corte: las copias siguen con su pedazo y los pasos con su pad', mas.cortes.length === 3 && mas.copias.join() === '2,0' && mas.orden.slice(0, 4).join() === '3,4,2,0' && mas.pads[3].semis === 5, JSON.stringify([mas.copias, mas.orden.slice(0, 4)]))
+  comprobar(r, 'quitar una copia vacía sus pasos', C.quitarCopia(usa, 2).orden.slice(0, 4).join() === ',2,1,0')
+  comprobar(r, 'con 8 cortes, las copias se van', C.cortar(usa, 'tiempos', 8).pads.length === 8 && C.cortar(usa, 'tiempos', 8).orden.every((x) => x === null || x < 8))
+  // Encima.
+  const enc = (g) => C.muestrasPad(C.ponerPad(c, 0, { golpe: { que: 'bombo', ms: 0, voltea: false, ...g } }), 0)
+  comprobar(r, 'el golpe se suma; volteado, resta', Math.abs(rms(enc({}), 0, 0.1) - rms(enc({ voltea: true }), 0, 0.1)) > 0.02, `${rms(enc({}), 0, 0.1)} ${rms(enc({ voltea: true }), 0, 0.1)}`)
+  comprobar(r, 'si entra antes, el pedazo espera', iguales(enc({ ms: -10 }).subarray(0, 400), S.suelto('bombo').subarray(0, 400)))
+  const o = C.ondasPad(C.ponerPad(c, 0, { golpe: { que: 'caja', ms: 4, voltea: true } }), 0)
+  const suena = C.muestrasPad(C.ponerPad(c, 0, { golpe: { que: 'caja', ms: 4, voltea: true } }), 0)
+  comprobar(r, 'lo que se dibuja es lo que suena', [0.003, 0.01, 0.03].every((t) => Math.abs(o.pedazo(t) + o.golpe(t) - suena[Math.round(t * SR)]) < 0.03))
+  comprobar(r, 'lo guardado de antes sirve', C.limpiarCorte({ id: 'x', fuente: 'y', cortes: [0, 1], orden: [1] }).pads.length === 2)
+  comprobar(r, 'y lo nuevo se guarda igual', JSON.stringify(C.limpiarCorte(JSON.parse(JSON.stringify(usa)))) === JSON.stringify(C.limpiarCorte(usa)) && C.limpiarCorte(usa).orden[1] === 3 && C.limpiarCorte(usa).pads[2].semis === 5)
+  // Una nota grabada, más larga: su principio no se cuela al final.
+  const nota = Float32Array.from({ length: SR }, (_, i) => 0.8 * Math.sin(i / 20) * Math.exp(-i / 5000))
+  S.ponerDisco('nota-mia', nota)
+  const larga = muestrasDe(C.suenaCorte(C.afinar({ ...C.corteDe('nota-mia', 'Nota'), como: 'estirar' }, { semis: 0, bpm: 60 }), true))
+  comprobar(r, 'una nota estirada termina en silencio', rms(larga, larga.length / SR - 0.15) < 0.005, String(rms(larga, larga.length / SR - 0.15)))
 }
 
 async function pantallas(tema, parte) {
@@ -232,6 +276,78 @@ async function pantallas(tema, parte) {
     await page.reload()
     await page.locator('[data-aviso]').waitFor()
     comprobar(r, 'si el audio ya no está, avisa y abre la batería', (await page.locator('main [data-onda-sample="bateria"]').count()) === 1)
+  } else if (parte === 4) {
+    await abrir('#/cortadora')
+    comprobar(r, 'antes de la P3.12, sin Afinar', (await page.locator('[data-afinar-corte]').count()) === 0)
+    await abrir('#/cortadora', { '13.12': { completada: true } })
+    comprobar(r, 'los pasos siguen cabiendo', (await page.locator('[data-paso-orden="15"]').boundingBox()).y + 44 <= 740 && (await ancho()))
+    await foto('cortadora-con-afinar')
+    await page.locator('[data-afinar-corte]').click()
+    const h = page.locator('[data-hoja-afinar]')
+    await espera(500)
+    await h.locator('[data-panel-play]').click()
+    const mapa = await h.locator('[data-mapa]').boundingBox()
+    const punto = (x, y) => page.mouse.click(mapa.x + mapa.width * x, mapa.y + mapa.height * y)
+    await punto(0.3, 0.7)
+    const [s, b] = (await h.locator('[data-mapa]').getAttribute('data-mapa')).split(',').map(Number)
+    comprobar(r, 'en cinta, los dos', s < 0 && Math.abs(b - 90 * 2 ** (s / 12)) < 1, `${s} ${b}`)
+    await h.locator('[data-ab="estirar"]').click()
+    await punto(0.75, 0.3)
+    await espera(700)
+    const [s2, b2] = (await h.locator('[data-mapa]').getAttribute('data-mapa')).split(',').map(Number)
+    comprobar(r, 'estirado, por su lado; y sigue sonando', s2 > 0 && b2 > 95 && (await h.locator('[data-panel-play][aria-pressed="true"]').count()) === 1)
+    await foto('cortadora-mapa')
+    await h.locator('[data-como-estaba]').click()
+    comprobar(r, 'como estaba', (await h.locator('[data-mapa]').getAttribute('data-mapa')) === '0,90')
+    await punto(0.75, 0.3)
+    await h.locator('[data-panel-play]').click()
+    await h.locator('[data-ab="pads"]').click()
+    comprobar(r, 'con 8 no se repite', await h.locator('[data-repetir]').isDisabled())
+    await h.locator('[data-pad="2"]').click()
+    comprobar(r, 'tocar un pad lo elige', (await h.locator('[data-pad="2"][aria-pressed="true"][data-on]').count()) === 1)
+    for (let i = 0; i < 3; i++) await h.locator('[aria-label="Más agudo"]').click()
+    await h.locator('[data-ab="caja"]').click()
+    await h.locator('[data-voltear]').click()
+    const g = await h.locator('[data-golpe-onda]').boundingBox()
+    await page.mouse.move(g.x + g.width * 0.24, g.y + g.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(g.x + g.width * 0.34, g.y + g.height / 2, { steps: 5 })
+    await page.mouse.up()
+    await espera(500)
+    comprobar(r, 'nota, golpe, lugar y volteada', (await h.locator('[data-nota-pad="3"]').count()) === 1 && (await h.locator('[data-golpe-pad="caja"]').count()) === 1 && Math.abs(Number(await h.locator('[data-golpe-onda]').getAttribute('aria-valuenow')) - 5) < 0.6 && (await h.locator('[data-voltear][aria-pressed="true"]').count()) === 1)
+    await foto('cortadora-pads')
+    await page.keyboard.press('Escape')
+    await h.waitFor({ state: 'detached' })
+    comprobar(r, 'se ve en la mesa', (await page.locator('main [data-nota-pad="3"]').count()) === 1 && (await page.locator('[data-afinar-corte]').textContent()).includes('+'))
+    await foto('cortadora-afinada')
+    // Una melodía con un solo pedazo.
+    await ab('tiempos')
+    await page.locator('[data-sensibilidad]').fill('0')
+    await page.locator('main [data-pad="0"]').click()
+    await page.locator('[data-afinar-corte]').click()
+    await h.locator('[data-ab="pads"]').click()
+    await h.locator('[data-repetir]').click()
+    await h.locator('[aria-label="Más grave"]').click()
+    comprobar(r, 'repetir: un pad más, con su propia nota', (await h.locator('[data-pad]').count()) === 3 && (await h.locator('[data-pad="2"] [data-nota-pad="-1"]').count()) === 1)
+    await page.keyboard.press('Escape')
+    await h.waitFor({ state: 'detached' })
+    await page.locator('[data-paso-orden="4"]').click()
+    await page.locator('main [data-pad="2"]').click()
+    comprobar(r, 'y entra en un paso', (await orden())[4] === '2')
+    await page.locator('[data-panel-play]').click()
+    await page.locator('main [data-pad="2"][data-on]').waitFor()
+    await page.locator('[data-panel-play]').click()
+    await page.reload()
+    await page.locator('main [data-pad="2"]').waitFor()
+    comprobar(r, 'al volver sigue ahí', (await page.locator('main [data-pad="2"] [data-nota-pad="-1"]').count()) === 1 && (await orden())[4] === '2')
+    await page.locator('main [data-pad="2"]').click()
+    await page.locator('[data-afinar-corte]').click()
+    await h.locator('[data-ab="pads"]').click()
+    await h.locator('[data-quitar-pad]').click()
+    comprobar(r, 'y se quita', (await h.locator('[data-pad]').count()) === 2)
+    await abrir('#/leccion/13.12/guiada', { '13.12': { paso: 15 } })
+    await page.locator('[data-boton-accion] button').first().click()
+    comprobar(r, 'al terminar la P3.12, su botón', await page.locator('[data-abrir-cortadora]').waitFor().then(() => true, () => false))
   } else {
     // Sin permiso de micrófono.
     await abrir('#/cortadora')
@@ -263,7 +379,7 @@ async function pantallas(tema, parte) {
   await browser.close()
 }
 
-const partes = { datos, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map(async (p) => partes[p]()).map((x, i) => x.catch((e) => comprobar((resultados[solo[i]] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))

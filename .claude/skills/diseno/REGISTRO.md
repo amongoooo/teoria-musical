@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-25: (Cortadora, P3.12) Lo nuevo va en **una hoja** que se abre desde la onda, porque la mesa ya llena los 740 px; lo que lleva cada pad se ve en el pad.
 - 2026-12-25: (P3.12, propuesta https://claude.ai/artifact/KMV7ZxgubkWJs3oYj3a63z) **Un solo mapa para la nota y el tempo**, no dos perillas: la línea enseña por qué en la cinta van juntos. En lo que puntúa, la meta en oro aparece hasta resolver.
 - 2026-12-25: (Cortadora, misma propuesta que la P3.11) **Un toque cerca de un corte lo quita, uno un poco más lejos pone otro**: para arrastrar se agarra desde más lejos que para tocar. Lo que grabas se guarda solo, porque no hay de dónde volver a sacarlo.
 - 2026-12-25: (P3.11, propuesta https://claude.ai/artifact/Mnigg69wY4WnQHTxFwfwn4) **Una sola onda para todo lo que se corta**: tocar, mover el inicio, cerrar el loop y poner cortes pasan en el mismo dibujo, con las mismas manijas. Los pedazos se reconocen por su **número** y su mini onda, igual en los pads que en los pasos.
