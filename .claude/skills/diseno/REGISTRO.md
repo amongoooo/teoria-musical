@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-25: (P4.3, propuesta https://claude.ai/artifact/V5dY5qkyF4PobZXUH9u8Cq) **Un solo punto por sonido, sobre el compás completo**, no dos perillas: así se ve quién pisa a quién. Si varios fallan, se marcan **todos a la vez**. «Solo engaña» no deja contestar sin oír las dos versiones con todo el beat.
 - 2026-12-25: (Caja de ritmos, P4.1) **Pasos y Mezcla son dos vistas del mismo ritmo**, con un control segmentado: el escenario ocupa el lugar de los pasos y nada se detiene.
 - 2026-12-25: (P4.1, propuesta https://claude.ai/artifact/RVqWqnVci1yVYwmpNCeJi7) **Una mezcla es un lugar**, no una fila de faders: volumen y paneo se mueven con un solo dedo. **Sin una sola respuesta**: se revisa que nada tape, se pierda o se ladee, y el oro dice qué sonido.
 - 2026-12-25: (Cortadora, P3.12) Lo nuevo va en **una hoja** que se abre desde la onda, porque la mesa ya llena los 740 px; lo que lleva cada pad se ve en el pad.

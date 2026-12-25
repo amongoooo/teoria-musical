@@ -84,6 +84,7 @@ export const CATALOGO = {
   // Producción 4 «Mezcla y máster»
   '15.1': l(['produccion'], 'intermedio', ['14.1', '14.3']),
   '15.2': l(['produccion'], 'intermedio', ['15.1', '14.5', '14.7']),
+  '15.3': l(['produccion'], 'intermedio', ['15.2', '14.6', '14.3']),
   // Ruta de letras
   L1: l(['letras'], 'principiante'),
   L2: l(['letras'], 'principiante', ['L1']),

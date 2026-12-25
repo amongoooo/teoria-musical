@@ -11,6 +11,7 @@ import { cargarDinamicaFina } from './dinamicaFina.js'
 import { acordePad, callarPad } from './pad.js'
 import { fijarOrigenLfo } from './lfo.js'
 import { callarOndas, notaOndaEn } from './ondas.js'
+import { callarGolpes, golpeMoldeado } from './golpes.js'
 
 /** Estado: 'loading' | 'ready' | 'fallback' */
 let status = 'loading'
@@ -144,6 +145,8 @@ function sonar(inst, nota, duracion, t, velocidad, evento) {
   if (evento?.inst === 'pad') return acordePad(nota, t, duracion, velocidad)
   // El oscilador (P3.1): una nota con la onda del evento.
   if (evento?.inst === 'onda') return notaOndaEn(nota, t, duracion, velocidad, evento.onda, evento.liga)
+  // La batería que se moldea (P4.3): golpe, cola y tono.
+  if (evento?.inst === 'golpe') return golpeMoldeado(nota, t, velocidad, evento.forma)
   // La voz sintética y el soplido de fondo (P2.6).
   if (evento?.inst === 'voz') return silabaVoz(evento.silaba ?? 'a', nota, t, duracion, velocidad)
   if (evento?.inst === 'soplido') return soplido(t, duracion, velocidad)
@@ -189,6 +192,7 @@ export function releaseAll() {
   callarSoplido()
   callarPad()
   callarOndas()
+  callarGolpes()
   lead?.releaseAll()
   if (sampler && status === 'ready') sampler.releaseAll()
   if (synth) synth.releaseAll()

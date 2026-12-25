@@ -40,6 +40,8 @@ import RetratoEjercicio from '../components/exercises/RetratoEjercicio.jsx'
 import EscenarioEjercicio from '../components/exercises/EscenarioEjercicio.jsx'
 import MapaEjercicio from '../components/exercises/MapaEjercicio.jsx'
 import FaderEjercicio from '../components/exercises/FaderEjercicio.jsx'
+import GolpesEjercicio from '../components/exercises/GolpesEjercicio.jsx'
+import SoloEjercicio from '../components/exercises/SoloEjercicio.jsx'
 import MacroEjercicio from '../components/exercises/MacroEjercicio.jsx'
 import PresetEjercicio from '../components/exercises/PresetEjercicio.jsx'
 import DuoEjercicio from '../components/exercises/DuoEjercicio.jsx'
@@ -70,6 +72,7 @@ import DibujoModula from '../components/DibujoModula.jsx'
 import DibujoOnda from '../components/DibujoOnda.jsx'
 import DibujoEnvio from '../components/DibujoEnvio.jsx'
 import { EscenarioChico } from '../components/Escenario.jsx'
+import { GolpesChico } from '../components/Golpes.jsx'
 import DibujoRespira from '../components/DibujoRespira.jsx'
 import { TarjetaXP } from '../components/XP.jsx'
 import { areaDe, xpLeccion } from '../components/useXP.js'
@@ -152,6 +155,8 @@ export const PASOS = {
   escenario: EscenarioEjercicio,
   mapa: MapaEjercicio,
   fader: FaderEjercicio,
+  golpes: GolpesEjercicio,
+  solo: SoloEjercicio,
   preset: PresetEjercicio,
   habla: HablaEjercicio,
   hojas: HojasEjercicio,
@@ -1000,7 +1005,7 @@ function Retroalimentacion({ feedback, acento = null }) {
   const modula = plegable ? null : (feedback.modula ?? null)
   // LA ONDA que sonó (`feedback.onda`; la P3.1 y el modo Timbre): su forma y su receta.
   const onda = plegable ? null : (feedback.onda ?? null)
-  // LO QUE SE MOVIÓ en el escenario (`feedback.mezcla` = { antes, ahora }; la P4.1 y el modo Mezcla), o de dónde sale un envío ({ envio: { id, antes } }; P4.2).
+  // LO QUE SE MOVIÓ en el escenario (`feedback.mezcla` = { antes, ahora }; la P4.1 y el modo Mezcla), o de dónde sale un envío ({ envio: { id, antes } }; P4.2), o la forma de un golpe ({ kit: { id, antes, ahora } }; P4.3).
   const mezcla = plegable ? null : (feedback.mezcla ?? null)
   return (
     <motion.div
@@ -1021,7 +1026,7 @@ function Retroalimentacion({ feedback, acento = null }) {
           <div className="flex max-h-36 min-w-0 flex-1 flex-col gap-0.5 overflow-y-auto text-left">{contenido}</div>
           <div className="w-24 shrink-0 rounded-xl bg-white p-1" data-curva-respuesta>
             {mezcla ? (
-              mezcla.envio ? <DibujoEnvio {...mezcla.envio} chico /> : <EscenarioChico valores={mezcla} />
+              mezcla.kit ? <GolpesChico valores={mezcla.kit} /> : mezcla.envio ? <DibujoEnvio {...mezcla.envio} chico /> : <EscenarioChico valores={mezcla} />
             ) : onda ? (
               <DibujoOnda valores={onda} color={acento ?? 'var(--color-produccion)'} chica receta />
             ) : curva ? (

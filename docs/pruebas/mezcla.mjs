@@ -59,7 +59,7 @@ async function datos() {
   // La práctica.
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('mezcla')
-  comprobar(r, 'Mezcla: 4 niveles con la 15.1 (y dos más con la 15.2)', m.niveles === 6 && m.requiere === '15.1')
+  comprobar(r, 'Mezcla: 4 niveles con la 15.1 (los demás, con las que siguen)', m.niveles >= 4 && m.requiere === '15.1')
   const raros = []
   const salieron = [0, 0, 0, 0].map(() => new Set())
   for (let n = 1; n <= 4; n++)

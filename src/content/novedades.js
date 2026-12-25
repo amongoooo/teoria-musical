@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-bateria',
+    fecha: '25 dic 2026',
+    titulo: 'Mezclar la batería',
+    cosas: [
+      {
+        texto: '**P4.3**: mueve un punto y decide cuánto pega y cuánto dura cada golpe. Haz que quepan, copia una caja de oído y descubre por qué lo que suena enorme en solo se pierde en el beat.',
+        donde: { etiqueta: 'Abrir la P4.3', href: '#/leccion/15.3' },
+      },
+      {
+        texto: 'La práctica **Mezcla** tiene un nivel más: ¿qué le pasa a la batería? Se abre con la P4.3.',
+        donde: { etiqueta: 'Abrir Mezcla', href: '#/oido/mezcla' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-caja-bus',
     fecha: '25 dic 2026',
     titulo: 'Un bus para la Caja de ritmos',

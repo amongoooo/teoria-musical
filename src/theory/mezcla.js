@@ -133,7 +133,7 @@ const LEAD = { forma: 'sierra', canal: 'melodia', filtro: { corte: 4200 }, env: 
 const LINEA = [['E5', 0, 3], ['C5', 3, 3], ['D5', 6, 2], ['E5', 8, 4], ['G5', 12, 4], ['A5', 16, 3], ['G5', 19, 3], ['E5', 22, 2], ['D5', 24, 3], ['C5', 27, 5]]
 /** Las fuerzas: medidas con Tone.Offline para que cada uno quede a su volumen en su sitio (docs/pruebas/mezcla.mjs). */
 const FUERZA = { bombo: 0.6, caja: 0.7, hats: 0.55, 808: 0.24, acordes: 0.4, melodia: 0.5 }
-const PARTES = {
+export const PARTES = {
   bombo: golpes('kick', [0, 7, 10, 16, 22, 26], FUERZA.bombo),
   caja: golpes('snare', [4, 12, 20, 28], FUERZA.caja),
   hats: HATS.map((inicio) => ({ nota: 'hat', inicio, velocity: FUERZA.hats * (inicio % 4 ? 1 : 0.6) })),

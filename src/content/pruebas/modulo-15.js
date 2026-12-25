@@ -1,8 +1,10 @@
 // Prueba rápida «¿Ya lo sabes?»: Producción 4 «Mezcla y máster» (módulo 15). 3 preguntas por lección (ver FORMATO.md).
 import { DIRECTO, EN_GRUPOS, loopMapa, mapa } from '../../theory/buses.js'
+import { BIEN, KIT, kit, loopKit } from '../../theory/kit.js'
 import { enSitio, loopMezcla } from '../../theory/mezcla.js'
 
 const LEJOS = enSitio({ melodia: [0, 0.36] })
+const LARGO = kit({ bombo: { golpe: 0.6, cola: 0.95 } })
 
 export default {
   '15.1': [
@@ -54,6 +56,28 @@ export default {
       opciones: ['En el bus de batería', 'En cada canal', 'Solo en el bombo', 'En el envío de la reverb'],
       correcta: 0,
       explicacion: 'En el bus escucha **la suma** y mueve a todos juntos.',
+    },
+  ],
+  '15.3': [
+    {
+      pregunta: 'Un compás bien puesto y otro con **un problema**. **¿Qué le mueves al bombo?**',
+      sonidos: [loopKit(BIEN, { cual: KIT, despues: LARGO, etiqueta: 'Bien y mal' })],
+      opciones: ['Menos cola', 'Más golpe', 'Más volumen', 'Más cuerpo'],
+      correcta: 0,
+      mezcla: { kit: { id: 'bombo', antes: BIEN, ahora: LARGO } },
+      explicacion: 'Sigue sonando cuando entra la caja. **Más corto**, caben los dos.',
+    },
+    {
+      pregunta: 'En solo, tu bombo suena enorme. Con el 808 y los acordes, **desaparece**. **¿Qué pruebas primero?**',
+      opciones: ['Darle más clic y menos cola', 'Subir su volumen', 'Ponerle más grave', 'Mandarlo a la reverb'],
+      correcta: 0,
+      explicacion: 'Abajo ya está el 808. El bombo se oye por su **clic**, arriba, donde nadie lo tapa.',
+    },
+    {
+      pregunta: 'Tu bombo, tu caja y tus hats salen de tres paquetes y suenan a **tres lugares distintos**. **¿Qué los junta?**',
+      opciones: ['Un cuarto corto en su bus', 'Un EQ en cada uno', 'Afinar los hats', 'Una reverb larga en el Máster'],
+      correcta: 0,
+      explicacion: 'Un poco del **mismo cuarto** para los tres, y parecen tocar juntos.',
     },
   ],
 }
