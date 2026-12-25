@@ -777,6 +777,38 @@ function Timbre({ activo, acento, n }) {
   )
 }
 
+/** Mezcla: tres sonidos en su lugar; uno se acerca y se elige cuál fue. */
+const QUIEN = [2, 0, 1, 2, 1, 0]
+const LUGARES_PREVIA = [[60, 58], [32, 34], [88, 34]]
+
+function Mezcla({ activo, acento, n }) {
+  const bien = cual(QUIEN, n)
+  const { retraso, falla, k } = useAzar(activo)
+  return (
+    <div className="flex h-full items-stretch gap-3">
+      <div className="grid flex-1 place-items-center rounded-xl bg-white px-2">
+        <svg viewBox="0 0 120 84" className="w-full" fill="none">
+          <path d="M26 6H94L114 80H6Z" style={{ fill: 'var(--color-zinc-100)', stroke: 'var(--color-zinc-200)' }} strokeWidth="2" strokeLinejoin="round" />
+          {LUGARES_PREVIA.map(([x, y], i) => (
+            <g key={i}>
+              {i === bien && <circle cx={x} cy={y - 16} r="8" style={{ stroke: acento }} strokeWidth="2" strokeDasharray="3 3" />}
+              <motion.circle
+                cx={x}
+                cy={y}
+                r="9"
+                style={{ fill: i === bien ? acento : 'var(--color-zinc-400)' }}
+                animate={i !== bien ? {} : activo ? { y: [-16, -16, 6, 6], scale: [0.9, 0.9, 1.2, 1.2] } : { y: 6, scale: 1.2 }}
+                transition={i === bien && activo ? { duration: VUELTA, times: [0, 0.2, 0.34, 1], repeat: Infinity, ease: 'easeInOut' } : { duration: 0 }}
+              />
+            </g>
+          ))}
+        </svg>
+      </div>
+      <Respuestas activo={activo} opciones={['Bombo', 'Caja', 'Melodía']} bien={bien} en={0.5 + retraso} titulo falla={falla} k={k} />
+    </div>
+  )
+}
+
 const ESCENAS = {
   intervalos: Intervalos,
   acordes: Acordes,
@@ -786,6 +818,7 @@ const ESCENAS = {
   dinamica: Dinamica,
   espacio: Espacio,
   timbre: Timbre,
+  mezcla: Mezcla,
   absoluto: Absoluto,
   seguir: Seguir,
   eco: Eco,

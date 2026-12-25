@@ -19,10 +19,11 @@ import modulo5 from './modulo-5.js'
 import modulo12 from './modulo-12.js'
 import modulo13 from './modulo-13.js'
 import modulo14 from './modulo-14.js'
+import modulo15 from './modulo-15.js'
 import { ponerPianos } from '../pianosRespuesta.js'
 
 /** id de lección → sus preguntas (rondas de `elegir`, o de `circulo` con `tipo: 'circulo'`). */
-export const PREGUNTAS = { ...modulo1, ...modulo2, ...modulo3, ...modulo4, ...modulo5, ...modulo12, ...modulo13, ...modulo14, ...letras }
+export const PREGUNTAS = { ...modulo1, ...modulo2, ...modulo3, ...modulo4, ...modulo5, ...modulo12, ...modulo13, ...modulo14, ...modulo15, ...letras }
 // El mini piano de la respuesta (content/pianosRespuesta.js): las preguntas del banco que lo llevan.
 ponerPianos({ banco: PREGUNTAS })
 

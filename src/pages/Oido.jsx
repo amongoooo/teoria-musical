@@ -395,11 +395,13 @@ function Entrenador({ modo }) {
     const modula = pregunta.modula ?? undefined
     // Timbre: la onda y su receta.
     const onda = pregunta.onda ?? undefined
+    // Mezcla: lo que se movió en el escenario.
+    const mezcla = pregunta.mezcla ?? undefined
     accion = {
       label: 'Continuar',
       onClick: fin ? terminar : nueva,
       feedback: bien
-        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos, color, respira, modula, onda }
+        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos, color, respira, modula, onda, mezcla }
         : {
             tipo: 'mal',
             titulo:
@@ -415,6 +417,7 @@ function Entrenador({ modo }) {
             respira,
             modula,
             onda,
+            mezcla,
           },
     }
   }
@@ -533,7 +536,7 @@ function Entrenador({ modo }) {
                 pista={admin && sono}
                 onResponder={responder}
               />
-            ) : modo.bandas ? (
+            ) : modo.bandas || pregunta.opciones.some((o) => o.dir) ? (
               <OpcionesBandas
                 opciones={pregunta.opciones}
                 clase={(id) => claseOpcion(id, pregunta.item, respuesta)}
@@ -542,7 +545,7 @@ function Entrenador({ modo }) {
                 onResponder={responder}
               />
             ) : (
-              <div className={`grid gap-3 ${pregunta.opciones.length > 4 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              <div className={`grid gap-3 ${pregunta.opciones.length > 4 || pregunta.opciones[0].enFila ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 {pregunta.opciones.map((op) => (
                   <Pulsable
                     key={op.id}

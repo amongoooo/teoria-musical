@@ -176,6 +176,7 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S42** | Las capas | Dos o tres ondas y su suma debajo. Se prenden, se corren unas milésimas y se voltean. Lograr que sumen puntúa. | P3.12 |
 | **S43** | Retrato hablado | Cuatro cartas: de qué está hecho, cómo entra y se va, qué tan claro es y qué se mueve. Tocar una la cambia. Explorar no puntúa; armar el sonido que se oye, sí (con `una`, solo se puede cambiar una carta). | P3.13 |
 | **S44** | Tu perilla | Una perilla grande mueve hasta tres cosas; cada una lleva en su línea su 0 y su 100, que se arrastran. Que la perilla cuente algo puntúa. | P3.13 |
+| **S45** | El escenario | Cada sonido es una bolita en un piso: de lado a lado, el paneo; hacia ti, el volumen. Explorar, armar de uno en uno y mezclar libre no puntúan; arreglar una mezcla y poner un sonido donde sonaba, sí. | P4.1 |
 | **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 

@@ -977,3 +977,20 @@ oirSonido(sonidoDe(cartas, { espacio: { reverb, eco } }), frase)      // con su 
 { tipo: 'preset', objetivo: { ideas, cartas, tituloBien, mensaje, sinGuardar: [titulo, texto] } }                           // guarda un sonido en el Sintetizador
 onda: { partes: { que, antes, despues } }                                                                                   // en una respuesta: las dos cartas
 ```
+
+## Balance y paneo (P4.1)
+
+`theory/mezcla.js`. Una mezcla es `{ canal: [x, y] }`: x de lado a lado (−1 … 1), y de lejos a cerca (0 … 1; de punta a punta, 30 dB). `enSitio(cambios)` = los seis sonidos en su sitio (bombo, 808, caja, melodia, acordes, hats) con lo que se cambie.
+
+```js
+loopMezcla(mezcla, { etiqueta, vueltas, bajito, bocina })              // el beat con esa mezcla; sin un canal, ese sonido no suena
+loopMezcla(mezcla, { despues })                                        // un compás así y el siguiente con la otra
+mezcla: { caja: { db, lado } }, mezclaDespues, cambio                  // en cualquier sonido: volumen y lado por canal
+
+{ tipo: 'escenario', objetivo: { tipo: 'explorar', instruccion, mezcla, zonas: [{ nombre, id, x: [de, a], y: [de, a] }], audifonos?, tituloBien, mensaje } }   // S45
+{ tipo: 'escenario', objetivo: { tipo: 'construir', orden, entra, tituloBien, mensaje } }
+{ tipo: 'escenario', objetivo: { tipo: 'arreglar', instruccion, rondas: [{ idea, desde, abrir, bien, explicacion }] } }              // PUNTÚA; no hay una sola respuesta
+{ tipo: 'escenario', objetivo: { tipo: 'donde', instruccion, sinAudifonos, rondas: [{ mueve, meta, desde, explicacion }] } }         // PUNTÚA
+{ tipo: 'escenario', objetivo: { tipo: 'libre', instruccion, mezcla, tituloBien, mensaje } }
+mezcla: { antes, ahora }                                               // en una respuesta: el escenario en chiquito con lo que se movió
+```
