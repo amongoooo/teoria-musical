@@ -18,9 +18,10 @@ const PASO = 0.05
  *  - texto: el valor como se escribe en su unidad ('250 Hz', '−6 dB'; Panel de efecto, Producción 2). Sin él, «55 %».
  *  - paso: cada cuánto se ajusta (0–1; por defecto 5 %). `id`: el `data-perilla` (si no, la etiqueta en minúsculas).
  *  - centro (P3.5): el arco sale del medio (cantidades con signo: arriba a la derecha, abajo a la izquierda).
+ *  - sola: sin su nombre ni su valor al lado (ya se leen junto a ella).
  *  - hasta (0–1; P3.5): en oro, hasta dónde la mueve otra cosa (como el anillo de la modulación en un sinte).
  */
-export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color = 'var(--color-produccion)', texto = null, paso = PASO, id = null, centro = false, hasta = null }) {
+export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color = 'var(--color-produccion)', texto = null, paso = PASO, id = null, centro = false, hasta = null, sola = false }) {
   const arrastre = useRef(null)
   const editable = Boolean(onCambio)
   const v = Math.max(0, Math.min(1, valor))
@@ -101,12 +102,14 @@ export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color
           <span className="absolute top-1 h-2.5 w-[3px] rounded-full bg-zinc-700" />
         </motion.span>
       </div>
-      <span className="flex flex-col leading-tight">
-        <span className="text-sm font-semibold text-zinc-600">{etiqueta}</span>
-        <span className="font-dato text-base font-medium tabular-nums text-zinc-700" data-swing>
-          {texto ?? `${porcentaje} %`}
+      {!sola && (
+        <span className="flex flex-col leading-tight">
+          <span className="text-sm font-semibold text-zinc-600">{etiqueta}</span>
+          <span className="font-dato text-base font-medium tabular-nums text-zinc-700" data-swing>
+            {texto ?? `${porcentaje} %`}
+          </span>
         </span>
-      </span>
+      )}
     </div>
   )
 }

@@ -1086,7 +1086,7 @@ Segunda entrega de la P3.7 (misma propuesta: https://claude.ai/artifact/XK2fZndU
 
 ## P3.8 «FM: campanas y pianos» y el nivel 10 de Timbre (2026-12-25)
 
-Propuesta aprobada: https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD («sí, como recomiendas»; dos entregas: la lección con el nivel 10 y luego la FM del Sintetizador, **que falta**). Lección `13.8` (requiere 13.6), 15 pasos y el reto.
+Propuesta aprobada: https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD («sí, como recomiendas»; dos entregas: la lección con el nivel 10 y luego la FM del Sintetizador, abajo). Lección `13.8` (requiere 13.6), 15 pasos y el reto.
 
 - **El motor** (`theory/fm.js`, `audio/fm.js`): un seno pasa por un retraso de una vuelta exacta y la otra onda mueve ese retraso: así se mueve su **fase** (como el DX7) sin AudioWorklet. La cantidad es una señal (fija + envolvente) y una curva iguala el volumen en cada proporción. En notas agudas la cantidad se topa sola (`cantTope`).
 - **Al cambiar la proporción con el dedo** entra otra onda justo cuando la nota empieza una vuelta: el timbre depende de que arranquen juntas.
@@ -1097,3 +1097,16 @@ Propuesta aprobada: https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD («sí, co
 - **Plugins**: lo de Sytrus y FLEX sale del manual de Image-Line. El manual de Serum 2 no se pudo abrir: solo se nombra que trae FM entre los modos de Warp. No se nombran canciones (se discute si son DX7 o Rhodes).
 - **Fuera**: cadenas de tres o más ondas, feedback, los algoritmos del DX7 y el anillo.
 - **Pruebas**: `docs/pruebas/fm.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 9 partes): **Todo bien**. No se comprobó de oído ni en un teléfono de verdad.
+
+## La FM del Sintetizador (2026-12-25)
+
+Segunda entrega de la P3.8 (misma propuesta: https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD). Sale al terminar la P3.8 (o en modo administrador); el final de la lección lleva directo.
+
+- **Onda**: cada una de las tres puede ser «Onda», «Tabla» o «FM». En FM, un solo punto mueve la proporción (de lado, 12: ×0.5 a ×14) y la cantidad (arriba); en oro, hasta dónde la lleva la envolvente. Es la pareja completa: la onda que mueve va escondida.
+- **Envolvente**: «Volumen · Filtro · Tabla · FM», con una sola envolvente para la cantidad de las tres ondas. Con cuatro pestañas, la perilla Cantidad ya no cabía: ahora cada pestaña lleva su cantidad debajo (como los destinos del LFO) y la perilla va sola. **El LFO no mueve la FM** (aprobado así).
+- **Filtro**: las barras de la FM se dibujan en su lugar, también las que caen entre dos armónicos, con todo el brillo que alcanza la nota.
+- **El sonido** guarda `fm: { r, cant }` en cada capa y `fm: { a, d, s, r, cant }`. Los guardados de antes quedan sin pareja: comparados con el código anterior, los doce de siempre dan la misma onda y los mismos volúmenes. Sonidos nuevos: **Piano eléctrico**, **Campana**, **Metal** y **Bajo FM** (la caída de la campana quedó en 3 s, el máximo de la perilla; en la maqueta eran 3,2).
+- **El motor**: `crearPareja` de `audio/fm.js` acepta varias copias (hasta 3 voces) que comparten la cantidad; `crearCapasFm` = las capas de FM de un sonido. Las cuentas de una pareja pasaron a `theory/parejas.js` (las reexporta `fm.js`) y `barrasVoz` de `capas.js` da las barras de cualquier voz. En las notas agudas la cantidad se topa sola.
+- **Medido con Tone.Offline**: las barras que suenan son las que se dibujan (menos de 0,1 % quieta y hasta 0,9 % con la envolvente en movimiento), una pareja suena tan fuerte como una onda y lo más cargado llega a 0,23.
+- **Fuera**: cadenas de tres o más, feedback, los algoritmos del DX7 y el anillo.
+- **Pruebas**: `docs/pruebas/sintetizador.mjs` (ahora 16 partes: `fm`, `claro6` y `oscuro6`): **Todo bien**; también `fm` completa y las cuentas y el audio de `osciladores`, `filtro`, `tabla` y `mueve`. No se comprobó de oído ni en un teléfono de verdad.

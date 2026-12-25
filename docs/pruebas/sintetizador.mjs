@@ -1,11 +1,12 @@
 // Prueba el SINTETIZADOR (#/sintetizador; propuesta aprobada: https://claude.ai/artifact/WrjTkn3GrXFWRQbd9CvZwR):
 //  - node: los sonidos, sus rangos, la frase en su octava, lo que se lee del dispositivo (roto o de más) y los dibujos;
-//  - audio (Tone.Offline): los doce sin pasarse del techo, bajarle a una onda se oye y sumar no sube; y en vivo: la tecla suena
+//  - audio (Tone.Offline): los dieciséis sin pasarse del techo, bajarle a una onda se oye y sumar no sube; y en vivo: la tecla suena
 //    mientras el dedo está, se apaga al soltar y se calla con «Parar»;
 //  - pantalla a 375 px: tarjetita con candado, pestañas, puntos y perillas, varios dedos, deslizar, computadora, guardar, cambiar,
 //    guardar aparte, borrar, tope de 12 y recordar al volver; con la P3.5, la envolvente del filtro; con la P3.6, el LFO; con la P3.7,
-//    las tablas (y en `tablas`, que lo que suena es lo que se dibuja: quieta, con la envolvente y con el LFO).
-// Uso: npm run dev -- --port 5199   y   node docs/pruebas/sintetizador.mjs [carpeta-de-capturas]   (SOLO=datos,audio,tablas  SOLO=claro1: 10 partes, claro1…oscuro5; en paralelo, de 3 en 3)
+//    las tablas (y en `tablas`, que lo que suena es lo que se dibuja: quieta, con la envolvente y con el LFO); con la P3.8, la FM
+//    (y en `fm`, lo mismo con sus parejas).
+// Uso: npm run dev -- --port 5199   y   node docs/pruebas/sintetizador.mjs [carpeta-de-capturas]   (SOLO=datos,audio,tablas,fm  SOLO=claro1: 12 partes, claro1…oscuro6; en paralelo, de 3 en 3)
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
@@ -24,10 +25,10 @@ async function datos() {
   const r = (resultados.datos = {})
   const { herramientaAbierta } = await import('../../src/content/rutas.js')
   comprobar(r, 'se abre con la P3.4', !herramientaAbierta('sinte', { lecciones: {} }) && herramientaAbierta('sinte', { lecciones: { '13.4': { completada: true } } }))
-  comprobar(r, 'los doce sonidos ya vienen limpios', S.SONIDOS.length === 12 && S.SONIDOS.every((s) => JSON.stringify(S.limpiarSonido(s)) === JSON.stringify(s)))
+  comprobar(r, 'los dieciséis sonidos ya vienen limpios', S.SONIDOS.length === 16 && S.SONIDOS.every((s) => JSON.stringify(S.limpiarSonido(s)) === JSON.stringify(s)))
   const roto = S.limpiarSonido({ nombre: 'x'.repeat(50), capas: [{ forma: 'nada', octava: 9, nivel: 7, voces: 4, sep: -1 }], filtro: { corte: 1e9, tipo: 'z' }, env: { a: NaN, d: 99, s: 2 }, octava: 40 })
   comprobar(r, 'algo roto se arregla', roto.nombre.length === 20 && roto.capas.length === 3 && roto.capas[0].nivel === 1 && roto.capas[0].voces === 1 && roto.filtro.corte === 12000 && roto.env.d === 3 && roto.env.a === 0.005 && roto.octava === 5 && S.limpiarSonido(null) === null && S.limpiarSonido({}) === null)
-  const { mueve, lfo, pasa, ...viejo } = S.SONIDO.lead
+  const { mueve, lfo, pasa, fm, ...viejo } = S.SONIDO.lead
   comprobar(r, 'uno guardado antes de la P3.5 suena igual', mueve.cant === 0 && JSON.stringify(S.ondaSinte(S.limpiarSonido(viejo))) === JSON.stringify(S.ondaSinte(S.SONIDO.lead)) && !S.ondaSinte(S.SONIDO.lead).filtro.mueve)
   comprobar(r, 'la cantidad se queda en su rango y mueve el filtro', S.limpiarSonido({ ...viejo, mueve: { a: 0.1, cant: 99 } }).mueve.cant === 5 && S.ondaSinte(S.SONIDO.wow).filtro.mueve.cant === 4 && S.CON_MUEVE.join() === 'wow,amanecer')
   comprobar(r, 'uno sin LFO se queda sin mover nada y con sus rangos', lfo.filtro + lfo.altura + lfo.volumen === 0 && S.CON_LFO.join() === 'wobble,canta' && JSON.stringify(S.limpiarSonido({ ...viejo, lfo: { forma: 'x', hz: 99, filtro: -9, altura: 40, entra: 9 } }).lfo) === JSON.stringify({ forma: 'seno', hz: 12, filtro: -5, altura: 12, volumen: 0, tabla: 0, entra: 2, aTempo: true, porNota: true }))
@@ -39,6 +40,12 @@ async function datos() {
   comprobar(r, 'una tabla rota se arregla, y nunca pasa de 3 voces', rota.capas[0].tabla === null && rota.capas[1].tabla === 'voz' && rota.capas[1].pos === 1 && rota.capas[1].voces === 3 && rota.pasa.cant === -1 && rota.lfo.tabla === 1)
   comprobar(r, 'Cristal y Habla traen tabla; con el LFO en la tabla, notas largas', S.CON_TABLA.join() === 'cristal,habla' && S.fraseSinte(S.SONIDO.habla, {}).tiempos === 8 && S.fraseSinte({ ...S.SONIDO.habla, capas: S.SONIDO.vacio.capas }, {}).tiempos === 4)
   comprobar(r, 'de una onda a su tabla: el mismo sonido', Object.entries(S.POS_FORMA).every(([f, p]) => T.lugarEn({ hojas: 'basica' }, p) === T.nombreHoja(f)))
+  const deAntesFm = { ...viejo, mueve, lfo, pasa, capas: viejo.capas.map(({ fm, ...c }) => c) }
+  comprobar(r, 'uno guardado antes de la P3.8 suena igual', JSON.stringify(S.ondaSinte(S.limpiarSonido(deAntesFm))) === JSON.stringify(S.ondaSinte(S.SONIDO.lead)) && !JSON.stringify(S.ondaSinte(S.SONIDO.lead).capas).includes('fm') && fm.cant === 0)
+  const rotaFm = S.limpiarSonido({ ...viejo, capas: [{ ...viejo.capas[0], fm: { r: 6, cant: 9 }, voces: 7 }, { ...viejo.capas[0], tabla: 'voz', fm: { r: 2, cant: 0.5 } }, { ...viejo.capas[0], fm: 'x' }], fm: { cant: -8, d: 99 } })
+  comprobar(r, 'una pareja rota se arregla: 3 voces, y tabla o pareja, nunca las dos', JSON.stringify(rotaFm.capas.map((c) => c.fm)) === '[{"r":1,"cant":1},null,null]' && rotaFm.capas[0].voces === 3 && rotaFm.capas[1].tabla === 'voz' && rotaFm.fm.cant === -1 && rotaFm.fm.d === 3, JSON.stringify(rotaFm))
+  comprobar(r, 'los cuatro de FM salen con la P3.8', S.CON_FM.join() === 'piano,campana,metal,bajofm')
+  comprobar(r, 'las barras de en medio llegan al dibujo del filtro', S.armonicosSuma(S.SONIDO.campana.capas).sueltas.some(([f]) => f === 4.5) && S.armonicosSuma([{ ...S.SONIDO.vacio.capas[0], fm: { r: 1, cant: 0 } }]).sueltas.filter(([, a]) => a > 1e-6).length === 1)
   const { todasLasVoces } = await import('../../src/theory/capas.js')
   const c0 = S.SONIDO.vacio.capas[0]
   const nivelCon = (pos, cant = 0) => todasLasVoces(S.ondaSinte({ ...S.SONIDO.vacio, capas: [c0, { ...c0, tabla: 'basica', pos }, S.SONIDO.vacio.capas[2]], pasa: { ...pasa, cant } }))[0].nivel
@@ -279,6 +286,134 @@ async function tablas() {
   await browser.close()
 }
 
+/** Las parejas: lo que suena es lo que se dibuja, el volumen no salta y se mueven mientras suenan. */
+async function fm() {
+  const r = (resultados.fm = {})
+  const F = await import('../../src/theory/fm.js')
+  const { respuesta } = await import('../../src/theory/filtro.js')
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
+  const page = await browser.newPage()
+  const errores = []
+  page.on('pageerror', (e) => errores.push(String(e)))
+  /** `en`: [segundos, vueltas de 110 Hz que se miran, [veces la nota…]] → sus amplitudes, con energía 1 */
+  const render = async (notas, { segundos = 2, en = [] } = {}) => {
+    await page.goto(`${BASE}?${Math.random()}`)
+    return page.evaluate(
+      async ({ notas, segundos, en }) => {
+        const texto = await (await fetch('/teoria-musical/src/audio/bateria.js')).text()
+        const Tone = await import(texto.match(/from\s+["']([^"']*deps\/tone\.js[^"']*)["']/)[1])
+        const { notaOndaEn } = await import('/teoria-musical/src/audio/ondas.js')
+        const buf = await Tone.Offline(() => notas.forEach(([n, t, d, v]) => notaOndaEn(n, 0.05 + t, d, 0.6, v)), segundos, 2)
+        const d = buf.getChannelData(0)
+        const sr = buf.sampleRate
+        const s = d.slice(Math.round(0.5 * sr), Math.round(sr))
+        const espectros = en.map(([t, vueltas, veces]) => {
+          const n = Math.round((vueltas / 110) * sr)
+          const i0 = Math.round((0.05 + t) * sr) - (n >> 1)
+          const a = veces.map((k) => {
+            let [x, y] = [0, 0]
+            for (let i = 0; i < n; i++) {
+              const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n)
+              const f = (2 * Math.PI * 110 * k * i) / sr
+              x += d[i0 + i] * w * Math.cos(f)
+              y += d[i0 + i] * w * Math.sin(f)
+            }
+            return Math.hypot(x, y)
+          })
+          const e = Math.hypot(...a)
+          return a.map((x) => x / e)
+        })
+        return { pico: d.reduce((m, x) => Math.max(m, Math.abs(x)), 0), rms: Math.sqrt(s.reduce((a, x) => a + x * x, 0) / s.length), espectros }
+      },
+      { notas, segundos, en },
+    )
+  }
+  const v = S.SONIDO.vacio
+  const abierto = { ...v.filtro, tipo: 'altos', corte: 80 }
+  const con = (parejas, otra = {}) => ({ ...v, filtro: abierto, capas: v.capas.map((c, i) => (parejas[i] ? { ...c, nivel: 1, ...parejas[i] } : { ...c, nivel: 0 })), ...otra })
+  /** Las barras que se esperan de todas las capas a los `t` segundos (sumadas con su signo). */
+  const quiere = (s, t) => {
+    const suma = new Map()
+    for (const c of s.capas.filter((x) => x.nivel)) {
+      const cant = F.cantEn({}, { cant: c.fm.cant, mueve: s.fm }, t)
+      const parejo = c.nivel / F.energiaFm(c.fm.r, cant)
+      for (const [f, a] of F.lineasFm(c.fm.r, cant)) {
+        const en = Math.round(f * 2 ** c.octava * 1000) / 1000
+        suma.set(en, (suma.get(en) ?? 0) + a * parejo)
+      }
+    }
+    const lista = [...suma].filter(([f]) => f <= 40).map(([f, a]) => [f, Math.abs(a) * respuesta(abierto, 110 * f, 110).ganancia])
+    const e = Math.hypot(...lista.map((x) => x[1]))
+    return lista.map(([f, a]) => [f, a / e])
+  }
+  const mueve = (cant, a = 0.5, d = 2) => ({ fm: { a, d, s: 0.2, r: 0.3, cant } })
+  const peor = {}
+  for (const [k, [s, vueltas]] of Object.entries({
+    quieta: [con([{ fm: { r: 2, cant: 0.3 } }]), 20],
+    metal: [con([{ fm: { r: 1.4, cant: 0.5 } }]), 40],
+    grave: [con([{ fm: { r: 0.5, cant: 0.4 } }]), 20],
+    'dos parejas': [con([{ fm: { r: 1, cant: 0.2 } }, { fm: { r: 14, cant: 0.1 }, nivel: 0.4 }]), 20],
+    'una octava arriba': [con([{ fm: { r: 3, cant: 0.3 }, octava: 1 }]), 20],
+    envolvente: [con([{ fm: { r: 2, cant: 0.1 } }], mueve(0.5)), 6],
+    'hacia abajo': [con([{ fm: { r: 1, cant: 0.6 } }], mueve(-0.5)), 6],
+  })) {
+    const EN = [0.3, 0.8, 1.3]
+    const metas = EN.map((t) => quiere(s, t))
+    const { espectros } = await render([['A2', 0, 1.7, S.ondaSinte(s)]], { en: metas.map((m, i) => [EN[i], vueltas, m.map((x) => x[0])]) })
+    peor[k] = +Math.max(...metas.map((m, i) => Math.hypot(...m.map(([, a], j) => a - espectros[i][j])))).toFixed(3)
+  }
+  comprobar(r, `las barras que suenan son las que se dibujan ${JSON.stringify(peor)}`, Object.values(peor).every((x) => x < 0.04))
+  const fuerte = []
+  for (const s of [v, con([{ fm: { r: 2, cant: 0 } }]), con([{ fm: { r: 1.4, cant: 0.8 } }]), con([{ fm: { r: 1, cant: 0.3 } }, { fm: { r: 1, cant: 0.3 } }, { fm: { r: 7, cant: 0.5 } }])]) fuerte.push(+(await render([['A2', 0, 1.6, S.ondaSinte({ ...s, filtro: v.filtro })]])).rms.toFixed(4))
+  comprobar(r, `una pareja suena tan fuerte como una onda ${fuerte}`, fuerte.slice(1).every((x) => Math.abs(x / fuerte[0] - 1) < 0.12))
+  const cargado = con([0.5, 3.5, 14].map((x) => ({ fm: { r: x, cant: 0.6 }, voces: 3 })), { ...mueve(0.4, 0.3), filtro: { ...v.filtro, corte: 300, reso: 1, pend: 24 }, mueve: { ...v.mueve, a: 0.3, cant: 3 }, lfo: { ...v.lfo, filtro: 2, altura: 1 } })
+  const pico = (await render([[['C2', 'E2', 'G2', 'B2'], 0, 1.5, S.ondaSinte(cargado)]])).pico
+  comprobar(r, `con todo al tope no se pasa del techo (${pico.toFixed(2)})`, pico < 0.98 && pico > 0.05)
+  await page.addInitScript(() => {
+    const viejo = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function (d, ...x) {
+      if (d instanceof AudioDestinationNode && this.context instanceof AudioContext) {
+        window.__m ??= new AnalyserNode(this.context, { fftSize: 16384, smoothingTimeConstant: 0 })
+        viejo.call(this, window.__m)
+      }
+      return viejo.call(this, d, ...x)
+    }
+  })
+  // Arrastrar mientras suena: la nota que ya está cambia de proporción y de cantidad. Se mide su espectro en vivo.
+  await page.goto(`${BASE}?vivo`)
+  const vivo = await page.evaluate(async () => {
+    const o = await import('/teoria-musical/src/audio/ondas.js')
+    const { ondaSinte, SONIDO } = await import('/teoria-musical/src/theory/sinte.js')
+    const { startAudio } = await import('/teoria-musical/src/audio/engine.js')
+    const pausa = (ms) => new Promise((r) => setTimeout(r, ms))
+    const s = (r, cant) => ondaSinte({ ...SONIDO.vacio, capas: SONIDO.vacio.capas.map((c, i) => (i ? c : { ...c, fm: { r, cant } })) })
+    startAudio()
+    await pausa(300)
+    const n = o.notaSostenida('A3', s(1, 0), 0.5)
+    const barras = () => {
+      const m = window.__m
+      const f = new Float32Array(m.frequencyBinCount)
+      m.getFloatFrequencyData(f)
+      const bin = m.context.sampleRate / m.fftSize
+      return [1, 2, 2.5, 4.5].map((k) => Math.max(...[-1, 0, 1].map((j) => f[Math.round((220 * k) / bin) + j])))
+    }
+    await pausa(700)
+    const sola = barras()
+    o.ajustarOndas(s(1, 0.4))
+    await pausa(700)
+    const llena = barras()
+    o.ajustarOndas(s(3.5, 0.4))
+    await pausa(700)
+    const metal = barras()
+    n.soltar()
+    return { sola, llena, metal }
+  })
+  const [uno, dos, medio, alto] = [0, 1, 2, 3]
+  comprobar(r, 'arrastrar el punto cambia la nota que suena', vivo.sola[dos] < vivo.sola[uno] - 40 && vivo.llena[dos] > vivo.llena[uno] - 15 && vivo.llena[medio] < vivo.llena[dos] - 25 && vivo.metal[medio] > vivo.metal[dos] + 25 && vivo.metal[alto] > vivo.metal[dos] + 25, JSON.stringify(vivo))
+  comprobar(r, 'sin errores de página', errores.length === 0, errores.join(' | '))
+  await browser.close()
+}
+
 async function pantallas(tema, parte) {
   const r = (resultados[tema + parte] = {})
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
@@ -512,7 +647,7 @@ async function pantallas(tema, parte) {
     const DIBUJO = '[data-dibujo-onda="tabla"] svg'
     // Sin tabla todavía: un botón la pone, con la misma forma que tenía.
     await page.locator('[data-mira="tabla"]').click()
-    await page.locator('[data-poner-tabla]').click()
+    await page.locator('[data-poner="tabla"]').click()
     comprobar(r, 'sin tabla: un botón la pone y suena igual', (await s()).capas[0].tabla === 'basica' && (await s()).capas[0].pos === 1 && (await page.locator('[data-camino="tabla"]').count()) === 1)
     await arrastrar('[data-punto-env="a"] circle', 30, 60)
     const p1 = (await s()).pasa
@@ -574,6 +709,97 @@ async function pantallas(tema, parte) {
       await espera(600)
     }
     comprobar(r, 'al terminar la P3.7: «Abrir el Sintetizador»', (await page.locator('[data-abrir-sinte]').count()) === 1)
+  } else if (parte === 6) {
+    // La FM: llega con la P3.8.
+    const HASTA = Object.fromEntries(['13.4', '13.5', '13.6', '13.7'].map((id) => [id, { completada: true }]))
+    await abrir(null, { lecciones: HASTA, retos: {} })
+    await page.locator('[data-pestana="onda"]').click()
+    comprobar(r, 'sin la P3.8: ni FM ni sus sonidos', !(await page.locator('[data-modo-onda="fm"]').count()) && (await page.locator('[data-modo-onda="tabla"]').count()) === 1 && !(await page.locator('[data-sonido="piano"]').count()))
+    await abrir(null, { lecciones: { ...HASTA, '13.8': { completada: true } }, retos: {} })
+    const s = async () => (await guardado()).actual
+    const abajo = () => page.locator('[data-teclado]').evaluate((e) => e.getBoundingClientRect().bottom + scrollY)
+    const revisar = async (n) => {
+      await espera(300)
+      await cabe(n)
+      comprobar(r, `${n}: el teclado sigue a la vista`, (await abajo()) <= 765, await abajo())
+      const partidos = await page.locator('[data-mira], [data-modo-onda]').evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.clientHeight > 52).map((e) => e.innerText))
+      comprobar(r, `${n}: ningún botón se parte`, partidos.length === 0, partidos.join())
+      await foto(`sinte-fm-${n}`)
+    }
+    const arrastrar = async (sel, dx, dy) => {
+      const c = await page.locator(sel).boundingBox()
+      await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(c.x + c.width / 2 + dx, c.y + c.height / 2 + dy, { steps: 5 })
+      await page.mouse.up()
+    }
+    await page.locator('[data-mira="fm"]').click()
+    await page.locator('[data-poner="fm"]').click()
+    comprobar(r, 'sin pareja: un botón la pone', (await s()).capas[0].fm?.r === 2 && (await page.locator('[data-camino="fm"]').count()) === 1)
+    await arrastrar('[data-punto-env="a"] circle', 30, -40)
+    const e1 = (await s()).fm
+    await page.locator('[data-perilla="cant"] [role="slider"]').focus()
+    await page.keyboard.press('End')
+    comprobar(r, 'envolvente: el punto y la perilla mueven lo mismo; lo demás, quieto', e1.cant > 0.2 && e1.a > 0.005 && (await s()).fm.cant === 1 && (await s()).pasa.cant === 0 && (await s()).mueve.cant === 0 && JSON.stringify((await s()).env) === JSON.stringify(S.SONIDO.pluck.env), JSON.stringify(e1))
+    await revisar('envolvente')
+    // Onda: un solo punto, proporción y cantidad.
+    await page.locator('[data-pestana="onda"]').click()
+    comprobar(r, 'onda: en oro, a dónde la llevan', (await page.locator('[data-dibujo-onda="fm"] [data-llega]').count()) === 1)
+    await page.locator('[data-panel-play]').click()
+    await arrastrar('[data-punto-fm] circle', 60, -30)
+    const p = (await s()).capas[0].fm
+    comprobar(r, 'onda: un punto, dos cosas, y no deja de sonar', p.r > 2 && p.cant > 0.4 && (await page.locator('[data-panel-play][aria-pressed="true"]').count()) === 1, JSON.stringify(p))
+    await page.locator('[data-perilla="voces"] [role="slider"]').focus()
+    await page.keyboard.press('End')
+    comprobar(r, 'hasta 3 voces', (await s()).capas[0].voces === 3)
+    await revisar('onda')
+    await page.locator('[data-modo-onda="tabla"]').click()
+    comprobar(r, 'de pareja a tabla', (await s()).capas[0].fm === null && (await s()).capas[0].tabla === 'basica')
+    await page.locator('[data-modo-onda="fm"]').click()
+    comprobar(r, 'de tabla a pareja', (await s()).capas[0].tabla === null && (await s()).capas[0].fm.r === 2)
+    await page.locator('[data-modo-onda="onda"]').click()
+    await page.locator('[data-capa="1"]').click()
+    await page.locator('[data-modo-onda="fm"]').click()
+    comprobar(r, 'la 2 puede ser una pareja, sin tocar la 1', (await s()).capas[0].fm === null && (await s()).capas[1].fm.r === 2)
+    // Los sonidos nuevos.
+    await page.locator('[data-sonido="metal"]').click()
+    await espera(500)
+    const lineas = new Set()
+    for (let i = 0; i < 10; i++) {
+      lineas.add(await page.locator('[data-dibujo-onda="fm"] [data-trazo]').getAttribute('d'))
+      await espera(60)
+    }
+    comprobar(r, 'Metal: la onda que suena se mueve sola', lineas.size > 3, lineas.size)
+    await page.locator('[data-sonido="campana"]').click()
+    await espera(400)
+    await page.locator('[data-pestana="filtro"]').click()
+    comprobar(r, 'Campana: sus barras se ven en el filtro', (await page.locator('[data-dibujo-onda="filtro"] [data-armonico]').count()) > 8)
+    await revisar('filtro')
+    await page.locator('[data-sonido="piano"]').click()
+    await page.locator('[data-pestana="env"]').click()
+    await espera(500)
+    comprobar(r, 'Piano: el punto de oro recorre su envolvente', (await page.locator('[data-camino="fm"]').count()) === 1 && Number(await page.locator('[data-vivo]').evaluate((e) => e.style.opacity)) > 0.1)
+    await foto('sinte-piano')
+    await page.locator('[data-panel-play]').click()
+    await page.locator('[data-guardar]').click()
+    await espera(300)
+    await page.locator('[data-guardar-listo]').click()
+    await espera(300)
+    const antes = (await guardado()).mios[0]
+    await page.reload()
+    await page.waitForSelector('[data-teclado]')
+    comprobar(r, 'se guarda con sus parejas', antes.capas[1].fm.r === 14 && antes.fm.cant === 0.17 && JSON.stringify((await guardado()).mios[0]) === JSON.stringify(antes))
+    // El final de la P3.8 lleva directo.
+    await preparar({ lecciones: { '13.4': { completada: true }, '13.8': { paso: 14 } }, retos: {} })
+    await page.goto(BASE + '#/leccion/13.8/guiada')
+    await page.reload()
+    await page.waitForSelector('[data-boton-accion]')
+    await espera(500)
+    for (let i = 0; i < 4 && !(await page.locator('[data-abrir-sinte]').count()); i++) {
+      await page.locator('[data-boton-accion] button').first().click({ timeout: 2000 }).catch(() => null)
+      await espera(600)
+    }
+    comprobar(r, 'al terminar la P3.8: «Abrir el Sintetizador»', (await page.locator('[data-abrir-sinte]').count()) === 1)
   } else {
     await abrir()
     // Varios dedos (eventos táctiles de verdad) y deslizar.
@@ -666,7 +892,7 @@ async function pantallas(tema, parte) {
   await browser.close()
 }
 
-const partes = { datos, audio, tablas, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, audio, tablas, fm, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5, 6].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map((p) => partes[p]().catch((e) => comprobar((resultados[p] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))

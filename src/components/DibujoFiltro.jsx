@@ -15,7 +15,7 @@ const [ABAJO, ARRIBA] = [118, 22]
 /**
  * EL FILTRO dibujado (P3.3, theory/filtro.js): la curva y, detrás, los armónicos de la nota (`hz`) ya encogidos por ella; el
  * primero, oscuro = la nota. El corte, una línea punteada en oro.
- *  - valores: una onda con `filtro` · rango: [Hz, Hz] a lo ancho · oro: [armónicos] que se resaltan
+ *  - valores: una onda con `filtro` (`sueltas` = [[veces hz, amplitud]…] en vez de sus armónicos: la FM) · rango: [Hz, Hz] a lo ancho · oro: [armónicos] que se resaltan
  *  - onPunto({ corte, reso }): se arrastra el punto (de lado, el corte; con `ambos`, arriba y abajo, la resonancia)
  *  - chica: para la tarjeta de la respuesta · baja: con menos alto, para que quepa junto a otro dibujo
  *  - mueve + vivo() (P3.5): su envolvente { a, d, s, r, cant } y la nota que se oye, { x, dura }: la curva se abre y se cierra
@@ -41,16 +41,17 @@ export default function DibujoFiltro({ valores, mueve = null, lfo = null, vivo, 
     }).join('')
   const { curva, barras } = useMemo(() => {
     const db = (f) => enDb(respuesta(filtro, f, hz).ganancia)
-    const a = parcialesDe(valores, Math.min(120, Math.floor(max / hz)))
+    const a = valores.sueltas ?? parcialesDe(valores, Math.min(120, Math.floor(max / hz))).map((amp, i) => [i + 1, amp])
+    const alta = valores.sueltas ? Math.max(...a.map((x) => x[1])) : Math.abs(a[0]?.[1])
     const lista = []
-    a.forEach((amp, i) => {
-      const f = hz * (i + 1)
+    a.forEach(([k, amp]) => {
+      const f = hz * k
       if (f < min || f > max || Math.abs(amp) < 1e-6) return
       const px = x(f)
       const antes = lista.at(-1)
       if (antes && px - antes.x < (chica ? 3 : 2.4)) return
-      const alto = base - y(enDb(Math.abs(amp / a[0])) + db(f))
-      if (alto > 0.8) lista.push({ k: i + 1, x: px, alto })
+      const alto = base - y(enDb(Math.abs(amp / alta)) + db(f))
+      if (alto > 0.8) lista.push({ k, x: px, alto })
     })
     return { curva: trazar(filtro), barras: lista }
     // eslint-disable-next-line react-hooks/exhaustive-deps

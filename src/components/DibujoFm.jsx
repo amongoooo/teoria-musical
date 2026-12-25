@@ -42,10 +42,11 @@ function Barras({ r, cant, color, W, y, alto, chica }) {
  * UNA PAREJA de la FM dibujada (P3.8, theory/fm.js): arriba, la onda que suena; abajo, sus barras.
  *  - r, cant: la proporción y la cantidad · onPunto({ r | cant }): se arrastra el punto; `mover` = ['r'] (de lado), ['cant'] (arriba) o las dos
  *  - vivo(): la cantidad que se oye en este momento, o null · otra: { r, cant } de antes, punteado
- *  - chica: para tarjetas y respuestas
+ *  - lista: las proporciones por las que pasa el punto · llega: la cantidad a la que lo lleva su envolvente, en oro
+ *  - chica: para tarjetas y respuestas · baja: con menos alto (Sintetizador)
  */
-export default function DibujoFm({ r, cant, onPunto, mover = ['r', 'cant'], vivo, otra = null, color = 'var(--color-produccion)', chica = false }) {
-  const [W, H, medio, alto] = chica ? [120, 84, 25, 18] : [300, 196, 66, 34]
+export default function DibujoFm({ r, cant, onPunto, mover = ['r', 'cant'], vivo, otra = null, lista = PROPORCIONES, llega = null, color = 'var(--color-produccion)', chica = false, baja = false }) {
+  const [W, H, medio, alto] = chica ? [120, 84, 25, 18] : baja ? [300, 178, 58, 30] : [300, 196, 66, 34]
   const jala = useRef(null)
   const [viva, setViva] = useState(null)
   const leer = useRef(vivo)
@@ -66,14 +67,14 @@ export default function DibujoFm({ r, cant, onPunto, mover = ['r', 'cant'], vivo
   const trazo = useMemo(() => onda(r, ahora, W, medio, alto), [r, ahora, W, medio, alto])
 
   // El punto: de lado, la proporción; hacia arriba, la cantidad.
-  const [x0, x1, y0, y1] = [28, W - 28, 112, 24]
-  const lugar = Math.max(0, PROPORCIONES.indexOf(r))
-  const enX = (i) => x0 + (i / (PROPORCIONES.length - 1)) * (x1 - x0)
+  const [x0, x1, y0, y1] = [28, W - 28, baja ? 102 : 112, baja ? 20 : 24]
+  const lugar = Math.max(0, lista.indexOf(r))
+  const enX = (i) => x0 + (i / (lista.length - 1)) * (x1 - x0)
   const enY = (c) => y0 + c * (y1 - y0)
   const punto = [mover.includes('r') ? enX(lugar) : W / 2, enY(cant)]
   const llevar = (x, y) => {
     const n = {}
-    if (mover.includes('r')) n.r = PROPORCIONES[Math.round(entre((x - x0) / (x1 - x0)) * (PROPORCIONES.length - 1))]
+    if (mover.includes('r')) n.r = lista[Math.round(entre((x - x0) / (x1 - x0)) * (lista.length - 1))]
     if (mover.includes('cant')) n.cant = Math.round(entre((y - y0) / (y1 - y0)) * 100) / 100
     if ((n.r ?? r) !== r || (n.cant ?? cant) !== cant) onPunto(n)
   }
@@ -89,7 +90,7 @@ export default function DibujoFm({ r, cant, onPunto, mover = ['r', 'cant'], vivo
         'aria-label': mover.length > 1 ? 'Proporción y cantidad' : mover[0] === 'r' ? 'Proporción' : 'Cantidad',
         'aria-valuemin': 0,
         'aria-valuemax': 100,
-        'aria-valuenow': Math.round((mover.includes('cant') ? cant : lugar / (PROPORCIONES.length - 1)) * 100),
+        'aria-valuenow': Math.round((mover.includes('cant') ? cant : lugar / (lista.length - 1)) * 100),
         'aria-valuetext': `${nombre}, cantidad ${Math.round(cant * 100)} %`,
         style: { touchAction: mover.includes('cant') ? 'none' : 'pan-y' },
         onPointerDown: (e) => {
@@ -119,11 +120,17 @@ export default function DibujoFm({ r, cant, onPunto, mover = ['r', 'cant'], vivo
       <line x1="6" x2={W - 6} y1={medio} y2={medio} strokeWidth="1.2" style={{ stroke: 'var(--color-zinc-200)' }} />
       {otra && <path d={onda(otra.r, otra.cant, W, medio, alto)} fill="none" strokeWidth="2" strokeDasharray="4 5" style={{ stroke: 'var(--color-zinc-400)' }} />}
       <path d={trazo} data-trazo fill="none" strokeWidth={chica ? 2 : 3} strokeLinejoin="round" style={{ stroke: tinta(color) }} />
-      <Barras r={r} cant={ahora} color={color} W={W} y={chica ? H - 4 : H - 20} alto={chica ? 32 : 52} chica={chica} />
+      <Barras r={r} cant={ahora} color={color} W={W} y={chica ? H - 4 : H - 20} alto={chica ? 32 : baja ? 46 : 52} chica={chica} />
       {!chica && (
         <text x="10" y="18" className="font-dato" data-lugar style={{ fill: 'var(--color-zinc-900)', fontSize: 14, pointerEvents: 'none' }}>
           {nombre}
         </text>
+      )}
+      {llega !== null && (
+        <g data-llega={llega}>
+          <line x1={punto[0]} x2={punto[0]} y1={punto[1]} y2={enY(llega)} strokeWidth="2.5" strokeDasharray="4 4" style={{ stroke: 'var(--color-fijate)' }} />
+          <circle cx={punto[0]} cy={enY(llega)} r="5" style={{ fill: 'var(--color-fijate)' }} />
+        </g>
       )}
       {onPunto && (
         <g data-punto-fm transform={`translate(${punto[0].toFixed(1)} ${punto[1].toFixed(1)})`}>
