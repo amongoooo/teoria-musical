@@ -6,8 +6,8 @@
 //    guardar aparte, borrar, tope de 12 y recordar al volver; con la P3.5, la envolvente del filtro; con la P3.6, el LFO; con la P3.7,
 //    las tablas (y en `tablas`, que lo que suena es lo que se dibuja: quieta, con la envolvente y con el LFO); con la P3.8, la FM
 //    (y en `fm`, lo mismo con sus parejas); con la P3.9, el toque (y en `toque`, que la caída, el glide y la suciedad suenan como se
-//    dibujan en cualquier onda).
-// Uso: npm run dev -- --port 5199   y   node docs/pruebas/sintetizador.mjs [carpeta-de-capturas]   (SOLO=datos,audio,tablas,fm,toque,duo  SOLO=claro1: 16 partes, claro1…oscuro8; en paralelo, de 3 en 3)
+//    dibujan en cualquier onda); con la P3.13, la Macro y el Espacio.
+// Uso: npm run dev -- --port 5199   y   node docs/pruebas/sintetizador.mjs [carpeta-de-capturas]   (SOLO=datos,audio,tablas,fm,toque,duo  SOLO=claro1: 18 partes, claro1…oscuro9; en paralelo, de 3 en 3)
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
@@ -1011,6 +1011,7 @@ async function pantallas(tema, parte) {
     const abajo = await page.locator('[data-teclado]').evaluate((e) => e.getBoundingClientRect().bottom + scrollY)
     comprobar(r, 'el teclado sigue a la vista', abajo <= 765, abajo)
     const partidas = await page.locator('[data-pestana]').evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.clientHeight > 48).map((e) => e.innerText))
+    comprobar(r, 'la onda del toque se dibuja', await page.locator('[data-dibujo-onda="808"] [data-trazo]').evaluate((e) => e.getBBox().height > 20))
     comprobar(r, 'las cinco pestañas caben', partidas.length === 0 && (await page.locator('[data-pestana]').count()) === 5, partidas.join())
     comprobar(r, 'un Pluck no se llama 808', (await page.locator('[data-que]').textContent()) === '')
     const arrastrar = async (k, dx, dy) => {
@@ -1166,6 +1167,89 @@ async function pantallas(tema, parte) {
     await page.locator('[data-borrar]').click()
     await espera(400)
     comprobar(r, 'borrar el que acompaña: nadie', (await guardado()).fondo === null && (await page.locator('[data-acompana]').getAttribute('data-acompana')) === '')
+  } else if (parte === 9) {
+    // La P3.13: Macro y Espacio, dentro de Toque.
+    const HASTA = Object.fromEntries(['13.4', '13.5', '13.6', '13.7', '13.8', '13.9', '13.10'].map((id) => [id, { completada: true }]))
+    await abrir(null, { lecciones: HASTA, retos: {} })
+    await page.locator('[data-pestana="toque"]').click()
+    comprobar(r, 'sin la P3.13: ni Macro ni Espacio', !(await page.locator('[data-parte-toque]').count()) && (await page.locator('[data-perilla="golpe"]').count()) === 1)
+    const { macro, espacio, ...deAntes } = S.SONIDO.nube
+    await abrir({ actual: S.SONIDO.pluck, mios: [{ ...deAntes, id: 'viejo', nombre: 'De antes' }] }, { lecciones: { ...HASTA, '13.13': { completada: true } }, retos: {} })
+    const s = async () => (await guardado()).actual
+    const cadena = () =>
+      page.evaluate(async () => {
+        const { cadenaActual } = await import('/teoria-musical/src/audio/efectos.js')
+        return [cadenaActual('melodia')?.efectos.map((e) => +e.mezcla.toFixed(2)).join() ?? null, cadenaActual('acordes') && 'acordes']
+      })
+    const abajo = () => page.locator('[data-teclado]').evaluate((e) => e.getBoundingClientRect().bottom + scrollY)
+    const revisar = async (n) => {
+      await espera(300)
+      await cabe(n)
+      comprobar(r, `${n}: el teclado sigue a la vista`, (await abajo()) <= 765, await abajo())
+      const partidos = await page.locator('[data-parte-toque], [data-destino-macro], [data-riel] p').evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.clientHeight > 52).map((e) => e.innerText))
+      comprobar(r, `${n}: ningún texto se parte`, partidos.length === 0, partidos.join())
+      await foto(`sinte-${n}`)
+    }
+    const gira = async (sel, tecla) => {
+      await page.locator(sel).focus()
+      await page.keyboard.press(tecla)
+      await espera(80)
+    }
+    await page.locator('[data-pestana="toque"]').click()
+    const parteToque = (id) => page.locator(`[data-parte-toque="${id}"]`).click()
+    await parteToque('toque')
+    await revisar('toque-corto')
+    await parteToque('macro')
+    await revisar('macro-vacia')
+    // Seco: sin cadena, igual que antes.
+    await page.locator('[data-panel-play]').click()
+    await espera(300)
+    comprobar(r, 'seco: ningún efecto puesto', (await cadena()).every((x) => !x), await cadena())
+    const antes = await s()
+    for (const que of ['brillo', 'reverb', 'sucio']) await page.locator(`[data-destino-macro="${que}"]`).click()
+    const puestos = await s()
+    comprobar(r, 'poner rieles no cambia el sonido, y el cuarto no entra', Math.abs(puestos.filtro.corte - antes.filtro.corte) < 1 && puestos.espacio.reverb === 0 && puestos.toque.sucio === 0 && puestos.macro.valor === 0 && (await page.locator('[data-destino-macro="eco"]').isDisabled()), JSON.stringify(puestos.macro))
+    await revisar('macro')
+    await gira('[data-macro]', 'End')
+    const cien = await s()
+    comprobar(r, 'en 100: cada cosa en su orilla, y no deja de sonar', cien.espacio.reverb === 1 && cien.toque.sucio === 1 && cien.filtro.corte < 230 && (await page.locator('[data-panel-play][aria-pressed="true"]').count()) === 1, JSON.stringify([cien.espacio, cien.toque, cien.filtro]))
+    comprobar(r, 'la reverb entra mientras suena, solo en su canal', (await cadena()).join() === '0,0.62,', await cadena())
+    // Arrastrar un 100 cambia lo que se oye ahora.
+    const m = page.locator('[data-riel="reverb"] [data-manija="a"]')
+    const c = await m.boundingBox()
+    await page.mouse.move(c.x + 16, c.y + 16)
+    await page.mouse.down()
+    await page.mouse.move(c.x - 80, c.y + 16, { steps: 5 })
+    await page.mouse.up()
+    const menos = await s()
+    comprobar(r, 'arrastrar su 100 mueve el espacio', menos.espacio.reverb > 0.3 && menos.espacio.reverb < 0.8 && menos.macro.rieles.length === 3, JSON.stringify(menos.espacio))
+    await foto('sinte-macro-girada')
+    await parteToque('espacio')
+    await gira('[data-perilla="eco"] [role="slider"]', 'End')
+    await revisar('espacio')
+    comprobar(r, 'Eco entra con la reverb', (await cadena())[0].startsWith('0.5,') && (await s()).espacio.eco === 1, await cadena())
+    await page.locator('[data-panel-play]').click()
+    await page.keyboard.down('z')
+    await espera(100)
+    await page.keyboard.up('z')
+    comprobar(r, 'el teclado solo suena con su espacio', (await cadena())[0]?.startsWith('0.5,'), await cadena())
+    // Se guarda y vuelve; el de antes, seco.
+    await page.locator('[data-guardar]').click()
+    await espera(300)
+    await page.locator('[data-guardar-listo]').click()
+    await espera(300)
+    const mio = (await guardado()).mios.at(-1)
+    await page.locator('[data-sonido="viejo"]').click()
+    await espera(500)
+    comprobar(r, 'uno de antes suena seco y sin macro', (await cadena())[0] === null && (await s()).macro.rieles.length === 0, await cadena())
+    await page.locator(`[data-sonido="${mio.id}"]`).click()
+    await page.reload()
+    await page.waitForSelector('[data-teclado]')
+    comprobar(r, 'al volver, con su macro y su espacio', JSON.stringify((await guardado()).mios.at(-1)) === JSON.stringify(mio) && (await s()).macro.rieles.length === 3 && (await s()).espacio.eco === 1)
+    await page.keyboard.down('z')
+    await espera(150)
+    await page.keyboard.up('z')
+    comprobar(r, 'recién abierto, la primera tecla ya trae su espacio', (await cadena())[0]?.startsWith('0.5,'), await cadena())
   } else {
     await abrir()
     // Varios dedos (eventos táctiles de verdad) y deslizar.
@@ -1258,7 +1342,7 @@ async function pantallas(tema, parte) {
   await browser.close()
 }
 
-const partes = { datos, audio, tablas, fm, toque, duo, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5, 6, 7, 8].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, audio, tablas, fm, toque, duo, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map((p) => partes[p]().catch((e) => comprobar((resultados[p] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))

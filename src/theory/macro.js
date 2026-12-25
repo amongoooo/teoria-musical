@@ -17,10 +17,10 @@ const [ABAJO, OCTAVAS] = [220, 5.1]
 export const corteDe = (v) => ABAJO * 2 ** (OCTAVAS * v)
 export const brilloEn = (corte) => entre(Math.log2(corte / ABAJO) / OCTAVAS)
 
-/** Lo que una macro puede mover: su nombre, qué hay en cada orilla, dónde está (0–1) y cómo queda el sonido con otro valor. */
+/** Lo que una macro puede mover: su nombre, qué hay en cada orilla, dónde está (0–1) y cómo queda el sonido con otro valor. `corto` = como se llama en el Sintetizador, donde «Espacio» son la reverb y el eco. */
 export const DESTINOS = {
   brillo: { nombre: 'Brillo', lados: ['Oscuro', 'Claro'], en: (s) => brilloEn(s.filtro.corte), pone: (s, v) => ({ ...s, filtro: { ...s.filtro, corte: corteDe(v) } }) },
-  reverb: { nombre: 'Espacio', lados: ['Cerca', 'Lejos'], en: (s) => s.espacio.reverb, pone: (s, v) => ({ ...s, espacio: { ...s.espacio, reverb: v } }) },
+  reverb: { nombre: 'Espacio', corto: 'Reverb', lados: ['Cerca', 'Lejos'], en: (s) => s.espacio.reverb, pone: (s, v) => ({ ...s, espacio: { ...s.espacio, reverb: v } }) },
   sucio: { nombre: 'Suciedad', lados: ['Limpio', 'Sucio'], en: (s) => s.toque.sucio, pone: (s, v) => ({ ...s, toque: { ...s.toque, sucio: v } }) },
   eco: { nombre: 'Eco', lados: ['Nada', 'Mucho'], en: (s) => s.espacio.eco, pone: (s, v) => ({ ...s, espacio: { ...s.espacio, eco: v } }) },
   pico: { nombre: 'Pico', lados: ['Liso', 'Silba'], en: (s) => s.filtro.reso, pone: (s, v) => ({ ...s, filtro: { ...s.filtro, reso: v } }) },
@@ -40,11 +40,13 @@ export const enRiel = ({ de, a }, valor) => de + (a - de) * valor
 export const girar = (s, valor) => s.macro.rieles.reduce((x, r) => DESTINOS[r.que].pone(x, enRiel(r, valor)), { ...s, macro: { ...s.macro, valor } })
 /** El sonido con otros rieles, y la perilla donde estaba. */
 export const conRieles = (s, rieles) => girar({ ...s, macro: { ...s.macro, rieles } }, s.macro.valor)
-/** Un riel nuevo: sale de donde el sonido está ahora y va a la orilla más lejana. */
+/** Un riel nuevo: en 0, el sonido como está ahora; en 100, la orilla más lejana. */
 export function nuevoRiel(s, que) {
-  const v = DESTINOS[que].en(s)
-  return v < 0.5 ? { que, de: v, a: 1 } : { que, de: 0, a: v }
+  const de = DESTINOS[que].en(s)
+  return { que, de, a: de < 0.5 ? 1 : 0 }
 }
+/** El sonido con un riel más. El primero deja la perilla en 0: nada cambia hasta que la giras. */
+export const sumarRiel = (s, que) => conRieles(s.macro.rieles.length ? s : { ...s, macro: { ...s.macro, valor: 0 } }, [...s.macro.rieles, nuevoRiel(s, que)])
 
 /** Con todo arriba, todavía se entiende la nota. */
 const TOPE = { reverb: 0.62, eco: 0.5 }

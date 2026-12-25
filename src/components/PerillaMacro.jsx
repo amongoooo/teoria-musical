@@ -58,14 +58,15 @@ const MARCAS = { bien: [Check, 'text-bien-tinta', 'var(--color-bien-relleno)'], 
 
 /**
  * Los rieles de una macro: de dónde sale cada cosa (0, en contorno) y a dónde llega (100, llena); la rayita es donde va ahora.
+ *  - juntos: en un renglón cada uno, sin sus orillas (Sintetizador)
  *  - rieles: [{ que, de, a }] · valor: la perilla · onRiel(que, { de } | { a }) (sin ella, quietos) · marcas: { brillo: 'bien' | 'oro' | 'mal' }
  */
-export function Rieles({ rieles, valor, onRiel, marcas = {}, color }) {
-  return rieles.map((r) => <Riel key={r.que} riel={r} valor={valor} onMover={onRiel && ((n) => onRiel(r.que, n))} marca={marcas[r.que]} color={color} />)
+export function Rieles({ rieles, valor, onRiel, marcas = {}, color, juntos }) {
+  return rieles.map((r) => <Riel key={r.que} junto={juntos} riel={r} valor={valor} onMover={onRiel && ((n) => onRiel(r.que, n))} marca={marcas[r.que]} color={color} />)
 }
 
-function Riel({ riel, valor, onMover, marca, color }) {
-  const { nombre, lados } = DESTINOS[riel.que]
+function Riel({ riel, valor, onMover, marca, color, junto = false }) {
+  const { nombre, corto, lados } = DESTINOS[riel.que]
   const via = useRef(null)
   const cual = useRef(null)
   const [Icono, letra, suyo] = MARCAS[marca] ?? [null, '', null]
@@ -76,14 +77,14 @@ function Riel({ riel, valor, onMover, marca, color }) {
   }
   const pc = (x) => `${x * 100}%`
   return (
-    <div className="flex flex-col" data-riel={riel.que} data-marca={marca} data-de={Math.round(riel.de * 100)} data-a={Math.round(riel.a * 100)}>
-      <p className="grid grid-cols-[1fr_auto_1fr] items-center text-sm text-zinc-600">
-        <span>{lados[0]}</span>
+    <div className={junto ? 'grid select-none grid-cols-[5rem_1fr] items-center' : 'flex select-none flex-col'} data-riel={riel.que} data-marca={marca} data-de={Math.round(riel.de * 100)} data-a={Math.round(riel.a * 100)}>
+      <p className={junto ? '' : 'grid grid-cols-[1fr_auto_1fr] items-center text-sm text-zinc-600'}>
+        {!junto && <span>{lados[0]}</span>}
         <span className="flex items-center gap-1 text-base font-semibold text-zinc-900">
           {Icono && <Icono className={`size-4 ${letra}`} />}
-          {nombre}
+          {junto ? (corto ?? nombre) : nombre}
         </span>
-        <span className="text-right">{lados[1]}</span>
+        {!junto && <span className="text-right">{lados[1]}</span>}
       </p>
       <div
         className={`relative mx-4 h-11 ${onMover ? 'cursor-pointer touch-none' : ''}`}

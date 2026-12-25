@@ -20,15 +20,18 @@ const NEGRAS = [['C#', 1, 'KeyS'], ['D#', 2, 'KeyD'], ['F#', 4, 'KeyG'], ['G#', 
  *  - onda: con `dedo` (P3.10), subir el dedo sin soltar la hace temblar y brillar (en la computadora, la flecha ↑); la tecla ya no
  *    cambia al subir, solo de lado
  *  - tocarNota(nota): otra voz en lugar del sinte (un sample, P3.12; el mismo trato que `notaSostenida`) · marca: una nota con un punto de oro
+ *  - alTocar(): deja puestos los efectos con los que suena (P3.13); sin ella, suena seco
  *  - suenan: notas encendidas · ultima: ref con la última que se tocó · onGesto('toca' | 'liga' | 'sube' | 'suelta', cuánto)
  */
-export default function TecladoSinte({ octava, onda, suenan = NINGUNA, ultima, onGesto, tocarNota, marca }) {
+export default function TecladoSinte({ octava, onda, suenan = NINGUNA, ultima, onGesto, tocarNota, marca, alTocar }) {
   const dedos = useRef(new Map()) // dedo (o tecla) → { nota, voz, desde }
   const [abajo, setAbajo] = useState([])
   const ahora = useRef(onda)
   ahora.current = onda
   const suya = useRef(tocarNota)
   suya.current = tocarNota
+  const conEfectos = useRef(alTocar)
+  conEfectos.current = alTocar
   const gesto = useRef(onGesto)
   gesto.current = onGesto
   const estela = useRef(null)
@@ -84,7 +87,7 @@ export default function TecladoSinte({ octava, onda, suenan = NINGUNA, ultima, o
     }
     soltar(id)
     startAudio()
-    quitarCadenas()
+    ;(conEfectos.current ?? quitarCadenas)()
     soloCanales(null)
     const desde = tiempoAudio()
     dedos.current.set(id, { nota, voz: Object.assign(suya.current ? suya.current(nota) : notaSostenida(nota, ahora.current, 0.6), { nota }), desde })
