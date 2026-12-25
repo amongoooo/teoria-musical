@@ -19,7 +19,7 @@ const ORILLA = 12
 /** Lo que se pega al centro. */
 const IMAN = 0.06
 
-const GLIFOS = {
+export const GLIFOS = {
   bombo: <><circle r="6" /><circle r="1.2" /></>,
   melodia: <><path d="M-2 5V-6L5-7V3" /><circle cx="-4" cy="5" r="2" /><circle cx="3" cy="3.5" r="2" /></>,
   caja: <><ellipse cy="-3" rx="7" ry="3" /><path d="M-7-3V4C-7 8 7 8 7 4V-3" /></>,

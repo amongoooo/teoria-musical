@@ -1,4 +1,5 @@
 // Prueba rápida «¿Ya lo sabes?»: Producción 4 «Mezcla y máster» (módulo 15). 3 preguntas por lección (ver FORMATO.md).
+import { DIRECTO, EN_GRUPOS, loopMapa, mapa } from '../../theory/buses.js'
 import { enSitio, loopMezcla } from '../../theory/mezcla.js'
 
 const LEJOS = enSitio({ melodia: [0, 0.36] })
@@ -24,6 +25,35 @@ export default {
       opciones: ['Pasar uno a la derecha', 'Pasar el bombo a la derecha', 'Subir la guitarra', 'Bajar toda la mezcla'],
       correcta: 0,
       explicacion: 'Por cada cosa de un lado, algo que **pese parecido** del otro. El bombo sostiene desde el centro.',
+    },
+  ],
+  '15.2': [
+    {
+      pregunta: 'Un compás normal y otro igual, pero el **bombo** suena más fuerte. Su fader **no se movió**. **¿Qué pasó?**',
+      sonidos: [loopMapa(mapa(), { despues: mapa({ sale: { ...EN_GRUPOS, bombo: ['bateria', 'master'] } }), etiqueta: 'Antes y después' })],
+      opciones: ['Llega por dos caminos', 'Salió de su bus', 'Su bus bajó', 'Su envío sale antes del fader'],
+      correcta: 0,
+      explicacion: 'Va por el bus **y** directo al Máster: dos copias iguales suman **6 dB**.',
+    },
+    {
+      pregunta: 'La melodía baja hasta **desaparecer**, pero algo se queda. **¿De dónde sale su envío a la reverb?**',
+      sonidos: [
+        loopMapa(mapa({ sale: DIRECTO, manda: { melodia: 1.4 }, antes: true, cuarto: 'master' }), {
+          despues: mapa({ sale: DIRECTO, sube: { melodia: -40 }, manda: { melodia: 1.4 }, antes: true, cuarto: 'master' }),
+          cual: ['bombo', 'melodia'],
+          etiqueta: 'Antes y después',
+        }),
+      ],
+      opciones: ['Antes del fader', 'Después del fader'],
+      correcta: 0,
+      mezcla: { envio: { id: 'melodia', antes: true } },
+      explicacion: 'Si la reverb se queda, la copia sale **antes** del fader. Después, se habría ido con ella.',
+    },
+    {
+      pregunta: 'La batería entera suena a sonidos sueltos. **¿Dónde pones un compresor suave?**',
+      opciones: ['En el bus de batería', 'En cada canal', 'Solo en el bombo', 'En el envío de la reverb'],
+      correcta: 0,
+      explicacion: 'En el bus escucha **la suma** y mueve a todos juntos.',
     },
   ],
 }

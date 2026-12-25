@@ -8,9 +8,10 @@ import { useAvisarRonda } from './rondaActual.js'
  *  - falla(ronda): null si está bien, o el nombre de lo que falla
  *  - aviso(falla, ronda): [título, texto] en oro · respuesta(resultado, ronda): [título, texto]
  *  - resolver(ronda): pone la respuesta (tras el 2.º error) · pasar(ronda): prepara la siguiente
+ *  - unico: un solo intento (dos opciones)
  * Devuelve { r, ronda, aviso, resultado, limpiar }.
  */
-export function useJuicio({ rondas, listo, ayuda, setAccion, siguiente, completar, fallo, ...funciones }) {
+export function useJuicio({ rondas, listo, ayuda, unico = false, setAccion, siguiente, completar, fallo, ...funciones }) {
   const [r, setR] = useState(0)
   useAvisarRonda(r)
   const [aviso, setAviso] = useState(null)
@@ -52,7 +53,7 @@ export function useJuicio({ rondas, listo, ayuda, setAccion, siguiente, completa
       onClick: () => {
         const falla = f.current.falla(ronda)
         setIntentos(intentos + 1)
-        if (falla && intentos === 0) return setAviso(falla)
+        if (falla && intentos === 0 && !unico) return setAviso(falla)
         setAviso(null)
         if (falla) {
           fallo?.(r)
@@ -61,7 +62,7 @@ export function useJuicio({ rondas, listo, ayuda, setAccion, siguiente, completa
         setResultado(falla ? 'rojo' : 'bien')
       },
     })
-  }, [r, ronda, rondas, aviso, intentos, resultado, aciertos, listo, ayuda, setAccion, siguiente, completar, fallo])
+  }, [r, ronda, rondas, aviso, intentos, resultado, aciertos, listo, ayuda, unico, setAccion, siguiente, completar, fallo])
 
   return { r, ronda, aviso, resultado, limpiar: () => setAviso(null) }
 }

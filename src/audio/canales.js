@@ -23,9 +23,12 @@ function crear(id) {
   const entrada = new Tone.Gain()
   const salida = new Tone.Gain()
   const fader = new Tone.Gain(solos && !solos.includes(id) ? 0 : 1).toDestination()
+  // De aquí salen las copias (audio/efectos.js → ponerBus): de `salida` o, con una mezcla puesta, después de su volumen.
+  const copia = new Tone.Gain()
   entrada.connect(salida)
   salida.connect(fader)
-  const c = { id, entrada, salida, fader }
+  salida.connect(copia)
+  const c = { id, entrada, salida, fader, copia }
   canales.set(id, c)
   if (mezcla?.canales[id]) conectarMezcla(c, mezcla.canales[id])
   return c
@@ -42,12 +45,15 @@ export const canal = (id) => obtener(id).entrada
 /** Lo que suena del canal tras sus efectos (antes del fader): para medirlo o escucharlo desde otro canal. */
 export const salidaCanal = (id) => obtener(id).salida
 
+/** De donde un canal manda su copia: después de su fader (con una mezcla puesta, P4.2) o, con `antes`, antes. */
+export const copiaCanal = (id, antes = false) => (antes ? obtener(id).salida : obtener(id).copia)
+
 /**
- * El punto del canal donde se mete una cadena de efectos (audio/efectos.js): { desde, hacia, restaurar }. La cadena
+ * El punto del canal (o del bus) donde se mete una cadena de efectos (audio/efectos.js): { desde, hacia, restaurar }. La cadena
  * desconecta `desde`, se pone entre `desde` y `hacia` y, al quitarla, `restaurar()` vuelve a unirlos.
  */
 export function puntoCanal(id) {
-  const { entrada, salida } = obtener(id)
+  const { entrada, salida } = BUSES.includes(id) ? obtenerBus(id) : obtener(id)
   return {
     desde: entrada,
     hacia: salida,
@@ -96,7 +102,41 @@ function haciaMezcla() {
   }
   return salidaMezcla.entra
 }
-function conectarMezcla(c, { db, lado }, t = Tone.immediate()) {
+// LOS BUSES (P4.2 «Buses y envíos»; propuesta aprobada: https://claude.ai/artifact/2SQ9ecR3eNy8i99o3E9D4o): en una mezcla, un
+// canal puede ir al Máster o a un bus (`a`: ['bateria']; con dos caminos, suena dos veces). Cada bus tiene su fader y sus
+// efectos (`ponerCadena(efectos, { canal: 'bateria' })`).
+export const BUSES = ['bateria', 'musica']
+const buses = new Map()
+function obtenerBus(id) {
+  if (!buses.has(id)) {
+    const [entrada, salida, fader] = [new Tone.Gain(), new Tone.Gain(), new Tone.Gain()]
+    entrada.connect(salida)
+    salida.connect(fader)
+    Tone.connect(fader, haciaMezcla())
+    buses.set(id, { entrada, salida, fader })
+  }
+  return buses.get(id)
+}
+/** Por dónde se entra a un destino: 'master' o un bus. */
+export const entradaDe = (id) => (BUSES.includes(id) ? obtenerBus(id).entrada : haciaMezcla())
+const AL_MASTER = ['master']
+const deBus = (db) => (db <= -40 ? 0 : 10 ** (db / 20))
+/** Abre los caminos de un canal y cierra los demás. */
+function rutear(c, destinos, t) {
+  for (const d of new Set([...destinos, ...Object.keys(c.rutas)])) {
+    const abre = destinos.includes(d)
+    if (!c.rutas[d]) {
+      c.rutas[d] = Tone.getContext().createGain()
+      c.rutas[d].gain.value = 0
+      c.pan.connect(c.rutas[d])
+      Tone.connect(c.rutas[d], entradaDe(d))
+    }
+    c.rutas[d].gain.setTargetAtTime(abre ? 1 : 0, t, 0.015)
+  }
+}
+const soltarRutas = (c) => Object.values(c.rutas ?? {}).forEach((g) => g.disconnect())
+
+function conectarMezcla(c, { db, lado, a = AL_MASTER }, t = Tone.immediate()) {
   const { id } = c
   c.nivel = Tone.getContext().createGain()
   c.pan = Tone.getContext().createStereoPanner()
@@ -108,7 +148,14 @@ function conectarMezcla(c, { db, lado }, t = Tone.immediate()) {
   c.fader.disconnect()
   Tone.connect(c.fader, c.nivel)
   Tone.connect(c.nivel, c.pan)
-  Tone.connect(c.pan, haciaMezcla())
+  c.rutas = {}
+  for (const d of a) {
+    c.rutas[d] = Tone.getContext().createGain()
+    c.pan.connect(c.rutas[d])
+    Tone.connect(c.rutas[d], entradaDe(d))
+  }
+  c.salida.disconnect(c.copia)
+  Tone.connect(c.pan, c.copia)
 }
 /** Lo que pierden al hacerse mono (dB): su ruido es estéreo, distinto en cada lado. Medido con Tone.Offline. */
 const POR_MONO = { hats: 3, caja: 1.9 }
@@ -116,30 +163,40 @@ const POR_MONO = { hats: 3, caja: 1.9 }
 const aGanancia = (id, db) => (db <= -80 ? 0 : Math.SQRT2 * 10 ** ((db + (POR_MONO[id] ?? 0)) / 20))
 
 /**
- * Pone una mezcla: { canal: { db, lado (−1 … 1) } } (o null para quitarla). Devuelve { mover(canales, en), quitar() }: `mover`
- * la cambia sin cortes (`en` = dentro de cuántos segundos) y `quitar` no toca la que otro sonido haya puesto después.
+ * Pone una mezcla: { canal: { db, lado (−1 … 1), a: ['master'] } } (o null para quitarla); `losBuses` = los dB de sus faders
+ * { bateria: −6 } (−40 = nada). Devuelve { mover(canales, en, losBuses), quitar() }: `mover` la cambia sin cortes (`en` = dentro de cuántos segundos) y `quitar` no toca la que otro sonido haya puesto después.
  */
-export function ponerMezcla(nuevos) {
+export function ponerMezcla(nuevos, losBuses = {}) {
   for (const c of canales.values()) {
     if (!c.pan) continue
     c.fader.disconnect()
     c.nivel.disconnect()
     c.pan.disconnect()
-    c.nivel = c.pan = null
+    soltarRutas(c)
+    c.nivel = c.pan = c.rutas = null
     c.fader.toDestination()
+    c.salida.connect(c.copia)
   }
   mezcla = null
   if (!nuevos) return null
+  for (const id of new Set([...buses.keys(), ...Object.keys(losBuses)])) {
+    const { gain } = obtenerBus(id).fader
+    gain.cancelScheduledValues(Tone.immediate())
+    gain.setValueAtTime(deBus(losBuses[id] ?? 0), Tone.immediate())
+  }
   const yo = {
     canales: { ...nuevos },
-    mover(otros, en = 0) {
+    mover(otros, en = 0, faders = {}) {
       if (mezcla !== yo) return
       const venian = yo.canales
       yo.canales = { ...venian, ...otros }
       const t = Tone.immediate() + en
-      for (const [id, { db, lado }] of Object.entries(otros)) {
-        if (venian[id]?.db === db && venian[id].lado === lado) continue
+      for (const [id, db] of Object.entries(faders)) obtenerBus(id).fader.gain.setTargetAtTime(deBus(db), t, 0.015)
+      for (const [id, { db, lado, a = AL_MASTER }] of Object.entries(otros)) {
+        const era = venian[id]
         const c = obtener(id)
+        if (String(era?.a ?? AL_MASTER) !== String(a)) rutear(c, a, t)
+        if (era?.db === db && era.lado === lado) continue
         c.nivel.gain.setTargetAtTime(aGanancia(id, db), t, 0.015)
         c.pan.pan.setTargetAtTime(lado, t, 0.015)
       }

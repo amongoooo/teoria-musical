@@ -177,6 +177,8 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S43** | Retrato hablado | Cuatro cartas: de qué está hecho, cómo entra y se va, qué tan claro es y qué se mueve. Tocar una la cambia. Explorar no puntúa; armar el sonido que se oye, sí (con `una`, solo se puede cambiar una carta). | P3.13 |
 | **S44** | Tu perilla | Una perilla grande mueve hasta tres cosas; cada una lleva en su línea su 0 y su 100, que se arrastran. Que la perilla cuente algo puntúa. | P3.13 |
 | **S45** | El escenario | Cada sonido es una bolita en un piso: de lado a lado, el paneo; hacia ti, el volumen. Explorar, armar de uno en uno y mezclar libre no puntúan; arreglar una mezcla y poner un sonido donde sonaba, sí. | P4.1 |
+| **S46** | El mapa | Los sonidos arriba, los buses en medio y el Máster abajo, unidos por cables que laten con cada golpe. Se arrastra un cable, o se toca un sonido y luego su destino: el cable se muda. Explorar y armar el tuyo no puntúan; juntar un grupo y arreglar un camino, sí. | P4.2 |
+| **S47** | ¿Antes o después del fader? | Se baja el fader de un sonido y se oye si su reverb se va o se queda. Dos respuestas y un solo intento. Puntúa. | P4.2 |
 | **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 
