@@ -2,9 +2,10 @@
 // claro y oscuro:
 //  - node: código, catálogo, banco, códigos de los pasos, código de tu camino, las cuentas del kit y la práctica;
 //  - audio (Tone.Offline): cada golpe dura lo que se dibuja, el volumen de la batería de siempre, el tono contra el 808 y las bandas de S49;
-//  - los 15 pasos y el reto sin errores ni scroll de lado; S48 en sus cuatro usos, S49 y la práctica jugada.
-// Uso: npm run dev -- --port 5199   y   node docs/pruebas/bateria.mjs [carpeta-de-capturas]   (SOLO=datos,audio  SOLO=claro1…oscuro4)
+//  - los 15 pasos y el reto sin errores ni scroll de lado; S48 en sus cuatro usos, S49, la práctica jugada y «Golpes» en la Caja de ritmos.
+// Uso: npm run dev -- --port 5199   y   node docs/pruebas/bateria.mjs [carpeta-de-capturas]   (SOLO=datos,audio,caja  SOLO=claro1…oscuro5)
 import { createRequire } from 'node:module'
+import { renderGolpes } from './render-golpes-caja.mjs'
 import { renderKit } from './render-kit.mjs'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
@@ -64,6 +65,27 @@ async function datos() {
   comprobar(r, 'Mezcla: salen las cinco y cambia un solo sonido', !raros.length && salieron.size === 5, `${raros.slice(0, 4)} ${salieron.size}`)
   const largo = [1, 2, 3, 4, 5].map((d) => K.kitCon('bombo-largo', d).bombo.cola)
   comprobar(r, 'Mezcla: aun en lo más difícil el bombo pisa a la caja', largo.every((c, i) => c > K.hueco('bombo') * (15 / 92) * 0.9 && (!i || c < largo[i - 1])), largo.map((x) => x.toFixed(2)).join())
+  const una = { golpe: 0.8, cola: 0.4, semis: -3 }
+  comprobar(r, 'Caja: solo se guarda lo que se movió', K.limpiarGolpes(undefined) === null && K.limpiarGolpes(K.GOLPES_CAJA) === null && JSON.stringify(K.limpiarGolpes({ ...K.GOLPES_CAJA, kick: una, snare: { golpe: 9 }, x: una })) === JSON.stringify({ kick: una }))
+}
+
+/** La Caja de ritmos: los golpes calculados contra los de siempre. */
+async function audioCaja() {
+  const r = (resultados.caja = {})
+  const browser = await chromium.launch()
+  const page = await browser.newPage()
+  const filas = Object.keys(K.GOLPES_CAJA)
+  const d = K.GOLPES_CAJA
+  const casos = [...filas.flatMap((fila) => [{ fila }, { fila, forma: d[fila] }]), ...filas.flatMap((fila) => [{ fila, forma: { ...d[fila], cola: 0.45 } }, { fila, forma: { ...d[fila], semis: 5 } }]), { fila: 'ohat', forma: { ...d.ohat, cola: 0.6 }, luego: 0.2 }]
+  const m = await renderGolpes(page, BASE, casos)
+  filas.forEach((f, i) => {
+    const [antes, igual] = [m[2 * i], m[2 * i + 1]]
+    comprobar(r, `${f}: en su sitio suena como siempre (${antes.rms.toFixed(1)} y ${igual.rms.toFixed(1)} dB; ${antes.cae} y ${igual.cae} s)`, Math.abs(antes.rms - igual.rms) < 2 && Math.abs(antes.cae - igual.cae) <= 0.04)
+    const [larga, aguda] = [m[2 * (filas.length + i)], m[2 * (filas.length + i) + 1]]
+    comprobar(r, `${f}: se alarga (${larga.cae} s) y cambia de tono`, larga.cae > 0.3 && larga.pico < 1 && aguda.pico < 1 && aguda.pico !== igual.pico)
+  })
+  comprobar(r, `el hat cerrado calla al abierto (${m.at(-1).cae} s)`, m.at(-1).cae <= 0.24)
+  await browser.close()
 }
 
 async function audio() {
@@ -244,6 +266,51 @@ async function pantallas(tema, parte) {
     await page.locator('[data-fader="bombo"]').fill('-3')
     comprobar(r, 'tu batería: en su lugar', /en su lugar/.test(await info()) && (await page.locator('[data-fader="bombo"]').inputValue()) === '-3', await info())
     await foto('15.3-tuya')
+  } else if (parte === 5) {
+    const abrir = async (lecciones, caja) => {
+      await preparar({ lecciones: { '12.1': { completada: true }, '15.1': { completada: true }, ...lecciones }, retos: {} })
+      await page.evaluate((x) => localStorage.setItem('teoria-musical:caja:v1', JSON.stringify(x)), caja)
+      await page.goto(BASE + '#/caja')
+      await page.reload()
+      await espera(700)
+    }
+    const guardado = () => page.evaluate(() => JSON.parse(localStorage.getItem('teoria-musical:caja:v1')).golpes)
+    const PATRON = { patron: { kick: [0, 7, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] }, bpm: 90, swing: 0 }
+    const vista = (v) => page.locator(`[data-ab="${v}"]`)
+    await abrir({}, PATRON)
+    comprobar(r, 'Caja: sin la P4.3 no sale', (await vista('golpes').count()) === 0 && (await vista('mezcla').count()) === 1)
+    await abrir({ '15.3': { completada: true } }, PATRON)
+    await vista('golpes').click()
+    await espera(300)
+    comprobar(r, 'Caja: un punto por fila con golpes', (await page.locator('[data-punto]').evaluateAll((l) => l.map((e) => e.dataset.punto).join())) === 'kick,snare,hat' && (await guardado()) === null)
+    await foto('caja-golpes')
+    await llevar('kick', 0.8, 0.6, 90)
+    const g = await guardado()
+    comprobar(r, 'Caja: mover enciende el ritmo y guarda solo esa fila', Object.keys(g).join() === 'kick' && Math.abs(g.kick.cola - 0.6) < 0.03 && (await page.locator('[data-rack="sonando"]').count()) === 1, JSON.stringify(g))
+    await page.locator('[data-perilla="tono"]').getByRole('slider').focus()
+    for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowUp')
+    comprobar(r, 'Caja: el tono llega a 5 semitonos', (await guardado()).kick.semis === 5, JSON.stringify(await guardado()))
+    await fila('hat').focus()
+    await page.keyboard.press('ArrowRight')
+    comprobar(r, 'Caja: cada fila con su tono', (await page.locator('[data-perilla="tono"]').getAttribute('data-valor')) === '50' && (await guardado()).hat.semis === 0)
+    await espera(500)
+    await foto('caja-golpes-movidos')
+    await vista('pasos').click()
+    comprobar(r, 'Caja: cambiar de vista no lo para', (await page.locator('[data-rack="sonando"]').count()) === 1)
+    await page.reload()
+    await espera(700)
+    await vista('golpes').click()
+    comprobar(r, 'Caja: al volver siguen ahí', (await forma('kick'))[0] === 0.8 && (await page.locator('[data-golpes-caja="movidos"]').count()) === 1)
+    await page.locator('[data-golpes-inicio]').click()
+    comprobar(r, 'Caja: «Como estaban» los regresa', (await guardado()) === null)
+    await abrir({ '15.3': { completada: true } }, { ...PATRON, patron: { kick: [0, 6], clap: [4], snare: [12], hat: [0, 2, 4, 6], ohat: [10], tom: [14], cencerro: [3, 9] }, golpes: { tom: { golpe: 1, cola: 0.5, semis: -4 } } })
+    await vista('golpes').click()
+    await espera(300)
+    const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
+    comprobar(r, 'Caja: caben las siete, sin scroll de lado', (await page.locator('[data-punto]').count()) === 7 && ancho <= 376, String(ancho))
+    await foto('caja-golpes-siete')
+    await page.locator('[data-inicio="house"]').click()
+    comprobar(r, 'Caja: otro ritmo empieza limpio', (await guardado()) === null)
   } else {
     await irAlPaso(8)
     const version = (l) => page.locator(`[data-version="${l}"]`)
@@ -301,7 +368,7 @@ async function pantallas(tema, parte) {
   await browser.close()
 }
 
-const partes = { datos, audio, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, audio, caja: audioCaja, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map((p) => partes[p]().catch((e) => comprobar((resultados[p] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))

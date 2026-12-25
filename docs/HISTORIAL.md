@@ -1284,3 +1284,12 @@ Propuesta aprobada: https://claude.ai/artifact/V5dY5qkyF4PobZXUH9u8Cq («todo co
 - **Medido**: cada sonido queda al volumen del de siempre (menos de 1,5 dB de diferencia); la cola calla donde se dibuja; el bombo largo medio tono arriba tiembla con el 808 y el afinado no; las barras de «Solo engaña» son las que suenan (`BANDAS_SOLO`; la prueba las vuelve a medir).
 - **Mezcla, nivel 7** «¿Qué le pasa a la batería?»: el bombo no se calla, la caja no pega, la caja sin cuerpo, los hats pican o está bien. Con más dificultad se nota menos, pero el problema siempre está.
 - **Pruebas**: `docs/pruebas/bateria.mjs` (cuentas, audio con Tone.Offline y 375 px claro y oscuro, en 10 partes; `render-kit.mjs` = su render). No se comprobó de oído ni en un teléfono de verdad, y OUT y Cut / Cut by salen del manual de FL Studio.
+
+## Golpes en la Caja de ritmos (P4.3, segunda entrega; 2026-12-25)
+
+- **Pasos · Mezcla · Golpes**: la vista sale al terminar la P4.3. El dibujo de la lección (`Golpes.jsx`, con `voces` y `colas`) con tu patrón y a tu tempo; un punto por fila que tenga golpes y una perilla **Tono** (hasta 5 semitonos). Con más de cuatro filas, más bajitas. Desde los nombres, la página se desliza.
+- **Audio** (`golpeCaja` de `audio/golpes.js`): los siete sonidos de `audio/bateria.js`, calculados sin apagarse para poder alargarlos. Solo suena así la fila que se movió; las demás no cambian. El hat cerrado sigue callando al abierto, moldeado o no.
+- **Medido**: en su sitio, cada uno queda a menos de 2 dB del de siempre y dura lo mismo.
+- **Sin aviso en oro**: en la Caja que algo se encime es decisión de quien la usa.
+- **Guardado**: `golpes` en `teoria-musical:caja:v1`, con el ritmo; «Como estaban» los quita, y otro género o break empieza sin ellos.
+- **Pruebas**: `docs/pruebas/bateria.mjs`, partes `caja` y 5 (`render-golpes-caja.mjs` = su render). No se comprobó de oído ni en un teléfono de verdad.

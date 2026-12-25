@@ -158,3 +158,24 @@ export function kitCon(mal, dif = 1) {
     ),
   )
 }
+
+// ---------------------------------------------------------------------------
+// Los golpes de la Caja de ritmos (2.ª entrega): por cada fila, { golpe, cola, semis }. Lo que no se mueve no está, y suena como siempre.
+// ---------------------------------------------------------------------------
+/** Cómo suena cada fila si nadie la mueve: con el golpe al medio y la cola que tiene en audio/bateria.js (s, hasta −30 dB). */
+export const GOLPES_CAJA = Object.fromEntries(
+  Object.entries({ kick: 0.2, clap: 0.075, snare: 0.1, hat: 0.03, ohat: 0.18, tom: 0.085, cencerro: 0.11 }).map(([f, cola]) => [f, { golpe: 0.5, cola, semis: 0 }]),
+)
+export const SEMIS_MAX = 5
+export const COLAS_CAJA = Object.fromEntries(Object.keys(GOLPES_CAJA).map((f) => [f, [0.015, f === 'hat' ? COLA_MAX.hats : COLA_MAX.bombo]]))
+/** Unos golpes guardados, revisados; null si no hay ninguno movido o están rotos. */
+export function limpiarGolpes(g) {
+  if (!g || typeof g !== 'object') return null
+  const en = (v, a, b) => Number.isFinite(v) && v >= a && v <= b
+  const bien = Object.entries(GOLPES_CAJA).flatMap(([f, d]) => {
+    const x = g[f]
+    if (!x || !en(x.golpe, 0, 1) || !en(x.cola, ...COLAS_CAJA[f]) || !en(x.semis, -SEMIS_MAX, SEMIS_MAX)) return []
+    return Object.keys(d).some((c) => x[c] !== d[c]) ? [[f, { golpe: x.golpe, cola: x.cola, semis: x.semis }]] : []
+  })
+  return bien.length ? Object.fromEntries(bien) : null
+}

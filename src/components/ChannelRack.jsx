@@ -27,6 +27,7 @@ import Perilla from './Perilla.jsx'
  *  - extra: algo más en la barra de arriba (el tempo de la Caja de ritmos)
  *  - api: ref que recibe { empezar, sonando } (para arrancar el bucle desde fuera, p. ej. al elegir un género)
  *  - enLugar: lo que se ve en vez de los pasos, sin parar el bucle (el escenario de la Caja, P4.1)
+ *  - formas: { kick: { golpe, cola, semis } } = las filas moldeadas (P4.3, theory/kit.js); las demás suenan como siempre
  *  - swing (0–1) / onSwing: la PERILLA de Swing (árbol de géneros): retrasa los pasos impares, como la de FL. Con
  *      `swing` numérico se ve la perilla; sin `onSwing`, solo enseña el valor (el del género).
  *  - pinceles: true = el PINCEL de la P1.3 encima de las filas (Golpe · Suave · ×2 · ×3; theory/rack.js → PINCELES):
@@ -35,15 +36,15 @@ import Perilla from './Perilla.jsx'
  *  - bajo808 / saturado808: la línea de 808 de un género (P1.4: reggaetón, phonk) que suena con el bucle; no tiene fila
  *      (el 808 se escribe en el Piano roll, como en FL Studio).
  */
-export default function ChannelRack({ filas, patron, onCambio, fijas = [], mudas = [], onMudas, bpm = 90, color = 'var(--color-produccion)', guia = null, marcas = null, alPaso, extra = null, api = null, swing = null, onSwing, pinceles = false, bajo808 = null, saturado808 = false, enLugar = null }) {
+export default function ChannelRack({ filas, patron, onCambio, fijas = [], mudas = [], onMudas, bpm = 90, color = 'var(--color-produccion)', guia = null, marcas = null, alPaso, extra = null, api = null, swing = null, onSwing, pinceles = false, bajo808 = null, saturado808 = false, enLugar = null, formas = null }) {
   const [sonando, setSonando] = useState(false)
   const [pincel, setPincel] = useState(1)
   const pincelActivo = pinceles ? pincel : 1
   const [cabezal, setCabezal] = useState(null)
   const bucle = useRef(null)
   const reloj = useRef(0)
-  const actual = useRef({ patron, mudas, filas, alPaso, swing, bajo808, saturado808 })
-  actual.current = { patron, mudas, filas, alPaso, swing, bajo808, saturado808 }
+  const actual = useRef({})
+  actual.current = { patron, mudas, filas, alPaso, swing, bajo808, saturado808, formas }
   const editable = Boolean(onCambio)
 
   const parar = () => bucle.current?.parar()
@@ -57,8 +58,8 @@ export default function ChannelRack({ filas, patron, onCambio, fijas = [], mudas
     cancelAnimationFrame(reloj.current)
     const b = bucleRack(
       (p) => {
-        const { patron: pa, mudas: mu, filas: fi, bajo808: b8, saturado808: sat } = actual.current
-        const golpes = fi.filter((f) => !mu.includes(f)).flatMap((f) => golpesPaso(pa, f, p).map((g) => ({ nota: f, ...g })))
+        const { patron: pa, mudas: mu, filas: fi, bajo808: b8, saturado808: sat, formas: fo } = actual.current
+        const golpes = fi.filter((f) => !mu.includes(f)).flatMap((f) => golpesPaso(pa, f, p).map((g) => ({ nota: f, ...g, ...(fo?.[f] ? { inst: 'golpeCaja', forma: fo[f] } : {}) })))
         // El 808 del género (sin fila): sus notas, con su duración en segundos.
         for (const n of b8 ?? []) {
           if (n.paso === p) golpes.push({ nota: n.nota, velocity: 0.9, inst: '808', slide: n.slide, saturado: sat, duracion: (60 / bpm / POR_TIEMPO) * n.pasos * 0.95 })
@@ -121,7 +122,7 @@ export default function ChannelRack({ filas, patron, onCambio, fijas = [], mudas
   // Lo que suena al poner un paso con el rack parado (un roll, con sus golpes a su tempo).
   const escucharPaso = (fila, lista) => {
     const casilla = (60 / bpm / POR_TIEMPO) * 1000
-    lista.forEach((g, i) => (i ? setTimeout(() => golpeAhora(fila, g.velocity), g.dentro * casilla) : golpeAhora(fila, g.velocity)))
+    lista.forEach((g, i) => (i ? setTimeout(() => golpeAhora(fila, g.velocity, formas?.[fila]), g.dentro * casilla) : golpeAhora(fila, g.velocity, formas?.[fila])))
   }
   const valorDe = (fila, p) => (tipoDe(actual.current.patron, fila, p) === pincelActivo ? null : pincelActivo)
   const onDown = (fila) => (e) => {

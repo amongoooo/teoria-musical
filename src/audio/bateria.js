@@ -60,6 +60,15 @@ function crearKit() {
   return { kick, snare, cuerpo, hat, ohat, clap, click, tom: crearTom(), toque: crearTom(), cencerro: envCencerro }
 }
 
+/** El hat cerrado corta al abierto (el que suene en ese momento). */
+export function callarHatAbierto(t) {
+  try {
+    kit?.ohat.triggerRelease(t)
+  } catch {
+    // no había hat abierto sonando
+  }
+}
+
 /** Toca un golpe de batería en el instante `t` (tiempo del contexto de audio). */
 export function golpe(nombre, t, velocity = 0.8) {
   if (!kit) kit = crearKit()
@@ -72,12 +81,7 @@ export function golpe(nombre, t, velocity = 0.8) {
       kit.cuerpo.triggerAttackRelease('G2', 0.08, t, v)
     } else if (nombre === 'hat') {
       kit.hat.triggerAttackRelease(0.04, t, v)
-      // El cerrado corta al abierto (el que suene en ese momento).
-      try {
-        kit.ohat.triggerRelease(t)
-      } catch {
-        // no había hat abierto sonando
-      }
+      callarHatAbierto(t)
     } else if (nombre === 'ohat') kit.ohat.triggerAttackRelease(0.3, t, v)
     else if (nombre === 'clap') kit.clap.triggerAttackRelease(0.1, t, v)
     else if (nombre === 'click') kit.click.triggerAttackRelease(v >= 0.9 ? 'E6' : 'A5', 0.04, t, v)

@@ -106,6 +106,8 @@ export function lejosDe([x, y], [mx, my]) {
 // ---------------------------------------------------------------------------
 const FILAS_DE = { bombo: ['kick'], caja: ['clap', 'snare'], hats: ['hat', 'ohat'], perc: ['tom', 'cencerro'] }
 export const CANALES_CAJA = Object.keys(FILAS_DE)
+/** El canal de cada fila: { kick: 'bombo', … }. */
+export const CANAL_DE = Object.fromEntries(Object.entries(FILAS_DE).flatMap(([canal, filas]) => filas.map((f) => [f, canal])))
 /** Todos en medio, cada uno a su distancia: así suena la Caja sin mezcla. */
 export const MEZCLA_CAJA = Object.fromEntries(CANALES_CAJA.map((id) => [id, [0, EN_ESCENA[id].sitio[1]]]))
 /** Los pasos en que suena cada canal de un patrón: { bombo: [0, 7] }; solo los que tienen golpes. */
