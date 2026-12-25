@@ -36,9 +36,10 @@ const FLECHAS = { ArrowUp: [0, -1 / 30], ArrowDown: [0, 1 / 30], ArrowLeft: [-0.
  *  - mezcla { id: [x, y] } · onMover(id, [x, y]) (sin él, quieto) · mueve: solo este sonido se agarra (los demás, atenuados)
  *  - marcas { id: 'oro' | 'bien' | 'mal' } · busca: el sonido con «?» (suena el original y no se dice dónde está)
  *  - barra: lo que pesa cada lado, junto a ti (en oro si se ladea) · donde(): la vuelta que suena (0 … 1): laten los que tocan
+ *  - elegido: el que tiene un aro oscuro · onElegir(id): al tocarlo (la Caja de ritmos)
  *  - golpes { id: [casillas] } y `casillas` = el patrón que late (el del beat de la mezcla si no se da)
  */
-export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, barra = true, donde, golpes = GOLPES, casillas = PASOS_MEZCLA }) {
+export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, barra = true, donde, golpes = GOLPES, casillas = PASOS_MEZCLA, elegido, onElegir }) {
   const svg = useRef(null)
   const halos = useRef({})
   const agarra = useRef(null)
@@ -86,6 +87,7 @@ export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, 
     const [cx, cy] = enPantalla(mezcla[cerca[1]])
     agarra.current = { id: cerca[1], dx: cx - x, dy: cy - y }
     e.currentTarget.setPointerCapture(e.pointerId)
+    onElegir?.(cerca[1])
   }
   const arrastrar = (e) => {
     const a = agarra.current
@@ -143,6 +145,8 @@ export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, 
               data-sonido={id}
               data-marca={marcas[id]}
               data-en={mezcla[id].join(',')}
+              data-elegido={elegido === id || undefined}
+              onFocus={() => onElegir?.(id)}
               onKeyDown={(e) => {
                 const f = FLECHAS[e.key]
                 if (!f || !libre) return
@@ -155,6 +159,7 @@ export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, 
               <circle r="27" fill="transparent" />
               <circle className="foco" r={r + 7} fill="none" strokeWidth="2" opacity="0" style={{ stroke: 'var(--color-sky-500)' }} />
               <circle ref={(n) => { halos.current[id] = n }} r={r + 5} style={{ fill: oculto ? 'var(--color-zinc-400)' : color, opacity: 0 }} />
+              {!marca && elegido === id && <circle r={r + 4} fill="none" strokeWidth="3" style={{ stroke: 'var(--color-zinc-800)' }} />}
               {marca && <circle r={r + 4} fill="none" strokeWidth="4" style={{ stroke: marca }} />}
               <circle r={r} strokeWidth="2" strokeDasharray={oculto ? '4 4' : undefined} style={{ fill: oculto ? 'var(--color-zinc-100)' : oscuro(color), stroke: oculto ? 'var(--color-zinc-500)' : 'var(--color-white)' }} />
               {oculto ? (

@@ -2,10 +2,10 @@
 // claro y oscuro:
 //  - node: código, catálogo, banco, códigos de los pasos, código de tu camino, las cuentas del mapa y la práctica;
 //  - audio (Tone.Offline): el bus baja a los suyos, el camino doble son 6 dB, antes y después del fader, y la reverb que entra al bus;
-//  - los 15 pasos y el reto sin errores ni scroll de lado; S46 en sus tres usos, S47 y la práctica jugada.
-// Uso: npm run dev -- --port 5199   y   node docs/pruebas/buses.mjs [carpeta-de-capturas]   (SOLO=datos,audio  SOLO=claro1…oscuro4)
+//  - los 15 pasos y el reto sin errores ni scroll de lado; S46 en sus tres usos, S47, la práctica jugada y el bus de la Caja de ritmos.
+// Uso: npm run dev -- --port 5199   y   node docs/pruebas/buses.mjs [carpeta-de-capturas]   (SOLO=datos,audio  SOLO=claro1…oscuro5)
 import { createRequire } from 'node:module'
-import { renderMixer } from './render-mixer.mjs'
+import { renderCaja, renderMixer } from './render-mixer.mjs'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
 const BASE = process.env.BASE || 'http://localhost:5199/teoria-musical/'
@@ -19,6 +19,7 @@ const comprobar = (r, nombre, ok, detalle = '') => {
 }
 const PASOS = 16
 const B = await import('../../src/theory/buses.js')
+const { MEZCLA_CAJA } = await import('../../src/theory/mezcla.js')
 const { getLeccion, codigoLeccion } = await import('../../src/content/index.js')
 const { pasos } = getLeccion('15.2')
 
@@ -46,6 +47,8 @@ async function datos() {
     /queda \*\*sola/.test(B.avisoMapa({ ...libre, sale: B.EN_GRUPOS, manda: { caja: 0.5 } })?.texto) &&
     /reverb de \*\*la melodía/.test(B.avisoMapa({ ...libre, sale: B.EN_GRUPOS, manda: { melodia: 0.5 }, cuarto: 'bateria' })?.texto) &&
     B.avisoMapa({ ...libre, sale: B.EN_GRUPOS, buses: { bateria: -40, musica: 0 } })?.ids[0] === 'bateria')
+
+  comprobar(r, 'Caja: un bus roto o en cero no se guarda', B.limpiarBus(undefined) === null && B.limpiarBus(B.BUS_CAJA) === null && JSON.stringify(B.limpiarBus({ cuarto: { caja: 9, x: 1 }, pegamento: 'a' })) === '{"cuarto":{"caja":1},"pegamento":0,"suciedad":0}')
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('mezcla')
@@ -99,6 +102,17 @@ async function audio() {
   const [limpia, cada, suma] = pasos[7].sonidos.map((s) => s.efectos)
   const [l, c, s] = [await medir(mapa(), { ...bat, efectos: limpia }), await medir(mapa(), { ...bat, efectos: cada }), await medir(mapa(), { ...bat, efectos: suma })]
   comprobar(r, `la suciedad: al mismo volumen (${[l, c, s].map((x) => x.rms.toFixed(1)).join(' · ')}; brillo ${[l, c, s].map((x) => x.brillo.toFixed(1)).join(' · ')}; pico ${[l, c, s].map((x) => x.pico.toFixed(2)).join(' · ')})`, Math.abs(c.rms - s.rms) < 1 && Math.abs(c.rms - l.rms) < 1.5)
+  // El bus de la Caja de ritmos.
+  const caja3 = (bus, mezcla = null, desde = 0) => renderCaja(page, BASE, { mezcla, bus, desde })
+  const [sinNada, conMezcla, enCero, conMezclaSolo] = [await caja3(undefined), await caja3(null, MEZCLA_CAJA), await caja3(B.BUS_CAJA), await caja3(undefined, MEZCLA_CAJA)]
+  comprobar(r, `Caja: con las perillas en cero suena igual (${[sinNada, conMezcla, enCero].map((x) => x.rms.toFixed(2)).join(' · ')})`, Math.abs(conMezcla.rms - enCero.rms) < 0.3 && Math.abs(sinNada.rms - enCero.rms) < 0.6 && Math.abs(conMezclaSolo.rms - conMezcla.rms) < 0.3)
+  const mide = async (k) => [await caja3({ ...B.BUS_CAJA, [k]: 0.5 }), await caja3({ ...B.BUS_CAJA, [k]: 1 })]
+  const [pega, sucia] = [await mide('pegamento'), await mide('suciedad')]
+  const dicho = (l) => l.map((x) => `${(x.rms - enCero.rms).toFixed(1)} dB, cresta ${(x.cresta - enCero.cresta).toFixed(1)}, brillo ${(x.brillo - x.rms - enCero.brillo + enCero.rms).toFixed(1)}, pico ${x.pico.toFixed(2)}`).join(' | ')
+  comprobar(r, `Caja: pegamento (${dicho(pega)}; entre el bombo y el hat, ${[enCero, ...pega].map((x) => x.rango.toFixed(1)).join(' → ')} dB)`, pega.every((x) => Math.abs(x.rms - enCero.rms) < 1.5 && x.pico < 1) && pega[0].rango < enCero.rango - 0.5 && pega[1].rango < enCero.rango - 2 && pega[1].rango > enCero.rango - 8)
+  comprobar(r, `Caja: suciedad (${dicho(sucia)})`, sucia.every((x) => Math.abs(x.rms - enCero.rms) < 1.5 && x.pico < 1) && sucia[1].cresta < enCero.cresta - 1.5)
+  const cola = [await caja3(B.BUS_CAJA, null, 2.75), await caja3({ ...B.BUS_CAJA, cuarto: { caja: 0.5 } }, null, 2.75)]
+  comprobar(r, `Caja: el cuarto deja cola (${cola.map((x) => x.rms.toFixed(0)).join(' → ')} dB)`, cola[1].rms > cola[0].rms + 10)
   await browser.close()
 }
 
@@ -244,6 +258,50 @@ async function pantallas(tema, parte) {
     }
     comprobar(r, 'bus que escucha la suma: pegamento y se agachan', (await oida('Pegamento')) && (await oida('Se agachan')), await perilla.getAttribute('aria-valuetext'))
     await foto('15.2-bus-suma')
+  } else if (parte === 5) {
+    const abrir = async (lecciones, caja) => {
+      await preparar({ lecciones: { '12.1': { completada: true }, '15.1': { completada: true }, ...lecciones }, retos: {} })
+      await page.evaluate((x) => localStorage.setItem('teoria-musical:caja:v1', JSON.stringify(x)), caja)
+      await page.goto(BASE + '#/caja')
+      await page.reload()
+      await espera(700)
+      await page.locator('[data-ab="mezcla"]').click()
+      await espera(300)
+    }
+    const guardado = () => page.evaluate(() => JSON.parse(localStorage.getItem('teoria-musical:caja:v1')).bus)
+    const PATRON = { patron: { kick: [0, 7, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] }, bpm: 90, swing: 0 }
+    const perilla = (id) => page.locator(`[data-perilla="${id}"]`)
+    const girar = async (id, veces) => {
+      await perilla(id).getByRole('slider').focus()
+      for (let i = 0; i < veces; i++) await page.keyboard.press('ArrowUp')
+    }
+    await abrir({}, PATRON)
+    comprobar(r, 'Caja: sin la P4.2 no salen', (await perilla('cuarto').count()) === 0 && (await guardado()) === null)
+    await abrir({ '15.2': { completada: true } }, PATRON)
+    await foto('caja-bus')
+    comprobar(r, 'Caja: tres perillas en cero, con la caja elegida', (await page.locator('[data-perilla][data-valor="0"]').count()) >= 3 && (await page.locator('[data-elegido]').getAttribute('data-sonido')) === 'caja')
+    await girar('cuarto', 8)
+    comprobar(r, 'Caja: girar enciende el ritmo y se guarda', (await guardado())?.cuarto.caja === 0.4 && (await page.locator('[data-rack="sonando"]').count()) === 1, JSON.stringify(await guardado()))
+    await page.locator('[data-sonido="hats"]').click()
+    comprobar(r, 'Caja: cada sonido con su cuarto', (await perilla('cuarto').getAttribute('data-valor')) === '0' && (await page.locator('[data-elegido]').getAttribute('data-sonido')) === 'hats')
+    await girar('cuarto', 3)
+    await girar('pegamento', 10)
+    await girar('suciedad', 6)
+    const b = await guardado()
+    comprobar(r, 'Caja: las tres se guardan', b.cuarto.caja === 0.4 && b.cuarto.hats === 0.15 && b.pegamento === 0.5 && b.suciedad === 0.3, JSON.stringify(b))
+    await espera(400)
+    await foto('caja-bus-movido')
+    const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
+    comprobar(r, 'Caja: sin scroll de lado', ancho <= 376, String(ancho))
+    await page.reload()
+    await espera(700)
+    await page.locator('[data-ab="mezcla"]').click()
+    comprobar(r, 'Caja: al volver siguen ahí', (await perilla('pegamento').getAttribute('data-valor')) === '50')
+    await page.locator('[data-mezcla-inicio]').click()
+    comprobar(r, 'Caja: «Como estaba» las regresa', (await guardado()) === null && (await perilla('suciedad').getAttribute('data-valor')) === '0')
+    await girar('suciedad', 2)
+    await page.locator('[data-inicio="house"]').click()
+    comprobar(r, 'Caja: otro ritmo empieza limpio', (await guardado()) === null)
   } else {
     await irAlPaso(9)
     comprobar(r, 'fader: no deja contestar sin oírlo', await page.locator('[data-antes="true"]').isDisabled())
@@ -310,7 +368,7 @@ async function pantallas(tema, parte) {
   await browser.close()
 }
 
-const partes = { datos, audio, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, audio, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map((p) => partes[p]().catch((e) => comprobar((resultados[p] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))

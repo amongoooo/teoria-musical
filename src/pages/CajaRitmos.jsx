@@ -1,9 +1,10 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { isAudioRunning } from '../audio/engine.js'
-import { ponerMezcla } from '../audio/canales.js'
+import { ponerCaja } from '../audio/mixer.js'
 import ChannelRack from '../components/ChannelRack.jsx'
 import Escenario from '../components/Escenario.jsx'
+import Perilla from '../components/Perilla.jsx'
 import { Segmentado } from '../components/exercises/PuntoFiltro.jsx'
 import { POR_ID, SAMPLE, colorDe, partesCancion } from '../content/historia.js'
 import { guardarCaja, leerCaja } from '../progress/caja.js'
@@ -12,7 +13,8 @@ import { usarGeneros, dominado } from '../progress/generos.js'
 import { useOpciones } from '../progress/opciones.js'
 import { useProgreso } from '../progress/progreso.js'
 import { TRONCOS, estadoGenero, generoAbierto, nivelesDe } from '../theory/generos.js'
-import { MEZCLA_CAJA, canalesCaja, golpesCaja } from '../theory/mezcla.js'
+import { BUS_CAJA } from '../theory/buses.js'
+import { EN_ESCENA, MEZCLA_CAJA, golpesCaja } from '../theory/mezcla.js'
 import { BREAKS, FILAS_CAJA, GENEROS, normalizar } from '../theory/rack.js'
 import { rutas } from '../router.js'
 import { Atras } from '../ui/Iconos.jsx'
@@ -41,7 +43,7 @@ function useInicios() {
 }
 
 /** Un break de la Historia como datos de la Caja (su patrón, su tempo y su swing). */
-const datosBreak = (b) => ({ patron: normalizar(b.patron, FILAS_CAJA), bpm: b.bpm, swing: b.swing ?? 0, mezcla: null })
+const datosBreak = (b) => ({ patron: normalizar(b.patron, FILAS_CAJA), bpm: b.bpm, swing: b.swing ?? 0, mezcla: null, bus: null })
 
 /** Rombo de un sample, del color del género donde nació (como en la Historia de la música). */
 const Rombo = ({ id, className = 'size-2.5' }) => (
@@ -50,7 +52,7 @@ const Rombo = ({ id, className = 'size-2.5' }) => (
 
 /**
  * CAJA DE RITMOS (#/caja; herramienta del área Producción, se abre con la P1.1): el Channel rack libre. El patrón, el
- * tempo y la mezcla (P4.1: volumen y lado de cada sonido) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
+ * tempo, la mezcla (P4.1: volumen y lado de cada sonido) y el bus (P4.2: reverb, pegamento y suciedad) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
  * la ficha de un sample) empieza con ese break recreado, sonando, y la flechita ‹ vuelve a su ficha en la Historia.
  */
 export default function CajaRitmos({ breakId = null }) {
@@ -78,12 +80,12 @@ export default function CajaRitmos({ breakId = null }) {
   const [enEscena, setEnEscena] = useState(false)
   const puesta = useRef(null)
   useEffect(() => {
-    if (!datos.mezcla) {
+    if (!datos.mezcla && !datos.bus) {
       puesta.current?.quitar()
       puesta.current = null
-    } else if (puesta.current) puesta.current.mover(canalesCaja(datos.mezcla))
-    else puesta.current = ponerMezcla(canalesCaja(datos.mezcla))
-  }, [datos.mezcla])
+    } else if (puesta.current) puesta.current.mover(datos.mezcla, datos.bus)
+    else puesta.current = ponerCaja(datos.mezcla, datos.bus)
+  }, [datos.mezcla, datos.bus])
   useEffect(
     () => () => {
       puesta.current?.quitar()
@@ -100,6 +102,16 @@ export default function CajaRitmos({ breakId = null }) {
   }
   const golpes = golpesCaja(datos.patron, mudas)
   const mezcla = Object.fromEntries(Object.keys(golpes).map((id) => [id, (datos.mezcla ?? MEZCLA_CAJA)[id]]))
+
+  // El bus (P4.2): el cuarto del sonido que tocaste, y el pegamento y la suciedad de toda la batería.
+  const conBus = Boolean(progreso?.lecciones?.['15.2']?.completada || datos.bus || admin)
+  const [tocado, setTocado] = useState('caja')
+  const elegido = mezcla[tocado] ? tocado : Object.keys(mezcla)[0]
+  const bus = datos.bus ?? BUS_CAJA
+  const girar = (cambio) => {
+    setDatos((x) => ({ ...x, bus: { ...(x.bus ?? BUS_CAJA), ...cambio } }))
+    api.current?.empezar()
+  }
 
   const tempo = (d) => setDatos((x) => ({ ...x, bpm: Math.min(BPM_MAX, Math.max(BPM_MIN, x.bpm + d)) }))
 
@@ -151,20 +163,31 @@ export default function CajaRitmos({ breakId = null }) {
           alPaso={(s) => (paso.current = { s, t: performance.now() })}
           enLugar={
             enEscena && (
-              <div className="flex flex-col items-center gap-2" data-mezcla-caja={datos.mezcla ? 'movida' : 'igual'}>
+              <div className="flex flex-col items-center gap-2" data-mezcla-caja={datos.mezcla || datos.bus ? 'movida' : 'igual'}>
                 <Escenario
                   mezcla={mezcla}
                   golpes={golpes}
                   casillas={16}
                   donde={donde}
+                  elegido={conBus ? elegido : undefined}
+                  onElegir={setTocado}
                   onMover={(id, v) => {
                     setDatos((x) => ({ ...x, mezcla: { ...(x.mezcla ?? MEZCLA_CAJA), [id]: v } }))
                     api.current?.empezar()
                   }}
                 />
+                {conBus && elegido && (
+                  <div className="grid w-full max-w-md grid-cols-3 py-1" role="group" aria-label="El bus de batería">
+                    <div role="group" aria-label={`Reverb: ${EN_ESCENA[elegido].nombre}`}>
+                      <Perilla debajo id="cuarto" etiqueta="Cuarto" color={EN_ESCENA[elegido].color} valor={bus.cuarto[elegido] ?? 0} onCambio={(v) => girar({ cuarto: { ...bus.cuarto, [elegido]: v } })} />
+                    </div>
+                    <Perilla debajo etiqueta="Pegamento" color={ACENTO} valor={bus.pegamento} onCambio={(pegamento) => girar({ pegamento })} />
+                    <Perilla debajo etiqueta="Suciedad" color={ACENTO} valor={bus.suciedad} onCambio={(suciedad) => girar({ suciedad })} />
+                  </div>
+                )}
                 <Pulsable
-                  onClick={() => setDatos((x) => ({ ...x, mezcla: null }))}
-                  disabled={!datos.mezcla}
+                  onClick={() => setDatos((x) => ({ ...x, mezcla: null, bus: null }))}
+                  disabled={!datos.mezcla && !datos.bus}
                   data-mezcla-inicio
                   className="min-h-11 rounded-full bg-zinc-100 px-4 text-base font-semibold text-zinc-700 disabled:text-zinc-400"
                 >
@@ -197,7 +220,7 @@ export default function CajaRitmos({ breakId = null }) {
               key={i.id}
               onClick={() => {
                 setBrk(null)
-                setDatos((x) => ({ ...x, patron: normalizar(i.patron, FILAS_CAJA), bpm: i.bpm ?? x.bpm, swing: i.swing ?? x.swing ?? 0, mezcla: null }))
+                setDatos((x) => ({ ...x, patron: normalizar(i.patron, FILAS_CAJA), bpm: i.bpm ?? x.bpm, swing: i.swing ?? x.swing ?? 0, mezcla: null, bus: null }))
               }}
               data-inicio={i.id}
               className="min-h-11 rounded-full border-2 border-zinc-200 bg-white px-4 text-base font-semibold text-zinc-800"

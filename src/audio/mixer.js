@@ -1,7 +1,8 @@
 // EL MIXER COMPLETO (P4.2 «Buses y envíos»; propuesta aprobada: https://claude.ai/artifact/2SQ9ecR3eNy8i99o3E9D4o): los canales con su volumen y
 // su lado, los buses, y una reverb y un eco por envío. Lo describe theory/buses.js (`aMixer`).
 import { ponerMezcla } from './canales.js'
-import { crearEnvio } from './efectos.js'
+import { efectosCaja, mixerCaja } from '../theory/buses.js'
+import { crearEnvio, ponerCadena } from './efectos.js'
 
 let puesto = null
 
@@ -45,3 +46,32 @@ export function ponerMixer(m) {
 
 /** Quita el Mixer puesto, si hay. */
 export const quitarMixer = () => puesto?.quitar()
+
+/**
+ * El Mixer de la Caja de ritmos: su mezcla (P4.1) y su bus (theory/buses.js → BUS_CAJA), cualquiera de los dos o ninguno (null).
+ * Los efectos del bus solo se ponen si hay bus: sin él, la mezcla suena igual que antes. Devuelve { mover(mezcla, bus), quitar() }.
+ */
+export function ponerCaja(mezcla, bus) {
+  const mixer = ponerMixer(mixerCaja(mezcla, bus))
+  let cadena = null
+  let puestos = null
+  const efectos = (b) => {
+    if (!b) {
+      cadena?.quitar()
+      cadena = null
+    } else if (!cadena) cadena = ponerCadena(efectosCaja(b), { canal: 'bateria' })
+    else if (b.pegamento !== puestos.pegamento || b.suciedad !== puestos.suciedad) efectosCaja(b).forEach((e, i) => cadena.poner(i, e))
+    puestos = b
+  }
+  efectos(bus)
+  return {
+    mover(m, b) {
+      mixer.mover(mixerCaja(m, b))
+      efectos(b)
+    },
+    quitar() {
+      efectos(null)
+      mixer.quitar()
+    },
+  }
+}

@@ -9,7 +9,9 @@
 // }. Las cuentas, sin navegador: las toca audio/mixer.js y las dibuja components/Mapa.jsx.
 import { delay } from './ecos.js'
 import { espacio } from './espacios.js'
-import { BPM_MEZCLA, EN_ESCENA, SEIS, aCanales, enSitio, loopMezcla } from './mezcla.js'
+import { color } from './color.js'
+import { compresor } from './dinamica.js'
+import { BPM_MEZCLA, CANALES_CAJA, EN_ESCENA, MEZCLA_CAJA, SEIS, aCanales, canalesCaja, enSitio, loopMezcla } from './mezcla.js'
 
 export const BATERIA = ['bombo', 'caja', 'hats']
 export const MUSICA = ['acordes', 'melodia']
@@ -117,3 +119,32 @@ export function avisoMapa(m) {
 /** ¿Está en esta zona? { bateria: [de, a], musica: [de, a], alCuarto: true | false }. */
 export const enZonaMapa = (m, z) =>
   BUSES_MAPA.every((b) => !z[b] || (m.buses[b] >= z[b][0] && m.buses[b] <= z[b][1])) && (z.alCuarto === undefined || z.alCuarto === Boolean(m.eco?.alCuarto))
+
+// ---------------------------------------------------------------------------
+// La Caja de ritmos: toda ella es un bus. { cuarto: { caja: 0.4 }, pegamento, suciedad }, de 0 a 1; en cero, suena como siempre.
+// ---------------------------------------------------------------------------
+export const BUS_CAJA = { cuarto: {}, pegamento: 0, suciedad: 0 }
+const CUARTO_CAJA = espacio('hall', { decay: 1.2, corteGraves: 250, corteAgudos: 9000 })
+
+/** El Mixer de la Caja: sus canales, al bus de batería, y la reverb también. */
+export const mixerCaja = (mezcla, bus) => ({
+  canales: Object.fromEntries(Object.entries(canalesCaja(mezcla ?? MEZCLA_CAJA)).map(([id, c]) => [id, { ...c, a: ['bateria'] }])),
+  buses: { bateria: 0 },
+  cuarto: { efecto: CUARTO_CAJA, envios: Object.fromEntries(CANALES_CAJA.map((id) => [id, 1.6 * ((bus ?? BUS_CAJA).cuarto[id] ?? 0)])), a: 'bateria' },
+})
+/** Lo que se le hace a toda la batería junta: primero se ensucia y luego se pega. */
+export const efectosCaja = ({ pegamento: p, suciedad: s }) => [
+  color({ forma: 'tubo', cantidad: 0.3 + 0.4 * s, mezcla: Math.min(1, 1.6 * s), perfil: 'bateria' }),
+  compresor({ umbral: -4 - 14 * p, ratio: 1 + 2 * p, ataque: 0.008, release: 0.12, rodilla: 6, salida: SUBE_PEGAMENTO * p * p }),
+]
+/** Lo que se sube para que pegar no la haga más bajita (dB; medido en docs/pruebas/buses.mjs). */
+const SUBE_PEGAMENTO = 4.6
+
+/** Un bus guardado, revisado; null si no hay, está roto o todo está en cero. */
+export function limpiarBus(b) {
+  if (!b || typeof b !== 'object') return null
+  const de0a1 = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0)
+  const cuarto = Object.fromEntries(CANALES_CAJA.map((id) => [id, de0a1(b.cuarto?.[id])]).filter(([, v]) => v))
+  const bus = { cuarto, pegamento: de0a1(b.pegamento), suciedad: de0a1(b.suciedad) }
+  return Object.keys(cuarto).length || bus.pegamento || bus.suciedad ? bus : null
+}
