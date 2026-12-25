@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-samplear',
+    fecha: '25 dic 2026',
+    titulo: 'Samplear y cortar',
+    cosas: [
+      {
+        texto: '**P3.11**: elige dónde empieza un sample, haz que un loop dé la vuelta, corta una batería golpe por golpe y toca sus pedazos en **otro orden**.',
+        donde: { etiqueta: 'Abrir la P3.11', href: '#/leccion/13.11' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 13: ¿qué le pasa a este corte? Se abre con la P3.11.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-sinte-acompana',
     fecha: '25 dic 2026',
     titulo: 'Toca encima de tu propio pad',

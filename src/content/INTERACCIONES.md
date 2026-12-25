@@ -169,6 +169,9 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S35** | Fondo y frente | El pad (acordes que suben y bajan) y el lead (una línea encima) en un solo dibujo; lo que se encima va en oro. Callar uno u otro, arrastrar «Entra» y «Se va», igualar el pad de oído (puntúa) o sacar al lead del fondo con dos perillas de brillo (puntúa). | P3.10 |
 | **S36** | Cómo se canta | Cada nota es un botón que cambia al tocarlo: recta, se desliza, tiembla o las dos; el dibujo enseña la altura que se dobla y vibra. Explorar, escribir lo que se oye con «Original · El tuyo» (puntúa) o quitar el temblor que sobra (puntúa). | P3.10 |
 | **S37** | El dedo que canta | Un teclado en el que subir el dedo sobre la tecla hace temblar y brillar la nota, y pasar a otra la desliza. Con teclado del computador, la flecha ↑. | P3.10 |
+| **S38** | Principio y fin | La onda de una grabación. Tocarla suena desde ahí; se arrastran su inicio, su final (que el loop mida un compás: puntúa) y el fundido con el que una nota da la vuelta. | P3.11 |
+| **S39** | Los cortes | La misma onda con cortes numerados que suenan uno por uno. Con la sensibilidad salen solos; o se ponen tocando (se pegan al golpe), se quitan tocándolos y se arrastran (puntúa). | P3.11 |
+| **S40** | Los pedazos | Pads que tocan cada pedazo y pasos donde se ponen. Encimados o callándose, escribir el orden de oído con «Original · El tuyo» (puntúa) y armar un beat libre. | P3.11 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

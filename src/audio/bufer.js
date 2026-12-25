@@ -46,7 +46,8 @@ export function tocarBufer(bufer, { retraso = 0, alParar } = {}) {
 }
 
 /**
- * Un sonido calculado en bucle. `cambiar(bufer)` pone otro sin perder el lugar (tienen que durar lo mismo); `segundo()` =
+ * Un sonido calculado en bucle. `cambiar(bufer)` pone otro sin perder el lugar (si
+ * el nuevo es más corto y el lugar ya no existe, vuelve al principio); `segundo()` =
  * por dónde va lo que se oye (negativo antes de empezar).
  */
 export function bucleBufer(bufer, { alParar } = {}) {
@@ -61,17 +62,25 @@ export function bucleBufer(bufer, { alParar } = {}) {
   })
   const t0 = Tone.now() + 0.05
   f = fuente(bufer, t0, 0, true)
+  // Desde cuándo y desde qué segundo suena el de ahora.
+  let ancla = { t: t0, s: 0 }
   return {
-    duracion: f.duracion,
+    get duracion() {
+      return f.duracion
+    },
     cambiar(otro) {
       if (!vivo) return
       const t = Math.max(t0, Tone.immediate() + 0.04)
+      const iba = (ancla.s + t - ancla.t) % f.duracion
       f.callar(t)
-      f = fuente(otro, t, (t - t0) % f.duracion, true)
+      const dura = muestrasDe(otro).length / SR
+      ancla = { t, s: iba < dura ? iba : 0 }
+      f = fuente(otro, t, ancla.s, true)
     },
     segundo() {
-      const s = tiempoAudio() - latenciaAudio() - t0
-      return s < 0 ? s : s % f.duracion
+      const ya = tiempoAudio() - latenciaAudio()
+      if (ya < t0) return ya - t0
+      return Math.max(0, ancla.s + ya - ancla.t) % f.duracion
     },
     parar: sesion.parar,
   }

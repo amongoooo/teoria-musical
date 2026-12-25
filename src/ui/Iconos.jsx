@@ -359,6 +359,16 @@ export function Saltar(props) {
   )
 }
 
+/** Barajar: dos flechas que se cruzan (revolver los pedazos de un sample). */
+export function Barajar(props) {
+  return (
+    <Icono {...props}>
+      <path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.4 0 2.500-1.200 3.500-2.800M13 9.800C14 8.200 15.100 7 16.500 7H20" />
+      <path d="M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500" />
+    </Icono>
+  )
+}
+
 /**
  * ✓ verde en un círculo (hecho). `saltada`: en CONTORNO (fondo suave, borde y ✓ verdes) = lección saltada con la
  * prueba rápida: cuenta como hecha, pero no la hiciste.

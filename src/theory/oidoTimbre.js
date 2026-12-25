@@ -18,6 +18,8 @@
 // Nivel 11 (con la P3.9): ¿qué le falta a este 808? Nada, el golpe, la cola o la suciedad (theory/ocho.js); siempre en notas graves.
 // Nivel 12 (con la P3.10): ¿qué hace este lead? Va recto, se desliza, tiembla o las dos cosas (theory/duo.js); la misma línea y el mismo
 // sonido, y la respuesta enseña la línea dibujada.
+// Nivel 13 (con la P3.11): ¿qué le pasa a este corte? Nada, llega tarde, perdió el golpe o truena (theory/samples.js); siempre sobre un
+// pulso, porque «tarde» solo se oye contra algo.
 // Se importa vía oido.js.
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 import { con, unisono } from './capas.js'
@@ -29,6 +31,7 @@ import { conLfo } from './lfo.js'
 import { FIRME, conCaida, conCamino } from './mueve.js'
 import { ENTERO, SIN, con808 } from './ocho.js'
 import { lineaOnda, notaOnda } from './ondas.js'
+import { FALLAS_CORTE, corteCon } from './samples.js'
 import { conViaje } from './tabla.js'
 
 const CONTEXTOS = ['Nota larga', 'Otras alturas', 'Melodía', 'Acorde', 'En un beat']
@@ -86,6 +89,8 @@ Object.assign(ONDA, { completo: con808(ENTERO), sinGolpe: con808({ ...ENTERO, ..
 /** El nivel 12: cómo va cada nota de la línea (la primera nunca viene ligada). */
 const CANTOS = { recto: 0, desliza: LIGA, tiembla: TIEMBLA, ambas: LIGA | TIEMBLA }
 Object.assign(ONDA, Object.fromEntries(Object.entries(CANTOS).map(([id, modo]) => [id, { modo }])))
+/** El nivel 13: el mismo sample, cortado bien o mal. */
+Object.assign(ONDA, Object.fromEntries(FALLAS_CORTE.map((falla) => [falla, { falla }])))
 const RESPUESTAS = [
   { id: 'seno', label: 'Seno', detalle: 'redonda' },
   { id: 'triangulo', label: 'Triángulo', detalle: 'suave' },
@@ -148,6 +153,12 @@ const MANERAS = [
   { id: 'tiembla', label: 'Tiembla', detalle: 'mientras dura' },
   { id: 'ambas', label: 'Las dos', detalle: 'se desliza y tiembla' },
 ]
+const CORTES = [
+  { id: 'limpio', label: 'Nada', detalle: 'a tiempo y entero' },
+  { id: 'tarde', label: 'Llega tarde', detalle: 'trae aire antes' },
+  { id: 'mocho', label: 'Perdió el golpe', detalle: 'entra sin pegar' },
+  { id: 'truena', label: 'Truena', detalle: 'hace clic al final' },
+]
 const POR_QUE = {
   seno: 'solo la nota, sin armónicos: lo más redondo que hay',
   triangulo: 'casi un seno, con unos pocos armónicos impares muy débiles',
@@ -191,6 +202,10 @@ const POR_QUE = {
   desliza: 'la altura se dobla hasta la que sigue, sin volver a golpear',
   tiembla: 'cada nota entra recta y luego vibra alrededor de su lugar',
   ambas: 'llega doblándose y, cuando se queda, vibra',
+  limpio: 'empieza justo en el golpe y termina con un fundido que no se oye',
+  tarde: 'el corte trae aire antes del golpe y por eso cae después del pulso',
+  mocho: 'el corte empieza después del ataque: queda el cuerpo sin la pegada',
+  truena: 'el corte termina a media onda y el escalón suena a clic',
 }
 const NIVELES = [
   { nombre: '¿Seno o sierra?', ids: ['seno', 'sierra'] },
@@ -205,8 +220,9 @@ const NIVELES = [
   { nombre: '¿Qué pareja es?', ids: PAREJAS.map((r) => r.id) },
   { nombre: '¿Qué le falta a este 808?', ids: FALTAS.map((r) => r.id) },
   { nombre: '¿Qué hace este lead?', ids: MANERAS.map((r) => r.id) },
+  { nombre: '¿Qué le pasa a este corte?', ids: CORTES.map((r) => r.id) },
 ]
-const TODAS = [...RESPUESTAS, ...SUMAS, ...FILTROS, ...FORMAS, ...MUEVE, ...PULSOS, ...LLEGADAS, ...PAREJAS, ...FALTAS, ...MANERAS]
+const TODAS = [...RESPUESTAS, ...SUMAS, ...FILTROS, ...FORMAS, ...MUEVE, ...PULSOS, ...LLEGADAS, ...PAREJAS, ...FALTAS, ...MANERAS, ...CORTES]
 const nivelDe = (n) => NIVELES[Math.max(1, Math.min(NIVELES.length, n)) - 1]
 const nombreDe = (id) => TODAS.find((r) => r.id === id)?.label ?? id
 const al = (lista) => lista[Math.floor(Math.random() * lista.length)]
@@ -333,6 +349,16 @@ function contextoCanto(dif) {
   }
 }
 
+/** Los del nivel 13: un sample cortado, sobre un pulso o un beat. */
+function contextoCorte(dif) {
+  const id = dif === 1 ? 'stabGrave' : dif === 4 ? 'stabAcorde' : al(['stabGrave', 'stabAcorde', 'stabAgudo'])
+  const pasos = dif < 3 || dif === 4 ? [0, 4, 8, 12] : al([[0, 6, 12], [0, 4, 10], [0, 4, 8, 14], [0, 6, 10]])
+  return ({ falla }) => {
+    const corte = corteCon(falla, id)
+    return { bufer: { id: 'corte', ...corte, pasos, beat: dif === 5 }, onda: { corte: { ...corte, falla } } }
+  }
+}
+
 export const modoTimbre = {
   id: 'timbre',
   titulo: 'Timbre',
@@ -340,13 +366,13 @@ export const modoTimbre = {
   descripcion: '¿Qué onda suena: seno, cuadrada, sierra…?',
   info:
     'Suena una **onda** de sintetizador, siempre con la misma fuerza. No te fijes en la nota: fíjate en si es **redonda**, **hueca** ' +
-    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Con la P3.2, **qué le sumaron** a una sierra; con la P3.3, **qué le hizo el filtro**; con la P3.4, **qué forma tiene** cada nota; con la P3.5, **qué se mueve** en ella; con la P3.6, **cada cuánto**; con la P3.7, **a dónde llega**; con la P3.8, **qué pareja** de FM es, con la P3.9, **qué le falta** a un 808, y con la P3.10, **qué hace** un lead. Subes al acertar ' +
+    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Con la P3.2, **qué le sumaron** a una sierra; con la P3.3, **qué le hizo el filtro**; con la P3.4, **qué forma tiene** cada nota; con la P3.5, **qué se mueve** en ella; con la P3.6, **cada cuánto**; con la P3.7, **a dónde llega**; con la P3.8, **qué pareja** de FM es, con la P3.9, **qué le falta** a un 808, con la P3.10, **qué hace** un lead, y con la P3.11, **qué le pasa** a un corte. Subes al acertar ' +
     '**8 de las últimas 10**, con cada onda nueva bien **2 veces**. La dificultad cambia el **contexto**: de una nota larga a una ' +
     'melodía dentro de un beat.',
   pregunta: '¿Qué onda es?',
   requiere: '13.1',
-  // El nivel 4 (lo que se suma) es de la P3.2; el 5 (el filtro), de la P3.3; el 6 (la envolvente), de la P3.4; el 7 (lo que mueve), de la P3.5; el 8 (el LFO), de la P3.6; el 9 (la tabla), de la P3.7; el 10 (la FM), de la P3.8; el 11 (el 808), de la P3.9; el 12 (el lead), de la P3.10.
-  requiereNivel: { 4: '13.2', 5: '13.3', 6: '13.4', 7: '13.5', 8: '13.6', 9: '13.7', 10: '13.8', 11: '13.9', 12: '13.10' },
+  // El nivel 4 (lo que se suma) es de la P3.2; el 5 (el filtro), de la P3.3; el 6 (la envolvente), de la P3.4; el 7 (lo que mueve), de la P3.5; el 8 (el LFO), de la P3.6; el 9 (la tabla), de la P3.7; el 10 (la FM), de la P3.8; el 11 (el 808), de la P3.9; el 12 (el lead), de la P3.10; el 13 (el corte), de la P3.11.
+  requiereNivel: { 4: '13.2', 5: '13.3', 6: '13.4', 7: '13.5', 8: '13.6', 9: '13.7', 10: '13.8', 11: '13.9', 12: '13.10', 13: '13.11' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
@@ -367,9 +393,10 @@ export const modoTimbre = {
   opciones: (nivel) => TODAS.filter((r) => nivelDe(nivel).ids.includes(r.id)).map((r) => ({ ...r })),
   generar(nivel, ajustes = {}, anterior, ctx = {}) {
     const item = elegirPesado(nivelDe(nivel).ids, ctx)
-    const suena = (ONDA[item].modo !== undefined ? contextoCanto : FALTAS.some((f) => f.id === item) ? contexto808 : ONDA[item].tabla ? contextoLlegada : PULSOS.some((p) => p.id === item) ? contextoPulso : ONDA[item].env ? contextoForma : contexto)(ajusteAbsoluto(ajustes, 'dificultad'))
+    const suena = (ONDA[item].falla ? contextoCorte : ONDA[item].modo !== undefined ? contextoCanto : FALTAS.some((f) => f.id === item) ? contexto808 : ONDA[item].tabla ? contextoLlegada : PULSOS.some((p) => p.id === item) ? contextoPulso : ONDA[item].env ? contextoForma : contexto)(ajusteAbsoluto(ajustes, 'dificultad'))
     const sonidoDe = (id) => suena(ONDA[id])
     const sonido = sonidoDe(item)
-    return { item, sonido, notas: [], sonidoDe, onda: ONDA[item].modo === undefined ? ONDA[item] : sonido.onda, explicacion: `**${nombreDe(item)}**: ${POR_QUE[item]}.` }
+    return { item, sonido, notas: [], sonidoDe, // En los niveles 12 y 13 lo que se dibuja depende de lo que tocó.
+      onda: ONDA[item].modo === undefined && !ONDA[item].falla ? ONDA[item] : sonido.onda, explicacion: `**${nombreDe(item)}**: ${POR_QUE[item]}.` }
   },
 }
