@@ -1272,3 +1272,15 @@ Propuesta aprobada: https://claude.ai/artifact/2SQ9ecR3eNy8i99o3E9D4o («si todo
 - **Medido**: con las perillas en cero suena igual que antes. El pegamento al máximo acerca el hat al bombo unos 4 dB; ni él ni la suciedad cambian el volumen más de 1,5 dB.
 - **Guardado**: `bus` en `teoria-musical:caja:v1`, con el ritmo. «Como estaba» lo quita junto con la mezcla, y otro género o break empieza sin él.
 - **Pruebas**: `docs/pruebas/buses.mjs`, parte 5. No se comprobó de oído ni en un teléfono de verdad.
+
+## P4.3 «Mezclar la batería» y el nivel 7 de Mezcla (2026-12-25)
+
+Propuesta aprobada: https://claude.ai/artifact/V5dY5qkyF4PobZXUH9u8Cq («todo como recomendaste por favor»). Primera de dos entregas; la segunda pone los golpes en la Caja de ritmos.
+
+- **La lección** (`content/modulo-15/leccion-15-3.js`, 15 pasos y reto): golpe y silencio, cada quien su parte, una sola batería y tu batería.
+- **S48 «Los golpes»** (paso `golpes`, `components/Golpes.jsx` y `exercises/GolpesEjercicio.jsx`): un punto por sonido, de lado la cola y hacia arriba el golpe. Explorar, arreglar (puntúa; `fallaKit` de `theory/kit.js`), igualar de oído (puntúa; `fallaIgual`) y libre, con el fader del sonido elegido. Antes y Ahora siguen en el mismo punto del beat.
+- **S49 «Solo engaña»** (paso `solo`, `exercises/SoloEjercicio.jsx`): dos versiones, en solo y con todos; un solo intento. Una de las tres rondas no tiene trampa: gana la misma en solo y con todos.
+- **Audio** (`audio/golpes.js`, eventos `inst: 'golpe'` con `forma`): bombo, caja y hats con golpe, cola, tono y cuerpo, calculados. La forma se lee al programar cada golpe, así que mover un punto se oye en el siguiente. Los golpes de siempre (`audio/bateria.js`) no cambian.
+- **Medido**: cada sonido queda al volumen del de siempre (menos de 1,5 dB de diferencia); la cola calla donde se dibuja; el bombo largo medio tono arriba tiembla con el 808 y el afinado no; las barras de «Solo engaña» son las que suenan (`BANDAS_SOLO`; la prueba las vuelve a medir).
+- **Mezcla, nivel 7** «¿Qué le pasa a la batería?»: el bombo no se calla, la caja no pega, la caja sin cuerpo, los hats pican o está bien. Con más dificultad se nota menos, pero el problema siempre está.
+- **Pruebas**: `docs/pruebas/bateria.mjs` (cuentas, audio con Tone.Offline y 375 px claro y oscuro, en 10 partes; `render-kit.mjs` = su render). No se comprobó de oído ni en un teléfono de verdad, y OUT y Cut / Cut by salen del manual de FL Studio.

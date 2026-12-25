@@ -1010,3 +1010,19 @@ loopMapa(m, { despues, cual, corta, efectos, etiqueta })                // el be
 mezcla: { envio: { id, antes } }                                                                                                 // en una respuesta: de dónde salió la copia
 fichas: [{ nombre, caja: ['bajos', 'bateria'] }]                                                                                 // clasificar: vale en varias
 ```
+
+## La batería por dentro (P4.3)
+
+`theory/kit.js`. Un kit es `{ bombo: { golpe, cola, semis?, cuerpo? }, caja, hats }`: cuánto pega el principio (0 … 1), cuánto dura (s), el tono y el volumen de lo que no es golpe. `kit({ caja })` = el bueno (`BIEN`) con ese cambio. Un evento con `inst: 'golpe'` y su `forma` lo toca `audio/golpes.js`; los golpes sin forma suenan como siempre.
+
+```js
+loopKit(k, { bpm, cual, despues, mapa, despuesMapa, efectos, etiqueta })                                    // el beat con esa batería; `despues` = el kit del segundo compás
+bomboY808({ cola, semis }, etiqueta)                                                                        // un bombo contra una nota larga del 808 (EN_LA = afinado)
+
+{ tipo: 'golpes', objetivo: { tipo: 'explorar', instruccion, kit, zonas: [{ nombre, id, golpe: [de, a], cola: [de, a] }], tituloBien, mensaje } }   // S48
+{ tipo: 'golpes', objetivo: { tipo: 'arreglar', rondas: [{ idea, bpm, desde, sol, quien, bien, explicacion }] } }   // PUNTÚA
+{ tipo: 'golpes', objetivo: { tipo: 'igualar', instruccion, rondas: [{ id, desde, meta, explicacion }] } }          // PUNTÚA
+{ tipo: 'golpes', objetivo: { tipo: 'libre', instruccion, kit, sube: { bombo, caja, hats }, tituloBien, mensaje } }
+{ tipo: 'solo', objetivo: { rondas: [{ id, buena, idea, notas: [A, B], explicacion }] } }                           // S49: PUNTÚA, un solo intento; las versiones, en VERSIONES_SOLO
+mezcla: { kit: { id, antes, ahora } }                                                                      // en una respuesta: el golpe como estaba (punteado) y como sonó
+```

@@ -179,6 +179,8 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S45** | El escenario | Cada sonido es una bolita en un piso: de lado a lado, el paneo; hacia ti, el volumen. Explorar, armar de uno en uno y mezclar libre no puntúan; arreglar una mezcla y poner un sonido donde sonaba, sí. | P4.1 |
 | **S46** | El mapa | Los sonidos arriba, los buses en medio y el Máster abajo, unidos por cables que laten con cada golpe. Se arrastra un cable, o se toca un sonido y luego su destino: el cable se muda. Explorar y armar el tuyo no puntúan; juntar un grupo y arreglar un camino, sí. | P4.2 |
 | **S47** | ¿Antes o después del fader? | Se baja el fader de un sonido y se oye si su reverb se va o se queda. Dos respuestas y un solo intento. Puntúa. | P4.2 |
+| **S48** | Los golpes | Un compás con el bombo, la caja y los hats; cada golpe es un pico y su cola. Un punto por sonido: de lado la cola, hacia arriba el golpe. Explorar y armar la tuya no puntúan; que quepan e igualar de oído, sí. | P4.3 |
+| **S49** | Solo engaña | Dos versiones de un sonido, «Solo · Con todos», sin que el beat se detenga. Un solo intento, después de oír las dos con todos. La respuesta enseña qué parte se asoma. Puntúa. | P4.3 |
 | **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 

@@ -21,6 +21,7 @@
 // Con `mezcla: { caja: { db: -6, lado: 0.5 } }` (P4.1), el volumen y el lado de cada canal; con `mezclaDespues` y `cambio`,
 // a los N segundos pasa a la otra (práctica Mezcla).
 // Con `mixer` (P4.2, theory/buses.js → `aMixer`), además los buses y los envíos; con `mixerDespues` y `cambio`, pasa al otro.
+// Un golpe con `inst: 'golpe'` y `forma: { golpe, cola, semis, cuerpo }` (P4.3, theory/kit.js) se moldea.
 // Con `bus: { efecto, envios: { caja: 0.5 } }` (P2.7), una reverb POR ENVÍO que comparten esos canales.
 import { formaGroove } from '../theory/bateria.js'
 import { tocarBufer } from './bufer.js'
@@ -47,7 +48,7 @@ export function eventosSonido(sonido, { retraso = 0 } = {}) {
         casilla: e.inicio,
         compas: c,
         // El 808 (P1.4): su voz, el glide y la saturación.
-        ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba, onda: e.onda, liga: e.liga } : {}),
+        ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba, onda: e.onda, liga: e.liga, forma: e.forma } : {}),
       })),
     ).flat()
   }
@@ -157,7 +158,7 @@ export function eventosBucle(sonido) {
     t: e.inicio / forma.porTiempo,
     duracion: Math.max(0.1, (e.duracion ?? 1) * paso * 0.95),
     velocity: e.velocity ?? 0.8,
-    ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba, onda: e.onda, liga: e.liga } : {}),
+    ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba, onda: e.onda, liga: e.liga, forma: e.forma } : {}),
   }))
   return { eventos, bpm, tiempos: forma.casillas / forma.porTiempo }
 }
