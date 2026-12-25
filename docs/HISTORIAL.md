@@ -1242,3 +1242,11 @@ Propuesta aprobada: https://claude.ai/artifact/RVqWqnVci1yVYwmpNCeJi7 («si adel
 - **Beat** sin piano (el sampler cambia de volumen según cargue): la melodía y los acordes son del sinte, con sus fuerzas medidas.
 - **Práctica «Mezcla»** (`theory/oidoMezcla.js`, Entrenar › Oído, se abre con la P4.1): ¿quién cambió?, ¿quién y hacia dónde?, ¿de qué lado?, ¿qué tan al lado? Dificultad «Cambio»: 9, 6, 4,5, 3 y 2 dB. La respuesta enseña el escenario en chiquito.
 - **Pruebas**: `docs/pruebas/mezcla.mjs` (cuentas, audio con Tone.Offline y 375 px claro y oscuro, en 10 partes). No se comprobó de oído ni en un teléfono de verdad.
+
+## El escenario en la Caja de ritmos (P4.1, segunda entrega; 2026-12-25)
+
+- **Pasos · Mezcla**: selector que sale al terminar la P4.1 (`enLugar` de `ChannelRack`). Cambia los pasos por el escenario sin parar el ritmo; salen solo los sonidos que tienen golpes.
+- **Cuatro lugares, no siete**: palmas y caja comparten canal, igual que los dos hats y la percusión con el cencerro, así que se mueven juntos.
+- **Suena igual hasta mover algo**: sin mezcla no se toca ningún canal, y al mover el primero los demás no cambian (sin los 5 dB de aire de la lección). «Como estaba» la quita.
+- **Guardado**: `mezcla` en `teoria-musical:caja:v1`, con el ritmo; empezar con otro género o break empieza sin ella.
+- **Pruebas**: `docs/pruebas/mezcla.mjs`, parte 5. No se comprobó de oído ni en un teléfono de verdad.

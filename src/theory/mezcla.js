@@ -16,7 +16,7 @@ export const EN_ESCENA = {
   acordes: { nombre: 'Acordes', color: S.acordes.color, sitio: [0.7, 0.45], el: 'Los acordes', lo: 'los', son: true },
   hats: { nombre: 'Hats', color: S.hats.color, sitio: [-0.75, 0.42], el: 'Los hats', lo: 'los', son: true },
   // Solo en la Caja de ritmos.
-  perc: { nombre: 'Percusión', color: '#7d8b2e', sitio: [0.45, 0.4], el: 'La percusión', lo: 'la' },
+  perc: { nombre: 'Percusión', color: '#7d8b2e', sitio: [0, 0.2], el: 'La percusión', lo: 'la' },
 }
 /** Los seis de la lección, del más importante al que menos (el orden en que entran en «De uno en uno»). */
 export const SEIS = ['bombo', '808', 'caja', 'melodia', 'acordes', 'hats']
@@ -39,16 +39,17 @@ const AIRE = -5
 
 /**
  * Lo que hace cada canal: { canal: { db, lado } }. Los que no están en la mezcla (o en `mudos`), en silencio.
+ *  - ids: los canales de los que habla · aire: lo que baja toda la mezcla
  *  - bajito: todo casi en silencio · bocina: en una sola bocina (los lados se juntan y lo que estaba abierto pierde hasta 3 dB)
  */
-export function aCanales(m, { bajito = false, bocina = false, ids = SEIS } = {}) {
+export function aCanales(m, { bajito = false, bocina = false, ids = SEIS, aire = AIRE } = {}) {
   return Object.fromEntries(
     ids.map((id) => {
       if (!m[id]) return [id, { db: -90, lado: 0 }]
       const [x] = m[id]
       const a = ((x + 1) * Math.PI) / 4
       const junta = bocina ? 20 * Math.log10((Math.cos(a) + Math.sin(a)) / Math.SQRT2) : 0
-      return [id, { db: fuera(m, id) + junta + AIRE - (bajito ? 18 : 0), lado: bocina ? 0 : x }]
+      return [id, { db: fuera(m, id) + junta + aire - (bajito ? 18 : 0), lado: bocina ? 0 : x }]
     }),
   )
 }
@@ -98,6 +99,27 @@ export function lejosDe([x, y], [mx, my]) {
   if (Math.abs(x - mx) > 0.24) partes.push(`más a la **${mx < x ? 'izquierda' : 'derecha'}**`)
   if (Math.abs(y - my) > 0.14) partes.push(my > y ? 'más **cerca de ti**' : 'más **al fondo**')
   return partes.length ? `El original está ${partes.join(' y ')}.` : null
+}
+
+// ---------------------------------------------------------------------------
+// La Caja de ritmos: sus filas en el escenario (las que comparten canal van juntas).
+// ---------------------------------------------------------------------------
+const FILAS_DE = { bombo: ['kick'], caja: ['clap', 'snare'], hats: ['hat', 'ohat'], perc: ['tom', 'cencerro'] }
+export const CANALES_CAJA = Object.keys(FILAS_DE)
+/** Todos en medio, cada uno a su distancia: así suena la Caja sin mezcla. */
+export const MEZCLA_CAJA = Object.fromEntries(CANALES_CAJA.map((id) => [id, [0, EN_ESCENA[id].sitio[1]]]))
+/** Los pasos en que suena cada canal de un patrón: { bombo: [0, 7] }; solo los que tienen golpes. */
+export const golpesCaja = (patron, mudas = []) =>
+  Object.fromEntries(
+    CANALES_CAJA.map((id) => [id, FILAS_DE[id].filter((f) => !mudas.includes(f)).flatMap((f) => patron[f] ?? [])]).filter(([, l]) => l.length),
+  )
+/** Lo que hace cada canal de la Caja. Sin aire: al mover el primero, los demás no cambian. */
+export const canalesCaja = (m) => aCanales(m, { ids: CANALES_CAJA, aire: 0 })
+/** Una mezcla guardada, revisada; null si no hay o está rota. */
+export function limpiarMezcla(m) {
+  const bien = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 1 && p[1] >= 0 && p[1] <= 1
+  if (!m || typeof m !== 'object') return null
+  return Object.fromEntries(CANALES_CAJA.map((id) => [id, bien(m[id]) ? m[id] : MEZCLA_CAJA[id]]))
 }
 
 // ---------------------------------------------------------------------------
