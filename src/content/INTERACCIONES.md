@@ -164,6 +164,8 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S30** | Las hojas | Las hojas de una tabla como fichas: ordenarlas de la más suave a la más brillante tocando dos (puntúa), o armar una tabla con tres de ocho. | P3.7 |
 | **S31** | El punto de la FM | Sobre la onda de una pareja, un punto: de lado la proporción, hacia arriba la cantidad; debajo, sus barras (en oro, las que caen entre dos armónicos). Explorar con zonas o arreglar (puntúa): la campana que parece órgano. | P3.8 |
 | **S32** | Cuerpo y golpe | Un sonido de dos parejas de FM: prender y apagar cada una, o adivinar la proporción de las dos con «Original · El tuyo» (puntúa; en oro, la que no es). | P3.8 |
+| **S33** | El taller del 808 | Un 808 en un dibujo: la altura del primer punto es el golpe, el del final es la cola y el riel de la derecha, la suciedad (aplasta la onda). Explorar con zonas (prender y apagar piezas, con o sin bombo, Audífonos · Celular) o arreglar (puntúa): la cola que no alcanza, la que tapa el bombo. Igualar de oído = S7 con los tres puntos. | P3.9 |
+| **S34** | Las uniones | Cuatro notas y un círculo entre cada dos: separadas (‖) o ligadas (se desliza). Explorar con el tiempo del glide o escribir lo que se oye con «Original · El tuyo» (puntúa; en oro, las que no son). | P3.9 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

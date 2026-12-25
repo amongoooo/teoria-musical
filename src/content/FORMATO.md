@@ -884,3 +884,16 @@ Una `onda` con `fm` (`theory/fm.js`): `conFm(r, cant, { mueve, vol })` = una par
 { tipo: 'receta', objetivo: { tipo: 'adivinar', rondas: [{ meta: { cuerpo: 1, golpe: 14 }, titulo, explicacion }] } }        // S32, puntúa (golpe 0 = nada)
 { tipo: 'envolvente', objetivo: { fm: { r, cant, vol }, env: { a, d, s, r, cant }, falla: 'martillo', … } }                 // S23: mueve la cantidad
 ```
+
+## El 808 (P3.9)
+
+Todo en `theory/ocho.js`. Un 808 son cuatro números, `{ semis, t, cola, sucio }`: cuánto cae (semitonos), en cuánto (s), lo que dura (s) y la suciedad (0–1). `con808(ocho, otra)` lo vuelve una `onda`; `nota808Sola(onda, { etiqueta, duracion })` y `loop808('trap' | 'lento' | 'encima', onda, { bombo, vueltas, etiqueta })` lo hacen sonar; `cuatroGolpes(ocho, fases, etiqueta)` = cuatro notas que arrancan en puntos distintos de la onda. En una `onda`: `sucio` (0–1, después del volumen; con `sucioAntes: true`, antes), `fase` (0–1 de vuelta) y `desliza: { seg, notas, dura }` (glide). Por ahora `desliza` y `sucioAntes` solo valen en una onda simple (sin capas, tabla ni FM).
+
+```js
+{ tipo: 'taller', objetivo: { tipo: 'explorar', sonido, frase, piezas: true, zonas: [{ nombre, sin: 'golpe' | 'cola' | 'sucio' }], … } }     // S33
+{ tipo: 'taller', objetivo: { tipo: 'explorar', mover: ['golpe' | 'cola' | 'sucio'], bombo: true, bocina: true, zonas: [{ nombre, bombo, semis: [de, a], sucio: [de, a] }], … } }
+{ tipo: 'taller', objetivo: { tipo: 'arreglar', falla: 'alcanza' | 'tapa', sonido, solucion, frase, mover, marca, avisos, … } }              // puntúa
+{ tipo: 'taller', objetivo: { tipo: 'igualar', frase, rondas: [{ sonido, inicial, explicacion }] } }                                       // S7, puntúa
+{ tipo: 'uniones', objetivo: { tipo: 'explorar', zonas: [{ nombre: 'Separadas' }, { nombre, glide }], … } }                              // S34
+{ tipo: 'uniones', objetivo: { tipo: 'escribir', rondas: [{ meta: [0, 1, 1], explicacion }] } }                                            // puntúa (1 = ligada)
+```

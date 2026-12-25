@@ -12,6 +12,8 @@
 //    En el Sintetizador, la tabla es una de sus `capas`.
 //  - Una onda con `fm` (P3.8, theory/fm.js y audio/fm.js) son parejas: una suena y la otra la mueve.
 //    `afina` = semitonos de más y `nivel` = volumen (0–1) de esa onda: lo que hace la fuerza en la matriz.
+//  - El 808 (P3.9, theory/ocho.js y audio/sucio.js): `sucio` aplasta cada nota después de su volumen (`sucioAntes`, antes), `fase` = en qué
+//    punto de la vuelta arranca y `desliza` = las notas ligadas a las que llega sin volver a golpear.
 //  - `osciladorVivo`: un tono que se queda sonando mientras se cambia la nota, la forma o las barras.
 import * as Tone from 'tone'
 import { enCosenos, esRuido, parcialesDe, rmsDe } from '../theory/ondas.js'
@@ -24,6 +26,7 @@ import { crearCapasFm, crearFm } from './fm.js'
 import { crearFiltro, mismoFiltro } from './filtro.js'
 import { programar } from './engine.js'
 import { crearLfo } from './lfo.js'
+import { crearSucio } from './sucio.js'
 import { crearTabla } from './tabla.js'
 
 /** La energía (RMS) de una nota a toda fuerza. */
@@ -42,14 +45,17 @@ function guardado() {
 /** La PeriodicWave de una onda, con RMS 1 (la fase no se oye). */
 function periodica(v) {
   const g = guardado()
-  const clave = JSON.stringify(v.barras ?? [v.forma, v.ancho, Boolean(v.coseno)])
+  const clave = JSON.stringify(v.barras ?? [v.forma, v.ancho, Boolean(v.coseno), v.fase ?? 0])
   let w = g.ondas.get(clave)
   if (!w) {
     const a = parcialesDe(v)
     const r = rmsDe(a)
     const lista = Float32Array.from([0, ...a.map((x) => (r < 0.01 ? 0 : x / r))])
     const cero = new Float32Array(lista.length)
-    w = g.ctx.createPeriodicWave(...(enCosenos(v) || v.coseno ? [lista, cero] : [cero, lista]), { disableNormalization: true })
+    // Arrancar en otro punto de la vuelta es girar cada armónico.
+    const girada = (f) => lista.map((x, k) => x * f(2 * Math.PI * k * v.fase))
+    const partes = v.fase ? [girada(Math.sin), girada(Math.cos)] : enCosenos(v) || v.coseno ? [lista, cero] : [cero, lista]
+    w = g.ctx.createPeriodicWave(...partes, { disableNormalization: true })
     if (g.ondas.size > 24) g.ondas.delete(g.ondas.keys().next().value)
     g.ondas.set(clave, w)
   }
@@ -172,8 +178,10 @@ function voz(v, n, t, tope) {
   const destino = canal(v.canal ?? 'melodia')
   const hz = n ? frecuencia(n) * 2 ** ((v.afina ?? 0) / 12) : 0
   const filtro = v.filtro && n ? crearFiltro(v, hz, destino) : null
-  Tone.connect(g, filtro?.entrada ?? destino)
   const x = { g, t, tope: tope * (v.nivel ?? 1), filtro, tablas: [], onda: { ...v } }
+  const sale = filtro?.entrada ?? destino
+  const despues = v.sucio && !v.sucioAntes
+  Tone.connect(g, despues ? crearSucio(v.sucio, x.tope * Math.SQRT2, sale) : sale)
   // El LFO en el volumen (P3.6) va antes de la envolvente, en su propia ganancia.
   const late = v.lfo ? Tone.getContext().createGain() : null
   if (late) Tone.connect(late, g)
@@ -197,7 +205,15 @@ function voz(v, n, t, tope) {
       f.nodo.detune.setValueAtTime(v.caida.semis * 100, t)
       f.nodo.detune.setTargetAtTime(0, t, v.caida.t / CAIDA)
     }
-    Tone.connect(f.nodo, late ?? g)
+    // Las notas ligadas (P3.9): la altura se desliza de una a otra.
+    const { seg, notas = [] } = v.desliza ?? {}
+    let de = hz
+    for (const [otra, dt] of notas) {
+      f.nodo.frequency.setValueAtTime(de, t + dt)
+      de = frecuencia(otra)
+      f.nodo.frequency.exponentialRampToValueAtTime(de, t + dt + Math.max(0.01, seg))
+    }
+    Tone.connect(f.nodo, v.sucio && v.sucioAntes ? crearSucio(v.sucio, Math.SQRT2, late ?? g, true) : (late ?? g))
     f.nodo.start(t)
     x.nodos = [f.nodo]
     x.tope *= f.nivel
@@ -213,12 +229,13 @@ function voz(v, n, t, tope) {
 
 /** Toca una nota (o varias a la vez) con una onda en el instante `t`. */
 export function notaOndaEn(nota, t, duracion, velocidad = 0.8, v = { forma: 'seno' }) {
+  if (v.muda) return // ligada a la anterior, que ya la trae
   // El ruido no tiene nota: en un acorde suena una sola vez.
   const notas = esRuido(v) ? [null] : [].concat(nota)
   const nivel = (VOLUMEN * velocidad) / 0.8 / Math.sqrt(notas.length)
   for (const n of notas) {
     const { g, nodos, tope, filtro, lfo, tablas, fm } = voz(v, n, t, nivel)
-    const dura = Math.max(0.06, duracion)
+    const dura = Math.max(0.06, v.desliza?.dura ?? duracion)
     let fin = t + dura
     if (v.env) {
       fin = recorrer(g.gain, v.env, t, dura, tope)
