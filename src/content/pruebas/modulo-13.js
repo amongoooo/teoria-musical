@@ -6,6 +6,7 @@ import { conLfo, loopLfo } from '../../theory/lfo.js'
 import { conCamino } from '../../theory/mueve.js'
 import { notaOnda } from '../../theory/ondas.js'
 import { CAMPANA, conCaidaFm, conFm, loopFm, notaFm } from '../../theory/fm.js'
+import { FRASE_CANTO, LEAD_CANTO, loopCanto } from '../../theory/duo.js'
 import { ENTERO, SIN, con808, nota808Sola } from '../../theory/ocho.js'
 import { conTabla, conViaje, loopTabla } from '../../theory/tabla.js'
 
@@ -215,6 +216,29 @@ export default {
       opciones: ['Encimadas, con Mono prendido', 'Con un hueco en medio', 'Una sola nota más larga', 'Las dos al mismo tiempo'],
       correcta: 0,
       explicacion: 'Si una **toca a la siguiente**, se liga y se desliza. Con un hueco, vuelve a golpear.',
+    },
+  ],
+
+  '13.10': [
+    {
+      pregunta: '**¿Qué hace** este lead?',
+      sonidos: [loopCanto('cuatro', [0, 1, 1, 1], { etiqueta: 'Escuchar' })],
+      opciones: ['Va recto', 'Se desliza', 'Tiembla', 'Se desliza y tiembla'],
+      correcta: 1,
+      onda: { canto: { notas: FRASE_CANTO, modos: [0, 1, 1, 1], lead: LEAD_CANTO } },
+      explicacion: 'La altura **se dobla** hasta la nota que sigue y ahí se queda quieta: glide, sin vibrato.',
+    },
+    {
+      pregunta: 'El lead no se oye y **no puedes subirle el volumen**. **¿Qué haces?**',
+      opciones: ['Cerrar el pad y abrir el lead', 'Abrir el pad y cerrar el lead', 'Ponerle vibrato a todas las notas', 'Alargar el release del pad'],
+      correcta: 0,
+      explicacion: 'Se estorban en el **brillo**. Si el fondo deja libre lo agudo, el frente aparece solo.',
+    },
+    {
+      pregunta: 'Los acordes de tu pad **se hacen lodo** al cambiar. **¿Qué mueves?**',
+      opciones: ['Acortar el release', 'Alargar el release', 'Alargar el ataque', 'Abrirlo más a los lados'],
+      correcta: 0,
+      explicacion: 'El de antes sigue sonando encima del nuevo. Con **menos release** solo se tocan un momento.',
     },
   ],
 }

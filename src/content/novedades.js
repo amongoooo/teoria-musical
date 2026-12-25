@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-pad-lead',
+    fecha: '25 dic 2026',
+    titulo: 'Tu pad y tu lead',
+    cosas: [
+      {
+        texto: '**P3.10**: funde un acorde en otro, haz que una línea **se deslice y tiemble** como una voz y saca al lead del fondo sin subirle el volumen.',
+        donde: { etiqueta: 'Abrir la P3.10', href: '#/leccion/13.10' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 12: ¿qué hace este lead? Se abre con la P3.10.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-sinte-toque',
     fecha: '25 dic 2026',
     titulo: 'Un 808 en tu Sintetizador',

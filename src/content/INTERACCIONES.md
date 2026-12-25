@@ -166,6 +166,9 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S32** | Cuerpo y golpe | Un sonido de dos parejas de FM: prender y apagar cada una, o adivinar la proporción de las dos con «Original · El tuyo» (puntúa; en oro, la que no es). | P3.8 |
 | **S33** | El taller del 808 | Un 808 en un dibujo: la altura del primer punto es el golpe, el del final es la cola y el riel de la derecha, la suciedad (aplasta la onda). Explorar con zonas (prender y apagar piezas, con o sin bombo, Audífonos · Celular) o arreglar (puntúa): la cola que no alcanza, la que tapa el bombo. Igualar de oído = S7 con los tres puntos. | P3.9 |
 | **S34** | Las uniones | Cuatro notas y un círculo entre cada dos: separadas (‖) o ligadas (se desliza). Explorar con el tiempo del glide o escribir lo que se oye con «Original · El tuyo» (puntúa; en oro, las que no son). | P3.9 |
+| **S35** | Fondo y frente | El pad (acordes que suben y bajan) y el lead (una línea encima) en un solo dibujo; lo que se encima va en oro. Callar uno u otro, arrastrar «Entra» y «Se va», igualar el pad de oído (puntúa) o sacar al lead del fondo con dos perillas de brillo (puntúa). | P3.10 |
+| **S36** | Cómo se canta | Cada nota es un botón que cambia al tocarlo: recta, se desliza, tiembla o las dos; el dibujo enseña la altura que se dobla y vibra. Explorar, escribir lo que se oye con «Original · El tuyo» (puntúa) o quitar el temblor que sobra (puntúa). | P3.10 |
+| **S37** | El dedo que canta | Un teclado en el que subir el dedo sobre la tecla hace temblar y brillar la nota, y pasar a otra la desliza. Con teclado del computador, la flecha ↑. | P3.10 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

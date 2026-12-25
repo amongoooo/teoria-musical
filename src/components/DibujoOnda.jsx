@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import Dibujo808 from './Dibujo808.jsx'
+import DibujoCanto from './DibujoCanto.jsx'
 import DibujoCaida from './DibujoCaida.jsx'
 import DibujoEnvolvente from './DibujoEnvolvente.jsx'
 import { ResumenFm } from './DibujoFm.jsx'
@@ -22,10 +23,12 @@ import { BARRAS, altoBarra, dibujoOnda, esRuido, recetaDe } from '../theory/onda
  *  - { lfo } (P3.6): lo que se mueve sin parar (DibujoLfo; `lfo.ver` = los tiempos que se ven)
  *  - { tabla } (P3.7): la hoja en la que está o, si se mueve, de cuál a cuál (DibujoTabla)
  *  - { fm } (P3.8): la pareja con sus barras o, si su cantidad se mueve, el camino (DibujoFm)
+ *  - { canto } (P3.10): una línea cantada (DibujoCanto)
  *  - un 808 (P3.9): su onda de principio a fin (Dibujo808)
  *  - otra: otra onda detrás, punteada en gris (la meta de S18) · chica: para la tarjeta de la respuesta
  */
 export default function DibujoOnda(props) {
+  if (props.valores.canto) return <DibujoCanto canto={props.valores.canto} color={props.color} chica={props.chica} />
   if (props.valores.tabla) return <ResumenTabla onda={props.valores} color={props.color} />
   if (props.valores.fm) return <ResumenFm {...props} />
   // Lo que mueve la envolvente (P3.5): el filtro o la altura.

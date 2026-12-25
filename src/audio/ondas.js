@@ -27,6 +27,7 @@ import { entrar, irse, recorrer } from './envolvente.js'
 import { crearCapasFm, crearFm } from './fm.js'
 import { crearFiltro, mismoFiltro } from './filtro.js'
 import { programar } from './engine.js'
+import { crearDedo } from './dedo.js'
 import { crearLfo } from './lfo.js'
 import { crearSucio } from './sucio.js'
 import { crearTabla } from './tabla.js'
@@ -221,6 +222,10 @@ function voz(v, n, t, tope) {
     x.nodos = [...altura.nodos, ...x.nodos]
   }
   if (late) x.lfo = crearLfo(v.lfo, t, { filtro: filtro?.detunes, altura: detunes, volumen: [late.gain], tabla: x.tablas.map((y) => y.posicion) })
+  if (v.dedo) {
+    x.dedo = crearDedo(v.dedo, t, { altura: detunes, filtro: filtro?.detunes })
+    x.nodos = [...x.dedo.nodos, ...x.nodos]
+  }
   vivas.add(x)
   x.nodos.at(-1).onended = () => {
     vivas.delete(x)
@@ -258,7 +263,8 @@ export function notaOndaEn(nota, t, duracion, velocidad = 0.8, onda = { forma: '
 }
 
 /**
- * Una tecla que suena hasta soltarla (P3.4): { soltar(), deslizar(nota, seg) }. La onda debe llevar `env`; con `glide`, `deslizar` la
+ * Una tecla que suena hasta soltarla (P3.4): { soltar(), deslizar(nota, seg), expresar(cuanto) }. Con `dedo` en la onda (P3.10,
+ * audio/dedo.js), `expresar` (0–1) la hace temblar y brillar sin cortarla. La onda debe llevar `env`; con `glide`, `deslizar` la
  * lleva a otra nota sin volver a golpear (P3.9) y dice si pudo (una que ya casi no se oye, no).
  */
 export function notaSostenida(nota, v, velocidad = 0.8) {
@@ -275,6 +281,7 @@ export function notaSostenida(nota, v, velocidad = 0.8) {
       x.altura.hacia(otra, seg)
       return true
     },
+    expresar: (cuanto) => vivas.has(x) && !x.callada && x.dedo?.mover(cuanto),
     soltar() {
       if (!vivas.has(x) || x.callada) return
       x.suelta = true
@@ -301,10 +308,13 @@ function hacerLugar(t) {
   }
 }
 
-/** Lo que suena con envolvente se mueve con las perillas (Sintetizador): filtro, volúmenes y desafinación, sin cortar. */
-export function ajustarOndas(v) {
+/**
+ * Lo que suena con envolvente se mueve con las perillas (Sintetizador): filtro, volúmenes y desafinación, sin cortar. `soloCanal` (P3.10)
+ * = nada más lo de ese canal, cuando suenan dos sonidos a la vez.
+ */
+export function ajustarOndas(v, soloCanal) {
   for (const x of vivas) {
-    if (x.callada || !x.onda.env) continue
+    if (x.callada || !x.onda.env || (soloCanal && (x.onda.canal ?? 'melodia') !== soloCanal)) continue
     if (x.filtro && mismoFiltro(v.filtro, x.onda.filtro)) x.filtro.ajustar({ ...v, env: x.onda.env })
     x.lfo?.ajustar(v.lfo)
     if (v.sucio !== undefined) x.sucio?.ajustar(v.sucio)

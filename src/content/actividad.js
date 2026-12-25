@@ -98,6 +98,9 @@ export const INTERACCIONES = {
   S32: ['practicar', 'Cuerpo y golpe'],
   S33: ['practicar', 'El taller del 808'],
   S34: ['practicar', 'Las uniones'],
+  S35: ['practicar', 'Fondo y frente'],
+  S36: ['practicar', 'Cómo se canta'],
+  S37: ['practicar', 'El dedo que canta'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
 
@@ -222,6 +225,12 @@ export function codigoPaso(paso, indice = -1) {
       return paso.objetivo?.tipo === 'igualar' ? 'S7' : 'S33'
     case 'uniones':
       return 'S34'
+    case 'duo':
+      return paso.objetivo?.tipo === 'igualar' ? 'S7' : 'S35'
+    case 'canto':
+      return 'S36'
+    case 'dedo':
+      return 'S37'
     case 'reto':
       return 'X1'
     default:
@@ -260,6 +269,8 @@ const FALLAN = {
   receta: ['adivinar'],
   taller: ['arreglar', 'igualar'],
   uniones: ['escribir'],
+  duo: ['igualar', 'frente'],
+  canto: ['escribir', 'arreglar'],
 }
 const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla'])
 

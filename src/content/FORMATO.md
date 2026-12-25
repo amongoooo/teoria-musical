@@ -897,3 +897,20 @@ Todo en `theory/ocho.js`. Un 808 son cuatro números, `{ semis, t, cola, sucio }
 { tipo: 'uniones', objetivo: { tipo: 'explorar', zonas: [{ nombre: 'Separadas' }, { nombre, glide }], … } }                              // S34
 { tipo: 'uniones', objetivo: { tipo: 'escribir', rondas: [{ meta: [0, 1, 1], explicacion }] } }                                            // puntúa (1 = ligada)
 ```
+
+## El pad y el lead (P3.10)
+
+Todo en `theory/duo.js`. Un pad es `{ a, r, corte, lados }` y `conPad(pad)` lo vuelve una `onda`; `conLead({ corte })` es la del lead. `loopPad`, `dosAcordes(ligadas, etiqueta)`, `loopCanto(frase, modos, { etiqueta })` y `loopDuo(ondaPad, ondasLead, { etiqueta })` los hacen sonar. Cómo se toca cada nota es un número: `0` recta, `1` se desliza desde la anterior, `2` tiembla, `3` las dos; `ondasCanto(notas, modos, lead)` da las ondas. En una `onda`: `lfo.tramos` (el temblor entra y sale por tramos de una nota ligada) y `dedo` (0–1: cuánto obedecen el temblor y el brillo a la altura del dedo, solo en notas sostenidas: `audio/dedo.js`).
+
+```js
+{ tipo: 'duo', objetivo: { tipo: 'papeles', instruccion, tituloBien, mensaje } }                                              // S35: Pad · Lead · Los dos
+{ tipo: 'duo', objetivo: { tipo: 'explorar', pad: { a, r }, zonas: [{ nombre: 'Escalones' | 'Fundido' | 'Lodo' }], … } }      // nombres de `quePad`
+{ tipo: 'duo', objetivo: { tipo: 'igualar', rondas: [{ pad: { a, r, corte }, inicial, explicacion }] } }                      // S7, puntúa
+{ tipo: 'duo', objetivo: { tipo: 'frente', pad, lead, solucion: { pad, lead }, avisos: { fondoClaro, fondoMudo, frenteTapado }, … } } // puntúa
+{ tipo: 'canto', objetivo: { tipo: 'explorar', zonas: [{ nombre, modo: 0 | 1 | 2 }], … } }                                    // S36
+{ tipo: 'canto', objetivo: { tipo: 'escribir', rondas: [{ meta: [0, 1, 2, 1], explicacion }] } }                              // puntúa
+{ tipo: 'canto', objetivo: { tipo: 'arreglar', modos, solucion, avisos: { cortas, largas }, … } }                             // puntúa
+{ tipo: 'dedo', objetivo: { instruccion, zonas: [{ nombre, hace: 'recta' | 'sube' | 'liga' }], tituloBien, mensaje } }        // S37
+{ tipo: 'capas', objetivo: { tipo: 'mezclar', capas: [{ nombre, detalle, forma | tabla, octava, nivel }], zonas: [{ nombre, con: [1, 2] }], … } } // S19, solo volúmenes
+{ tipo: 'lfo', objetivo: { tipo: 'explorar', frase: 'pad', lento: { hz: [de, a], tiempos: 12, iman: [hz] }, … } }              // S25, vueltas más largas que el compás
+```

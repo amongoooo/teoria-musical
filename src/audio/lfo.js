@@ -1,7 +1,7 @@
 // EL LFO (P3.6) en el navegador, con las cuentas de theory/lfo.js. Cada nota lleva el suyo: una vuelta grabada en un búfer que se
 // repite, así su fase es exacta (lo que se dibuja es lo que suena) y puede ir por nota o por su cuenta.
 import * as Tone from 'tone'
-import { aLosLados, entrada, haciaArriba, vuelta } from '../theory/lfo.js'
+import { SUELTA_LFO, aLosLados, entrada, haciaArriba, vuelta } from '../theory/lfo.js'
 
 /** Muestras de una vuelta. */
 const N = 4096
@@ -53,9 +53,23 @@ export function crearLfo(l, t, a) {
     a[destino]?.forEach((p) => Tone.connect(g, p))
     return { g, destino, f }
   })
+  /** Con `tramos` (P3.10), en cada uno vuelve a entrar: quedan puestos desde el principio. */
+  const porTramos = (entra, tramos) =>
+    E.forEach(({ gain }) =>
+      tramos.forEach(([de, a]) => {
+        const llega = Math.min(a, de + entra)
+        const alto = entrada({ entra }, a - de)
+        gain.setValueAtTime(0, t + de)
+        gain.setValueAtTime(0, t + de + Math.min(entra / 2, a - de))
+        gain.linearRampToValueAtTime(alto, t + llega + 0.001)
+        gain.setValueAtTime(alto, t + a + 0.001)
+        gain.linearRampToValueAtTime(0, t + a + SUELTA_LFO)
+      }),
+    )
   /** Lo que falta de la entrada desde `ya`. */
   const entrarDesde = (ya) => {
-    const { entra = 0 } = actual
+    const { entra = 0, tramos } = actual
+    if (tramos) return porTramos(entra, tramos)
     E.forEach(({ gain }) => {
       if (entra < 0.02) return
       if (ya < t + entra / 2) gain.setValueAtTime(0, t + entra / 2)
@@ -101,7 +115,7 @@ export function crearLfo(l, t, a) {
       hondo.forEach(({ g, destino, f }) => g.gain.setTargetAtTime(f(actual[destino] ?? 0), Math.max(t, ahora), 0.015))
       const ya = Math.max(ahora, t)
       if (antes.hz !== actual.hz || antes.forma !== actual.forma || antes.porNota !== actual.porNota) girar(ya, true)
-      if (antes.entra !== actual.entra) {
+      if (antes.entra !== actual.entra && !actual.tramos) {
         E.forEach(({ gain }) => {
           gain.cancelScheduledValues(ya)
           gain.setValueAtTime(entrada(antes, ya - t), ya)
