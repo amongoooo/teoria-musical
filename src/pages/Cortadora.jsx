@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { pararProgramado } from '../audio/engine.js'
 import { tocarPedazo } from '../audio/pedazos.js'
+import HojaAfinar from '../components/HojaAfinar.jsx'
 import HojaGuardar from '../components/HojaGuardar.jsx'
 import OndaSample from '../components/OndaSample.jsx'
 import { PadsPedazos, PasosPedazos } from '../components/Pedazos.jsx'
@@ -13,10 +14,14 @@ import { BotonBucle } from '../components/exercises/SubidaEjercicio.jsx'
 import { useBufer } from '../components/exercises/useBufer.js'
 import { guardarAudio, leerAudio, limpiarAudios } from '../progress/audios.js'
 import { guardarCortadora, leerCortadora } from '../progress/cortadora.js'
-import { BPM, DE_LA_APP, MAX_CORTES, corteDe, cortar, cuantosHay, esDeLaApp, moverCorte, pasoDe, ponerCorte, quitarCorte, suenaCorte } from '../theory/cortadora.js'
-import { dondeOrden, duraDisco, finDe, pedazoEn, ponerDisco, revolver } from '../theory/samples.js'
+import { useOpciones } from '../progress/opciones.js'
+import { useProgreso } from '../progress/progreso.js'
+import { conSigno } from '../theory/afinar.js'
+import { BPM, DE_LA_APP, MAX_CORTES, corteDe, cortar, cuantosHay, dondeVa, esDeLaApp, moverCorte, muestrasPad, pedazoDe, ponerCorte, quitarCorte, suenaCorte } from '../theory/cortadora.js'
+import { duraDisco, pedazoEn, ponerDisco, revolver } from '../theory/samples.js'
+import { SR } from '../theory/cortes.js'
 import { claro, tinta } from '../ui/color.js'
-import { Mas, Pads } from '../ui/Iconos.jsx'
+import { Corchea, Mas, Pads } from '../ui/Iconos.jsx'
 import { itemLista, lista } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { BotonInicio } from '../ui/Volver.jsx'
@@ -26,7 +31,8 @@ const nuevoId = (x) => `${x}-${Date.now().toString(36)}`
 
 /**
  * CORTADORA (#/cortadora; herramienta del área Producción, se abre con la P3.11): una grabación —de la app, tuya o del micrófono—, sus cortes, un
- * pad por pedazo y 16 pasos para tocarlos en otro orden. Todo se queda en el dispositivo: los cortes en progress/cortadora.js y los audios en
+ * pad por pedazo y 16 pasos para tocarlos en otro orden. Con la P3.12, «Afinar» (components/HojaAfinar.jsx): la nota y el tempo del sample, y la
+ * nota y el golpe de cada pad. Todo se queda en el dispositivo: los cortes en progress/cortadora.js y los audios en
  * progress/audios.js.
  */
 export default function Cortadora() {
@@ -63,18 +69,25 @@ function Mesa({ c, mios, setDatos, aviso, setAviso }) {
   const [original, setOriginal] = useState(true)
   const [elegido, setElegido] = useState(null)
   const [suelto, setSuelto] = useState(null)
-  const [va, setVa] = useState({ paso: -1, pedazo: null })
+  const [va, setVa] = useState({ paso: -1, pad: null })
+  const [afinando, setAfinando] = useState(false)
+  const { lecciones } = useProgreso()
+  const { admin } = useOpciones()
+  const conAfinar = admin || Boolean(lecciones?.['13.12']?.completada)
   const [trayendo, setTrayendo] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const segundo = useRef(null)
   const dur = duraDisco(c.fuente)
-  const paso = pasoDe(c.bpm)
-  const { sonando, alternar } = useBufer(suenaCorte(c, original), (s) => {
-    const sigue = s !== null && s >= 0
-    const d = !sigue ? { paso: -1, pedazo: null, t: null } : original ? { paso: -1, pedazo: pedazoEn(c.cortes, s), t: s } : dondeOrden(c, s, dur, paso)
-    segundo.current = d.pedazo === null ? null : d.t
-    setVa((v) => (v.paso === d.paso && v.pedazo === d.pedazo ? v : { paso: d.paso, pedazo: d.pedazo }))
-  })
+  const { sonando, alternar } = useBufer(
+    suenaCorte(c, original),
+    (s) => {
+      const d = s !== null && s >= 0 ? dondeVa(c, s, original) : { paso: -1, pad: null, t: null }
+      segundo.current = d.pad === null ? null : d.t
+      setVa((v) => (v.paso === d.paso && v.pad === d.pad ? v : { paso: d.paso, pad: d.pad }))
+    },
+    // Estirar una grabación larga tarda: se espera a que el dedo se quede quieto.
+    { proporcion: true, espera: dur > 6 ? 300 : 90 },
+  )
   const cambiar = (n) => setDatos((x) => ({ ...x, actual: { ...x.actual, ...n } }))
   /** Pone otro corte (de la app o tuyo): empieza por el original. */
   const cargar = (n) => {
@@ -100,9 +113,11 @@ function Mesa({ c, mios, setDatos, aviso, setAviso }) {
   }
   const tocar = (i) => {
     pararProgramado()
-    tocarPedazo(c.fuente, c.cortes[i], finDe(c.cortes, i, dur))
+    tocarPad(c, i)
     setSuelto(i)
   }
+  const cambiado = c.semis !== 0 || c.tempo !== null
+  const prendido = sonando ? va.pad : suelto
   const cantidades = cuantosHay(c.fuente, c.modo)
   const cual = cantidades.reduce((m, n, i) => (Math.abs(n - c.cortes.length) < Math.abs(cantidades[m] - c.cortes.length) ? i : m), 0)
   const tuyo = !esDeLaApp(c.fuente)
@@ -146,7 +161,7 @@ function Mesa({ c, mios, setDatos, aviso, setAviso }) {
           <Segmentado
             nombre="Qué suena"
             opciones={[
-              [true, 'Original', 'original'],
+              [true, cambiado ? 'Entero' : 'Original', 'original'],
               [false, 'Tu orden', 'tuyo'],
             ]}
             elegido={original}
@@ -163,7 +178,7 @@ function Mesa({ c, mios, setDatos, aviso, setAviso }) {
           id={c.fuente}
           alto={118}
           cortes={c.cortes}
-          prendido={sonando ? va.pedazo : suelto}
+          prendido={prendido === null ? null : pedazoDe(c, prendido)}
           donde={() => segundo.current}
           color={ACENTO}
           onToca={(t) => {
@@ -174,15 +189,30 @@ function Mesa({ c, mios, setDatos, aviso, setAviso }) {
           onCorte={(i) => cambiar(quitarCorte(c, i))}
           onMover={(i, t) => cambiar(moverCorte(c, i, t))}
         />
-        <Segmentado
-          nombre="Cómo se corta"
-          opciones={[
-            ['golpes', 'Por golpes', 'golpes'],
-            ['tiempos', 'Por tiempos', 'tiempos'],
-          ]}
-          elegido={c.modo}
-          onElegir={(modo) => cambiar(cortar(c, modo, cuantosHay(c.fuente, modo).at(-1)))}
-        />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <Segmentado
+              nombre="Cómo se corta"
+              opciones={[
+                ['golpes', 'Por golpes', 'golpes'],
+                ['tiempos', 'Por tiempos', 'tiempos'],
+              ]}
+              elegido={c.modo}
+              onElegir={(modo) => cambiar(cortar(c, modo, cuantosHay(c.fuente, modo).at(-1)))}
+            />
+          </div>
+          {conAfinar && (
+            <Pulsable
+              onClick={() => setAfinando(true)}
+              data-afinar-corte
+              className="flex min-h-13 shrink-0 items-center gap-1 rounded-2xl px-2.5 text-base font-semibold"
+              style={{ background: claro(ACENTO), color: tinta(ACENTO) }}
+            >
+              <Corchea className="size-5" />
+              {c.semis ? <span className="font-dato">{conSigno(c.semis)}</span> : 'Afinar'}
+            </Pulsable>
+          )}
+        </div>
         {cantidades.length > 1 && <Sensibilidad valor={cual / (cantidades.length - 1)} pasos={cantidades.length - 1} etiqueta="Cuántos cortes" onCambio={(x) => cambiar(cortar(c, c.modo, cantidades[Math.round(x * (cantidades.length - 1))]))} color={ACENTO} />}
       </motion.section>
 
@@ -190,7 +220,9 @@ function Mesa({ c, mios, setDatos, aviso, setAviso }) {
         <PadsPedazos
           id={c.fuente}
           cortes={c.cortes}
-          prendido={sonando ? va.pedazo : suelto}
+          copias={c.copias}
+          pads={c.pads}
+          prendido={prendido}
           color={ACENTO}
           onPad={(i) => {
             if (elegido !== null) {
@@ -221,7 +253,7 @@ function Mesa({ c, mios, setDatos, aviso, setAviso }) {
         <BotonRevolver
           chico
           onClick={() => {
-            mover({ orden: revolver(c.cortes.length) })
+            mover({ orden: revolver(c.pads.length) })
             setElegido(null)
             if (!sonando) alternar()
           }}
@@ -239,6 +271,24 @@ function Mesa({ c, mios, setDatos, aviso, setAviso }) {
         <Tempo bpm={c.bpm} onBpm={(bpm) => mover({ bpm })} />
       </motion.div>
 
+      <HojaAfinar
+        abierta={afinando}
+        onCerrar={() => setAfinando(false)}
+        c={c}
+        pad={Math.min(suelto ?? 0, c.pads.length - 1)}
+        prendido={prendido}
+        sonando={sonando}
+        alternar={alternar}
+        color={ACENTO}
+        onTodo={cambiar}
+        onPad={(n, i) => {
+          mover(n)
+          setSuelto(i)
+          // Se oye el cambio; si tu orden ya está sonando, ahí se oye.
+          if (!sonando) tocarPad(n, i)
+        }}
+        onToca={tocar}
+      />
       <TraerAudio
         abierta={trayendo}
         onCerrar={() => setTrayendo(false)}
@@ -278,6 +328,13 @@ function Mesa({ c, mios, setDatos, aviso, setAviso }) {
       />
     </motion.main>
   )
+}
+
+/** Toca un pad ya, con su nota y su golpe. */
+function tocarPad(c, i) {
+  const d = muestrasPad(c, i)
+  ponerDisco('pad-cortadora', d)
+  tocarPedazo('pad-cortadora', 0, d.length / SR)
 }
 
 function Tempo({ bpm, onBpm }) {

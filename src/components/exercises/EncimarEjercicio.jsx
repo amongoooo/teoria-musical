@@ -33,14 +33,14 @@ export default function EncimarEjercicio(props) {
   return <Modo {...props} />
 }
 
-/** La suma de unas capas entre `ventana` (ms). Con `onMover(ms)`, se arrastra de lado: `ms` = dónde entra; `limites`, hasta dónde. */
-function Onda({ capas, ventana, color, alto = 52, marca = true, ms = 0, limites, onMover, nombre, ...resto }) {
+/** La suma de unas capas (o de lo que dé `valor(segundo)`, con su `clave`) entre `ventana` (ms). Con `onMover(ms)`, se arrastra de lado: `ms` = dónde entra; `limites`, hasta dónde. */
+export function Onda({ capas, valor, clave = JSON.stringify(capas), ventana, color, alto = 52, marca = true, ms = 0, limites, onMover, nombre, ...resto }) {
   const [v0, v1] = ventana
   const X = (t) => ((t - v0) / (v1 - v0)) * W
-  const clave = JSON.stringify(capas)
   const trazo = useMemo(() => {
-    const l = JSON.parse(clave)
-    return Array.from({ length: 601 }, (_, i) => `${i ? 'L' : 'M'}${i / 2} ${(alto / 2 - (alto / 2 - 4) * Math.max(-1, Math.min(1, sumaEn(l, (v0 + (i / 600) * (v1 - v0)) / 1000) * 0.95))).toFixed(1)}`).join('')
+    const en = valor ?? ((t) => sumaEn(capas, t))
+    return Array.from({ length: 601 }, (_, i) => `${i ? 'L' : 'M'}${i / 2} ${(alto / 2 - (alto / 2 - 4) * Math.max(-1, Math.min(1, en((v0 + (i / 600) * (v1 - v0)) / 1000) * 0.95))).toFixed(1)}`).join('')
+    // `clave` dice cuándo cambia lo que se dibuja.
   }, [clave, v0, v1, alto])
   const jala = useRef(null)
   const poner = (x) => {
@@ -92,7 +92,7 @@ function Onda({ capas, ventana, color, alto = 52, marca = true, ms = 0, limites,
     </svg>
   )
 }
-const Fila = ({ nombre, boton, children }) => (
+export const Fila = ({ nombre, boton, children }) => (
   <div className="flex flex-col gap-1">
     <div className="flex items-center justify-between gap-2 px-1 text-base font-semibold text-zinc-600">
       {nombre}
@@ -101,6 +101,20 @@ const Fila = ({ nombre, boton, children }) => (
     {children}
   </div>
 )
+
+export function BotonVoltear({ volteada, ...resto }) {
+  return (
+    <Pulsable
+      data-voltear
+      aria-pressed={volteada}
+      className={`flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border-2 px-3 text-base font-semibold ${volteada ? 'border-zinc-900 bg-zinc-100 text-zinc-900' : 'border-zinc-200 bg-white text-zinc-700'}`}
+      {...resto}
+    >
+      {volteada && <Check className="size-4" />}
+      {volteada ? 'Volteada' : 'Voltear'}
+    </Pulsable>
+  )
+}
 
 function Prender({ paso, leccionId, setAccion, siguiente }) {
   const { objetivo } = paso
@@ -242,18 +256,7 @@ function Sumar({ paso, leccionId, ...visor }) {
         </Fila>
         <Fila
           nombre="Caja B"
-          boton={
-            <Pulsable
-              data-voltear
-              aria-pressed={b.voltea}
-              disabled={Boolean(resultado)}
-              onClick={() => mover({ voltea: !b.voltea })}
-              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border-2 px-3 text-base font-semibold ${b.voltea ? 'border-zinc-900 bg-zinc-100 text-zinc-900' : 'border-zinc-200 bg-white text-zinc-700'}`}
-            >
-              {b.voltea && <Check className="size-4" />}
-              {b.voltea ? 'Volteada' : 'Voltear'}
-            </Pulsable>
-          }
+          boton={<BotonVoltear volteada={b.voltea} disabled={Boolean(resultado)} onClick={() => mover({ voltea: !b.voltea })} />}
         >
           <Onda capas={suenan.b} ventana={ventana} color="var(--color-zinc-900)" nombre="Caja B" ms={b.ms} limites={[-CORRE, CORRE]} onMover={resultado ? undefined : (ms) => mover({ ms })} data-capa-b />
         </Fila>

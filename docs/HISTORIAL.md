@@ -1199,3 +1199,12 @@ Propuesta aprobada: https://claude.ai/artifact/KMV7ZxgubkWJs3oYj3a63z («si todo
 - **Timbre, nivel 14 «¿Qué le cambiaron?»**: el original y luego cambiado (solo la nota, solo el tempo, los dos o nada).
 - **Fuera**: corregir una voz nota por nota, mover el ritmo por dentro del sample y el autotune (Producción 4). La app no adivina la nota de un audio.
 - **Pruebas**: `docs/pruebas/afinar.mjs` (cuentas, audio en vivo y 375 px claro y oscuro, en 10 partes). No se comprobó de oído ni en un teléfono de verdad.
+
+## La Cortadora afina (P3.12, segunda entrega; 2026-12-25)
+
+- **Afinar** (`components/HojaAfinar.jsx`, cuentas en `theory/cortadora.js`): botón junto a «Por golpes · Por tiempos», que sale al terminar la P3.12. Una hoja, no otra pantalla: la mesa ya estaba llena a 375 × 740.
+- **Todo**: el mapa de la lección para la grabación entera, en cinta o estirado. Tu orden toma el tempo del mapa, para que los pedazos sigan cayendo a tiempo; el tempo de abajo se sigue moviendo aparte.
+- **Pads**: la nota de cada uno (±12, como en la cinta: más aguda, más corta) y **Encima**: un bombo, una caja o un hat, que se arrastra ±10 ms y se voltea, con la suma dibujada. **Repetir en otro pad**: con una sola nota grabada se arma una melodía (la propuesta no lo decía; sin esto, una nota daba un solo pad).
+- **Guardado**: `como`, `semis`, `tempo`, `copias` y `pads` en cada corte; lo guardado antes sirve igual. Los cortes se guardan siempre en segundos de la grabación tal como llegó, y al poner o quitar uno, cada pad se queda con lo suyo.
+- **Límites**: estirar 20 s tarda cerca de 1 s en el entorno de pruebas (más en un teléfono), así que con audios de más de 6 s espera a que el dedo descanse.
+- **Pruebas**: `docs/pruebas/cortadora.mjs` (parte 4 nueva y más cuentas). No se comprobó de oído ni en un teléfono de verdad.

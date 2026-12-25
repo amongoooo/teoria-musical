@@ -1350,7 +1350,7 @@ function Final({ leccion, modulo, enRuta, puntos, repaso = null, xp = null, onRe
             Abrir el Sintetizador
           </Pulsable>
         )}
-        {leccion.id === HERRAMIENTAS.cortadora.leccion && (
+        {[HERRAMIENTAS.cortadora.leccion, '13.12'].includes(leccion.id) && (
           <Pulsable href={rutas.cortadora()} data-abrir-cortadora className="grid min-h-14 place-items-center rounded-2xl px-6 text-lg font-semibold text-blanco" style={{ background: oscuro(acentoLeccion(leccion.id)) }}>
             Abrir la Cortadora
           </Pulsable>

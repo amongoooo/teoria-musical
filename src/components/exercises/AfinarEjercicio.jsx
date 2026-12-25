@@ -30,7 +30,7 @@ export default function AfinarEjercicio(props) {
   return props.paso.objetivo.tipo === 'llegar' ? <Llegar {...props} /> : <Explorar {...props} />
 }
 
-function Lectura({ semis, bpm }) {
+export function Lectura({ semis, bpm }) {
   return (
     <p className="flex justify-between gap-2 text-base font-semibold text-zinc-600">
       <span>
