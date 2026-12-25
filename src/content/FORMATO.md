@@ -961,3 +961,19 @@ Todo en `theory/samples.js`. Un **disco** es una grabación calculada (`disco('b
 { tipo: 'siente', …, historia: { genero, texto } }                                                                         // botón a la ficha de un género
 onda: { cambio: { semis, bpm } }                                                                                           // en una respuesta: el mapa con sus dos puntos
 ```
+
+## De la idea al preset (P3.13)
+
+`theory/preset.js` (las cartas) y `theory/macro.js` (la perilla y el espacio). Un sonido se escribe en cuatro palabras, siempre en este orden: `cartas('campana golpe claro quieto')` = onda (`sierra | cuadrada | campana`), forma (`golpe | sostiene | lento`), brillo (`oscuro | medio | claro`) y mueve (`quieto | tiembla | late`).
+
+```js
+frasePreset(frase, ondaDe(cartas), { etiqueta, beat, efectos })       // frase: melodia | grave | aguda | acordes | acordesGraves | rapida | pulso
+oirSonido(sonidoDe(cartas, { espacio: { reverb, eco } }), frase)      // con su reverb y su eco (0–1)
+
+{ tipo: 'retrato', objetivo: { tipo: 'explorar', cartas, tituloBien, mensaje } }                                             // S43
+{ tipo: 'retrato', objetivo: { tipo: 'armar', una, rondas: [{ idea, meta, empieza, explicacion }] } }                        // PUNTÚA
+{ tipo: 'macro', objetivo: { tipo: 'explorar', rieles: SUBE, … } }                                                          // S44: rieles([de, a] brillo, reverb, suciedad)
+{ tipo: 'macro', objetivo: { tipo: 'contar', rieles, solucion, avisos: { brillo, reverb, sucio }, … } }                      // PUNTÚA
+{ tipo: 'preset', objetivo: { ideas, cartas, tituloBien, mensaje, sinGuardar: [titulo, texto] } }                           // guarda un sonido en el Sintetizador
+onda: { partes: { que, antes, despues } }                                                                                   // en una respuesta: las dos cartas
+```

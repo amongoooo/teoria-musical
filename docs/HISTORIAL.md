@@ -1208,3 +1208,17 @@ Propuesta aprobada: https://claude.ai/artifact/KMV7ZxgubkWJs3oYj3a63z («si todo
 - **Guardado**: `como`, `semis`, `tempo`, `copias` y `pads` en cada corte; lo guardado antes sirve igual. Los cortes se guardan siempre en segundos de la grabación tal como llegó, y al poner o quitar uno, cada pad se queda con lo suyo.
 - **Límites**: estirar 20 s tarda cerca de 1 s en el entorno de pruebas (más en un teléfono), así que con audios de más de 6 s espera a que el dedo descanse.
 - **Pruebas**: `docs/pruebas/cortadora.mjs` (parte 4 nueva y más cuentas). No se comprobó de oído ni en un teléfono de verdad.
+
+## P3.13 «De la idea al preset» y el nivel 15 de Timbre (2026-12-25)
+
+Propuesta aprobada: https://claude.ai/artifact/56m7L9MMSpFY8GSaGo8UNR («como recomiendes»). Primera de dos entregas; la segunda suma la macro y el espacio al Sintetizador. Con esta lección, **Producción 3 «Sound design» queda completa: 13 de 13**.
+
+- **La lección** (`content/modulo-13/leccion-13-13.js`, 15 pasos y reto): de la palabra a la perilla, el retrato en cuatro cartas, una cosa a la vez, una perilla que cuenta algo, quitar la reverb, probarlo en cuatro lugares, un nombre que se encuentre y guardar el tuyo.
+- **S43 «Retrato hablado»** (paso `retrato`, `CartasRetrato.jsx`): cuatro cartas con tres respuestas cada una (81 sonidos), siempre en el orden onda, forma, brillo, movimiento.
+- **S44 «Tu perilla»** (paso `macro`, `PerillaMacro.jsx`): una macro de hasta tres rieles, cada uno con su 0 y su 100. Girarla **escribe** en el sonido (`girar`), así lo que se ve es siempre lo que suena.
+- **«Tu preset»** (paso `preset`): idea, cartas, perilla y nombre; queda entre los sonidos del Sintetizador sin tocar el que estaba puesto. Con los 12 lugares llenos, pregunta cuál reemplazar.
+- **Un preset es un sonido del Sintetizador** (`theory/sinte.js`): ahora lleva `macro` y `espacio`; los de antes quedan secos y sin macro.
+- **Audio**: `useBucleOnda` acepta efectos y `relevar` (la nota que suena cambia de onda sin esperar a la siguiente). Los 81 sonidos quedaron a menos de 6 dB entre el más fuerte y el más bajo: lo que se apaga de golpe y lo que late suben un poco. «Late el brillo» se cierra desde un poco más arriba de su carta, para que también se oiga en un sonido claro.
+- **Timbre, nivel 15 «¿Qué parte cambió?»**: el mismo sonido dos veces, con una sola carta distinta.
+- **Fuera**: mandar presets por link y los arpegiadores. La ruta «Sound design» será otra tarea, con su propuesta.
+- **Pruebas**: `docs/pruebas/preset.mjs` (cuentas, audio con Tone.Offline y 375 px claro y oscuro, en 10 partes). No se comprobó de oído ni en un teléfono de verdad.

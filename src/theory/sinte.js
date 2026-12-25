@@ -10,11 +10,12 @@
 // pasa: { a, d, s, r, cant } (la envolvente que pasa las hojas; cant −1…1 de la tabla),
 // fm: { a, d, s, r, cant } (la que mueve la cantidad de todas las parejas; cant −1…1),
 // toque: { semis, t, sucio, glide, dedo } (golpe, lo que tarda, suciedad, glide y cuánto obedece a la altura del dedo; en 0 no hacen nada. La cola es el decay de `env`),
-// lfo: { forma, hz, filtro, altura, volumen, tabla, entra, aTempo, porNota } (las cuatro cantidades en 0 = no mueve nada), frase: 'melodia' | 'acordes', octava }
+// lfo: { forma, hz, filtro, altura, volumen, tabla, entra, aTempo, porNota } (las cuatro cantidades en 0 = no mueve nada), macro y espacio (P3.13; theory/macro.js), frase: 'melodia' | 'acordes', octava }
 import { CUANTAS } from './capas.js'
 import { RANGO_ENV } from './envolvente.js'
 import { RANGO_CORTE, TIPOS_FILTRO } from './filtro.js'
 import { ENTRA_MAX, FORMAS_LFO, RANGO_HZ, prendido } from './lfo.js'
+import { SECO, SIN_MACRO, TIEMPO_SINTE, limpiarEspacio, limpiarMacro } from './macro.js'
 import { RANGO_CANT } from './mueve.js'
 import { RANGO_808 } from './ocho.js'
 import { FORMAS_ONDA, dibujoOnda, parcialesDe, rmsDe } from './ondas.js'
@@ -45,8 +46,7 @@ const SIN_PASAR = [0.002, 0.5, 0, 0.3, 0]
 const SIN_BRILLO = [0.002, 0.6, 0, 0.3, 0]
 /** Sin golpe, limpio, sin glide y sin dedo: [semitonos, lo que tarda en caer, suciedad, glide, dedo]. */
 const SIN_TOQUE = [0, 0.06, 0, 0, 0]
-/** Lo que dura un tiempo de las frases (s): con «A tempo», el LFO se mide con él. */
-export const TIEMPO_SINTE = 60 / 72
+export { TIEMPO_SINTE }
 const SIN_LFO = { forma: 'seno', hz: 2 / TIEMPO_SINTE, filtro: 0, altura: 0, volumen: 0, tabla: 0, entra: 0, aTempo: true, porNota: true }
 const partes = ([a, d, s, r, cant]) => ({ a, d, s, r, cant })
 const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, mueve = QUIETA, lfo = {}, pasa = SIN_PASAR, fm = SIN_BRILLO, [semis, t, sucio, glide, dedo = 0] = SIN_TOQUE) => ({
@@ -60,6 +60,8 @@ const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, mueve = Q
   fm: partes(fm),
   toque: { semis, t, sucio, glide, dedo },
   lfo: { ...SIN_LFO, ...lfo },
+  macro: SIN_MACRO,
+  espacio: SECO,
   frase,
   octava,
 })
@@ -274,6 +276,9 @@ export function limpiarSonido(s) {
       aTempo: s.lfo?.aTempo !== false,
       porNota: s.lfo?.porNota !== false,
     },
+    // Ni antes de la P3.13 estas: seco y sin macro.
+    macro: limpiarMacro(s.macro),
+    espacio: limpiarEspacio(s.espacio),
     frase: deLista(s.frase, Object.keys(FRASES), 'melodia'),
     octava: Math.round(entre(s.octava, ...OCTAVAS, 3)),
   }

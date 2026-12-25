@@ -320,9 +320,12 @@ export function ajustarOndas(v, soloCanal) {
   }
 }
 
-/** Calla enseguida lo que esté sonando o por sonar. */
+/** Calla enseguida lo que esté sonando o por sonar. Devuelve si había algo que todavía no empezaba. */
 export function callarOndas() {
+  const t = Tone.immediate()
+  const venia = [...vivas].some((x) => !x.callada && x.t > t)
   for (const x of vivas) callar(x)
+  return venia
 }
 function callar(x) {
   const t = Tone.immediate()
