@@ -18,10 +18,11 @@ const PASO = 0.05
  *  - texto: el valor como se escribe en su unidad ('250 Hz', '−6 dB'; Panel de efecto, Producción 2). Sin él, «55 %».
  *  - paso: cada cuánto se ajusta (0–1; por defecto 5 %). `id`: el `data-perilla` (si no, la etiqueta en minúsculas).
  *  - centro (P3.5): el arco sale del medio (cantidades con signo: arriba a la derecha, abajo a la izquierda).
+ *  - debajo: su nombre y su valor van debajo (tres en una fila, a 375 px).
  *  - sola: sin su nombre ni su valor al lado (ya se leen junto a ella).
  *  - hasta (0–1; P3.5): en oro, hasta dónde la mueve otra cosa (como el anillo de la modulación en un sinte).
  */
-export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color = 'var(--color-produccion)', texto = null, paso = PASO, id = null, centro = false, hasta = null, sola = false }) {
+export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color = 'var(--color-produccion)', texto = null, paso = PASO, id = null, centro = false, hasta = null, sola = false, debajo = false }) {
   const arrastre = useRef(null)
   const editable = Boolean(onCambio)
   const v = Math.max(0, Math.min(1, valor))
@@ -65,7 +66,7 @@ export default function Perilla({ valor = 0, onCambio, etiqueta = 'Swing', color
   const desde = centro ? Math.min(0.5, v) : 0
   const largoValor = centro ? Math.abs(v - 0.5) : v
   return (
-    <div className="flex items-center gap-2" data-perilla={id ?? etiqueta.toLowerCase()} data-valor={porcentaje}>
+    <div className={debajo ? 'flex flex-col items-center gap-1 text-center' : 'flex items-center gap-2'} data-perilla={id ?? etiqueta.toLowerCase()} data-valor={porcentaje}>
       <div
         role="slider"
         tabIndex={editable ? 0 : -1}

@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-caja-bus',
+    fecha: '25 dic 2026',
+    titulo: 'Un bus para la Caja de ritmos',
+    cosas: [
+      {
+        texto: 'Con la P4.2, **Mezcla** trae tres perillas: **Cuarto** (la reverb del sonido que tocaste), **Pegamento** y **Suciedad** para toda la batería junta. Lo que ya tenías suena igual.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-buses',
     fecha: '25 dic 2026',
     titulo: 'Buses y envíos',

@@ -1264,3 +1264,11 @@ Propuesta aprobada: https://claude.ai/artifact/2SQ9ecR3eNy8i99o3E9D4o («si todo
 - **Arreglo**: el Panel de efecto no pasaba la `onda` de cada nota, así que en el paso del máster de la P4.1 la melodía y los acordes sonaban con una onda seno. Ahora usa el mismo bucle que las lecciones (`bucleSonido`).
 - **Mezcla, niveles 5 y 6**: «¿Uno o todo el grupo?» (con la misma dificultad, de 9 a 2 dB) y «¿Se fue con su reverb?» (la reverb, cada vez más corta y bajita).
 - **Pruebas**: `docs/pruebas/buses.mjs` (cuentas, audio con Tone.Offline y 375 px claro y oscuro, en 10 partes). No se comprobó de oído ni en un teléfono de verdad.
+
+## Cuarto, Pegamento y Suciedad en la Caja de ritmos (P4.2, segunda entrega; 2026-12-25)
+
+- **Dónde**: en Mezcla, debajo del escenario, al terminar la P4.2. **Cuarto** es del sonido que tocaste (aro oscuro en el escenario y la perilla de su color); **Pegamento** y **Suciedad**, de toda la batería.
+- **Audio** (`ponerCaja` de `audio/mixer.js`; `mixerCaja` y `efectosCaja` de `theory/buses.js`): toda la Caja entra al bus de batería, que primero se ensucia y luego se pega. La reverb entra al mismo bus.
+- **Medido**: con las perillas en cero suena igual que antes. El pegamento al máximo acerca el hat al bombo unos 4 dB; ni él ni la suciedad cambian el volumen más de 1,5 dB.
+- **Guardado**: `bus` en `teoria-musical:caja:v1`, con el ritmo. «Como estaba» lo quita junto con la mezcla, y otro género o break empieza sin él.
+- **Pruebas**: `docs/pruebas/buses.mjs`, parte 5. No se comprobó de oído ni en un teléfono de verdad.

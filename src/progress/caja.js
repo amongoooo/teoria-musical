@@ -1,18 +1,19 @@
-// Caja de ritmos (#/caja): recuerda el patrón, el tempo, el swing y la mezcla (P4.1; solo en este dispositivo; no viaja con «Tu progreso»).
+// Caja de ritmos (#/caja): recuerda el patrón, el tempo, el swing, la mezcla (P4.1) y el bus (P4.2; solo en este dispositivo; no viaja con «Tu progreso»).
+import { limpiarBus } from '../theory/buses.js'
 import { limpiarMezcla } from '../theory/mezcla.js'
 import { FILAS_CAJA, PATRONES, normalizar } from '../theory/rack.js'
 
 const CLAVE = 'teoria-musical:caja:v1'
 
-/** { patron, bpm, swing, mezcla } guardados (`mezcla` = null si no se ha movido nada); el boom bap de la P1.1 a 90 BPM si no hay nada. */
+/** { patron, bpm, swing, mezcla, bus } guardados (`mezcla` y `bus` = null si no se ha movido nada); el boom bap de la P1.1 a 90 BPM si no hay nada. */
 export function leerCaja() {
   try {
     const d = JSON.parse(localStorage.getItem(CLAVE))
-    if (d?.patron) return { patron: normalizar(d.patron, FILAS_CAJA), bpm: Number(d.bpm) || 90, swing: Math.max(0, Math.min(1, Number(d.swing) || 0)), mezcla: limpiarMezcla(d.mezcla) }
+    if (d?.patron) return { patron: normalizar(d.patron, FILAS_CAJA), bpm: Number(d.bpm) || 90, swing: Math.max(0, Math.min(1, Number(d.swing) || 0)), mezcla: limpiarMezcla(d.mezcla), bus: limpiarBus(d.bus) }
   } catch {
     // Sin almacenamiento: empieza con el ejemplo.
   }
-  return { patron: normalizar(PATRONES.boomBap, FILAS_CAJA), bpm: 90, swing: 0, mezcla: null }
+  return { patron: normalizar(PATRONES.boomBap, FILAS_CAJA), bpm: 90, swing: 0, mezcla: null, bus: null }
 }
 
 export function guardarCaja(datos) {
