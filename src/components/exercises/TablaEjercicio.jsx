@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ajustarOndas } from '../../audio/ondas.js'
 import { acentoLeccion } from '../../content/index.js'
 import { hzDePerilla, hzEnPerilla, textoHzLfo } from '../../theory/lfo.js'
@@ -11,6 +11,7 @@ import CasillasZona from './CasillasZona.jsx'
 import { Instruccion, Segmentado, colorDe } from './PuntoFiltro.jsx'
 import { BotonBucle } from './SubidaEjercicio.jsx'
 import { useJuicio } from './useJuicio.js'
+import { useListo, useOidas } from './useZonas.js'
 
 const UNA_RONDA = [{}]
 const Caja = ({ children }) => <div className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-3">{children}</div>
@@ -46,34 +47,6 @@ function useTabla(inicial, ondaDe, frase, alCuadro) {
     return nota ? posEn(onda, nota.x, nota.dura) : null
   }
   return { m, poner, onda, enVivo, sonando: bucle.sonando, alternar: bucle.alternar }
-}
-
-/** El botón de un paso que no puntúa: listo al encontrar todo. */
-function useListo({ oidas, total, primero, objetivo, setAccion, siguiente }) {
-  const listo = oidas.length === total
-  useEffect(() => {
-    setAccion({
-      label: 'Continuar',
-      avanza: true,
-      disabled: !listo,
-      ayuda: listo ? null : oidas.length ? `Busca cada sonido (${oidas.length}/${total})` : primero,
-      feedback: listo ? { tipo: 'bien', titulo: objetivo.tituloBien, texto: objetivo.mensaje } : null,
-      onClick: siguiente,
-    })
-  }, [listo, oidas.length, total, primero, objetivo, setAccion, siguiente])
-  return listo
-}
-/** Las zonas ya oídas: `contar(dt, cual)` suma tiempo a las que cumplen. */
-function useOidas(cuantas, hace) {
-  const [oidas, setOidas] = useState([])
-  const tiempo = useRef(Array(cuantas).fill(0))
-  const contar = (dt, cual) =>
-    tiempo.current.forEach((_, i) => {
-      if (!cual(i)) return
-      tiempo.current[i] += dt
-      if (tiempo.current[i] >= hace) setOidas((o) => (o.includes(i) ? o : [...o, i]))
-    })
-  return [oidas, contar]
 }
 
 function Hojear({ paso, leccionId, setAccion, siguiente }) {

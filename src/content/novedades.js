@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-fm',
+    fecha: '25 dic 2026',
+    titulo: 'Campanas y pianos con dos ondas',
+    cosas: [
+      {
+        texto: '**P3.8**: la **FM**. Acelera un vibrato hasta que se vuelva un timbre, arma una **campana** y adivina la receta de un **piano eléctrico**.',
+        donde: { etiqueta: 'Abrir la P3.8', href: '#/leccion/13.8' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 10: ¿qué pareja es? Se abre con la P3.8.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-sinte-tablas',
     fecha: '25 dic 2026',
     titulo: 'Tablas en tu Sintetizador',

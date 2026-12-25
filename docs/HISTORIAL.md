@@ -1082,3 +1082,18 @@ Segunda entrega de la P3.7 (misma propuesta: https://claude.ai/artifact/XK2fZndU
 - **Limitación**: en la pestaña Filtro, las barras de armónicos son las de la posición quieta de la tabla; no se mueven con ella.
 - **Fuera**: cargar tablas propias, warp y guardar aquí la tabla que se arma en la lección.
 - **Pruebas**: `docs/pruebas/sintetizador.mjs` (ahora 13 partes): **Todo bien**; también las cuentas y el audio de `ondas`, `osciladores`, `filtro`, `envolvente`, `mueve`, `lfo` y `tabla`. No se comprobó de oído ni en un teléfono de verdad.
+
+
+## P3.8 «FM: campanas y pianos» y el nivel 10 de Timbre (2026-12-25)
+
+Propuesta aprobada: https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD («sí, como recomiendas»; dos entregas: la lección con el nivel 10 y luego la FM del Sintetizador, **que falta**). Lección `13.8` (requiere 13.6), 15 pasos y el reto.
+
+- **El motor** (`theory/fm.js`, `audio/fm.js`): un seno pasa por un retraso de una vuelta exacta y la otra onda mueve ese retraso: así se mueve su **fase** (como el DX7) sin AudioWorklet. La cantidad es una señal (fija + envolvente) y una curva iguala el volumen en cada proporción. En notas agudas la cantidad se topa sola (`cantTope`).
+- **Al cambiar la proporción con el dedo** entra otra onda justo cuando la nota empieza una vuelta: el timbre depende de que arranquen juntas.
+- **Medido con Tone.Offline**: las barras que suenan son las que se dibujan (0,4 % o menos, también en movimiento y al cambiar con el dedo) y el volumen varía 0,01 dB entre proporciones y cantidades.
+- **Interacciones nuevas**: L28 «Acelera el vibrato» (paso `vibrato`), S31 «El punto de la FM» (paso `fm`), S32 «Cuerpo y golpe» (paso `receta`); S23 con otro destino (`fm` en `envolvente`). Dibujo: `DibujoFm.jsx`; las zonas de los pasos que no puntúan, en `useZonas.js`.
+- **Palabras**: «la que suena» y «la que mueve»; portadora y moduladora se dicen una sola vez (paso 2).
+- **Timbre, nivel 10** «¿Qué pareja es?» (`requiereNivel: { 10: '13.8' }`): Llena ×1, Hueca ×2, Metal ×3.5 y Vidrio ×14, con la misma cantidad y el mismo volumen; la respuesta enseña sus barras.
+- **Plugins**: lo de Sytrus y FLEX sale del manual de Image-Line. El manual de Serum 2 no se pudo abrir: solo se nombra que trae FM entre los modos de Warp. No se nombran canciones (se discute si son DX7 o Rhodes).
+- **Fuera**: cadenas de tres o más ondas, feedback, los algoritmos del DX7 y el anillo.
+- **Pruebas**: `docs/pruebas/fm.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 9 partes): **Todo bien**. No se comprobó de oído ni en un teléfono de verdad.

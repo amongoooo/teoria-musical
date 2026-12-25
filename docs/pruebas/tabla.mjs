@@ -35,7 +35,7 @@ async function datos() {
   comprobar(r, 'todos los que practican llevan etiqueta', pasos.every((p, i) => /^L[125]$/.test(codigoPaso(p, i)) || etiquetaPaso(p, i)))
   comprobar(r, 'puntúan arreglar, las vocales y ordenar; hojear, explorar y armar no', [1, 4, 5, 9, 12].every((i) => !puedeFallar(pasos[i])) && [7, 8, 10, 11].every((i) => puedeFallar(pasos[i])))
   const { ORDEN, VERSIONES } = await import('../../src/progress/codigoCamino.js')
-  comprobar(r, 'código de tu camino: la 13.7 al final', ORDEN.at(-1) === '13.7' && VERSIONES.at(-1) === ORDEN.length)
+  comprobar(r, 'código de tu camino: trae la 13.7', ORDEN.includes('13.7') && VERSIONES.at(-1) === ORDEN.length)
   const todas = Object.keys(T.TABLAS)
   comprobar(r, 'los pesos: una hoja exacta suena sola', todas.every((h) => T.hojasDe(h).every((_, i, l) => T.pesos({ hojas: h }, i / (l.length - 1)).every((w, j) => Math.abs(w - (i === j)) < 1e-6))))
   const energia = (h, p) => { const w = T.pesos({ hojas: h }, p); const l = T.hojasDe(h).map(T.parcialesHoja); let e = 0; for (let k = 1; k <= T.PARCIALES_HOJA; k++) for (const c of ['re', 'im']) e += l.reduce((s, x, j) => s + w[j] * x[c][k], 0) ** 2 / 2; return Math.sqrt(e) }
@@ -55,7 +55,7 @@ async function datos() {
   comprobar(r, 'siempre las mismas claves (se cambian por dentro)', claves(T.conViaje('voz', { de: 0, a: 1 })) === claves(T.conVaiven('voz', { de: 0, a: 1, hz: 1 })) && claves(T.ondaVocal(null)) === claves(T.ondaVocal('A', 'O')))
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('timbre')
-  comprobar(r, 'Timbre: 9 niveles, el 9 con la 13.7', m.niveles === 9 && m.requiereNivel[9] === '13.7')
+  comprobar(r, 'Timbre: el 9 con la 13.7', m.niveles >= 9 && m.requiereNivel[9] === '13.7')
   const raros = []
   const salieron = new Set()
   for (let d = 1; d <= 5; d++)

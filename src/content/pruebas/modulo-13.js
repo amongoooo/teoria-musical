@@ -5,6 +5,7 @@ import { filtrada } from '../../theory/filtro.js'
 import { conLfo, loopLfo } from '../../theory/lfo.js'
 import { conCamino } from '../../theory/mueve.js'
 import { notaOnda } from '../../theory/ondas.js'
+import { CAMPANA, conCaidaFm, conFm, loopFm, notaFm } from '../../theory/fm.js'
 import { conTabla, conViaje, loopTabla } from '../../theory/tabla.js'
 
 export default {
@@ -165,6 +166,31 @@ export default {
       opciones: ['Que recorra un pedacito, más lento', 'Que recorra la tabla entera', 'Ponerlo a saltos', 'Subirle la velocidad al LFO'],
       correcta: 0,
       explicacion: 'Un fondo se mueve **poco y despacio**. Recorrer toda la tabla llama la atención.',
+    },
+  ],
+
+  '13.8': [
+    {
+      pregunta: 'Una onda **mueve** a otra. **¿Qué proporción suena?**',
+      sonidos: [notaFm(conFm(3.5, 0.32), { etiqueta: 'Escuchar' })],
+      opciones: ['Entera', 'Partida', 'Ninguna: es un seno', 'Ninguna: es ruido'],
+      correcta: 1,
+      onda: conFm(3.5, 0.32),
+      explicacion: '**Partida**: sus barras caen entre los armónicos y suena a **metal**.',
+    },
+    {
+      pregunta: 'En esta campana de FM, **¿qué hace la cantidad en cada nota?**',
+      sonidos: [loopFm('campana', conCaidaFm(3.5, { de: 0.5, a: 0.02, t: 1.8 }, CAMPANA), { etiqueta: 'Escuchar' })],
+      opciones: ['Sube', 'Se queda quieta', 'Cae poco a poco', 'Va y viene'],
+      correcta: 2,
+      onda: conCaidaFm(3.5, { de: 0.5, a: 0.02, t: 1.8 }, CAMPANA),
+      explicacion: 'El golpe es brillante y luego queda redonda: la cantidad **cae** con su envolvente.',
+    },
+    {
+      pregunta: 'Tu piano de FM **suena a órgano**. **¿Qué haces?**',
+      opciones: ['Que la cantidad caiga pronto en cada nota', 'Subir la cantidad', 'Usar una proporción partida', 'Alargar el ataque'],
+      correcta: 0,
+      explicacion: 'Al órgano le falta el **martillo**: un golpe brillante que se apaga enseguida.',
     },
   ],
 }

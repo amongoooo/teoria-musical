@@ -5,6 +5,7 @@ import { latenciaAudio, pararProgramado, startAudio, tiempoAudio } from '../../a
 import { notaSostenida } from '../../audio/ondas.js'
 import { acentoLeccion } from '../../content/index.js'
 import { FALLAS, PARTES as TIEMPOS, bajoClic, conEnv, fallaIgualar, loopEnv, parteEn, textoEnv } from '../../theory/envolvente.js'
+import { FALLAS_FM, conFm, loopFm } from '../../theory/fm.js'
 import { RANGO_CORTE } from '../../theory/filtro.js'
 import { FALLAS_MUEVE, FIRME, conCamino, textoCant } from '../../theory/mueve.js'
 import { frecuencia } from '../../theory/notas.js'
@@ -36,6 +37,8 @@ const textoParte = (k, v) => (k === 'cant' ? textoCant(v) : k === 'corte' ? text
  * Con `filtro: { corte, reso, vol, … }` (S23 «El camino del filtro», P3.5) la envolvente mueve el CORTE (theory/mueve.js): las partes
  * suman `cant` (octavas) y `corte` (una perilla). En `dedo` (L25 «La mano que abre el filtro») la curva del filtro se mueve encima.
  * Con `filtro.mueve` el filtro ya está puesto y lo que se arregla es el VOLUMEN, con un control «Volumen · Filtro» para ver los dos.
+ *
+ * Con `fm: { r, cant, vol }` (S23, P3.8) la envolvente mueve la CANTIDAD de una pareja de FM (theory/fm.js); `frase` = una de FRASES_FM.
  */
 export default function EnvolventeEjercicio(props) {
   const Modo = { dedo: Dedo, explorar: Explorar, igualar: Igualar, arreglar: Arreglar }[props.paso.objetivo.tipo]
@@ -43,13 +46,15 @@ export default function EnvolventeEjercicio(props) {
 }
 
 /** La onda de un paso: la envolvente en el volumen o, con `filtro`, en el corte. */
-const ondaCon = ({ filtro, clic }, env) => {
+const ondaCon = ({ filtro, clic, fm }, env) => {
+  if (fm) return conFm(fm.r, fm.cant, { mueve: env, vol: fm.vol })
   if (!filtro) return clic ? bajoClic(env) : conEnv(env)
   const { mueve, vol = FIRME, ...resto } = filtro
   return conCamino(mueve ?? env, { ...resto, vol: mueve ? env : vol, corte: env.corte ?? filtro.corte })
 }
-/** Lo que el dibujo necesita para enseñar el camino del filtro. */
-const caminoDe = ({ filtro }, env) => (filtro && !filtro.mueve ? { corte: env.corte ?? filtro.corte, vol: filtro.vol } : {})
+const loopDe = ({ fm }, frase, onda, otra) => (fm ? loopFm : loopEnv)(frase, onda, otra)
+/** Lo que el dibujo necesita para enseñar el camino del filtro o de la cantidad. */
+const caminoDe = ({ filtro, fm }, env) => (fm ? { fm: fm.cant, vol: fm.vol } : filtro && !filtro.mueve ? { corte: env.corte ?? filtro.corte, vol: filtro.vol } : {})
 
 const [CORTE_MIN, CORTE_MAX] = RANGO_CORTE
 /** El corte de donde sale el filtro, en una perilla (como la del Sintetizador). */
@@ -203,7 +208,7 @@ function Explorar({ paso, leccionId, setAccion, siguiente }) {
   const [oidas, setOidas] = useState([])
   const tiempo = useRef(zonas.map(() => 0))
   const ondaDe = (e) => ondaCon(objetivo, e)
-  const { sonando, alternar, empezar, vivo } = useBucleOnda((onda) => loopEnv(frase, onda), ondaDe(env), (dt) =>
+  const { sonando, alternar, empezar, vivo } = useBucleOnda((onda) => loopDe(objetivo, frase, onda), ondaDe(env), (dt) =>
     zonas.forEach((z, i) => {
       if (!dentro(env, z)) return
       tiempo.current[i] += dt
@@ -342,7 +347,7 @@ function Arreglar({ paso, leccionId, ...visor }) {
     rondas: UNA_RONDA,
     listo: oido,
     ayuda: 'Dale a Reproducir y escúchalo',
-    falla: () => ({ ...FALLAS, ...FALLAS_MUEVE })[objetivo.falla](env, filtro),
+    falla: () => ({ ...FALLAS, ...FALLAS_MUEVE, ...FALLAS_FM })[objetivo.falla](env, filtro),
     aviso: (f) => avisos[f],
     respuesta: (res) => [res === 'bien' ? objetivo.tituloBien : objetivo.tituloMal, objetivo.explicacion],
     resolver: () => {
@@ -351,7 +356,7 @@ function Arreglar({ paso, leccionId, ...visor }) {
       setVer('volumen')
     },
   })
-  const { sonando, alternar, empezar, vivo } = useBucleOnda((onda) => loopEnv(frase, onda, { beat }), ondaCon(objetivo, env), (dt) => {
+  const { sonando, alternar, empezar, vivo } = useBucleOnda((onda) => loopDe(objetivo, frase, onda, { beat }), ondaCon(objetivo, env), (dt) => {
     tiempo.current += dt
     if (tiempo.current > 1500) setOido(true)
   })
