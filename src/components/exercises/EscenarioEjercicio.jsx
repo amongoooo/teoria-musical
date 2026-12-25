@@ -18,8 +18,8 @@ const sinLados = new Set()
 
 const dentro = (v, r) => !r || (v >= r[0] && v <= r[1])
 const enZona = (m, z) => dentro(m[z.id][0], z.x) && dentro(m[z.id][1], z.y)
-const marcar = (ids, marca) => Object.fromEntries((ids ?? []).map((id) => [id, marca]))
-const sinNegritas = (t) => t.replaceAll('**', '')
+export const marcar = (ids, marca) => Object.fromEntries((ids ?? []).map((id) => [id, marca]))
+export const sinNegritas = (t) => t.replaceAll('**', '')
 
 /**
  * Paso `escenario` (S45 «El escenario», P4.1): los sonidos en un lugar; de lado a lado, el paneo; hacia ti, el volumen.
@@ -130,7 +130,7 @@ function Construir({ paso, setAccion, siguiente }) {
   )
 }
 
-const ANTES_AHORA = [
+export const ANTES_AHORA = [
   [false, 'Antes', 'antes'],
   [true, 'Ahora', 'ahora'],
 ]
@@ -140,7 +140,7 @@ const ORIGINAL_TUYO = [
 ]
 
 /** Reproducir y qué suena, en una fila. */
-function Controles({ sonando, alternar, opciones, elegido, onElegir }) {
+export function Controles({ sonando, alternar, opciones, elegido, onElegir }) {
   return (
     <div className="flex items-center gap-2">
       <BotonBucle sonando={sonando} onClick={alternar} />

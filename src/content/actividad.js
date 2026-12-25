@@ -109,6 +109,8 @@ export const INTERACCIONES = {
   S43: ['practicar', 'Retrato hablado'],
   S44: ['practicar', 'Tu perilla'],
   S45: ['practicar', 'El escenario'],
+  S46: ['practicar', 'El mapa'],
+  S47: ['oido', '¿Antes o después?'],
   P10: ['oido', 'La nota del sample'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
@@ -258,6 +260,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'S44'
     case 'escenario':
       return 'S45'
+    case 'mapa':
+      return 'S46'
+    case 'fader':
+      return 'S47'
     case 'notaDe':
       return 'P10'
     case 'teclado':
@@ -312,8 +318,9 @@ const FALLAN = {
   retrato: ['armar'],
   macro: ['contar'],
   escenario: ['arreglar', 'donde'],
+  mapa: ['arreglar'],
 }
-const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe'])
+const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA

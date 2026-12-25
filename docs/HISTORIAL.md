@@ -1250,3 +1250,17 @@ Propuesta aprobada: https://claude.ai/artifact/RVqWqnVci1yVYwmpNCeJi7 («si adel
 - **Suena igual hasta mover algo**: sin mezcla no se toca ningún canal, y al mover el primero los demás no cambian (sin los 5 dB de aire de la lección). «Como estaba» la quita.
 - **Guardado**: `mezcla` en `teoria-musical:caja:v1`, con el ritmo; empezar con otro género o break empieza sin ella.
 - **Pruebas**: `docs/pruebas/mezcla.mjs`, parte 5. No se comprobó de oído ni en un teléfono de verdad.
+
+## P4.2 «Buses y envíos» y los niveles 5 y 6 de Mezcla (2026-12-25)
+
+Propuesta aprobada: https://claude.ai/artifact/2SQ9ecR3eNy8i99o3E9D4o («si todo como lo planeaste por favor»). Primera de dos entregas; la segunda suma Cuarto, Pegamento y Suciedad a la Caja de ritmos.
+
+- **La lección** (`content/modulo-15/leccion-15-2.js`, 15 pasos y reto): juntar, un efecto para todos, mandar una copia y tu mapa.
+- **S46 «El mapa»** (paso `mapa`, `components/Mapa.jsx` y `exercises/MapaEjercicio.jsx`): los sonidos arriba, los buses en medio, el Máster abajo. Se arrastra el cable, o se toca el sonido y luego su destino. **El cable se muda**: el camino doble solo aparece ya hecho, para arreglarlo. Explorar y libre no puntúan; arreglar, sí (`fallaMapa` de `theory/buses.js`).
+- **S47 «¿Antes o después del fader?»** (paso `fader`, `exercises/FaderEjercicio.jsx`, `components/DibujoEnvio.jsx`): primero se baja el fader y se oye; son dos opciones, así que tiene un solo intento (`unico` en `useJuicio`).
+- **Clasificar** acepta varias cajas por ficha (`caja: ['bajos', 'bateria']`): el 808 vale en tres.
+- **Audio**: buses `bateria` y `musica` con fader y efectos (`audio/canales.js`; `ponerCadena(…, { canal: 'bateria' })`), y `audio/mixer.js` (`ponerMixer`) = canales, buses, una reverb y un eco que puede ir a esa reverb. Los envíos salen ahora **después del fader** (`copiaCanal`); sin una mezcla puesta es el mismo punto de antes, así que la reverb y el eco de las lecciones anteriores no cambian. Un sonido con `mixer` lo pone `reproducir`; `useMapa` es el bucle en vivo.
+- **Medido**: por el bus a 0 dB suena igual que directo; dos caminos, +6,02 dB; la reverb que entra al bus se calla con él; la suciedad por canal y en el bus, al volumen de lo limpio.
+- **Arreglo**: el Panel de efecto no pasaba la `onda` de cada nota, así que en el paso del máster de la P4.1 la melodía y los acordes sonaban con una onda seno. Ahora usa el mismo bucle que las lecciones (`bucleSonido`).
+- **Mezcla, niveles 5 y 6**: «¿Uno o todo el grupo?» (con la misma dificultad, de 9 a 2 dB) y «¿Se fue con su reverb?» (la reverb, cada vez más corta y bajita).
+- **Pruebas**: `docs/pruebas/buses.mjs` (cuentas, audio con Tone.Offline y 375 px claro y oscuro, en 10 partes). No se comprobó de oído ni en un teléfono de verdad.

@@ -994,3 +994,19 @@ mezcla: { caja: { db, lado } }, mezclaDespues, cambio                  // en cua
 { tipo: 'escenario', objetivo: { tipo: 'libre', instruccion, mezcla, tituloBien, mensaje } }
 mezcla: { antes, ahora }                                               // en una respuesta: el escenario en chiquito con lo que se movió
 ```
+
+## Buses y envíos (P4.2)
+
+`theory/buses.js`. Un mapa es `mapa({ sale, sube, buses, manda, antes, cuarto, eco })`: a dónde va cada sonido (`DIRECTO`, `EN_GRUPOS`), lo que mueve su fader (dB), los faders de los buses (−40 = nada), la copia que va a la reverb, si sale antes del fader y a dónde regresa la reverb.
+
+```js
+loopMapa(m, { despues, cual, corta, efectos, etiqueta })                // el beat por ese mapa; `corta` = un compás y se calla; efectos: { bateria: [...] }
+
+{ tipo: 'mapa', objetivo: { tipo: 'explorar', instruccion, ayuda, mapa, zonas: [{ nombre, bateria: [de, a], musica: [de, a], alCuarto }], tituloBien, mensaje } }   // S46
+{ tipo: 'mapa', objetivo: { tipo: 'arreglar', rondas: [{ idea, desde, meta: { sale, cuarto, faders }, textos, quien, bien, explicacion }] } }   // PUNTÚA
+{ tipo: 'mapa', objetivo: { tipo: 'libre', instruccion, mapa, tituloBien, mensaje } }
+{ tipo: 'fader', objetivo: { rondas: [{ id, antes, manda, explicacion }] } }                                                     // S47: PUNTÚA, un solo intento
+{ tipo: 'efecto', fuente: loopMapa(mapa()), canal: 'bateria', … }                                                                // el efecto, en un bus
+mezcla: { envio: { id, antes } }                                                                                                 // en una respuesta: de dónde salió la copia
+fichas: [{ nombre, caja: ['bajos', 'bateria'] }]                                                                                 // clasificar: vale en varias
+```

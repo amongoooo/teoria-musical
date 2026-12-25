@@ -20,11 +20,13 @@
 // `solo: ['808']` deja sonar solo esos canales (la melodía va en su canal con `inst: 'melodia'` en el groove).
 // Con `mezcla: { caja: { db: -6, lado: 0.5 } }` (P4.1), el volumen y el lado de cada canal; con `mezclaDespues` y `cambio`,
 // a los N segundos pasa a la otra (práctica Mezcla).
+// Con `mixer` (P4.2, theory/buses.js → `aMixer`), además los buses y los envíos; con `mixerDespues` y `cambio`, pasa al otro.
 // Con `bus: { efecto, envios: { caja: 0.5 } }` (P2.7), una reverb POR ENVÍO que comparten esos canales.
 import { formaGroove } from '../theory/bateria.js'
 import { tocarBufer } from './bufer.js'
 import { ponerMezcla, soloCanales } from './canales.js'
 import { ponerEfectos } from './efectos.js'
+import { ponerMixer, quitarMixer } from './mixer.js'
 import { bucleCompases, playFrequency, programar, tocarRuido, tocarTonos, toneStop } from './engine.js'
 
 /**
@@ -71,11 +73,16 @@ export function reproducir(sonido, opciones = {}) {
   const cadena = ponerEfectos(sonido.efectos, sonido.bus)
   // Los canales en solo (o todos): un sonido sin `solo` los vuelve a abrir.
   soloCanales(sonido.solo ?? null)
-  const mezcla = ponerMezcla(sonido.mezcla ?? null)
+  quitarMixer()
+  const mezcla = sonido.mixer ? null : ponerMezcla(sonido.mezcla ?? null)
+  const mixer = sonido.mixer ? ponerMixer(sonido.mixer) : null
+  if (sonido.mixerDespues) mixer.mover(sonido.mixerDespues, 0.05 + (opciones.retraso ?? 0) + sonido.cambio)
   if (sonido.mezclaDespues) mezcla.mover(sonido.mezclaDespues, 0.05 + (opciones.retraso ?? 0) + sonido.cambio)
   const alParar = () => {
     // Un poco después, para que la última nota termine en su lugar.
     if (mezcla) setTimeout(mezcla.quitar, 300)
+    // El Mixer espera a que se apague su reverb.
+    if (mixer) setTimeout(mixer.quitar, 2500)
     if (sonido.solo) setTimeout(() => yo === ultimo && soloCanales(null), 2500)
     opciones.alParar?.()
   }

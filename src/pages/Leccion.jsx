@@ -38,6 +38,8 @@ import NotaSample from '../components/exercises/NotaSample.jsx'
 import TecladoSample from '../components/exercises/TecladoSample.jsx'
 import RetratoEjercicio from '../components/exercises/RetratoEjercicio.jsx'
 import EscenarioEjercicio from '../components/exercises/EscenarioEjercicio.jsx'
+import MapaEjercicio from '../components/exercises/MapaEjercicio.jsx'
+import FaderEjercicio from '../components/exercises/FaderEjercicio.jsx'
 import MacroEjercicio from '../components/exercises/MacroEjercicio.jsx'
 import PresetEjercicio from '../components/exercises/PresetEjercicio.jsx'
 import DuoEjercicio from '../components/exercises/DuoEjercicio.jsx'
@@ -66,6 +68,7 @@ import DibujoEcos from '../components/DibujoEcos.jsx'
 import DibujoEspacio from '../components/DibujoEspacio.jsx'
 import DibujoModula from '../components/DibujoModula.jsx'
 import DibujoOnda from '../components/DibujoOnda.jsx'
+import DibujoEnvio from '../components/DibujoEnvio.jsx'
 import { EscenarioChico } from '../components/Escenario.jsx'
 import DibujoRespira from '../components/DibujoRespira.jsx'
 import { TarjetaXP } from '../components/XP.jsx'
@@ -147,6 +150,8 @@ export const PASOS = {
   retrato: RetratoEjercicio,
   macro: MacroEjercicio,
   escenario: EscenarioEjercicio,
+  mapa: MapaEjercicio,
+  fader: FaderEjercicio,
   preset: PresetEjercicio,
   habla: HablaEjercicio,
   hojas: HojasEjercicio,
@@ -995,7 +1000,7 @@ function Retroalimentacion({ feedback, acento = null }) {
   const modula = plegable ? null : (feedback.modula ?? null)
   // LA ONDA que sonó (`feedback.onda`; la P3.1 y el modo Timbre): su forma y su receta.
   const onda = plegable ? null : (feedback.onda ?? null)
-  // LO QUE SE MOVIÓ en el escenario (`feedback.mezcla` = { antes, ahora }; la P4.1 y el modo Mezcla).
+  // LO QUE SE MOVIÓ en el escenario (`feedback.mezcla` = { antes, ahora }; la P4.1 y el modo Mezcla), o de dónde sale un envío ({ envio: { id, antes } }; P4.2).
   const mezcla = plegable ? null : (feedback.mezcla ?? null)
   return (
     <motion.div
@@ -1016,7 +1021,7 @@ function Retroalimentacion({ feedback, acento = null }) {
           <div className="flex max-h-36 min-w-0 flex-1 flex-col gap-0.5 overflow-y-auto text-left">{contenido}</div>
           <div className="w-24 shrink-0 rounded-xl bg-white p-1" data-curva-respuesta>
             {mezcla ? (
-              <EscenarioChico valores={mezcla} />
+              mezcla.envio ? <DibujoEnvio {...mezcla.envio} chico /> : <EscenarioChico valores={mezcla} />
             ) : onda ? (
               <DibujoOnda valores={onda} color={acento ?? 'var(--color-produccion)'} chica receta />
             ) : curva ? (

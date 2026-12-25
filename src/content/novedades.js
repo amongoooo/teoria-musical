@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-buses',
+    fecha: '25 dic 2026',
+    titulo: 'Buses y envíos',
+    cosas: [
+      {
+        texto: '**P4.2**: un **mapa** con cables que enseña por dónde viaja cada sonido. Junta la batería en un bus, encuentra el que suena dos veces y descubre de dónde sale una reverb.',
+        donde: { etiqueta: 'Abrir la P4.2', href: '#/leccion/15.2' },
+      },
+      {
+        texto: 'La práctica **Mezcla** crece con dos niveles: ¿bajó uno o todo el grupo? y ¿se fue con su reverb? Se abren con la P4.2.',
+        donde: { etiqueta: 'Abrir Mezcla', href: '#/oido/mezcla' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-caja-mezcla',
     fecha: '25 dic 2026',
     titulo: 'Mezcla en la Caja de ritmos',

@@ -3,8 +3,11 @@
 //
 // Nivel = qué se pregunta: 1 ¿Quién cambió? (tres sonidos) · 2 ¿Quién, y hacia dónde? (los seis, se acercó o se alejó) ·
 // 3 ¿De qué lado? · 4 ¿Qué tan al lado? (cinco lugares; los dos últimos, con la melodía)
-// Dificultad = Cambio: cuántos dB se mueve; en los niveles de lados, qué tan lejos del centro.
+// 5 ¿Uno o todo el grupo? · 6 ¿Se fue con su reverb? (los dos, con la P4.2 y theory/buses.js)
+// Dificultad = Cambio: cuántos dB se mueve; en los niveles de lados, qué tan lejos del centro; en el 6, cuánta reverb y qué tan larga.
 // Se importa vía oido.js.
+import { BATERIA, DIRECTO, MUSICA, NADA, loopMapa, mapa } from './buses.js'
+import { espacio } from './espacios.js'
 import { EN_ESCENA, RANGO_DB, enSitio, loopMezcla, textoLado } from './mezcla.js'
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 
@@ -14,6 +17,10 @@ export const CAMBIO = [9, 6, 4.5, 3, 2]
 const LADO = [1, 0.75, 0.5, 0.35, 0.25]
 const LADO_5 = [1, 0.85, 0.7, 0.55, 0.45]
 const DIFICULTADES = CAMBIO.map((d) => `${String(d).replace('.', ',')} dB`)
+
+/** Nivel 6: cuánto se manda a la reverb y lo que dura (s). */
+const COPIA = [1.6, 1.2, 0.9, 0.65, 0.45]
+const CUARTOS = [1.9, 1.7, 1.4, 1.2, 1].map((decay) => espacio('hall', { decay, corteGraves: 250, corteAgudos: 9000 }))
 
 const TRES = ['bombo', 'caja', 'melodia']
 const TODOS = ['bombo', '808', 'caja', 'melodia', 'acordes', 'hats']
@@ -29,6 +36,18 @@ const LUGARES_5 = [
   { id: 'der1', x: 0.5, label: 'Derecha', detalle: 'un poco' },
   { id: 'der2', x: 1, label: 'Derecha', detalle: 'del todo' },
 ]
+/** Nivel 5: quiénes bajan. */
+const GRUPOS = { 'uno-caja': ['caja'], 'grupo-bateria': BATERIA, 'uno-acordes': ['acordes'], 'grupo-musica': MUSICA }
+const UNO_O_TODOS = [
+  { id: 'uno-caja', label: 'Solo la caja' },
+  { id: 'grupo-bateria', label: 'Toda la batería' },
+  { id: 'uno-acordes', label: 'Solo los acordes' },
+  { id: 'grupo-musica', label: 'Toda la música' },
+]
+const SU_REVERB = [
+  { id: 'despues', label: 'Se fue', detalle: 'con su sonido' },
+  { id: 'antes', label: 'Se quedó', detalle: 'flotando' },
+]
 
 const NIVELES = [
   { nombre: '¿Quién cambió?', respuestas: TRES.map((id) => ({ id, label: EN_ESCENA[id].nombre })) },
@@ -40,13 +59,15 @@ const NIVELES = [
   },
   { nombre: '¿De qué lado?', respuestas: LUGARES },
   { nombre: '¿Qué tan al lado?', respuestas: LUGARES_5 },
+  { nombre: '¿Uno o todo el grupo?', respuestas: UNO_O_TODOS },
+  { nombre: '¿Se fue con su reverb?', respuestas: SU_REVERB },
 ]
 
 const nivelDe = (nivel) => NIVELES[Math.max(1, Math.min(NIVELES.length, nivel)) - 1]
 const quienMovio = (id, dir) => `${EN_ESCENA[id].el} se ${dir > 0 ? 'acerc' : 'alej'}${EN_ESCENA[id].son ? 'aron' : 'ó'}`
 const NOMBRE = {
   ...Object.fromEntries(TODOS.flatMap((id) => [[id, EN_ESCENA[id].nombre], [`${id}+`, `${EN_ESCENA[id].nombre}: más cerca`], [`${id}-`, `${EN_ESCENA[id].nombre}: más lejos`]])),
-  ...Object.fromEntries([...LUGARES, ...LUGARES_5].map((l) => [l.id, l.detalle ? `${l.label}, ${l.detalle}` : l.label])),
+  ...Object.fromEntries([...LUGARES, ...LUGARES_5, ...UNO_O_TODOS, ...SU_REVERB].map((l) => [l.id, l.detalle ? `${l.label}, ${l.detalle}` : l.label])),
 }
 
 /** Dónde queda el sonido que se mueve: { quien, en: [x, y], dir }. `dir` = +1 / −1 en el nivel 1 (en el 2 lo dice la respuesta). */
@@ -61,6 +82,28 @@ export function movimiento(nivel, item, dif, dir = 1) {
   return { quien: 'melodia', en: [lugares.find((l) => l.id === item).x * ancho[dif - 1], EN_ESCENA.melodia.sitio[1]] }
 }
 
+/** Nivel 5: baja uno, o todo su grupo. */
+function delGrupo(item, dif) {
+  const antes = enSitio()
+  const hasta = (id) => ({ ...antes, ...Object.fromEntries(GRUPOS[id].map((x) => [x, [antes[x][0], antes[x][1] - CAMBIO[dif - 1] / RANGO_DB]])) })
+  const sonidoDe = (id) => loopMezcla(antes, { despues: hasta(id) })
+  const que = { 'uno-caja': 'Bajó **solo la caja**: el bombo y los hats no se movieron.', 'grupo-bateria': 'Bajó **toda la batería**: bombo, caja y hats.', 'uno-acordes': 'Bajaron **solo los acordes**: la melodía no se movió.', 'grupo-musica': 'Bajó **toda la música**: los acordes y la melodía.' }
+  return { sonidoDe, mezcla: { antes, ahora: hasta(item) }, explicacion: que[item] }
+}
+/** Nivel 6: un sonido se calla; su reverb se va con él o se queda. */
+function conSuReverb(item, dif, id) {
+  const { el, son } = EN_ESCENA[id]
+  const sonidoDe = (cual) => {
+    const m = (db) => mapa({ sale: DIRECTO, sube: { [id]: db }, manda: { [id]: COPIA[dif - 1] }, antes: cual === 'antes', cuarto: 'master' })
+    return loopMapa(m(0), { despues: m(NADA), cual: ['bombo', id], lugar: CUARTOS[dif - 1] })
+  }
+  return {
+    sonidoDe,
+    mezcla: { envio: { id, antes: item === 'antes' } },
+    explicacion: item === 'antes' ? `${el} ya no ${son ? 'están' : 'está'}, pero su reverb **sigue**: el envío sale **antes** del fader.` : `La reverb se fue con ${el.toLowerCase()}: el envío sale **después** del fader.`,
+  }
+}
+
 export const modoMezcla = {
   id: 'mezcla',
   titulo: 'Mezcla',
@@ -68,10 +111,11 @@ export const modoMezcla = {
   descripcion: '¿Quién se movió? ¿De qué lado?',
   info:
     'Suena un compás normal y luego otro con **un solo sonido movido**. Primero, quién cambió; luego hacia dónde, y al final **de qué ' +
-    'lado** quedó la melodía. Subes al acertar **8 de las últimas 10**, con cada respuesta nueva bien **2 veces**. La dificultad lo ' +
+    'lado** quedó la melodía. Con la P4.2, si bajó **uno o todo su grupo**, y si un sonido se fue **con su reverb**. Subes al acertar **8 de las últimas 10**, con cada respuesta nueva bien **2 veces**. La dificultad lo ' +
     'mueve **menos**. Para los niveles 3 y 4, usa **audífonos**.',
   pregunta: '¿Quién cambió?',
   requiere: '15.1',
+  requiereNivel: { 5: '15.2', 6: '15.2' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
@@ -88,6 +132,10 @@ export const modoMezcla = {
     const n = Math.max(1, Math.min(NIVELES.length, nivel))
     const dif = ajusteAbsoluto(ajustes, 'dificultad')
     const item = elegirPesado(nivelDe(n).respuestas.map((r) => r.id), contexto)
+    if (n >= 5) {
+      const { sonidoDe, ...resto } = n === 5 ? delGrupo(item, dif) : conSuReverb(item, dif, Math.random() < 0.5 ? 'caja' : 'melodia')
+      return { item, sonido: sonidoDe(item), notas: [], sonidoDe, ...resto }
+    }
     const dir = Math.random() < 0.5 ? 1 : -1
     const antes = enSitio()
     const conItem = (id) => {

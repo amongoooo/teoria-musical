@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { soloCanales } from '../audio/canales.js'
 import { cargarDinamicaFina } from '../audio/dinamicaFina.js'
 import { PERILLAS, aPerilla, aValor, cadenaActual, idPerilla, ponerCadena, quitarCadenas, respuestaFiltro, textoHz } from '../audio/efectos.js'
-import { bucleCompases, latenciaAudio, tiempoAudio } from '../audio/engine.js'
-import { formaGroove } from '../theory/bateria.js'
+import { latenciaAudio, tiempoAudio } from '../audio/engine.js'
+import { ponerMixer } from '../audio/mixer.js'
+import { bucleSonido } from '../audio/sonido.js'
 import { FIGURAS, tiempoEco } from '../theory/ecos.js'
 import { golpesDe } from '../theory/sidechain.js'
 import { claro, tinta } from '../ui/color.js'
@@ -139,20 +140,11 @@ export default function PanelEfecto({
     c.conEfecto(actual.current.conEfecto)
     if (actual.current.oyendoQuita) c.soloQuita(true)
     cadena.current = c
-    const forma = formaGroove(fuente.groove, fuente)
-    const bpm = fuente.bpm ?? 90
-    const paso = 60 / bpm / forma.porTiempo
-    const eventos = forma.eventos.map((e) => ({
-      nota: e.nota,
-      t: e.inicio / forma.porTiempo,
-      duracion: Math.max(0.1, (e.duracion ?? 1) * paso * 0.95),
-      velocity: e.velocity ?? 0.8,
-      ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba } : {}),
-    }))
-    const b = bucleCompases(() => eventos, {
-      bpm,
-      tiempos: forma.casillas / forma.porTiempo,
+    // Un efecto en un bus (P4.2) necesita el Mixer de su loop.
+    const mixer = fuente.mixer ? ponerMixer(fuente.mixer) : null
+    const b = bucleSonido(fuente, {
       alParar: () => {
+        if (mixer) setTimeout(mixer.quitar, 300)
         if (bucle.current === b) bucle.current = null
         cancelAnimationFrame(reloj.current)
         if (cadenaActual(canal ?? '') === c) c.quitar()

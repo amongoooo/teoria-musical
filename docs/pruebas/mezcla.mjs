@@ -35,7 +35,7 @@ async function datos() {
   comprobar(r, 'todos los que practican llevan etiqueta', pasos.every((p, i) => /^L/.test(codigoPaso(p, i)) || etiquetaPaso(p, i)))
   comprobar(r, 'puntúan los que deben', pasos.map((p, i) => (puedeFallar(p) ? i : '')).filter((x) => x !== '').join() === '0,2,4,7,8,9,11')
   const { ORDEN, VERSIONES } = await import('../../src/progress/codigoCamino.js')
-  comprobar(r, 'código de tu camino: la 15.1 entra al final', ORDEN.at(-1) === '15.1' && VERSIONES.at(-1) === ORDEN.length)
+  comprobar(r, 'código de tu camino: la 15.1 está', ORDEN.includes('15.1') && VERSIONES.at(-1) === ORDEN.length)
 
   // Las cuentas.
   comprobar(r, 'todos en su sitio: nada falla, y a su volumen', !M.falla(M.enSitio(), { abrir: true }) && M.SEIS.every((id) => M.fuera(M.enSitio(), id) === 0))
@@ -59,7 +59,7 @@ async function datos() {
   // La práctica.
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('mezcla')
-  comprobar(r, 'Mezcla: 4 niveles con la 15.1', m.niveles === 4 && m.requiere === '15.1')
+  comprobar(r, 'Mezcla: 4 niveles con la 15.1 (y dos más con la 15.2)', m.niveles === 6 && m.requiere === '15.1')
   const raros = []
   const salieron = [0, 0, 0, 0].map(() => new Set())
   for (let n = 1; n <= 4; n++)

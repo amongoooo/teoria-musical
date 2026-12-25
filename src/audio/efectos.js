@@ -12,7 +12,7 @@
 // fuerte siempre parece mejor: se compara al mismo volumen). El TECHO es el de un DAW: lo que pasa de 0 dB se recorta
 // (clipping) y suena roto.
 import * as Tone from 'tone'
-import { puntoCanal, salidaCanal } from './canales.js'
+import { copiaCanal, entradaDe, puntoCanal, salidaCanal } from './canales.js'
 import { crearColor } from './color.js'
 import { crearDinamicaFina } from './dinamicaFina.js'
 import { crearEco } from './eco.js'
@@ -488,12 +488,26 @@ let bus = null
  * Pone un BUS DE ENVÍO (como un canal del Mixer de FL con la reverb): `efecto` (p. ej. `espacio('sala')`) al 100 % mojado y
  * `envios` = cuánto le manda cada canal { caja: 0.5, melodia: 0.4 } (0–1; los que no están, 0). Lo seco sigue saliendo de
  * cada canal. `despues` (P2.10) = más efectos detrás, en el mismo bus: [sidechain({ canal: 'voz', … })] = la reverb que se
- * aparta mientras alguien canta. Devuelve { enviar(canal, nivel), enviarEn(canal, nivel, t), poner(valores), conEfecto(sí), quitar() }.
+ * aparta mientras alguien canta. La copia sale DESPUÉS del fader de cada canal, como en FL (P4.2: solo se nota con una mezcla
+ * puesta). Devuelve { enviar(canal, nivel), enviarEn(canal, nivel, t), poner(valores), conEfecto(sí), quitar() }.
  */
-export function ponerBus({ efecto, envios = {}, despues = [] }) {
+export function ponerBus(datos) {
   bus?.quitar()
+  const yo = crearEnvio(datos, () => bus === yo && (bus = null))
+  bus = yo
+  return yo
+}
+
+/**
+ * Un canal de envío suelto (lo usan `ponerBus` y el Mixer de audio/mixer.js). Además de lo de `ponerBus`: `antes` = la copia
+ * sale antes del fader; `a` = a dónde regresa ('master', un bus o null = la salida de siempre), y da `mandarA(destinos, en)`
+ * (nombres, o la `entrada` de otro envío) y `entrada`.
+ */
+export function crearEnvio({ efecto, envios = {}, despues = [], antes = false, a = null }, alQuitar) {
   const nodo = EFECTOS[efecto.tipo].crear({ ...efecto, mezcla: 1 })
-  const regreso = new Tone.Gain(1).toDestination()
+  const regreso = new Tone.Gain(1)
+  if (!a) regreso.toDestination()
+  const caminos = new Map()
   const detras = despues.map((e) => EFECTOS[e.tipo].crear(e))
   let previo = nodo
   for (const n of detras) {
@@ -510,7 +524,7 @@ export function ponerBus({ efecto, envios = {}, despues = [] }) {
       if (toma) toma.gain.rampTo(nivel, 0.04)
       else {
         const nueva = new Tone.Gain(nivel)
-        salidaCanal(canal).connect(nueva)
+        copiaCanal(canal, antes).connect(nueva)
         nueva.connect(nodo.entrada ?? nodo)
         tomas.set(canal, nueva)
       }
@@ -519,23 +533,40 @@ export function ponerBus({ efecto, envios = {}, despues = [] }) {
     enviarEn(canal, nivel, t) {
       if (!quitado) tomas.get(canal)?.gain.setTargetAtTime(nivel, t, 0.006)
     },
+    entrada: nodo.entrada ?? nodo,
+    /** A dónde regresa: [destino, …] o [[destino, cuánto], …]; lo que ya no está se cierra. */
+    mandarA(destinos, en = 0) {
+      if (quitado) return
+      const nuevos = new Map(destinos.map((d) => (Array.isArray(d) ? d : [d, 1])))
+      const t = Tone.immediate() + en
+      for (const d of new Set([...nuevos.keys(), ...caminos.keys()])) {
+        if (!caminos.has(d)) {
+          const g = new Tone.Gain(0)
+          regreso.connect(g)
+          Tone.connect(g, typeof d === 'string' ? entradaDe(d) : d)
+          caminos.set(d, g)
+        }
+        caminos.get(d).gain.setTargetAtTime(nuevos.get(d) ?? 0, t, 0.015)
+      }
+    },
     poner: (valores) => !quitado && EFECTOS[efecto.tipo].poner(nodo, valores),
     conEfecto: (si) => !quitado && regreso.gain.rampTo(si ? 1 : 0, 0.04),
     quitar() {
       if (quitado) return
       quitado = true
-      if (bus === yo) bus = null
+      alQuitar?.()
       for (const [canal, toma] of tomas) {
-        salidaCanal(canal).disconnect(toma)
+        copiaCanal(canal, antes).disconnect(toma)
         toma.dispose()
       }
       nodo.dispose()
       detras.forEach((n) => n.dispose())
       regreso.dispose()
+      caminos.forEach((g) => g.dispose())
     },
   }
+  if (a) yo.mandarA([a])
   for (const [canal, nivel] of Object.entries(envios)) yo.enviar(canal, nivel)
-  bus = yo
   return yo
 }
 

@@ -329,3 +329,4 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 - **Zonas con nombres cortos**: con el ✓ puesto, «Solo cuerpo» y «×3.5 metal» se partían en dos renglones a 375 px; quedaron «Cuerpo» y «×3.5» (el dibujo ya dice «metal»).
 - **Una nota suelta no lleva metrónomo**: para comparar tres sonidos de una nota se usa `notas`, no un `groove`.
 - 2026-12-25: (P3.13, propuesta https://claude.ai/artifact/56m7L9MMSpFY8GSaGo8UNR) **Cuatro cartas en lugar de veinte perillas** para armar un sonido, y **una perilla con su 0 y su 100 en cada línea** en lugar de una tabla de modulación.
+- 2026-12-25: (P4.2, propuesta https://claude.ai/artifact/2SQ9ecR3eNy8i99o3E9D4o) **Un mapa con cables en lugar de un Mixer chiquito**: por dónde pasa cada sonido se ve de un vistazo a 375 px. **Al conectar, el cable se muda**: no se puede enredar sin querer.

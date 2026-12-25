@@ -16,6 +16,9 @@ import { useAvisarRonda } from './rondaActual.js'
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 
+/** Las cajas en las que vale una ficha. */
+const suyas = (f) => [f.caja].flat()
+
 function mezclar(n) {
   const a = Array.from({ length: n }, (_, i) => i)
   for (let i = a.length - 1; i > 0; i--) {
@@ -32,6 +35,7 @@ function mezclar(n) {
  *   ['autentica', 'plagal', 'semi', 'rota'] (cadencias, 5.3: la fórmula en grande y su nombre; con 4 cajas, rejilla 2 × 2)
  * paso.ayuda: lo que dice la barra de abajo antes de empezar (por defecto, «Toca un acorde y luego su caja»)
  * paso.rondas: [{ pregunta, fichas: [{ nombre, detalle, sonido, caja: 'T' }], explicacion }]
+ *  - `caja: ['bajos', 'bateria']` = vale en cualquiera de esas (P4.2); la respuesta enseña la primera.
  *  - Ficha sin `nombre` = de oído: se ve como A, B, C… con su botón de escuchar.
  *  - Tocar una ficha de abajo la elige (y suena); tocar una caja (o una ficha que ya está en ella) la manda ahí. Sin
  *    ninguna elegida, tocar una ficha ya puesta la devuelve abajo.
@@ -105,7 +109,7 @@ export default function Clasificar({ paso, leccionId, setAccion, siguiente, comp
         ayuda: faltan === n ? (ronda.fichas[0].nombre ? (paso.ayuda ?? 'Toca un acorde y luego su caja') : 'Escucha un sonido y toca su caja') : faltan > 0 ? `Falta${faltan === 1 ? '' : 'n'} ${faltan}` : null,
         feedback: segundo ? { tipo: 'mal', titulo: `${fijas.filter(Boolean).length} de ${n} bien`, texto: 'Las demás volvieron a tu mano: inténtalo otra vez.' } : null,
         onClick: () => {
-          const bien = puesta.map((c, i) => c === ronda.fichas[i].caja)
+          const bien = puesta.map((c, i) => suyas(ronda.fichas[i]).includes(c))
           const buenas = bien.filter(Boolean).length
           setElegida(null)
           if (!segundo && buenas < n) {
@@ -146,7 +150,7 @@ export default function Clasificar({ paso, leccionId, setAccion, siguiente, comp
   }, [respondida, resultado, puesta, fijas, segundo, faltan, n, aciertos, ultima, r, ronda, rondas, total, setAccion, siguiente, completar, fallo])
 
   // Después de comprobar, cada ficha va a su caja correcta (las mal, en oro).
-  const cajaDe = (i) => (respondida ? ronda.fichas[i].caja : puesta[i])
+  const cajaDe = (i) => (respondida && !resultado[i] ? suyas(ronda.fichas[i])[0] : puesta[i])
   const orden = ordenes[r]
   const enMano = orden.filter((i) => puesta[i] === null)
 

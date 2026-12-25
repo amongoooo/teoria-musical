@@ -2,29 +2,40 @@ import { useEffect, useRef, useState } from 'react'
 import { ponerMezcla, soloCanales } from '../audio/canales.js'
 import { quitarCadenas } from '../audio/efectos.js'
 import { latenciaAudio, tiempoAudio } from '../audio/engine.js'
+import { ponerMixer } from '../audio/mixer.js'
 import { bucleSonido } from '../audio/sonido.js'
-import { aCanales, loopMezcla } from '../theory/mezcla.js'
+import { aMixer, loopMapa } from '../theory/buses.js'
+import { aCanales, enSitio, loopMezcla } from '../theory/mezcla.js'
 
 /**
  * El beat del escenario en bucle (P4.1), con la mezcla de cada momento: moverla se oye en el instante.
- * `alCuadro(ms)` = en cada cuadro mientras suena. Devuelve { sonando, empezar, alternar, donde }; `donde()` = la vuelta que va
+ * `alCuadro(ms)` = en cada cuadro mientras suena. Devuelve { sonando, empezar, parar, alternar, donde }; `donde()` = la vuelta que va
  * sonando (0 … 1), o null.
  */
-export function useMezcla(mezcla, alCuadro) {
+export const useMezcla = (mezcla, alCuadro) => useBeat(mezcla, { poner: (m) => ponerMezcla(aCanales(m)), aSonar: aCanales, loop: () => loopMezcla() }, alCuadro)
+
+/** Lo mismo con un mapa (P4.2, theory/buses.js): los buses y los envíos. `cual` = solo estos sonidos. */
+export const useMapa = (mapa, alCuadro, cual) => {
+  const aSonar = (m) => aMixer(m, cual ? { mezcla: enSitio({}, cual) } : undefined)
+  return useBeat(mapa, { poner: (m) => ponerMixer(aSonar(m)), aSonar, loop: () => loopMapa(mapa, { cual }) }, alCuadro)
+}
+
+function useBeat(dato, { poner, aSonar, loop }, alCuadro) {
   const [sonando, setSonando] = useState(false)
   const bucle = useRef(null)
   const cuadro = useRef(alCuadro)
   cuadro.current = alCuadro
-  useEffect(() => bucle.current?.puesta.mover(aCanales(mezcla)), [mezcla])
-  useEffect(() => () => bucle.current?.parar(), [])
+  useEffect(() => bucle.current?.puesta.mover(aSonar(dato)), [dato]) // eslint-disable-line react-hooks/exhaustive-deps
+  const parar = () => bucle.current?.parar()
+  useEffect(() => parar, [])
 
   const empezar = () => {
     if (bucle.current) return
     quitarCadenas()
     soloCanales(null)
-    const puesta = ponerMezcla(aCanales(mezcla))
+    const puesta = poner(dato)
     let reloj = 0
-    const b = bucleSonido(loopMezcla(), {
+    const b = bucleSonido(loop(), {
       alParar: () => {
         bucle.current = null
         cancelAnimationFrame(reloj)
@@ -48,5 +59,5 @@ export function useMezcla(mezcla, alCuadro) {
     const t = b ? tiempoAudio() - latenciaAudio() - b.inicio : -1
     return t < 0 ? null : (t % b.compas) / b.compas
   }
-  return { sonando, empezar, donde, alternar: () => (bucle.current ? bucle.current.parar() : empezar()) }
+  return { sonando, empezar, parar, donde, alternar: () => (bucle.current ? parar() : empezar()) }
 }
