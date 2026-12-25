@@ -9,7 +9,7 @@ export const TIEMPO = 0.5
 export const PUNTOS = 16
 
 /** Ruido repetible (−1…1): el mismo sonido siempre. */
-const azar = (x) => () => {
+export const azar = (x) => () => {
   x = (x * 16807) % 2147483647
   return x / 1073741823.5 - 1
 }
@@ -229,6 +229,8 @@ function espejo({ que }) {
 }
 
 const HACER = { transicion, espejo }
+/** Otros sonidos calculados (theory/samples.js, P3.11): `{ id: (opciones) => Float32Array }`. */
+export const registrar = (mas) => Object.assign(HACER, mas)
 const guardados = new Map()
 /** El sonido de un `bufer` ({ id: 'transicion' | 'espejo', …opciones }), calculado una vez. */
 export function muestrasDe(bufer) {

@@ -1160,3 +1160,17 @@ Segunda entrega de la P3.10 (misma propuesta: https://claude.ai/artifact/NQQ8HfK
 - **Sonidos nuevos**: **Nube**, **Coro** y **Solista**. El sonido guarda `lado` en cada onda y `toque.dedo`; los de antes quedan en cero y dan la misma onda.
 - **Medido con Tone.Offline**: Lados cambia el volumen 0,1 dB como mucho y dos sonidos con tres dedos encima llegan a 0,72. En vivo, un lead con un pad de fondo usa hasta 95 osciladores (el tope es 96); con dos pads a la vez se pasa y la app apaga las colas más viejas.
 - **Pruebas**: `docs/pruebas/sintetizador.mjs` (ahora 22 partes: `duo`, `claro8` y `oscuro8`): **Todo bien** en cuentas, audio y pantallas claras, y `oscuro8`; también partes de `osciladores` y `pad-lead`. No se comprobó de oído ni en un teléfono de verdad.
+
+## P3.11 «Samplear y cortar» y el nivel 13 de Timbre (2026-12-25)
+
+Propuesta aprobada: https://claude.ai/artifact/Mnigg69wY4WnQHTxFwfwn4 («si adelante»; dos entregas: la lección con el nivel 13 y luego la herramienta Cortadora). Lección `13.11`, 15 pasos y el reto.
+
+- **Los discos** (`theory/samples.js`): las grabaciones las calcula la app muestra a muestra (batería, acordes, una «canción» con ruido y voz, una caja, una nota y tres stabs); nunca breaks famosos. Los golpes se tocan un poco antes o después, como una persona: por eso cortar por tiempos parte la caja del 4.
+- **Encontrar los golpes** (`golpesDe`): mira por separado lo grave y lo agudo; en la batería cae a 5 ms o menos de lo escrito y en los acordes a 21 ms o menos. `cortesDe(disco, sensibilidad)` decide cuántos salen.
+- **Los sonidos** son `{ bufer }` (P2.11) nuevos: `corte`, `vuelta`, `sostenida`, `separados` y `orden`. `audio/pedazos.js` toca un pedazo al momento con el dedo y calla al anterior. `bucleBufer` ya acepta cambiar a un sonido de otro largo sin perder el lugar.
+- **Interacciones nuevas**: S38 «Principio y fin» (paso `sample`), S39 «Los cortes» (`cortes`) y S40 «Los pedazos» (`pedazos`). La onda que se toca, se corta y se arrastra es `components/OndaSample.jsx`; los pads y los 16 pasos, `components/Pedazos.jsx`.
+- **Timbre, nivel 13** «¿Qué le pasa a este corte?» (`requiereNivel: { 13: '13.11' }`): nada, llega tarde, perdió el golpe o truena. Siempre sobre un pulso, porque «tarde» solo se oye contra algo.
+- **Medido con números**: el fundido de 12 ms quita el clic, el volumen no delata la respuesta del nivel 13 (1,2 dB o menos) y ningún disco pasa de 0,91.
+- **Plugins**: lo del Sampler y Fruity Slicer 2 sale del manual de Image-Line. Lo de Serum 2 es general: su manual no se pudo abrir.
+- **Fuera**: afinar, estirar y encimar (P3.12), stutter y al revés (P2.11).
+- **Pruebas**: `docs/pruebas/samplear.mjs` (cuentas, audio en vivo y 375 px claro y oscuro, en 10 partes). No se comprobó de oído ni en un teléfono de verdad.

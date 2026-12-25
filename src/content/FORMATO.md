@@ -914,3 +914,27 @@ Todo en `theory/duo.js`. Un pad es `{ a, r, corte, lados }` y `conPad(pad)` lo v
 { tipo: 'capas', objetivo: { tipo: 'mezclar', capas: [{ nombre, detalle, forma | tabla, octava, nivel }], zonas: [{ nombre, con: [1, 2] }], … } } // S19, solo volúmenes
 { tipo: 'lfo', objetivo: { tipo: 'explorar', frase: 'pad', lento: { hz: [de, a], tiempos: 12, iman: [hz] }, … } }              // S25, vueltas más largas que el compás
 ```
+
+## Samplear y cortar (P3.11)
+
+Todo en `theory/samples.js`. Un **disco** es una grabación calculada (`disco('bateria' | 'acordes' | 'cancion' | 'dosCompases' | 'caja' | 'nota' | 'stabGrave' | 'stabAcorde' | 'stabAgudo')`; `ponerDisco(id, muestras)` suma uno de fuera) y un **pedazo**, un tramo `{ de, a }` en segundos. Los sonidos van en cualquier `sonidos`:
+
+```js
+{ bufer: { id: 'corte', disco, de, a, pasos: [0, 4, 8, 12], beat, pulso, sale: 0 }, etiqueta }   // un pedazo sobre un pulso o un beat; `sale: 0` = sin fundido (truena)
+{ bufer: { id: 'separados', disco, cortes }, etiqueta }                                          // los pedazos uno por uno, con aire
+{ bufer: { id: 'orden', disco, cortes, orden: [0, null, …], encima, beat, paso }, etiqueta }     // en otro orden; cada uno calla al anterior, salvo con `encima`
+```
+
+`corteCon('limpio' | 'tarde' | 'mocho' | 'truena', disco)` da un corte bueno o malo; en una ronda, `onda: { corte: { ...corteCon(falla), falla } }` lo dibuja en la respuesta.
+
+```js
+{ tipo: 'sample', objetivo: { tipo: 'tocar', instruccion, zonas: [{ nombre }], tituloBien, mensaje } }                       // S38: una zona por parte de `PARTES_CANCION`
+{ tipo: 'sample', objetivo: { tipo: 'inicio', de, zonas: [{ nombre, es: 'tarde' | 'justo' | 'mocho' }], … } }
+{ tipo: 'sample', objetivo: { tipo: 'vuelta', a, avisos: { corto, largo }, tituloBien, tituloMal, explicacion } }            // puntúa
+{ tipo: 'sample', objetivo: { tipo: 'sostener', zonas: [{ nombre, cruce: [de, a] }], … } }
+{ tipo: 'cortes', objetivo: { tipo: 'explorar', zonas: [{ nombre, es: 'juntos' | 'uno' | 'demas' }], … } }                   // S39
+{ tipo: 'cortes', objetivo: { tipo: 'poner', faltan: [golpe], sobra: [segundo], avisos: { faltan, sobran }, … } }            // puntúa
+{ tipo: 'pedazos', objetivo: { tipo: 'callar', orden, … } }                                                                 // S40
+{ tipo: 'pedazos', objetivo: { tipo: 'escribir', rondas: [{ meta: [0, 3, 0, 1], explicacion }] } }                           // puntúa
+{ tipo: 'pedazos', objetivo: { tipo: 'libre', … } }
+```

@@ -29,6 +29,9 @@ import FmEjercicio from '../components/exercises/FmEjercicio.jsx'
 import RecetaEjercicio from '../components/exercises/RecetaEjercicio.jsx'
 import CantoEjercicio from '../components/exercises/CantoEjercicio.jsx'
 import DedoEjercicio from '../components/exercises/DedoEjercicio.jsx'
+import SampleEjercicio from '../components/exercises/SampleEjercicio.jsx'
+import CortesEjercicio from '../components/exercises/CortesEjercicio.jsx'
+import PedazosEjercicio from '../components/exercises/PedazosEjercicio.jsx'
 import DuoEjercicio from '../components/exercises/DuoEjercicio.jsx'
 import TallerEjercicio from '../components/exercises/TallerEjercicio.jsx'
 import UnionesEjercicio from '../components/exercises/UnionesEjercicio.jsx'
@@ -125,6 +128,9 @@ export const PASOS = {
   duo: DuoEjercicio,
   canto: CantoEjercicio,
   dedo: DedoEjercicio,
+  sample: SampleEjercicio,
+  cortes: CortesEjercicio,
+  pedazos: PedazosEjercicio,
   habla: HablaEjercicio,
   hojas: HojasEjercicio,
 }

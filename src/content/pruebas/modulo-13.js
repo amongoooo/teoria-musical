@@ -8,6 +8,7 @@ import { notaOnda } from '../../theory/ondas.js'
 import { CAMPANA, conCaidaFm, conFm, loopFm, notaFm } from '../../theory/fm.js'
 import { FRASE_CANTO, LEAD_CANTO, loopCanto } from '../../theory/duo.js'
 import { ENTERO, SIN, con808, nota808Sola } from '../../theory/ocho.js'
+import { corteCon } from '../../theory/samples.js'
 import { conTabla, conViaje, loopTabla } from '../../theory/tabla.js'
 
 export default {
@@ -239,6 +240,29 @@ export default {
       opciones: ['Acortar el release', 'Alargar el release', 'Alargar el ataque', 'Abrirlo más a los lados'],
       correcta: 0,
       explicacion: 'El de antes sigue sonando encima del nuevo. Con **menos release** solo se tocan un momento.',
+    },
+  ],
+  '13.11': [
+    {
+      pregunta: 'El sample cae en cada pulso. **¿Qué le pasa?**',
+      sonidos: [{ bufer: { id: 'corte', ...corteCon('tarde') }, etiqueta: 'Escuchar' }],
+      opciones: ['Está limpio', 'Llega tarde', 'Perdió el golpe', 'Truena'],
+      ordenFijo: true,
+      correcta: 1,
+      onda: { corte: { ...corteCon('tarde'), falla: 'tarde' } },
+      explicacion: 'El corte trae **aire** antes del golpe. Se arregla moviendo el inicio hasta donde pega.',
+    },
+    {
+      pregunta: 'Tu sample hace **clic** al terminar. **¿Qué haces?**',
+      opciones: ['Ponerle un fundido muy corto', 'Subirle el volumen', 'Mover el inicio', 'Tocarlo más rápido'],
+      correcta: 0,
+      explicacion: 'Se cortó **a media onda**. Unas milésimas de fundido quitan el escalón.',
+    },
+    {
+      pregunta: 'Tocas los pedazos de un loop en otro orden y **se enciman**. **¿Qué los arregla?**',
+      opciones: ['Que cada uno calle al anterior', 'Más reverb', 'Cortar el loop en más pedazos', 'Cortarlo por tiempos'],
+      correcta: 0,
+      explicacion: 'Así solo suena **uno a la vez**, como en la grabación. En Fruity Slicer 2 se llama Monophonic.',
     },
   ],
 }
