@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-sinte-toque',
+    fecha: '25 dic 2026',
+    titulo: 'Un 808 en tu Sintetizador',
+    cosas: [
+      {
+        texto: 'Pestaña nueva en el **Sintetizador**: **Toque**, con golpe, cola, suciedad y **glide** para cualquier sonido. Trae tres: **808 limpio**, **808 con golpe** y **808 sucio**. Se abre con la P3.9.',
+        donde: { etiqueta: 'Abrir Herramientas', href: '#/herramientas' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-808',
     fecha: '25 dic 2026',
     titulo: 'Diseña tu propio 808',

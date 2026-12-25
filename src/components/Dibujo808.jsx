@@ -20,9 +20,10 @@ const TEXTO = { golpe: (o) => `desde ${o.semis} semitonos arriba, tarda ${textoE
  * LA ONDA DE UN 808 (P3.9, theory/ocho.js), de principio a fin, con hasta tres puntos que se arrastran.
  *  - ocho: { semis, t, cola, sucio, antes, dedo } · mover: los puntos que se ven ('golpe', 'cola', 'sucio') · onOcho(cambio)
  *  - marca: { t, nombre }: en oro, cuándo llega lo que sigue · vivo(): la nota que se oye, { x } en segundos, o null
+ *  - nombre: cómo se llama ese sonido · `ocho` puede llevar `a` y `s` (ataque y sustain; Sintetizador)
  *  - chica: para sonidos, opciones y respuestas
  */
-export default function Dibujo808({ ocho, color = 'var(--color-produccion)', mover = [], onOcho, marca, vivo, chica = false }) {
+export default function Dibujo808({ ocho, color = 'var(--color-produccion)', mover = [], onOcho, marca, vivo, chica = false, nombre = que808(ocho) }) {
   const clave = JSON.stringify(ocho)
   const linea = useMemo(() => {
     const [medio, alto, ancho] = chica ? [26, 21, 108 / Math.sqrt(LARGO)] : [MEDIO, 58, 0]
@@ -121,7 +122,7 @@ export default function Dibujo808({ ocho, color = 'var(--color-produccion)', mov
       )}
       {conVivo && <line ref={oro} data-vivo y1="30" y2={PISO - 4} strokeWidth="3" strokeLinecap="round" style={{ opacity: 0, stroke: 'var(--color-fijate)', pointerEvents: 'none' }} />}
       <text x={W - 10} y="17" textAnchor="end" className="font-dato" fontSize="13" data-que style={{ ...LETRERO, fill: 'var(--color-zinc-800)' }}>
-        {que808(ocho)}
+        {nombre}
       </text>
       {mover.includes('sucio') && (
         <>

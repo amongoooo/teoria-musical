@@ -13,13 +13,15 @@
 //  - Una onda con `fm` (P3.8, theory/fm.js y audio/fm.js) son parejas: una suena y la otra la mueve.
 //    `afina` = semitonos de más y `nivel` = volumen (0–1) de esa onda: lo que hace la fuerza en la matriz.
 //  - El 808 (P3.9, theory/ocho.js y audio/sucio.js): `sucio` aplasta cada nota después de su volumen (`sucioAntes`, antes), `fase` = en qué
-//    punto de la vuelta arranca y `desliza` = las notas ligadas a las que llega sin volver a golpear.
+//    punto de la vuelta arranca y `desliza` = las notas ligadas a las que llega sin volver a golpear (audio/altura.js). En una tecla,
+//    `glide` = segundos: `notaSostenida(…).deslizar(nota)` la lleva a otra. `fase` y `sucioAntes`, solo en una onda simple.
 //  - `osciladorVivo`: un tono que se queda sonando mientras se cambia la nota, la forma o las barras.
 import * as Tone from 'tone'
 import { enCosenos, esRuido, parcialesDe, rmsDe } from '../theory/ondas.js'
 import { todasLasVoces } from '../theory/capas.js'
-import { CAIDA } from '../theory/envolvente.js'
+import { nivelEnv } from '../theory/envolvente.js'
 import { frecuencia } from '../theory/notas.js'
+import { crearAltura } from './altura.js'
 import { canal } from './canales.js'
 import { entrar, irse, recorrer } from './envolvente.js'
 import { crearCapasFm, crearFm } from './fm.js'
@@ -94,13 +96,14 @@ const estructura = (v) => v.capas.map((c) => [c.tabla ? `tabla ${c.tabla.hojas}`
 /**
  * Varios osciladores hacia `destino`: { nodos, detunes, tablas, fm, ajustar(v), nota(hz) }. Cada voz arranca en su punto de la vuelta.
  * `tablas` = las capas que son una wavetable (audio/tabla.js); `fm`, las que son una pareja (audio/fm.js).
+ * `altura` (audio/altura.js) = lo que mueve la nota: una pareja también ajusta con ella su retraso.
  */
-function conjunto(v, hz, destino, t) {
+function conjunto(v, hz, destino, t, altura) {
   const ctx = Tone.getContext()
   let actual = hz
   const lista = todasLasVoces(v)
   const tablas = v.capas.map((c, i) => (c.tabla ? crearTabla(c, hz, destino, t, lista.filter((x) => x.capa === i)) : null))
-  const fm = crearCapasFm(v.capas, (i) => lista.filter((x) => x.capa === i), hz, destino, t)
+  const fm = crearCapasFm(v.capas, (i) => lista.filter((x) => x.capa === i), hz, destino, t, altura)
   const deTabla = tablas.map((x) => x?.voces.values())
   const voces = lista.map((x) => {
     if (x.tabla) return deTabla[x.capa].next().value
@@ -178,16 +181,17 @@ function voz(v, n, t, tope) {
   const destino = canal(v.canal ?? 'melodia')
   const hz = n ? frecuencia(n) * 2 ** ((v.afina ?? 0) / 12) : 0
   const filtro = v.filtro && n ? crearFiltro(v, hz, destino) : null
-  const x = { g, t, tope: tope * (v.nivel ?? 1), filtro, tablas: [], onda: { ...v } }
+  const altura = n && !esRuido(v) ? crearAltura(v, n, t) : null
+  const x = { g, t, tope: tope * (v.nivel ?? 1), filtro, altura, tablas: [], onda: { ...v } }
   const sale = filtro?.entrada ?? destino
-  const despues = v.sucio && !v.sucioAntes
-  Tone.connect(g, despues ? crearSucio(v.sucio, x.tope * Math.SQRT2, sale) : sale)
+  if (v.sucio !== undefined && !v.sucioAntes) x.sucio = crearSucio(v.sucio, x.tope * Math.SQRT2, sale, v.env?.s ?? 1)
+  Tone.connect(g, x.sucio?.entrada ?? sale)
   // El LFO en el volumen (P3.6) va antes de la envolvente, en su propia ganancia.
   const late = v.lfo ? Tone.getContext().createGain() : null
   if (late) Tone.connect(late, g)
   let detunes = null
   if (v.fm) {
-    const fm = crearFm(v, hz, late ?? g, t)
+    const fm = crearFm(v, hz, late ?? g, t, altura?.salida)
     ;({ nodos: x.nodos, detunes } = fm)
     x.fm = fm
   } else if (v.tabla) {
@@ -195,30 +199,28 @@ function voz(v, n, t, tope) {
     ;({ nodos: x.nodos, detunes } = tabla)
     x.tablas = [tabla]
   } else if (v.capas) {
-    x.capas = conjunto(v, hz, late ?? g, t)
+    x.capas = conjunto(v, hz, late ?? g, t, altura?.salida)
     ;({ nodos: x.nodos, detunes, tablas: x.tablas, fm: x.fm } = x.capas)
   }
   else {
     const f = fuente(v, hz)
-    // La altura que cae hasta su nota (P3.5).
-    if (v.caida && f.nodo.detune) {
-      f.nodo.detune.setValueAtTime(v.caida.semis * 100, t)
-      f.nodo.detune.setTargetAtTime(0, t, v.caida.t / CAIDA)
-    }
-    // Las notas ligadas (P3.9): la altura se desliza de una a otra.
-    const { seg, notas = [] } = v.desliza ?? {}
-    let de = hz
-    for (const [otra, dt] of notas) {
-      f.nodo.frequency.setValueAtTime(de, t + dt)
-      de = frecuencia(otra)
-      f.nodo.frequency.exponentialRampToValueAtTime(de, t + dt + Math.max(0.01, seg))
-    }
-    Tone.connect(f.nodo, v.sucio && v.sucioAntes ? crearSucio(v.sucio, Math.SQRT2, late ?? g, true) : (late ?? g))
+    Tone.connect(f.nodo, v.sucio && v.sucioAntes ? crearSucio(v.sucio, Math.SQRT2, late ?? g, 1).entrada : (late ?? g))
     f.nodo.start(t)
     x.nodos = [f.nodo]
     x.tope *= f.nivel
   }
-  if (late) x.lfo = crearLfo(v.lfo, t, { filtro: filtro?.detunes, altura: detunes ?? (esRuido(v) ? [] : x.nodos.map((o) => o.detune)), volumen: [late.gain], tabla: x.tablas.map((y) => y.posicion) })
+  detunes ??= esRuido(v) ? [] : x.nodos.map((o) => o.detune)
+  if (altura) {
+    detunes.forEach((d) => Tone.connect(altura.salida, d))
+    if (filtro && altura.glide) {
+      x.sigue = Tone.getContext().createGain()
+      x.sigue.gain.value = v.filtro.sigue ?? 0
+      Tone.connect(altura.glide, x.sigue)
+      filtro.detunes.forEach((d) => Tone.connect(x.sigue, d))
+    }
+    x.nodos = [...altura.nodos, ...x.nodos]
+  }
+  if (late) x.lfo = crearLfo(v.lfo, t, { filtro: filtro?.detunes, altura: detunes, volumen: [late.gain], tabla: x.tablas.map((y) => y.posicion) })
   vivas.add(x)
   x.nodos.at(-1).onended = () => {
     vivas.delete(x)
@@ -227,8 +229,9 @@ function voz(v, n, t, tope) {
   return x
 }
 
-/** Toca una nota (o varias a la vez) con una onda en el instante `t`. */
-export function notaOndaEn(nota, t, duracion, velocidad = 0.8, v = { forma: 'seno' }) {
+/** Toca una nota (o varias a la vez) con una onda en el instante `t`. `liga` = las notas a las que se desliza, con el `glide` de la onda. */
+export function notaOndaEn(nota, t, duracion, velocidad = 0.8, onda = { forma: 'seno' }, liga = null) {
+  const v = liga ? { ...onda, desliza: { seg: onda.glide ?? 0, notas: liga } } : onda
   if (v.muda) return // ligada a la anterior, que ya la trae
   // El ruido no tiene nota: en un acorde suena una sola vez.
   const notas = esRuido(v) ? [null] : [].concat(nota)
@@ -254,7 +257,10 @@ export function notaOndaEn(nota, t, duracion, velocidad = 0.8, v = { forma: 'sen
   }
 }
 
-/** Una tecla que suena hasta soltarla (P3.4): { soltar() }. La onda debe llevar `env`. */
+/**
+ * Una tecla que suena hasta soltarla (P3.4): { soltar(), deslizar(nota, seg) }. La onda debe llevar `env`; con `glide`, `deslizar` la
+ * lleva a otra nota sin volver a golpear (P3.9) y dice si pudo (una que ya casi no se oye, no).
+ */
 export function notaSostenida(nota, v, velocidad = 0.8) {
   const t = Tone.immediate()
   const x = voz(v, nota, t, (VOLUMEN * velocidad) / 0.8)
@@ -264,8 +270,14 @@ export function notaSostenida(nota, v, velocidad = 0.8) {
   x.fm?.entrar(t)
   x.tablas.forEach((y) => y.entrar(t))
   return {
+    deslizar(otra, seg) {
+      if (!x.altura?.hacia || !vivas.has(x) || x.callada || x.suelta || nivelEnv(env, Tone.immediate() - t + env.a) < 0.03) return false
+      x.altura.hacia(otra, seg)
+      return true
+    },
     soltar() {
       if (!vivas.has(x) || x.callada) return
+      x.suelta = true
       const ya = Math.max(Tone.immediate(), t + 0.005)
       x.g.gain.cancelScheduledValues(ya)
       const fin = irse(x.g.gain, env, ya, ya - t, x.tope)
@@ -295,6 +307,8 @@ export function ajustarOndas(v) {
     if (x.callada || !x.onda.env) continue
     if (x.filtro && mismoFiltro(v.filtro, x.onda.filtro)) x.filtro.ajustar({ ...v, env: x.onda.env })
     x.lfo?.ajustar(v.lfo)
+    if (v.sucio !== undefined) x.sucio?.ajustar(v.sucio)
+    x.sigue?.gain.setTargetAtTime(v.filtro?.sigue ?? 0, Tone.immediate(), 0.015)
     if (v.fm && x.onda.fm) x.fm.ajustar(v)
     if (v.tabla && x.onda.tabla) x.tablas[0].ajustar(v)
     if (x.capas && v.capas && estructura(v) === estructura(x.onda)) x.capas.ajustar(v)

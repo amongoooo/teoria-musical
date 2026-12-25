@@ -1124,3 +1124,15 @@ Propuesta aprobada: https://claude.ai/artifact/37WcT2QhGUFD1gUPwGvUbA («sí tod
 - **Plugins**: lo de 3x Osc, Mono, SLIDE y Max poly sale del manual de Image-Line. Lo de Serum 2 (Mono y Rand en 0) sale de un tutorial; su manual no se pudo abrir.
 - **Fuera**: afinar un sample de 808 (P3.12), la capa de ruido, el «reese» y el sidechain (P2.10).
 - **Pruebas**: `docs/pruebas/808-sinte.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 8 partes): **Todo bien**; también las cuentas y el audio de `fm`, `mueve` y `sintetizador`. No se comprobó de oído ni en un teléfono de verdad.
+
+## La pestaña «Toque» del Sintetizador (2026-12-25)
+
+Segunda entrega de la P3.9 (misma propuesta: https://claude.ai/artifact/37WcT2QhGUFD1gUPwGvUbA). Sale al terminar la P3.9 (o en modo administrador).
+
+- **Toque**: el dibujo del 808 con sus tres puntos (golpe, cola, suciedad) y cinco perillas: Golpe, Tarda, Cola, Suciedad y Glide. La Cola es el decay de «Volumen»: se mueve en las dos. Sirve para cualquier sonido; el dibujo respeta su ataque y su sustain.
+- **Glide**: solo al encimar notas (o al deslizar el dedo por el teclado). Con él suena una nota a la vez; al soltar, vuelve a la que sigue abajo. Si la nota ya casi no se oye, la siguiente vuelve a golpear. Apagado, sigue tocando acordes.
+- **La frase** cambia sola: con golpe, notas que dejan sonar la cola; con glide, notas ligadas (y de los acordes, su fundamental).
+- **Sonidos nuevos**: **808 limpio**, **808 con golpe** y **808 sucio**. El sonido guarda `toque: { semis, t, sucio, glide }`; los guardados de antes quedan en cero y dan la misma onda.
+- **El motor**: `audio/altura.js` = una sola señal con la caída y el glide que se suma a todos los osciladores (ondas, capas, tablas y FM); el filtro que sigue a la nota acompaña al glide. En la FM, el retraso y su hondura se acortan con la nota: al llegar suena igual que si hubiera nacido ahí. `audio/sucio.js` cambia de curva sin cortar la nota y tiene en cuenta el sustain.
+- **Medido con Tone.Offline** en seno, sierra, tabla y FM: la caída que suena es la que se dibuja (8 centésimas o menos), el glide llega a su nota (2 o menos), ensuciar cambia el volumen 1,2 dB como mucho y lo más cargado llega a 0,48.
+- **Pruebas**: `docs/pruebas/sintetizador.mjs` (ahora 19 partes: `toque`, `claro7` y `oscuro7`): **Todo bien**; también `808-sinte`, `mueve` y el audio de `fm`. No se comprobó de oído ni en un teléfono de verdad.

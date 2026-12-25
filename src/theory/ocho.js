@@ -7,7 +7,7 @@
 //  - glide: dos notas ligadas no vuelven a golpear: la altura se desliza
 //
 // En una `onda`: { sucio, sucioAntes, fase, desliza: { seg, notas: [[nota, segundos]…], dura }, muda }.
-import { CAIDA } from './envolvente.js'
+import { CAIDA, nivelEnv } from './envolvente.js'
 import { alturaEn } from './mueve.js'
 
 export const RANGO_808 = { semis: [0, 48], t: [0.01, 0.5], cola: [0.15, 3], sucio: [0, 1], glide: [0, 0.4] }
@@ -17,15 +17,14 @@ export const PIEZAS = { golpe: 'Golpe', cola: 'Cola', sucio: 'Suciedad' }
 const fuerza = (c) => 0.3 * Math.exp(c * 4.2)
 /** Lo que sale al ensuciar `x` (−1…1). */
 export const ensucia = (c, x) => Math.tanh(fuerza(c) * x) / Math.tanh(fuerza(c))
-/** La energía de una nota que se apaga (o, con `pareja`, de una que no baja). */
-function energia(c, pareja) {
-  let s = 0
-  for (let i = 0; i < 40; i++) for (let j = 0; j < 32; j++) s += ensucia(c, (pareja ? 1 : Math.exp((-CAIDA * i) / 40)) * Math.sin((j / 32) * 2 * Math.PI)) ** 2
-  return s
+/** La energía de una nota que se apaga hasta `s` (0–1: su sustain; 1 = no baja). */
+function energia(c, s) {
+  let suma = 0
+  for (let i = 0; i < 40; i++) for (let j = 0; j < 32; j++) suma += ensucia(c, (s + (1 - s) * Math.exp((-CAIDA * i) / 40)) * Math.sin((j / 32) * 2 * Math.PI)) ** 2
+  return suma
 }
-const [LIMPIA, FIRME] = [energia(0, false), energia(0, true)]
 /** El volumen que deja la nota sucia tan fuerte como la limpia. */
-export const iguala = (c, pareja = false) => Math.sqrt((pareja ? FIRME : LIMPIA) / energia(c, pareja))
+export const iguala = (c, s = 0) => Math.sqrt(energia(0, s) / energia(c, s))
 
 // --- La onda ---
 /** Un 808 ({ semis, t, cola, sucio }) como `onda`. `otra` = lo demás (`fase`, `dedo`…). */
@@ -48,21 +47,27 @@ export const SIN = { golpe: { semis: 0 }, cola: { cola: 0.2 }, sucio: { sucio: 0
 
 /** Cómo suena, en una palabra. */
 export const que808 = ({ semis, t, cola, sucio }) =>
-  semis < 8 ? 'Un bajo' : t > 0.15 && semis >= 14 ? 'Un láser' : cola < 0.4 ? 'Un bombo' : sucio > 0.66 ? 'Un 808 roto' : sucio > 0.28 ? 'Un 808 sucio' : 'Un 808 limpio'
+  semis < 8 ? 'Un bajo' : t > 0.15 && semis >= 14 ? 'Un láser' : cola < 0.4 ? 'Un bombo' : sucio > 0.76 ? 'Un 808 roto' : sucio > 0.28 ? 'Un 808 sucio' : 'Un 808 limpio'
+
+/** De la perilla (0–1) a lo que tarda en caer y a lo que dura el glide, y al revés. Abajo del todo, sin glide. */
+const [T0, T1] = RANGO_808.t
+export const TARDA = { en: (t) => Math.log(t / T0) / Math.log(T1 / T0), de: (p) => T0 * (T1 / T0) ** p }
+const GLIDE_MAX = RANGO_808.glide[1]
+export const GLIDE = { en: (g) => Math.sqrt(g / GLIDE_MAX), de: (p) => (p < 0.05 ? 0 : p ** 2 * GLIDE_MAX), texto: (g) => (g ? `${Math.round(g * 1000)} ms` : 'No') }
 
 // --- El dibujo ---
 /**
  * La onda de una nota: [[segundos, −1…1]…], con más puntos al principio. `vueltas` = las que se dibujan por segundo (de verdad son 110:
- * a escala real sería una mancha).
+ * a escala real sería una mancha). `a` y `s` = el ataque y el sustain, para los sonidos que no se apagan (Sintetizador).
  */
-export function trazo808({ semis, t, cola, sucio, antes = false, dedo = Infinity }, hasta = 3, n = 1500, vueltas = 20) {
-  const fin = Math.min(hasta, cola * 1.15, dedo)
+export function trazo808({ semis, t, cola, sucio, antes = false, dedo = Infinity, a = 0, s = 0 }, hasta = 3, n = 1500, vueltas = 20) {
+  const fin = Math.min(hasta, s > 0.01 ? hasta : a + cola * 1.15, dedo)
   let [fase, viejo] = [0, 0]
   return Array.from({ length: n + 1 }, (_, i) => {
     const x = (i / n) ** 2 * fin
     fase += (x - viejo) * vueltas * 2 ** (alturaEn({ semis, t }, x) / 12)
     viejo = x
-    const [vol, y] = [Math.exp((-CAIDA * x) / cola), Math.sin(2 * Math.PI * fase)]
+    const [vol, y] = [nivelEnv({ a, d: cola, s }, x), Math.sin(2 * Math.PI * fase)]
     return [x, antes ? vol * ensucia(sucio, y) : ensucia(sucio, vol * y)]
   })
 }

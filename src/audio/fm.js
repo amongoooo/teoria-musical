@@ -16,14 +16,19 @@ function curvaIgual(r) {
 }
 const curvaCant = (tope) => Float32Array.from({ length: 4 * FINO + 1 }, (_, i) => Math.max(0, Math.min(tope, i / (2 * FINO) - 1)))
 
+/** Lo más que se mueve una nota (centésimas): la caída entera y un glide de dos octavas. */
+const LEJOS = 7200
+const curvaVuelta = Float32Array.from({ length: 2049 }, (_, i) => 2 ** ((-LEJOS / 1200) * (i / 1024 - 1)))
+
 /** Una sola voz, en su nota. */
 const SOLA = [{ cents: 0, nivel: 1, fase: 0 }]
 
 /**
  * Una pareja `p` = { r, cant, vol } en `hz`, con la envolvente `mueve` en su cantidad. `copias` (una capa del Sintetizador;
  * theory/capas.js → `vocesDe`): [{ cents, nivel, fase }]; cada una lleva sus dos ondas y comparten la cantidad.
+ * `sube` (audio/altura.js) = la señal que mueve la nota: el retraso es de una vuelta, así que se acorta con ella.
  */
-function crearPareja(p, mueve, hz, destino, t, copias = SOLA) {
+function crearPareja(p, mueve, hz, destino, t, copias = SOLA, sube = null) {
   const ctx = Tone.getContext()
   const nodo = (tipo, ...a) => ctx[`create${tipo}`](...a)
   const cantidad = nodo('Gain')
@@ -43,6 +48,15 @@ function crearPareja(p, mueve, hz, destino, t, copias = SOLA) {
   suVolumen.gain.value = p.vol ? 0 : 1
   Tone.connect(parejo, suVolumen)
   Tone.connect(suVolumen, destino)
+  let vuelta = null // cuánto dura la vuelta de ahora frente a la de su nota
+  if (sube) {
+    const chica = nodo('Gain')
+    chica.gain.value = 1 / LEJOS
+    vuelta = nodo('WaveShaper')
+    vuelta.curve = curvaVuelta
+    Tone.connect(sube, chica)
+    Tone.connect(chica, vuelta)
+  }
   // El LFO mueve la altura de las dos ondas a la vez: también la de una que entre después.
   const altura = nodo('Gain')
   const voces = copias.map((x) => {
@@ -50,7 +64,13 @@ function crearPareja(p, mueve, hz, destino, t, copias = SOLA) {
     suena.frequency.value = hz
     suena.detune.value = x.cents
     const retraso = nodo('Delay', 1)
-    retraso.delayTime.value = 1 / hz
+    retraso.delayTime.value = vuelta ? 0 : 1 / hz
+    if (vuelta) {
+      const una = nodo('Gain')
+      una.gain.value = 1 / hz
+      Tone.connect(vuelta, una)
+      Tone.connect(una, retraso.delayTime)
+    }
     const nivel = nodo('Gain')
     nivel.gain.value = x.nivel
     Tone.connect(altura, suena.detune)
@@ -71,6 +91,13 @@ function crearPareja(p, mueve, hz, destino, t, copias = SOLA) {
     const escala = nodo('Gain')
     escala.gain.value = -HONDO_FM / (2 * Math.PI * hz)
     Tone.connect(topada, escala)
+    let honda = escala
+    if (vuelta) {
+      honda = nodo('Gain')
+      honda.gain.value = 0
+      Tone.connect(vuelta, honda.gain)
+      Tone.connect(escala, honda)
+    }
     const igual = nodo('WaveShaper')
     igual.curve = curvaIgual(r)
     Tone.connect(topada, igual)
@@ -91,11 +118,11 @@ function crearPareja(p, mueve, hz, destino, t, copias = SOLA) {
       o.frequency.value = hz * r
       o.detune.value = x.cents
       Tone.connect(altura, o.detune)
-      const honda = nodo('Gain')
-      honda.gain.value = 0
-      Tone.connect(escala, honda.gain)
-      Tone.connect(o, honda)
-      puertas.push(puerta(honda, x.retraso.delayTime))
+      const suya = nodo('Gain')
+      suya.gain.value = 0
+      Tone.connect(honda, suya.gain)
+      Tone.connect(o, suya)
+      puertas.push(puerta(suya, x.retraso.delayTime))
       o.start(cuando + x.desde - t)
       if (fin !== null) o.stop(Math.max(fin, cuando + x.desde - t + 0.01))
       return o
@@ -170,10 +197,10 @@ function juntas(lista) {
 }
 
 /** Una nota de `v.fm` en `hz` hacia `destino`, sonando desde `t` (como audio/tabla.js). */
-export function crearFm(v, hz, destino, t) {
+export function crearFm(v, hz, destino, t, sube) {
   const copias = (fm) => fm.parejas.map((p) => [{ cents: 0, nivel: p.nivel * repartoFm(fm.parejas), fase: 0 }])
   const suyas = copias(v.fm)
-  const lista = v.fm.parejas.map((p, i) => crearPareja(p, mueveDe(v.fm, p), hz, destino, t, suyas[i]))
+  const lista = v.fm.parejas.map((p, i) => crearPareja(p, mueveDe(v.fm, p), hz, destino, t, suyas[i], sube))
   return {
     ...juntas(lista),
     /** Proporción, cantidad y volumen de lo que está sonando; la forma de las envolventes entra con la siguiente nota. */
@@ -185,8 +212,8 @@ export function crearFm(v, hz, destino, t) {
 }
 
 /** Las capas de un sonido que son una pareja (Sintetizador): `copiasDe(i)` = las voces de la capa `i`. null = ninguna lo es. */
-export function crearCapasFm(capas, copiasDe, hz, destino, t) {
-  const lista = capas.map((c, i) => (c.fm ? crearPareja(c.fm, c.fm.mueve, hz * 2 ** (c.octava ?? 0), destino, t, copiasDe(i)) : null))
+export function crearCapasFm(capas, copiasDe, hz, destino, t, sube) {
+  const lista = capas.map((c, i) => (c.fm ? crearPareja(c.fm, c.fm.mueve, hz * 2 ** (c.octava ?? 0), destino, t, copiasDe(i), sube) : null))
   const parejas = lista.filter(Boolean)
   if (!parejas.length) return null
   return {

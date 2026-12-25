@@ -2,19 +2,21 @@
 // un sonido = hasta tres ondas (P3.1, P3.2), un filtro (P3.3) y una envolvente (P3.4). Sin navegador. Crece con las lecciones que
 // siguen: la envolvente del filtro (P3.5; `mueve`, theory/mueve.js), el LFO (P3.6; `lfo`, theory/lfo.js) y las wavetables (P3.7;
 // theory/tabla.js; propuesta aprobada: https://claude.ai/artifact/XK2fZndUGUpEKwv4dDHFYt) y la FM (P3.8; theory/parejas.js;
-// https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD)…
+// https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD) y el toque (P3.9; theory/ocho.js; https://claude.ai/artifact/37WcT2QhGUFD1gUPwGvUbA)…
 //
 // Un sonido: { id, nombre, capas: [{ forma, octava, nivel, voces, sep, tabla, pos, fm }] × 3 (nivel 0 = apagada; `tabla` = el nombre
 // de una de TABLAS, o null = una onda con esa `forma`; `pos` 0–1; `fm` = { r, cant }, una pareja, o null), filtro: { tipo, corte, reso, sigue,
 // pend }, env: { a, d, s, r }, mueve: { a, d, s, r, cant } (cant 0 = el filtro no se mueve),
 // pasa: { a, d, s, r, cant } (la envolvente que pasa las hojas; cant −1…1 de la tabla),
 // fm: { a, d, s, r, cant } (la que mueve la cantidad de todas las parejas; cant −1…1),
+// toque: { semis, t, sucio, glide } (golpe, lo que tarda, suciedad y glide; en 0 no hacen nada. La cola es el decay de `env`),
 // lfo: { forma, hz, filtro, altura, volumen, tabla, entra, aTempo, porNota } (las cuatro cantidades en 0 = no mueve nada), frase: 'melodia' | 'acordes', octava }
 import { CUANTAS } from './capas.js'
 import { RANGO_ENV } from './envolvente.js'
 import { RANGO_CORTE, TIPOS_FILTRO } from './filtro.js'
 import { ENTRA_MAX, FORMAS_LFO, RANGO_HZ, prendido } from './lfo.js'
 import { RANGO_CANT } from './mueve.js'
+import { RANGO_808 } from './ocho.js'
 import { FORMAS_ONDA, dibujoOnda, parcialesDe, rmsDe } from './ondas.js'
 import { TABLAS, parcialesEn } from './hojas.js'
 import { PROPORCIONES_SINTE, alturaFm, barrasFm, energiaFm } from './parejas.js'
@@ -41,11 +43,13 @@ const QUIETA = [0.005, 0.35, 0, 0.3, 0]
 const SIN_PASAR = [0.002, 0.5, 0, 0.3, 0]
 /** Y la que mueve la cantidad de la FM. */
 const SIN_BRILLO = [0.002, 0.6, 0, 0.3, 0]
+/** Sin golpe, limpio y sin glide: [semitonos, lo que tarda en caer, suciedad, glide]. */
+const SIN_TOQUE = [0, 0.06, 0, 0]
 /** Lo que dura un tiempo de las frases (s): con «A tempo», el LFO se mide con él. */
 export const TIEMPO_SINTE = 60 / 72
 const SIN_LFO = { forma: 'seno', hz: 2 / TIEMPO_SINTE, filtro: 0, altura: 0, volumen: 0, tabla: 0, entra: 0, aTempo: true, porNota: true }
 const partes = ([a, d, s, r, cant]) => ({ a, d, s, r, cant })
-const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, mueve = QUIETA, lfo = {}, pasa = SIN_PASAR, fm = SIN_BRILLO) => ({
+const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, mueve = QUIETA, lfo = {}, pasa = SIN_PASAR, fm = SIN_BRILLO, [semis, t, sucio, glide] = SIN_TOQUE) => ({
   id,
   nombre,
   capas: tres(capas),
@@ -54,10 +58,14 @@ const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, mueve = Q
   mueve: partes(mueve),
   pasa: partes(pasa),
   fm: partes(fm),
+  toque: { semis, t, sucio, glide },
   lfo: { ...SIN_LFO, ...lfo },
   frase,
   octava,
 })
+
+/** Un 808: un seno, su cola y su toque. */
+const ocho = (id, nombre, cola, toque) => crear(id, nombre, [capa('seno')], {}, [0.002, cola, 0, 0.05], 'melodia', 2, QUIETA, {}, SIN_PASAR, SIN_BRILLO, toque)
 
 /** Los sonidos con los que se empieza. */
 export const SONIDOS = [
@@ -76,6 +84,9 @@ export const SONIDOS = [
   crear('campana', 'Campana', [pareja(3.5, 0.02), pareja(1.4, 0, 0, 0.35)], {}, [0.002, 3, 0, 2], 'melodia', 4, QUIETA, {}, SIN_PASAR, [0.002, 2.4, 0, 1.6, 0.4]),
   crear('metal', 'Metal', [pareja(1, 0.05)], {}, [0.06, 0.5, 0.85, 0.15], 'melodia', 3, QUIETA, {}, SIN_PASAR, [0.16, 0.7, 0.7, 0.15, 0.55]),
   crear('bajofm', 'Bajo FM', [pareja(2, 0.06), pareja(1, 0, 0, 0.5)], {}, [0.002, 0.9, 0.3, 0.08], 'melodia', 2, QUIETA, {}, SIN_PASAR, [0.002, 0.25, 0.1, 0.1, 0.5]),
+  ocho('808limpio', '808 limpio', 1.6, [14, 0.05, 0.08, 0]),
+  ocho('808golpe', '808 con golpe', 0.9, [32, 0.07, 0.35, 0]),
+  ocho('808sucio', '808 sucio', 1.4, [26, 0.06, 0.72, 0.12]),
   crear('vacio', 'Vacío', [capa('sierra')], { corte: 12000 }, [0.005, 0.2, 1, 0.08], 'melodia', 3),
 ]
 /** Los que ya mueven el filtro: salen con la P3.5. */
@@ -86,10 +97,12 @@ export const CON_LFO = SONIDOS.filter((s) => prendido(s.lfo)).map((s) => s.id)
 export const CON_TABLA = SONIDOS.filter((s) => s.capas.some((c) => c.tabla)).map((s) => s.id)
 /** Los que llevan una pareja: salen con la P3.8. */
 export const CON_FM = SONIDOS.filter((s) => s.capas.some((c) => c.fm)).map((s) => s.id)
+/** Los que llevan toque: salen con la P3.9. */
+export const CON_TOQUE = SONIDOS.filter(({ toque }) => toque.semis || toque.sucio || toque.glide).map((s) => s.id)
 export const SONIDO = Object.fromEntries(SONIDOS.map((s) => [s.id, s]))
 
 /** La `onda` que toca audio/ondas.js. `tope`: bajarle a una onda se oye, y sumarle no pasa de una sola. */
-export const ondaSinte = ({ capas: todas, filtro, env, mueve, pasa, lfo, fm: brillo }) => {
+export const ondaSinte = ({ capas: todas, filtro, env, mueve, pasa, lfo, fm: brillo, toque }) => {
   const va = [Math.min(0, pasa.cant) + Math.min(0, lfo.tabla), Math.max(0, pasa.cant) + Math.max(0, lfo.tabla)]
   const vaFm = [Math.min(0, brillo.cant), Math.max(0, brillo.cant)]
   const capas = todas.map(({ tabla, pos, fm, ...c }) => {
@@ -97,7 +110,7 @@ export const ondaSinte = ({ capas: todas, filtro, env, mueve, pasa, lfo, fm: bri
     return fm ? { ...c, fm: { ...fm, mueve: brillo, va: vaFm } } : c
   })
   const suenan = capas.filter((c) => c.nivel >= APAGADA)
-  return { capas: suenan.length ? suenan : [{ ...capas[0], nivel: 0 }], tope: true, filtro: mueve?.cant ? { ...filtro, mueve } : filtro, env, lfo }
+  return { capas: suenan.length ? suenan : [{ ...capas[0], nivel: 0 }], tope: true, filtro: mueve?.cant ? { ...filtro, mueve } : filtro, env, lfo, caida: { semis: toque.semis, t: toque.t }, sucio: toque.sucio, glide: toque.glide }
 }
 
 /** ¿La onda `i` es una tabla y se oye? Y la primera que sí (o −1). */
@@ -116,14 +129,24 @@ const FRASES = {
 }
 /** Con el LFO, notas largas: que alcance a dar varias vueltas. */
 const LARGA = { bpm: 72, tiempos: 8, notas: [['A3', 0, 7.4], ['C4', 8, 7.4], ['G3', 16, 7.4], ['E3', 24, 7.4]] }
+/** Con golpe, notas que dejan sonar la cola. */
+const GOLPES = { bpm: 72, notas: [['A3', 0, 5.6], ['A3', 6, 3.6], ['C4', 10, 5.6]] }
+/** Con glide suena una nota a la vez: el cuarto dato, a dónde se desliza y cuándo. De los acordes queda su fundamental. */
+const LIGADAS = {
+  melodia: { bpm: 72, notas: [['A3', 0, 5.6, [['C4', 3]]], ['E4', 6, 1.6], ['D4', 8, 5.6, [['E4', 10], ['A3', 12]]], ['G3', 14, 1.6]] },
+  acordes: { bpm: 36, notas: [['A3', 0, 7.2, [['F3', 4]]], ['C4', 8, 7.2, [['G3', 12]]]] },
+}
+/** La que le toca a un sonido: cambia al prender su glide, su golpe o su LFO. */
+export const queFrase = (s) => (s.toque.glide ? LIGADAS[s.frase] : s.frase === 'acordes' ? FRASES.acordes : conVueltas(s) ? LARGA : s.toque.semis ? GOLPES : FRASES.melodia)
 const subir = (nota, n) => nota.replace(/-?\d+$/, (o) => Number(o) + n)
 /** La frase de un sonido, en su octava. */
 export function fraseSinte(s, onda) {
-  const { frase, octava } = s
-  const { bpm, notas, tiempos = 4 } = frase === 'melodia' && conVueltas(s) ? LARGA : FRASES[frase]
+  const { octava } = s
+  const { bpm, notas, tiempos = 4 } = queFrase(s)
+  const paso = 60 / bpm / 4
   const sube = (n) => subir(n, octava - 3)
   return {
-    groove: notas.map(([nota, inicio, duracion]) => ({ nota: Array.isArray(nota) ? nota.map(sube) : sube(nota), inicio, duracion, velocity: 0.6, inst: 'onda', onda })),
+    groove: notas.map(([nota, inicio, duracion, liga]) => ({ nota: Array.isArray(nota) ? nota.map(sube) : sube(nota), inicio, duracion, velocity: 0.6, inst: 'onda', onda, ...(liga ? { liga: liga.map(([n, k]) => [sube(n), (k - inicio) * paso]) } : {}) })),
     tiempos,
     porTiempo: 4,
     bpm,
@@ -209,6 +232,13 @@ export function limpiarSonido(s) {
     mueve: { ...tiempos(s.mueve, v.mueve), cant: entre(s.mueve?.cant, -RANGO_CANT, RANGO_CANT, 0) },
     pasa: { ...tiempos(s.pasa, v.pasa), cant: entre(s.pasa?.cant, -1, 1, 0) },
     fm: { ...tiempos(s.fm, v.fm), cant: entre(s.fm?.cant, -1, 1, 0) },
+    // Ni antes de la P3.9 este: sin golpe, limpio y sin glide.
+    toque: {
+      semis: entre(s.toque?.semis, ...RANGO_808.semis, 0),
+      t: entre(s.toque?.t, ...RANGO_808.t, v.toque.t),
+      sucio: entre(s.toque?.sucio, ...RANGO_808.sucio, 0),
+      glide: entre(s.toque?.glide, ...RANGO_808.glide, 0),
+    },
     // Ni antes de la P3.6 esta: con las cantidades en 0, tampoco cambian.
     lfo: {
       forma: deLista(s.lfo?.forma, FORMAS_LFO, 'seno'),

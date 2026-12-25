@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-25: (Sintetizador con la P3.9, propuesta https://claude.ai/artifact/37WcT2QhGUFD1gUPwGvUbA) **Con glide, la frase cambia sola** a notas que se encadenan (y los acordes, a su fundamental): si no, se prendía y no se oía nada distinto.
 - 2026-12-25: (P3.9, propuesta https://claude.ai/artifact/37WcT2QhGUFD1gUPwGvUbA) **Reproducir va antes que el dibujo** cuando hay zonas e interruptores arriba: quedaba detrás del botón de abajo. **La suciedad es un riel aparte**, no la altura del punto: la altura ya es el golpe. **Las ondas chicas llevan la mitad de vueltas**: con las mismas se volvían una mancha.
 - 2026-12-25: (Sintetizador con la P3.8, propuesta https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD) **El número va en la pestaña, no junto a la perilla**: con cuatro envolventes, la perilla Cantidad tapaba «FM» a 375 px; así además se ve de un vistazo cuáles mueven algo.
 - 2026-12-25: (Sintetizador con la P3.7, misma propuesta) **Las ondas se vuelven 1 · 2 · 3** para que «Una onda · Tabla» quepa a su lado y el teclado no se salga de la pantalla. **Un destino vacío ofrece ponerlo**: si no hay tabla que mover, su lugar lo ocupa un botón punteado que la pone, en vez de un texto que explique dónde ir.

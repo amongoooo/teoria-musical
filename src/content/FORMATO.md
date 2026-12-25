@@ -887,7 +887,7 @@ Una `onda` con `fm` (`theory/fm.js`): `conFm(r, cant, { mueve, vol })` = una par
 
 ## El 808 (P3.9)
 
-Todo en `theory/ocho.js`. Un 808 son cuatro números, `{ semis, t, cola, sucio }`: cuánto cae (semitonos), en cuánto (s), lo que dura (s) y la suciedad (0–1). `con808(ocho, otra)` lo vuelve una `onda`; `nota808Sola(onda, { etiqueta, duracion })` y `loop808('trap' | 'lento' | 'encima', onda, { bombo, vueltas, etiqueta })` lo hacen sonar; `cuatroGolpes(ocho, fases, etiqueta)` = cuatro notas que arrancan en puntos distintos de la onda. En una `onda`: `sucio` (0–1, después del volumen; con `sucioAntes: true`, antes), `fase` (0–1 de vuelta) y `desliza: { seg, notas, dura }` (glide). Por ahora `desliza` y `sucioAntes` solo valen en una onda simple (sin capas, tabla ni FM).
+Todo en `theory/ocho.js`. Un 808 son cuatro números, `{ semis, t, cola, sucio }`: cuánto cae (semitonos), en cuánto (s), lo que dura (s) y la suciedad (0–1). `con808(ocho, otra)` lo vuelve una `onda`; `nota808Sola(onda, { etiqueta, duracion })` y `loop808('trap' | 'lento' | 'encima', onda, { bombo, vueltas, etiqueta })` lo hacen sonar; `cuatroGolpes(ocho, fases, etiqueta)` = cuatro notas que arrancan en puntos distintos de la onda. En una `onda`: `sucio` (0–1, después del volumen; con `sucioAntes: true`, antes), `fase` (0–1 de vuelta) y `desliza: { seg, notas, dura }` (glide). La caída, la suciedad y el glide valen en cualquier onda (también con capas, tabla o FM); `fase` y `sucioAntes`, solo en una simple. En una frase, `glide` (segundos) en la onda y `liga: [[nota, segundos]…]` en el evento.
 
 ```js
 { tipo: 'taller', objetivo: { tipo: 'explorar', sonido, frase, piezas: true, zonas: [{ nombre, sin: 'golpe' | 'cola' | 'sucio' }], … } }     // S33

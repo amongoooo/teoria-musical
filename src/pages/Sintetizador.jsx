@@ -6,6 +6,7 @@ import { latenciaAudio, startAudio, tiempoAudio } from '../audio/engine.js'
 import { faseLfo } from '../audio/lfo.js'
 import { ajustarOndas, notaSostenida } from '../audio/ondas.js'
 import { IconoPlay } from '../components/BotonSonido.jsx'
+import Dibujo808 from '../components/Dibujo808.jsx'
 import DibujoEnvolvente, { redondaTabla } from '../components/DibujoEnvolvente.jsx'
 import DibujoFiltro from '../components/DibujoFiltro.jsx'
 import DibujoLfo, { FormaLfo, destinoDe } from '../components/DibujoLfo.jsx'
@@ -23,9 +24,10 @@ import { RANGO_CORTE } from '../theory/filtro.js'
 import { CANTIDAD, DESTINOS_LFO, FORMAS_LFO, RANGO_HZ, aTempo, entraDePerilla, entraEnPerilla, perillaHz, textoEntra } from '../theory/lfo.js'
 import { TABLAS } from '../theory/hojas.js'
 import { RANGO_CANT, llegaA, redondaCant, textoCant } from '../theory/mueve.js'
+import { GLIDE, RANGO_808, TARDA, que808 } from '../theory/ocho.js'
 import { FORMAS_ONDA, NOMBRES_ONDA, dibujoOnda } from '../theory/ondas.js'
 import { nombre } from '../theory/notas.js'
-import { APAGADA, CON_FM, CON_LFO, CON_MUEVE, CON_TABLA, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, POS_FORMA, SEPARA_MAX, SONIDOS, TIEMPO_SINTE, VOCES_POCAS, armonicosSuma, conVueltas, esFm, esTabla, fraseSinte, ondaSinte, primeraFm, primeraTabla, sumaOndas } from '../theory/sinte.js'
+import { APAGADA, CON_FM, CON_LFO, CON_MUEVE, CON_TABLA, CON_TOQUE, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, POS_FORMA, SEPARA_MAX, SONIDOS, TIEMPO_SINTE, VOCES_POCAS, armonicosSuma, esFm, esTabla, fraseSinte, ondaSinte, primeraFm, primeraTabla, queFrase, sumaOndas } from '../theory/sinte.js'
 import { cantEn } from '../theory/fm.js'
 import { PROPORCIONES_SINTE } from '../theory/parejas.js'
 import { posEn } from '../theory/tabla.js'
@@ -41,6 +43,7 @@ const PESTANAS = [
   ['filtro', 'Filtro'],
   ['env', 'Envolvente'],
   ['lfo', 'LFO'],
+  ['toque', 'Toque'],
 ]
 const FILTROS = [
   ['bajos', 'Bajos'],
@@ -58,6 +61,7 @@ const caminoDe = (y, ancho, alto, m = 4) => y.map((v, i) => `${i ? 'L' : 'M'}${(
  * Con la P3.6 (https://claude.ai/artifact/EqW5wwjWRoSnSaN8EhXfuK), una cuarta pestaña: el LFO.
  * Con la P3.7 (https://claude.ai/artifact/XK2fZndUGUpEKwv4dDHFYt), cada onda puede ser una tabla; la envolvente y el LFO pasan sus hojas.
  * Con la P3.8 (https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD), también una pareja de FM; una envolvente mueve su cantidad.
+ * Con la P3.9 (https://claude.ai/artifact/37WcT2QhGUFD1gUPwGvUbA), la pestaña Toque: golpe, cola, suciedad y glide.
  */
 export default function Sintetizador() {
   const [{ actual: s, mios }, setDatos] = useState(leerSinte)
@@ -68,6 +72,7 @@ export default function Sintetizador() {
   const conLfo = admin || Boolean(lecciones?.['13.6']?.completada)
   const conTabla = admin || Boolean(lecciones?.['13.7']?.completada)
   const conFm = admin || Boolean(lecciones?.['13.8']?.completada)
+  const conToque = admin || Boolean(lecciones?.['13.9']?.completada)
   const [va, setVa] = useState(() => destinoDe(s.lfo)) // a dónde va el LFO que se ve
   const [mira, setMira] = useState('volumen') // qué envolvente se ve
   const [cual, setCual] = useState(0) // la onda que se mueve
@@ -98,9 +103,9 @@ export default function Sintetizador() {
     sonidoRef.current = nuevo
     setDatos((d) => ({ ...d, actual: nuevo }))
     ajustarOndas(ondaSinte(nuevo))
-    // Con el LFO, la melodía toca notas largas: al prenderlo o apagarlo cambia la frase.
-    const otraFrase = nuevo.frase === 'melodia' && conVueltas(nuevo) !== conVueltas(s)
-    if ((n.frase || n.octava !== undefined || n.id || otraFrase) && bucle.sonando) {
+    // Al prender o apagar el LFO, el golpe o el glide cambia la frase.
+    const otraFrase = queFrase(nuevo) !== queFrase(s)
+    if ((n.octava !== undefined || n.id || otraFrase) && bucle.sonando) {
       bucle.alternar()
       bucle.empezar(ondaSinte(nuevo))
     }
@@ -145,11 +150,11 @@ export default function Sintetizador() {
       </motion.header>
 
       <motion.div variants={itemLista}>
-        <Sonidos mios={mios} fuera={[...(conMueve ? [] : CON_MUEVE), ...(conLfo ? [] : CON_LFO), ...(conTabla ? [] : CON_TABLA), ...(conFm ? [] : CON_FM)]} elegido={s.id} onElegir={elegir} />
+        <Sonidos mios={mios} fuera={[...(conMueve ? [] : CON_MUEVE), ...(conLfo ? [] : CON_LFO), ...(conTabla ? [] : CON_TABLA), ...(conFm ? [] : CON_FM), ...(conToque ? [] : CON_TOQUE)]} elegido={s.id} onElegir={elegir} />
       </motion.div>
 
       <motion.div variants={itemLista} className="flex gap-1 rounded-2xl bg-zinc-100 p-1" role="tablist" aria-label="Partes del sonido">
-        {PESTANAS.filter(([id]) => id !== 'lfo' || conLfo).map(([id, texto]) => (
+        {PESTANAS.filter(([id]) => (id !== 'lfo' || conLfo) && (id !== 'toque' || conToque)).map(([id, texto]) => (
           <Pulsable
             key={id}
             role="tab"
@@ -166,6 +171,7 @@ export default function Sintetizador() {
       <motion.section variants={itemLista} className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-3" data-panel={pestana}>
         {pestana === 'onda' && <PanelOnda s={s} conTabla={conTabla} conFm={conFm} vivo={vivo} cual={cual} setCual={setCual} onCapas={(capas) => cambiar({ capas })} />}
         {pestana === 'filtro' && <PanelFiltro s={s} vivo={vivo} onFiltro={(f) => cambiar({ filtro: { ...s.filtro, ...f } })} />}
+        {pestana === 'toque' && <PanelToque s={s} vivo={vivo} onToque={(n) => cambiar({ toque: { ...s.toque, ...n } })} onCola={(d) => cambiar({ env: { ...s.env, d } })} />}
         {pestana === 'lfo' && <PanelLfo s={s} conTabla={conTabla} tabla={tabla} sinTabla={sinTabla} va={va} setVa={setVa} vivo={vivo} onLfo={(n) => cambiar({ lfo: { ...s.lfo, ...n } })} />}
         {pestana === 'env' && (conMueve || conTabla || conFm) && (
           <div className="flex items-center gap-2">
@@ -556,35 +562,89 @@ function PanelLfo({ s, conTabla, tabla, sinTabla, va, setVa, vivo, onLfo }) {
   )
 }
 
+/** El toque (P3.9): golpe, cola, suciedad y glide. La cola es el decay de «Volumen». */
+function PanelToque({ s, vivo, onToque, onCola }) {
+  const { toque, env } = s
+  const ocho = { ...toque, cola: env.d, a: env.a, s: env.s }
+  // Solo se llama «808» lo que lo es: un seno solo que se apaga.
+  const suenan = s.capas.filter((c) => c.nivel >= APAGADA)
+  const es808 = suenan.length === 1 && !suenan[0].tabla && !suenan[0].fm && suenan[0].forma === 'seno' && env.s < 0.1 && env.a < 0.03
+  return (
+    <>
+      <Dibujo808
+        ocho={ocho}
+        nombre={es808 ? que808(ocho) : ''}
+        mover={['golpe', 'cola', 'sucio']}
+        color={ACENTO}
+        vivo={vivo}
+        onOcho={({ cola, ...n }) => (cola === undefined ? onToque(n) : onCola(cola))}
+      />
+      {/* Tres filas: sin aire entre ellas, el teclado sigue a la vista. */}
+      <div className="grid grid-cols-2 gap-x-2">
+        <Perilla id="golpe" etiqueta="Golpe" color={ACENTO} paso={1 / 48} valor={toque.semis / RANGO_808.semis[1]} texto={toque.semis ? `+${toque.semis}` : 'No'} onCambio={(p) => onToque({ semis: Math.round(p * RANGO_808.semis[1]) })} />
+        <Perilla id="tarda" etiqueta="Tarda" color={ACENTO} paso={0.01} valor={TARDA.en(toque.t)} texto={toque.semis ? textoEnv('d', toque.t) : '—'} onCambio={(p) => onToque({ t: TARDA.de(p) })} />
+        <Perilla id="cola" etiqueta="Cola" color={ACENTO} paso={0.01} valor={enPerilla('d', env.d)} texto={textoEnv('d', env.d)} onCambio={(p) => onCola(dePerilla('d', p))} />
+        <Perilla id="sucio" etiqueta="Suciedad" color={ACENTO} paso={0.02} valor={toque.sucio} onCambio={(sucio) => onToque({ sucio })} />
+        <Perilla id="glide" etiqueta="Glide" color={ACENTO} paso={0.05} valor={GLIDE.en(toque.glide)} texto={GLIDE.texto(toque.glide)} onCambio={(p) => onToque({ glide: GLIDE.de(p) })} />
+      </div>
+    </>
+  )
+}
+
 /** Do a Do: [nota sin octava, octava de más, tecla de la computadora]. */
 const BLANCAS = [['C', 0, 'KeyZ'], ['D', 0, 'KeyX'], ['E', 0, 'KeyC'], ['F', 0, 'KeyV'], ['G', 0, 'KeyB'], ['A', 0, 'KeyN'], ['B', 0, 'KeyM'], ['C', 1, 'Comma']]
 /** Las negras y entre qué blancas van (la línea n). */
 const NEGRAS = [['C#', 1, 'KeyS'], ['D#', 2, 'KeyD'], ['F#', 4, 'KeyG'], ['G#', 5, 'KeyH'], ['A#', 6, 'KeyJ']]
 
-/** El teclado: varios dedos a la vez, y deslizar pasa a la tecla de al lado. En la computadora, Z…M y S D G H J. */
+/**
+ * El teclado: varios dedos a la vez, y deslizar pasa a la tecla de al lado. En la computadora, Z…M y S D G H J. Con glide, la nota que se
+ * encima a otra no golpea: la misma voz se desliza; al soltarla, vuelve a la que sigue abajo.
+ */
 function Teclado({ octava, onda, suenan, ultima }) {
   const dedos = useRef(new Map()) // dedo (o tecla) → { nota, voz, desde }
   const [abajo, setAbajo] = useState([])
   const ahora = useRef(onda)
   ahora.current = onda
+  /** Lleva una voz a otra nota; false si ya casi no se oye. */
+  const ligar = (voz, nota) => {
+    const pudo = voz.deslizar(nota, ahora.current.glide)
+    if (pudo) voz.nota = nota
+    return pudo
+  }
   const pintar = () => setAbajo([...dedos.current.values()].map((d) => d.nota))
 
   const soltar = useCallback((id) => {
     const d = dedos.current.get(id)
     if (!d) return
     dedos.current.delete(id)
-    d.voz.soltar()
-    if (ultima.current?.id === id) ultima.current = { ...ultima.current, id: null, dura: tiempoAudio() - d.desde }
+    // Los dedos que llevan la misma voz, ligada.
+    const [otro, sigue] = [...dedos.current].findLast(([, x]) => x.voz === d.voz) ?? []
+    if (sigue) {
+      if (d.voz.nota === d.nota) ligar(d.voz, sigue.nota)
+      if (ultima.current?.id === id) ultima.current.id = otro
+    } else {
+      d.voz.soltar()
+      if (ultima.current?.id === id) ultima.current = { ...ultima.current, id: null, dura: tiempoAudio() - d.desde }
+    }
     pintar()
   }, [ultima])
   const tocar = useCallback((id, nota) => {
-    if (dedos.current.get(id)?.nota === nota) return
+    const antes = dedos.current.get(id)
+    if (antes?.nota === nota) return
+    const previa = ahora.current.glide > 0 && (antes ?? [...dedos.current.values()].at(-1))
+    if (previa && ligar(previa.voz, nota)) {
+      // Al final de la lista: la última que se tocó.
+      dedos.current.delete(id)
+      dedos.current.set(id, { ...previa, nota })
+      ultima.current = { id, desde: previa.desde, dura: null }
+      return pintar()
+    }
     soltar(id)
     startAudio()
     quitarCadenas()
     soloCanales(null)
     const desde = tiempoAudio()
-    dedos.current.set(id, { nota, voz: notaSostenida(nota, ahora.current, 0.6), desde })
+    dedos.current.set(id, { nota, voz: Object.assign(notaSostenida(nota, ahora.current, 0.6), { nota }), desde })
     ultima.current = { id, desde, dura: null }
     pintar()
   }, [soltar, ultima])
