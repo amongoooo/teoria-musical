@@ -856,3 +856,18 @@ Cuentas en `theory/lfo.js`. En una `onda`: `lfo: { forma: 'seno' | 'triangulo' |
 - Paso **`cables`** (S27), con cables como `'lfo-filtro'` (`CABLES`):
   - `{ tipo: 'explorar', instruccion, zonas: [{ nombre, cable }], tituloBien, mensaje }`
   - `{ tipo: 'arreglar', instruccion, comparar, notas: 'bajo' | 'acorde', vibra, rondas: [{ cables, meta, pista, explicacion }] }` (falta o sobra **uno**)
+
+## La wavetable (P3.7)
+
+Cuentas en `theory/tabla.js`. En una `onda`: `tabla: { hojas, pos, mueve: { a, d, s, r, cant } | null, saltos }` y, si la mueve un LFO, `lfo.tabla`.
+`hojas` = `'basica' | 'pulso' | 'voz' | 'escalera'` o una lista de hojas (`HOJAS`: `seno`, `sierra`, `p12`, `A`, `h6`…); `pos` va de 0 a 1.
+Atajos: `conTabla(hojas, pos, { mueve, saltos, vol, l })`, `conViaje(hojas, { de, a, t })` (una vez por nota), `conVaiven(hojas, { de, a, hz })`
+(sin parar) y `loopTabla(frase, onda, { etiqueta })`, con `FRASES_TABLA` (`pluck`, `pad`, `notas`) y las de `FRASES_LFO`. Las vocales, en notas graves (La2).
+
+- Paso **`tabla`**, `objetivo`:
+  - `{ tipo: 'hojear', instruccion, hojas, pos, zonas: [{ nombre, pos: [de, a] }], tituloBien, mensaje }` (L27)
+  - `{ tipo: 'saltos', instruccion, hojas, frase, tituloBien, mensaje }` (L27)
+  - `{ tipo: 'explorar', instruccion, hojas, frase, viaje: { de, a, t }, zonas: [{ nombre, sube: [de, a] }], tituloBien, mensaje }` (S28)
+  - `{ tipo: 'arreglar', falla: 'pluck' | 'pad', instruccion, hojas, frase, viaje: { de, a, t | hz }, solucion, avisos, tituloBien, tituloMal, explicacion }` (S28)
+- Paso **`habla`** (S29): `objetivo: { instruccion, rondas: [{ meta: ['U', 'A', 'I', 'A'], explicacion }] }`.
+- Paso **`hojas`** (S30): `{ tipo: 'ordenar', instruccion, hojas, meta, pista, tituloBien, tituloMal, explicacion }` o `{ tipo: 'armar', instruccion, hojas, cuantas, tituloBien, mensaje }`.

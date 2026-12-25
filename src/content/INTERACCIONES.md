@@ -37,6 +37,7 @@ escribe en el contenido (`tipo` + opciones, detalle en `FORMATO.md`) y para qué
 | **L24** | El dedo en la tecla | Una tecla grande que se mantiene: un punto de oro recorre la envolvente (ataque, decay y sustain con la tecla abajo; release al soltarla) y se enciende el nombre de cada parte. Listo con un toque corto y uno largo; no puntúa (paso `envolvente`, objetivo `dedo`). | P3.4 |
 | **L25** | La mano que abre el filtro | La misma tecla grande, pero la envolvente mueve el corte: la curva del filtro se abre y se cierra sola arriba y su camino se dibuja abajo. Listo con un toque corto y uno largo; no puntúa (paso `envolvente` con `filtro`, objetivo `dedo`). | P3.5 |
 | **L26** | Una vuelta del LFO | Una onda lenta con un punto de oro que la recorre y, encima, el filtro que se abre y se cierra con él; cuatro formas. Listo al oír las cuatro; no puntúa (paso `lfo`, objetivo `formas`). | P3.6 |
+| **L27** | La tabla | Un montón de ondas en diagonal; se arrastra hacia arriba para pasar las hojas y debajo se ven sus armónicos. Con zonas por encontrar, o el mismo recorrido a saltos y suave. No puntúa. | P3.7 |
 | **L11** | Rack que cambia de género | Un Channel rack con los géneros en fichas arriba: tocar una transforma el beat sin dejar de sonar, lo que cambió brilla en oro, el tempo se desliza en una regla de BPM y abajo sale la huella del género (bombilla). Se sigue al escuchar `minimo` géneros (un compás entero cada uno) | `generos` (`generos: ['pop', 'boomBap', …]` de `theory/rack.js` → `GENEROS`, `minimo`, `mensaje`, `tituloBien`) | «Cinco géneros, un kit» (P1.2); después, el árbol de géneros (ramas que se abren al dominar al padre) |
 
 ## B. Oído y comprensión: elegir (puntúan)
@@ -157,6 +158,9 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S25** | La onda del LFO | La cresta de la onda se arrastra: de lado la velocidad, hacia afuera la cantidad; las líneas son los tiempos. Explorar con zonas o arreglar (puntúa): el wobble que no va con el beat, el vibrato que suena a sirena. | P3.6 |
 | **S26** | Escribe el wobble | Un compás con cuatro casillas; en cada una, cuántas vueltas da el LFO (1/4, 1/8, 1/8 T, 1/16), de oído con «Original · El tuyo» (puntúa; en oro, las que no son). | P3.6 |
 | **S27** | Los cables | La matriz: LFO, envolvente y fuerza a la izquierda; filtro, altura y volumen a la derecha. Tocar uno de cada lado pone el cable; su ✕ lo quita. Explorar, o poner el que falta y quitar el que sobra (puntúa). | P3.6 |
+| **S28** | El viaje | Sobre la tabla, dos puntos: dónde empieza cada nota y a dónde llega (en oro), con cuánto tarda o a qué velocidad va y viene. Explorar con zonas o arreglar (puntúa): el pluck que no se apaga, el pad nervioso. | P3.7 |
+| **S29** | Escribe lo que dice | Un bajo que dice una vocal por tiempo; se escribe en cuatro casillas, de oído, con «Original · El tuyo» (puntúa; en oro, las que no son). | P3.7 |
+| **S30** | Las hojas | Las hojas de una tabla como fichas: ordenarlas de la más suave a la más brillante tocando dos (puntúa), o armar una tabla con tres de ocho. | P3.7 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

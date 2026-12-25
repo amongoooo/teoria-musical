@@ -6,6 +6,7 @@
 //  - filtro: octavas (−5…5) desde el corte · altura: semitonos a cada lado de la nota (0–12) · volumen: cuánto baja (0–1)
 //  - entra: segundos que tarda en aparecer (callado la primera mitad) · porNota (por defecto): cada nota lo empieza de cero; con
 //    `false` va por su cuenta desde que empezó el loop
+//  - tabla: cuánto mueve la posición de una wavetable (−1…1; P3.7, theory/tabla.js)
 //  - ver: { tiempo, tiempos }: solo para el dibujo de la respuesta (segundos por tiempo y cuántos se ven)
 import { conEnv } from './envolvente.js'
 import { corteEn, nivelSalida, qDe } from './filtro.js'

@@ -32,11 +32,13 @@ const HONDO = [
   ['filtro', 0, (x) => x * 1200],
   ['altura', 1, (x) => x * 100],
   ['volumen', 0, (x) => -x],
+  // La posición de una wavetable (P3.7) es una señal de −1 a 1.
+  ['tabla', 0, (x) => 2 * x],
 ]
 
 /**
- * El LFO de una nota que empieza en `t`. `a` = { filtro, altura, volumen }: listas de parámetros a los que se suma (centésimas de
- * semitono, centésimas y ganancia). Devuelve { ajustar(lfo), parar(t) }.
+ * El LFO de una nota que empieza en `t`. `a` = { filtro, altura, volumen, tabla }: listas de parámetros (o nodos) a los que se suma
+ * (centésimas de semitono, centésimas, ganancia y posición). Devuelve { ajustar(lfo), parar(t) }.
  */
 export function crearLfo(l, t, a) {
   const ctx = Tone.getContext()
@@ -95,7 +97,7 @@ export function crearLfo(l, t, a) {
     ajustar(otro) {
       const antes = actual
       const ahora = Tone.immediate()
-      actual = { ...antes, ...(otro ?? { filtro: 0, altura: 0, volumen: 0 }) }
+      actual = { ...antes, ...(otro ?? { filtro: 0, altura: 0, volumen: 0, tabla: 0 }) }
       hondo.forEach(({ g, destino, f }) => g.gain.setTargetAtTime(f(actual[destino] ?? 0), Math.max(t, ahora), 0.015))
       const ya = Math.max(ahora, t)
       if (antes.hz !== actual.hz || antes.forma !== actual.forma || antes.porNota !== actual.porNota) girar(ya, true)
