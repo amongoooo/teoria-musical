@@ -326,3 +326,4 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 - **La flechita dentro del punto** dice en qué dirección se mueve (de lado, arriba o las dos): sin texto de instrucciones.
 - **Zonas con nombres cortos**: con el ✓ puesto, «Solo cuerpo» y «×3.5 metal» se partían en dos renglones a 375 px; quedaron «Cuerpo» y «×3.5» (el dibujo ya dice «metal»).
 - **Una nota suelta no lleva metrónomo**: para comparar tres sonidos de una nota se usa `notas`, no un `groove`.
+- 2026-12-25: (P3.13, propuesta https://claude.ai/artifact/56m7L9MMSpFY8GSaGo8UNR) **Cuatro cartas en lugar de veinte perillas** para armar un sonido, y **una perilla con su 0 y su 100 en cada línea** en lugar de una tabla de modulación.

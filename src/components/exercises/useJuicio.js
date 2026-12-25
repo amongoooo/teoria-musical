@@ -47,6 +47,7 @@ export function useJuicio({ rondas, listo, ayuda, setAccion, siguiente, completa
       label: 'Comprobar',
       disabled: !listo,
       ayuda: listo || aviso ? null : ayuda,
+      flotante: listo && !aviso,
       feedback: aviso ? { tipo: 'mal', titulo, texto } : null,
       onClick: () => {
         const falla = f.current.falla(ronda)

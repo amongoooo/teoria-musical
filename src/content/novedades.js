@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-preset',
+    fecha: '25 dic 2026',
+    titulo: 'De la idea al preset',
+    cosas: [
+      {
+        texto: '**P3.13**: cuatro preguntas para armar el sonido que imaginas, una **perilla** que mueve tres cosas a la vez y **tu preset**, guardado con su nombre. Con ella, **Producción 3 queda completa**.',
+        donde: { etiqueta: 'Abrir la P3.13', href: '#/leccion/13.13' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 15: ¿qué parte cambió? Se abre con la P3.13.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-cortadora-afinar',
     fecha: '25 dic 2026',
     titulo: 'La Cortadora afina',

@@ -106,6 +106,8 @@ export const INTERACCIONES = {
   S40: ['practicar', 'Los pedazos'],
   S41: ['practicar', 'Nota y largo'],
   S42: ['practicar', 'Las capas'],
+  S43: ['practicar', 'Retrato hablado'],
+  S44: ['practicar', 'Tu perilla'],
   P10: ['oido', 'La nota del sample'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
@@ -248,6 +250,11 @@ export function codigoPaso(paso, indice = -1) {
       return 'S41'
     case 'encimar':
       return 'S42'
+    case 'retrato':
+    case 'preset':
+      return 'S43'
+    case 'macro':
+      return 'S44'
     case 'notaDe':
       return 'P10'
     case 'teclado':
@@ -266,7 +273,7 @@ export function etiquetaPaso(paso, indice) {
   if (!actividad) return null
   // S23 con otro destino (P3.8): lo que se mueve es la cantidad de la FM.
   // S37 sin dedo que canta (P3.12): el mismo teclado, tocando un sample.
-  const suyo = codigo === 'S23' && paso.objetivo.fm ? 'El camino de la cantidad' : paso.tipo === 'teclado' ? 'El teclado' : ejercicio
+  const suyo = codigo === 'S23' && paso.objetivo.fm ? 'El camino de la cantidad' : paso.tipo === 'teclado' ? 'El teclado' : paso.tipo === 'preset' ? 'Tu preset' : ejercicio
   return { codigo, actividad, texto: ACTIVIDADES[actividad], ejercicio: suyo }
 }
 
@@ -299,6 +306,8 @@ const FALLAN = {
   pedazos: ['escribir'],
   afinar: ['llegar'],
   encimar: ['sumar'],
+  retrato: ['armar'],
+  macro: ['contar'],
 }
 const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe'])
 

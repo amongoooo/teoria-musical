@@ -9,6 +9,7 @@ import DibujoFiltro from './DibujoFiltro.jsx'
 import DibujoLfo from './DibujoLfo.jsx'
 import { ResumenTabla } from './DibujoTabla.jsx'
 import { DibujoCambio } from './MapaAfinar.jsx'
+import { DibujoPartes } from './CartasRetrato.jsx'
 import DibujoVoces from './DibujoVoces.jsx'
 import { prendido } from '../theory/lfo.js'
 import { de808, es808 } from '../theory/ocho.js'
@@ -28,12 +29,14 @@ import { BARRAS, altoBarra, dibujoOnda, esRuido, recetaDe } from '../theory/onda
  *  - { canto } (P3.10): una línea cantada (DibujoCanto)
  *  - { corte } (P3.11): un pedazo de un sample; en oro, lo que le pasa (OndaSample)
  *  - { cambio } (P3.12): cuánto cambiaron la nota y el tempo de un sample (MapaAfinar)
+ *  - { partes } (P3.13): qué carta de un sonido cambió, antes y después (CartasRetrato)
  *  - un 808 (P3.9): su onda de principio a fin (Dibujo808)
  *  - otra: otra onda detrás, punteada en gris (la meta de S18) · chica: para la tarjeta de la respuesta
  */
 export default function DibujoOnda(props) {
   if (props.valores.corte) return <DibujoCorte corte={props.valores.corte} color={props.color} />
   if (props.valores.cambio) return <DibujoCambio cambio={props.valores.cambio} color={props.color} />
+  if (props.valores.partes) return <DibujoPartes partes={props.valores.partes} color={props.color} />
   if (props.valores.canto) return <DibujoCanto canto={props.valores.canto} color={props.color} chica={props.chica} />
   if (props.valores.tabla) return <ResumenTabla onda={props.valores} color={props.color} />
   if (props.valores.fm) return <ResumenFm {...props} />

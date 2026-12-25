@@ -2,6 +2,7 @@
 import { enCinta } from '../../theory/afinar.js'
 import { con, unisono } from '../../theory/capas.js'
 import { conEnv, loopEnv } from '../../theory/envolvente.js'
+import { cartas, frasePreset, ondaDe } from '../../theory/preset.js'
 import { filtrada } from '../../theory/filtro.js'
 import { conLfo, loopLfo } from '../../theory/lfo.js'
 import { conCamino } from '../../theory/mueve.js'
@@ -290,6 +291,29 @@ export default {
       opciones: ['Voltear la onda de una', 'Subirles el volumen', 'Bajar el tempo', 'Ponerles más reverb'],
       correcta: 0,
       explicacion: 'Una empuja mientras la otra jala. Al **voltear** una, las dos empujan hacia el mismo lado.',
+    },
+  ],
+  '13.13': [
+    {
+      pregunta: 'Escucha los dos. **¿Qué parte cambió?**',
+      sonidos: [frasePreset('melodia', ondaDe(cartas('campana golpe claro quieto')), { etiqueta: 'Antes' }), frasePreset('melodia', ondaDe(cartas('campana lento claro quieto')), { etiqueta: 'Después' })],
+      opciones: ['La onda', 'La forma', 'El brillo', 'El movimiento'],
+      ordenFijo: true,
+      correcta: 1,
+      onda: { partes: { que: 'forma', antes: cartas('campana golpe claro quieto'), despues: cartas('campana lento claro quieto') } },
+      explicacion: 'El mismo metal, igual de claro. Solo cambió **cómo entra** cada nota.',
+    },
+    {
+      pregunta: 'Una **macro** mueve el brillo de 20 a 90 y la reverb de 80 a 10. Al subirla, **¿qué se oye?**',
+      opciones: ['Se acerca y se aclara', 'Se aleja y se aclara', 'Se acerca y se tapa', 'Solo sube el volumen'],
+      correcta: 0,
+      explicacion: 'Cada cosa va de su 0 a su 100: el brillo **sube** mientras la reverb **baja**.',
+    },
+    {
+      pregunta: 'Tu preset suena precioso, pero al apagar la reverb **se cae**. **¿Qué haces?**',
+      opciones: ['Trabajarlo antes del efecto', 'Ponerle más reverb', 'Subirle el volumen', 'Cambiarle el nombre'],
+      correcta: 0,
+      explicacion: 'Vuelve a la **onda, la forma, el brillo o el movimiento**. La reverb adorna; no lo hace por ti.',
     },
   ],
 }
