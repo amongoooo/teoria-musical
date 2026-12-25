@@ -104,6 +104,9 @@ export const INTERACCIONES = {
   S38: ['practicar', 'Principio y fin'],
   S39: ['practicar', 'Los cortes'],
   S40: ['practicar', 'Los pedazos'],
+  S41: ['practicar', 'Nota y largo'],
+  S42: ['practicar', 'Las capas'],
+  P10: ['oido', 'La nota del sample'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
 
@@ -128,6 +131,7 @@ export function codigoPaso(paso, indice = -1) {
       if (paso.mano) return 'L20'
       if (paso.notaOForma) return 'L21'
       if (paso.encimadas) return 'L22'
+      if (paso.granos) return 'L29'
       if (paso.quita) return 'L23'
       return paso.roll ? 'L3' : paso.sonidos?.length || paso.fichas?.filas?.length ? 'L2' : 'L1'
     case 'siente':
@@ -240,6 +244,14 @@ export function codigoPaso(paso, indice = -1) {
       return 'S39'
     case 'pedazos':
       return 'S40'
+    case 'afinar':
+      return 'S41'
+    case 'encimar':
+      return 'S42'
+    case 'notaDe':
+      return 'P10'
+    case 'teclado':
+      return 'S37'
     case 'reto':
       return 'X1'
     default:
@@ -253,7 +265,9 @@ export function etiquetaPaso(paso, indice) {
   const [actividad, ejercicio] = INTERACCIONES[codigo] ?? []
   if (!actividad) return null
   // S23 con otro destino (P3.8): lo que se mueve es la cantidad de la FM.
-  return { codigo, actividad, texto: ACTIVIDADES[actividad], ejercicio: codigo === 'S23' && paso.objetivo.fm ? 'El camino de la cantidad' : ejercicio }
+  // S37 sin dedo que canta (P3.12): el mismo teclado, tocando un sample.
+  const suyo = codigo === 'S23' && paso.objetivo.fm ? 'El camino de la cantidad' : paso.tipo === 'teclado' ? 'El teclado' : ejercicio
+  return { codigo, actividad, texto: ACTIVIDADES[actividad], ejercicio: suyo }
 }
 
 /** Ejercicios que tienen el sub-tipo con el que se puede fallar (los demás de su tipo no puntúan). */
@@ -283,8 +297,10 @@ const FALLAN = {
   sample: ['vuelta'],
   cortes: ['poner'],
   pedazos: ['escribir'],
+  afinar: ['llegar'],
+  encimar: ['sumar'],
 }
-const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla'])
+const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA

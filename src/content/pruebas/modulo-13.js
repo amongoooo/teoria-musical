@@ -1,4 +1,5 @@
 // Banco de la prueba rápida «¿Ya lo sabes?» — Producción 3 «Sound design» (3 preguntas por lección).
+import { enCinta } from '../../theory/afinar.js'
 import { con, unisono } from '../../theory/capas.js'
 import { conEnv, loopEnv } from '../../theory/envolvente.js'
 import { filtrada } from '../../theory/filtro.js'
@@ -263,6 +264,32 @@ export default {
       opciones: ['Que cada uno calle al anterior', 'Más reverb', 'Cortar el loop en más pedazos', 'Cortarlo por tiempos'],
       correcta: 0,
       explicacion: 'Así solo suena **uno a la vez**, como en la grabación. En Fruity Slicer 2 se llama Monophonic.',
+    },
+  ],
+  '13.12': [
+    {
+      pregunta: 'Frenas un sample como si fuera una **cinta**. **¿Qué pasa?**',
+      opciones: ['Dura más y suena más grave', 'Dura más, en la misma nota', 'Suena más grave y dura lo mismo', 'Dura más y suena más agudo'],
+      correcta: 0,
+      explicacion: 'En una cinta la nota y el tempo van **juntos**. Para separarlos hay que estirar.',
+    },
+    {
+      pregunta: 'Escucha el original y el cambiado. **¿Cómo lo cambiaron?**',
+      sonidos: [
+        { bufer: { id: 'cambio', disco: 'frase2' }, etiqueta: 'Original' },
+        { bufer: { id: 'cambio', disco: 'frase2', bpm: enCinta(-4) }, etiqueta: 'Cambiado' },
+      ],
+      opciones: ['Solo el tempo: lo estiraron', 'Como cinta', 'Solo la nota', 'No le hicieron nada'],
+      ordenFijo: true,
+      correcta: 0,
+      onda: { cambio: { semis: 0, bpm: enCinta(-4) } },
+      explicacion: 'Va más lento, pero **en la misma nota**: se repitieron granos.',
+    },
+    {
+      pregunta: 'Pones dos cajas a la vez y juntas suenan **más huecas** que cada una sola. **¿Qué pruebas?**',
+      opciones: ['Voltear la onda de una', 'Subirles el volumen', 'Bajar el tempo', 'Ponerles más reverb'],
+      correcta: 0,
+      explicacion: 'Una empuja mientras la otra jala. Al **voltear** una, las dos empujan hacia el mismo lado.',
     },
   ],
 }

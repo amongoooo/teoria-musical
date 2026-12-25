@@ -1,8 +1,12 @@
 import { acentoLeccion } from '../../content/index.js'
 import BotonSonido from '../BotonSonido.jsx'
+import { pedirGenero } from '../../progress/historia.js'
+import { rutas } from '../../router.js'
+import { tinta } from '../../ui/color.js'
+import Pulsable from '../../ui/Pulsable.jsx'
 import Nota from './Nota.jsx'
 
-/** Tarjeta "¿Qué se siente?": conecta el concepto con la emoción que produce. */
+/** Tarjeta "¿Qué se siente?": conecta el concepto con la emoción que produce. `historia: { genero, texto }` (P3.12): botón a la ficha de ese género. */
 export default function PasoSiente({ paso, leccionId }) {
   const color = acentoLeccion(leccionId)
   return (
@@ -19,6 +23,11 @@ export default function PasoSiente({ paso, leccionId }) {
       </div>
 
       {paso.nota && <Nota titulo="En producción">{paso.nota}</Nota>}
+      {paso.historia && (
+        <Pulsable href={rutas.historia()} onClick={() => pedirGenero(paso.historia.genero)} data-a-historia className="grid min-h-12 place-items-center rounded-2xl border border-zinc-200 bg-white px-5 text-base font-semibold" style={{ color: tinta(color) }}>
+          {paso.historia.texto}
+        </Pulsable>
+      )}
     </div>
   )
 }

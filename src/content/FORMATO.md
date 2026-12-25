@@ -938,3 +938,26 @@ Todo en `theory/samples.js`. Un **disco** es una grabación calculada (`disco('b
 { tipo: 'pedazos', objetivo: { tipo: 'escribir', rondas: [{ meta: [0, 3, 0, 1], explicacion }] } }                           // puntúa
 { tipo: 'pedazos', objetivo: { tipo: 'libre', … } }
 ```
+
+## Afinar, estirar y encimar (P3.12)
+
+`theory/afinar.js`. Discos nuevos: `voz`, `vozAlta` (la misma boca, `ARDILLA` semitonos arriba), `loop`, `frase0…2`, `notaRe`, `bajoSol`. Sonidos (`{ bufer: { id, … } }`):
+
+```js
+{ id: 'cambio', disco, semis: -2, bpm: 100 }                  // otra nota y otro tempo (90 = el suyo); en cinta, bpm = enCinta(semis)
+{ id: 'cambio', …, beat: 100, tono: -2 }                      // sobre un beat a ese tempo, con su bajo `tono` semitonos arriba de La
+{ id: 'antes', disco, semis, bpm }                            // el original y luego el cambiado
+{ id: 'porPedazos', disco, cortes, bpm }                      // más lento sin estirar: los pedazos se separan
+{ id: 'capas', capas: [{ que: 'a' | 'b' | 'golpe' | 'cuerpo' | 'aire', ms, voltea }], pasos, con }
+
+{ tipo: 'afinar', objetivo: { tipo: 'explorar', modo: 'cinta' | 'estirar', disco, zonas: [{ nombre, es }], … } }              // S41: `es` = clave de DONDE
+{ tipo: 'afinar', objetivo: { tipo: 'llegar', modo, elige, alto, disco, meta: { semis, bpm }, avisos: { lejos, nota, tempo, ambos }, … } } // PUNTÚA
+{ tipo: 'notaDe', objetivo: { instruccion, rondas: [{ disco, nota, octava, explicacion }] } }                               // P10, PUNTÚA
+{ tipo: 'teclado', objetivo: { disco, suya, octavas: [[octava, nombre]], zonas: [{ nombre, lejos: [de, a] }], … } }           // S37 con un sample
+{ tipo: 'encimar', objetivo: { tipo: 'prender', zonas: [{ nombre, capas }], … } }                                          // S42
+{ tipo: 'encimar', objetivo: { tipo: 'correr', zonas: [{ nombre, es: 'suman' | 'estorban' | 'borran' }], … } }
+{ tipo: 'encimar', objetivo: { tipo: 'sumar', inicial: { ms, voltea }, avisos: { mover, doble, voltear }, … } }             // PUNTÚA
+{ tipo: 'texto', granos: true }                                                                                            // L29
+{ tipo: 'siente', …, historia: { genero, texto } }                                                                         // botón a la ficha de un género
+onda: { cambio: { semis, bpm } }                                                                                           // en una respuesta: el mapa con sus dos puntos
+```

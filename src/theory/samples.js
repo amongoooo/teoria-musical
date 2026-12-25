@@ -15,7 +15,7 @@ const tope = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 // ---------------------------------------------------------------------------
 
 /** Suma `fn(t)` desde `t0`; lo que se pasa del final da la vuelta (un loop no tiene costura). */
-function pon(d, t0, dur, fn) {
+export function pon(d, t0, dur, fn) {
   const i0 = Math.round(t0 * SR)
   const L = Math.round(dur * SR)
   for (let i = 0; i < L; i++) d[(i0 + i) % d.length] += fn(i / SR) * Math.min(1, i / 30, (L - i) / 400)
@@ -33,10 +33,10 @@ function hat(d, t, v, cae, r) {
 }
 const hz = (m) => 440 * 2 ** ((m - 69) / 12)
 /** Un piano eléctrico: una onda que mueve a la otra (P3.8). */
-const tecla = (d, t, m, v, dur) =>
+export const tecla = (d, t, m, v, dur) =>
   pon(d, t, dur + 0.25, (s) => v * Math.sin(TAU * hz(m) * s + 1.3 * Math.exp(-s / 0.25) * Math.sin(TAU * hz(m) * s)) * (0.12 + 0.88 * Math.exp(-s / 0.16)) * Math.exp(-s / 0.7) * (s > dur ? Math.exp(-(s - dur) / 0.06) : 1))
 /** Una vocal: pulsos por tres resonancias (los formantes de audio/voz.js). */
-function vocal(d, t, m, dur, formantes, v) {
+export function vocal(d, t, m, dur, formantes, v) {
   const pulso = new Float32Array(Math.round(dur * SR))
   let fase = 0
   for (let i = 0; i < pulso.length; i++) {
@@ -57,7 +57,7 @@ function vocal(d, t, m, dur, formantes, v) {
   pon(d, t, dur, (s) => v * boca[Math.min(boca.length - 1, Math.round(s * SR))] * Math.min(1, s / 0.04, (dur - s) / 0.09))
 }
 /** Redondea lo que se dispara y deja el pico en 0,9. */
-function cinta(d, fuerza) {
+export function cinta(d, fuerza) {
   let p = 0
   for (let i = 0; i < d.length; i++) {
     d[i] = Math.tanh(d[i] * fuerza)
@@ -66,7 +66,7 @@ function cinta(d, fuerza) {
   for (let i = 0; i < d.length; i++) d[i] *= 0.9 / p
   return d
 }
-const vacio = (dur) => new Float32Array(Math.round(dur * SR))
+export const vacio = (dur) => new Float32Array(Math.round(dur * SR))
 function polvo(d, cuanto, semilla) {
   const r = azar(semilla)
   let b = 0
@@ -185,6 +185,8 @@ export function disco(id) {
   if (!discos.has(id)) discos.set(id, HACER_DISCO[id]())
   return discos.get(id)
 }
+/** Más discos de la app, que se calculan al pedirlos (theory/afinar.js, P3.12): { id: () => Float32Array }. */
+export const sumarDiscos = (mas) => Object.assign(HACER_DISCO, mas)
 /** Un disco que no es de la app (algo grabado o abierto en la Cortadora). Cada uno con su id. */
 export const ponerDisco = (id, muestras) => void discos.set(id, muestras)
 export const duraDisco = (id) => disco(id).length / SR
@@ -320,7 +322,7 @@ const HUECO = 0.14
 /** El fundido con el que entra y sale un pedazo (s): tan corto que no se oye, y ya no truena. */
 export const FUNDIDO = { entra: 0.002, sale: 0.008 }
 /** Copia el tramo [de, a) de `d` en `y` desde `t0`, sin pasar de `hasta`; lo que se pasa del final da la vuelta si `gira`. */
-function pegar(y, t0, d, de, a, { entra = FUNDIDO.entra, sale = FUNDIDO.sale, v = 1, hasta = Infinity, gira = false } = {}) {
+export function pegar(y, t0, d, de, a, { entra = FUNDIDO.entra, sale = FUNDIDO.sale, v = 1, hasta = Infinity, gira = false } = {}) {
   const i0 = Math.round(t0 * SR)
   const j0 = Math.round(de * SR)
   const L = Math.min(Math.round(a * SR), d.length) - j0
@@ -333,7 +335,7 @@ function pegar(y, t0, d, de, a, { entra = FUNDIDO.entra, sale = FUNDIDO.sale, v 
   }
 }
 const sueltos = new Map()
-function suelto(id) {
+export function suelto(id) {
   if (!sueltos.has(id)) {
     const d = vacio(0.4)
     const r = azar(51)
@@ -346,7 +348,7 @@ function suelto(id) {
 }
 /** Un beat sencillo debajo: bombo en el 1 y dos más, caja en 2 y 4 y hats en corcheas. */
 const BEAT = [['bombo', [0, 7, 10]], ['caja', [4, 12]], ['hat', [0, 2, 4, 6, 8, 10, 12, 14]]]
-const ponerBeat = (y, paso, v = 0.75, sin = null) =>
+export const ponerBeat = (y, paso, v = 0.75, sin = null) =>
   BEAT.forEach(([id, pasos]) => id !== sin && pasos.forEach((p) => pegar(y, p * paso, suelto(id), 0, 0.4, { v, gira: true })))
 
 const HACE = {
