@@ -1,9 +1,11 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { prepararGolpes } from '../audio/golpes.js'
 import { isAudioRunning } from '../audio/engine.js'
 import { ponerCaja } from '../audio/mixer.js'
 import ChannelRack from '../components/ChannelRack.jsx'
-import Escenario from '../components/Escenario.jsx'
+import Escenario, { GLIFOS } from '../components/Escenario.jsx'
+import Golpes from '../components/Golpes.jsx'
 import Perilla from '../components/Perilla.jsx'
 import { Segmentado } from '../components/exercises/PuntoFiltro.jsx'
 import { POR_ID, SAMPLE, colorDe, partesCancion } from '../content/historia.js'
@@ -14,8 +16,9 @@ import { useOpciones } from '../progress/opciones.js'
 import { useProgreso } from '../progress/progreso.js'
 import { TRONCOS, estadoGenero, generoAbierto, nivelesDe } from '../theory/generos.js'
 import { BUS_CAJA } from '../theory/buses.js'
-import { EN_ESCENA, MEZCLA_CAJA, golpesCaja } from '../theory/mezcla.js'
-import { BREAKS, FILAS_CAJA, GENEROS, normalizar } from '../theory/rack.js'
+import { COLAS_CAJA, GOLPES_CAJA, SEMIS_MAX, limpiarGolpes, textoGolpe } from '../theory/kit.js'
+import { CANAL_DE, EN_ESCENA, MEZCLA_CAJA, golpesCaja } from '../theory/mezcla.js'
+import { BREAKS, FILAS_CAJA, FILAS_RACK, GENEROS, normalizar } from '../theory/rack.js'
 import { rutas } from '../router.js'
 import { Atras } from '../ui/Iconos.jsx'
 import { itemLista, lista } from '../ui/movimiento.js'
@@ -26,6 +29,11 @@ import { VIDRIO } from '../ui/vidrio.js'
 const ACENTO = 'var(--color-produccion)'
 const BPM_MIN = 60
 const BPM_MAX = 180
+/** Cada fila con el color y el dibujo de su canal. */
+const VOCES = Object.fromEntries(
+  FILAS_CAJA.map((f) => [f, { nombre: { ohat: 'Abierto', tom: 'Perc' }[f] ?? FILAS_RACK[f].nombre, color: EN_ESCENA[CANAL_DE[f]].color, glifo: GLIFOS[CANAL_DE[f]] }]),
+)
+const textoSemis = (n) => (n ? `${n > 0 ? '+' : '−'}${Math.abs(n)}` : '0')
 
 /** Los géneros en el orden del árbol (tronco por tronco, de arriba abajo). */
 const ORDEN = TRONCOS.flatMap((t) => nivelesDe(t).flat())
@@ -43,7 +51,7 @@ function useInicios() {
 }
 
 /** Un break de la Historia como datos de la Caja (su patrón, su tempo y su swing). */
-const datosBreak = (b) => ({ patron: normalizar(b.patron, FILAS_CAJA), bpm: b.bpm, swing: b.swing ?? 0, mezcla: null, bus: null })
+const datosBreak = (b) => ({ patron: normalizar(b.patron, FILAS_CAJA), bpm: b.bpm, swing: b.swing ?? 0, mezcla: null, bus: null, golpes: null })
 
 /** Rombo de un sample, del color del género donde nació (como en la Historia de la música). */
 const Rombo = ({ id, className = 'size-2.5' }) => (
@@ -52,7 +60,7 @@ const Rombo = ({ id, className = 'size-2.5' }) => (
 
 /**
  * CAJA DE RITMOS (#/caja; herramienta del área Producción, se abre con la P1.1): el Channel rack libre. El patrón, el
- * tempo, la mezcla (P4.1: volumen y lado de cada sonido) y el bus (P4.2: reverb, pegamento y suciedad) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
+ * tempo, la mezcla (P4.1: volumen y lado de cada sonido) el bus (P4.2: reverb, pegamento y suciedad) y los golpes (P4.3: golpe, cola y tono de cada fila) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
  * la ficha de un sample) empieza con ese break recreado, sonando, y la flechita ‹ vuelve a su ficha en la Historia.
  */
 export default function CajaRitmos({ breakId = null }) {
@@ -77,7 +85,7 @@ export default function CajaRitmos({ breakId = null }) {
 
   // La mezcla (P4.1): los pasos se cambian por el escenario. Sin mover nada no se pone, y suena como siempre.
   const conMezcla = Boolean(progreso?.lecciones?.['15.1']?.completada || datos.mezcla || admin)
-  const [enEscena, setEnEscena] = useState(false)
+  const [vista, setVista] = useState('pasos')
   const puesta = useRef(null)
   useEffect(() => {
     if (!datos.mezcla && !datos.bus) {
@@ -113,6 +121,21 @@ export default function CajaRitmos({ breakId = null }) {
     api.current?.empezar()
   }
 
+  // Los golpes (P4.3): golpe, cola y tono de cada fila. La que no se mueve suena como siempre.
+  const conGolpes = Boolean(progreso?.lecciones?.['15.3']?.completada || datos.golpes || admin)
+  const filasConGolpes = FILAS_CAJA.filter((f) => datos.patron[f]?.length && !mudas.includes(f))
+  const [filaTocada, setFilaTocada] = useState('kick')
+  const fila = filasConGolpes.includes(filaTocada) ? filaTocada : filasConGolpes[0]
+  const formas = Object.fromEntries(filasConGolpes.map((f) => [f, datos.golpes?.[f] ?? GOLPES_CAJA[f]]))
+  useEffect(() => {
+    if (vista === 'golpes') prepararGolpes(filasConGolpes)
+  }, [vista]) // eslint-disable-line react-hooks/exhaustive-deps
+  const moldear = (f, forma) => {
+    setDatos((x) => ({ ...x, golpes: limpiarGolpes({ ...x.golpes, [f]: forma }) }))
+    api.current?.empezar()
+  }
+  const vistas = [['pasos', 'Pasos', 'pasos'], ...(conMezcla ? [['mezcla', 'Mezcla', 'mezcla']] : []), ...(conGolpes ? [['golpes', 'Golpes', 'golpes']] : [])]
+
   const tempo = (d) => setDatos((x) => ({ ...x, bpm: Math.min(BPM_MAX, Math.max(BPM_MIN, x.bpm + d)) }))
 
   return (
@@ -137,17 +160,7 @@ export default function CajaRitmos({ breakId = null }) {
       {brk && <TarjetaBreak id={brk} />}
 
       <motion.div variants={itemLista} className="flex flex-col gap-3">
-        {conMezcla && (
-          <Segmentado
-            nombre="Qué se ve"
-            opciones={[
-              [false, 'Pasos', 'pasos'],
-              [true, 'Mezcla', 'mezcla'],
-            ]}
-            elegido={enEscena}
-            onElegir={setEnEscena}
-          />
-        )}
+        {vistas.length > 1 && <Segmentado nombre="Qué se ve" opciones={vistas} columnas={vistas.length} elegido={vista} onElegir={setVista} />}
         <ChannelRack
           api={api}
           filas={FILAS_CAJA}
@@ -160,9 +173,55 @@ export default function CajaRitmos({ breakId = null }) {
           onSwing={(swing) => setDatos((x) => ({ ...x, swing }))}
           color={ACENTO}
           pinceles={pinceles}
+          formas={datos.golpes}
           alPaso={(s) => (paso.current = { s, t: performance.now() })}
           enLugar={
-            enEscena && (
+            vista === 'golpes' ? (
+              <div className="flex flex-col items-center gap-2" data-golpes-caja={datos.golpes ? 'movidos' : 'igual'}>
+                {fila && (
+                  <>
+                    <Golpes
+                      kit={formas}
+                      bpm={datos.bpm}
+                      golpes={datos.patron}
+                      filas={filasConGolpes}
+                      voces={VOCES}
+                      colas={COLAS_CAJA}
+                      donde={() => {
+                        const v = donde()
+                        return v === null ? null : v / 2
+                      }}
+                      elegido={fila}
+                      onElegir={setFilaTocada}
+                      onMover={moldear}
+                    />
+                    <div className="flex w-full items-center justify-between gap-3">
+                      <p className="flex min-w-0 flex-col text-base font-semibold leading-tight text-zinc-800">
+                        {VOCES[fila].nombre}
+                        <span className="font-dato font-medium tabular-nums text-zinc-600">{textoGolpe(formas[fila])}</span>
+                      </p>
+                      <Perilla
+                        centro
+                        etiqueta="Tono"
+                        color={VOCES[fila].color}
+                        paso={0.5 / SEMIS_MAX}
+                        valor={0.5 + formas[fila].semis / (2 * SEMIS_MAX)}
+                        texto={textoSemis(formas[fila].semis)}
+                        onCambio={(v) => moldear(fila, { ...formas[fila], semis: Math.round((v - 0.5) * 2 * SEMIS_MAX) })}
+                      />
+                    </div>
+                  </>
+                )}
+                <Pulsable
+                  onClick={() => setDatos((x) => ({ ...x, golpes: null }))}
+                  disabled={!datos.golpes}
+                  data-golpes-inicio
+                  className="min-h-11 rounded-full bg-zinc-100 px-4 text-base font-semibold text-zinc-700 disabled:text-zinc-400"
+                >
+                  Como estaban
+                </Pulsable>
+              </div>
+            ) : vista === 'mezcla' && (
               <div className="flex flex-col items-center gap-2" data-mezcla-caja={datos.mezcla || datos.bus ? 'movida' : 'igual'}>
                 <Escenario
                   mezcla={mezcla}
@@ -220,7 +279,7 @@ export default function CajaRitmos({ breakId = null }) {
               key={i.id}
               onClick={() => {
                 setBrk(null)
-                setDatos((x) => ({ ...x, patron: normalizar(i.patron, FILAS_CAJA), bpm: i.bpm ?? x.bpm, swing: i.swing ?? x.swing ?? 0, mezcla: null, bus: null }))
+                setDatos((x) => ({ ...x, patron: normalizar(i.patron, FILAS_CAJA), bpm: i.bpm ?? x.bpm, swing: i.swing ?? x.swing ?? 0, mezcla: null, bus: null, golpes: null }))
               }}
               data-inicio={i.id}
               className="min-h-11 rounded-full border-2 border-zinc-200 bg-white px-4 text-base font-semibold text-zinc-800"

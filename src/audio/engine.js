@@ -11,7 +11,7 @@ import { cargarDinamicaFina } from './dinamicaFina.js'
 import { acordePad, callarPad } from './pad.js'
 import { fijarOrigenLfo } from './lfo.js'
 import { callarOndas, notaOndaEn } from './ondas.js'
-import { callarGolpes, golpeMoldeado } from './golpes.js'
+import { callarGolpes, cerrarAbierto, golpeCaja, golpeMoldeado } from './golpes.js'
 
 /** Estado: 'loading' | 'ready' | 'fallback' */
 let status = 'loading'
@@ -147,11 +147,13 @@ function sonar(inst, nota, duracion, t, velocidad, evento) {
   if (evento?.inst === 'onda') return notaOndaEn(nota, t, duracion, velocidad, evento.onda, evento.liga)
   // La batería que se moldea (P4.3): golpe, cola y tono.
   if (evento?.inst === 'golpe') return golpeMoldeado(nota, t, velocidad, evento.forma)
+  if (evento?.inst === 'golpeCaja') return golpeCaja(nota, t, velocidad, evento.forma)
   // La voz sintética y el soplido de fondo (P2.6).
   if (evento?.inst === 'voz') return silabaVoz(evento.silaba ?? 'a', nota, t, duracion, velocidad)
   if (evento?.inst === 'soplido') return soplido(t, duracion, velocidad)
   const lista = Array.isArray(nota) ? nota : [nota]
   const tonos = lista.filter((n) => !NOMBRES_BATERIA.includes(n))
+  if (nota === 'hat') cerrarAbierto(t)
   lista.filter((n) => NOMBRES_BATERIA.includes(n)).forEach((n) => golpe(n, t, velocidad))
   if (tonos.length) inst.triggerAttackRelease(tonos.length === 1 ? tonos[0] : tonos, duracion, t, velocidad)
 }
@@ -481,11 +483,12 @@ export function nota808Ahora(nota, duracion = 0.5, velocity = 0.9, opciones) {
   nota808(nota, tiempoAudio(), duracion, velocity, opciones)
 }
 
-/** Un golpe de batería AHORA mismo, sin el margen de programación de Tone (para el pad: tiene que sonar al tocar). */
-export function golpeAhora(nombre, velocity = 0.9) {
+/** Un golpe de batería AHORA mismo, sin el margen de programación de Tone (para el pad: tiene que sonar al tocar). `forma`: la de la Caja de ritmos (P4.3). */
+export function golpeAhora(nombre, velocity = 0.9, forma = null) {
   startAudio()
   if (haySolo()) soloCanales(null)
-  golpe(nombre, tiempoAudio(), velocity)
+  if (forma) golpeCaja(nombre, tiempoAudio(), velocity, forma)
+  else golpe(nombre, tiempoAudio(), velocity)
 }
 
 // Onda pura (seno) para demostrar frecuencias en Hz.

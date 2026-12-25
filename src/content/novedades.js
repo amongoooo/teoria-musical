@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-caja-golpes',
+    fecha: '25 dic 2026',
+    titulo: 'Golpes en la Caja de ritmos',
+    cosas: [
+      {
+        texto: 'Con la P4.3, la Caja trae **Golpes**: dale a cada sonido de tu ritmo su golpe, su cola y su tono. Lo que no mueves suena igual, y se guarda con tu ritmo.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-bateria',
     fecha: '25 dic 2026',
     titulo: 'Mezclar la batería',
