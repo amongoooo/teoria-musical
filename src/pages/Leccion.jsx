@@ -32,6 +32,10 @@ import DedoEjercicio from '../components/exercises/DedoEjercicio.jsx'
 import SampleEjercicio from '../components/exercises/SampleEjercicio.jsx'
 import CortesEjercicio from '../components/exercises/CortesEjercicio.jsx'
 import PedazosEjercicio from '../components/exercises/PedazosEjercicio.jsx'
+import AfinarEjercicio from '../components/exercises/AfinarEjercicio.jsx'
+import EncimarEjercicio from '../components/exercises/EncimarEjercicio.jsx'
+import NotaSample from '../components/exercises/NotaSample.jsx'
+import TecladoSample from '../components/exercises/TecladoSample.jsx'
 import DuoEjercicio from '../components/exercises/DuoEjercicio.jsx'
 import TallerEjercicio from '../components/exercises/TallerEjercicio.jsx'
 import UnionesEjercicio from '../components/exercises/UnionesEjercicio.jsx'
@@ -131,6 +135,10 @@ export const PASOS = {
   sample: SampleEjercicio,
   cortes: CortesEjercicio,
   pedazos: PedazosEjercicio,
+  afinar: AfinarEjercicio,
+  notaDe: NotaSample,
+  teclado: TecladoSample,
+  encimar: EncimarEjercicio,
   habla: HablaEjercicio,
   hojas: HojasEjercicio,
 }

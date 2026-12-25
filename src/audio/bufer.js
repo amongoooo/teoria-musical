@@ -47,7 +47,8 @@ export function tocarBufer(bufer, { retraso = 0, alParar } = {}) {
 
 /**
  * Un sonido calculado en bucle. `cambiar(bufer)` pone otro sin perder el lugar (si
- * el nuevo es más corto y el lugar ya no existe, vuelve al principio); `segundo()` =
+ * el nuevo es más corto y el lugar ya no existe, vuelve al principio); con `proporcion`, sigue en la misma parte del compás aunque dure
+ * otra cosa (P3.12); `segundo()` =
  * por dónde va lo que se oye (negativo antes de empezar).
  */
 export function bucleBufer(bufer, { alParar } = {}) {
@@ -68,13 +69,13 @@ export function bucleBufer(bufer, { alParar } = {}) {
     get duracion() {
       return f.duracion
     },
-    cambiar(otro) {
+    cambiar(otro, proporcion = false) {
       if (!vivo) return
       const t = Math.max(t0, Tone.immediate() + 0.04)
       const iba = (ancla.s + t - ancla.t) % f.duracion
       f.callar(t)
       const dura = muestrasDe(otro).length / SR
-      ancla = { t, s: iba < dura ? iba : 0 }
+      ancla = { t, s: proporcion ? (iba / f.duracion) * dura : iba < dura ? iba : 0 }
       f = fuente(otro, t, ancla.s, true)
     },
     segundo() {

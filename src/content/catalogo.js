@@ -79,6 +79,7 @@ export const CATALOGO = {
   '13.9': l(['produccion'], 'intermedio', ['12.4', '14.9', '13.5']),
   '13.10': l(['produccion'], 'intermedio', ['13.4', '13.6', '13.9']),
   '13.11': l(['produccion'], 'intermedio', ['12.1', '13.4']),
+  '13.12': l(['produccion'], 'intermedio', ['3.1', '13.11']),
   // Ruta de letras
   L1: l(['letras'], 'principiante'),
   L2: l(['letras'], 'principiante', ['L1']),

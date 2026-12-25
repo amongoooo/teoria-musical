@@ -1186,3 +1186,16 @@ Segunda entrega de la P3.11 (misma propuesta: https://claude.ai/artifact/Mnigg69
 - `components/HojaGuardar.jsx` salió del Sintetizador y la usan los dos.
 - **Fuera**: afinar, estirar y encimar (P3.12, que se suma aquí), descargar el resultado, stutter y al revés.
 - **Pruebas**: `docs/pruebas/cortadora.mjs` (cuentas y 375 px claro y oscuro, con un WAV y un micrófono de mentira). No se probó de oído ni con el micrófono de un teléfono de verdad.
+
+## P3.12 «Afinar, estirar y encimar» y el nivel 14 de Timbre (2026-12-25)
+
+Propuesta aprobada: https://claude.ai/artifact/KMV7ZxgubkWJs3oYj3a63z («si todo como recomiendas»). Primera de dos entregas; la segunda suma esto a la Cortadora.
+
+- **La lección** (`content/modulo-13/leccion-13-12.js`, 15 pasos y reto): afinar (cinta, buscar la nota, llevarlo a tu canción, una nota en todo el teclado), estirar (soltar la línea, granos, ¿cinta o estirado?, golpes por pedazos, entrar en un beat, la voz de ardilla) y encimar (capas, cuando se borran, que sumen).
+- **S41 «Nota y largo»** (paso `afinar`, `MapaAfinar.jsx`): de lado el tempo, hacia arriba la nota; la línea es la cinta. Debajo, la onda tan ancha como dura. Un solo mapa en vez de dos perillas, porque así se ve por qué en la cinta van juntos.
+- **S42 «Las capas»** (paso `encimar`), **L29 «Los granos»** (`texto` con `granos`), **P10 «La nota del sample»** (paso `notaDe`) y el teclado de S37 con un sample (paso `teclado`, `audio/notaSample.js`).
+- **El motor** (`theory/afinar.js`): `estirar` = WSOLA sin librerías (granos de 93 ms que se enciman donde mejor empatan); la cinta es solo cambiar la velocidad. A 80 BPM, bajar dos semitonos en cinta cae también a tiempo: por eso el paso 3 usa 80 y el 9 usa 100, donde la cinta ya no alcanza.
+- **Las dos cajas**: la B está grabada al revés. Aprueba con ±0,6 ms y volteada; medio ciclo aparte también suma, pero el golpe se oye doble, y el aviso lo dice.
+- **Timbre, nivel 14 «¿Qué le cambiaron?»**: el original y luego cambiado (solo la nota, solo el tempo, los dos o nada).
+- **Fuera**: corregir una voz nota por nota, mover el ritmo por dentro del sample y el autotune (Producción 4). La app no adivina la nota de un audio.
+- **Pruebas**: `docs/pruebas/afinar.mjs` (cuentas, audio en vivo y 375 px claro y oscuro, en 10 partes). No se comprobó de oído ni en un teléfono de verdad.

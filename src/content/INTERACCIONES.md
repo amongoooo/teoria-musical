@@ -172,6 +172,10 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S38** | Principio y fin | La onda de una grabación. Tocarla suena desde ahí; se arrastran su inicio, su final (que el loop mida un compás: puntúa) y el fundido con el que una nota da la vuelta. | P3.11 |
 | **S39** | Los cortes | La misma onda con cortes numerados que suenan uno por uno. Con la sensibilidad salen solos; o se ponen tocando (se pegan al golpe), se quitan tocándolos y se arrastran (puntúa). | P3.11 |
 | **S40** | Los pedazos | Pads que tocan cada pedazo y pasos donde se ponen. Encimados o callándose, escribir el orden de oído con «Original · El tuyo» (puntúa) y armar un beat libre. | P3.11 |
+| **S41** | Nota y largo | Un mapa: de lado el tempo, hacia arriba la nota. En cinta el punto va por la línea; estirado, va libre. Explorar no puntúa; llegar a la nota y al tempo de tu canción, sí. | P3.12 |
+| **S42** | Las capas | Dos o tres ondas y su suma debajo. Se prenden, se corren unas milésimas y se voltean. Lograr que sumen puntúa. | P3.12 |
+| **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
+| **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

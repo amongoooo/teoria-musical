@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-afinar',
+    fecha: '25 dic 2026',
+    titulo: 'Afinar, estirar y encimar',
+    cosas: [
+      {
+        texto: '**P3.12**: lleva un sample a la **nota** y al **tempo** de tu canción, descubre por qué una voz suena a ardilla y haz que dos cajas **sumen** en vez de borrarse.',
+        donde: { etiqueta: 'Abrir la P3.12', href: '#/leccion/13.12' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 14: ¿qué le cambiaron? Se abre con la P3.12.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-cortadora',
     fecha: '25 dic 2026',
     titulo: 'La Cortadora',

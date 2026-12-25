@@ -19,13 +19,16 @@ const NEGRAS = [['C#', 1, 'KeyS'], ['D#', 2, 'KeyD'], ['F#', 4, 'KeyG'], ['G#', 
  * encima a otra no golpea: la misma voz se desliza; al soltarla, vuelve a la que sigue abajo.
  *  - onda: con `dedo` (P3.10), subir el dedo sin soltar la hace temblar y brillar (en la computadora, la flecha ↑); la tecla ya no
  *    cambia al subir, solo de lado
+ *  - tocarNota(nota): otra voz en lugar del sinte (un sample, P3.12; el mismo trato que `notaSostenida`) · marca: una nota con un punto de oro
  *  - suenan: notas encendidas · ultima: ref con la última que se tocó · onGesto('toca' | 'liga' | 'sube' | 'suelta', cuánto)
  */
-export default function TecladoSinte({ octava, onda, suenan = NINGUNA, ultima, onGesto }) {
+export default function TecladoSinte({ octava, onda, suenan = NINGUNA, ultima, onGesto, tocarNota, marca }) {
   const dedos = useRef(new Map()) // dedo (o tecla) → { nota, voz, desde }
   const [abajo, setAbajo] = useState([])
   const ahora = useRef(onda)
   ahora.current = onda
+  const suya = useRef(tocarNota)
+  suya.current = tocarNota
   const gesto = useRef(onGesto)
   gesto.current = onGesto
   const estela = useRef(null)
@@ -84,7 +87,7 @@ export default function TecladoSinte({ octava, onda, suenan = NINGUNA, ultima, o
     quitarCadenas()
     soloCanales(null)
     const desde = tiempoAudio()
-    dedos.current.set(id, { nota, voz: Object.assign(notaSostenida(nota, ahora.current, 0.6), { nota }), desde })
+    dedos.current.set(id, { nota, voz: Object.assign(suya.current ? suya.current(nota) : notaSostenida(nota, ahora.current, 0.6), { nota }), desde })
     ultima.current = { id, desde, dura: null }
     gesto.current?.('toca', 0)
     pintar()
@@ -161,7 +164,8 @@ export default function TecladoSinte({ octava, onda, suenan = NINGUNA, ultima, o
         {BLANCAS.map(([n, o]) => {
           const nota = `${n}${octava + o}`
           return (
-            <div key={nota} data-tecla={nota} data-on={encendida(nota) || undefined} aria-label={nombre(nota)} className="flex flex-1 items-end justify-center rounded-b-lg bg-blanco pb-1.5 text-sm font-semibold text-[#6b7080]" style={color(nota)}>
+            <div key={nota} data-tecla={nota} data-on={encendida(nota) || undefined} aria-label={nombre(nota)} className="relative flex flex-1 items-end justify-center rounded-b-lg bg-blanco pb-1.5 text-sm font-semibold text-[#6b7080]" style={color(nota)}>
+              {marca === nota && <span data-marca-tecla className="absolute bottom-8 size-3 rounded-full bg-fijate" aria-hidden />}
               <span style={encendida(nota) ? { color: 'var(--color-blanco)' } : undefined}>{n === 'C' ? `Do${octava + o}` : ''}</span>
             </div>
           )
