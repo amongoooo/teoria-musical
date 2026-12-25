@@ -27,7 +27,7 @@ export function useBucleOnda(sonidoDe, onda, alCuadro) {
     if (pasado < 0) return null
     const pos = pasado % b.compas
     const e = b.notas.findLast((n) => n.t <= pos)
-    return e ? { x: pos - e.t, dura: e.dura, nota: e.nota, i: b.notas.indexOf(e), desde: b.inicio + pasado - pos + e.t } : null
+    return e ? { x: pos - e.t, dura: e.dura, nota: e.liga.findLast(([, dt]) => dt <= pos - e.t)?.[0] ?? e.nota, i: b.notas.indexOf(e), desde: b.inicio + pasado - pos + e.t } : null
   }
 
   const empezar = (primera) => {
@@ -46,7 +46,7 @@ export function useBucleOnda(sonidoDe, onda, alCuadro) {
       },
     })
     const paso = 60 / sonido.bpm / sonido.porTiempo
-    const notas = sonido.groove.filter((e) => e.inst === 'onda').map((e) => ({ t: e.inicio * paso, dura: Math.max(0.1, e.duracion * paso * 0.95), nota: e.nota }))
+    const notas = sonido.groove.filter((e) => e.inst === 'onda').map((e) => ({ t: e.inicio * paso, dura: Math.max(0.1, e.duracion * paso * 0.95), nota: e.nota, liga: e.liga ?? [] }))
     bucle.current = { b, inicio: b.inicio, compas: b.compas, notas, parar: b.parar }
     setSonando(true)
     let antes = performance.now()

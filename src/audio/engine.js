@@ -143,7 +143,7 @@ function sonar(inst, nota, duracion, t, velocidad, evento) {
   // Los acordes sostenidos (P2.10), en el canal de los acordes.
   if (evento?.inst === 'pad') return acordePad(nota, t, duracion, velocidad)
   // El oscilador (P3.1): una nota con la onda del evento.
-  if (evento?.inst === 'onda') return notaOndaEn(nota, t, duracion, velocidad, evento.onda)
+  if (evento?.inst === 'onda') return notaOndaEn(nota, t, duracion, velocidad, evento.onda, evento.liga)
   // La voz sintética y el soplido de fondo (P2.6).
   if (evento?.inst === 'voz') return silabaVoz(evento.silaba ?? 'a', nota, t, duracion, velocidad)
   if (evento?.inst === 'soplido') return soplido(t, duracion, velocidad)
