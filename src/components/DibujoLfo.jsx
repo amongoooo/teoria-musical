@@ -3,24 +3,29 @@ import { textoHz } from '../audio/efectos.js'
 import { faseLfo } from '../audio/lfo.js'
 import { CANTIDAD, DESTINOS_LFO, enCresta, nivelLfo, textoAltura, textoEntra, textoHzLfo } from '../theory/lfo.js'
 import { VISTA_HZ, llegaA } from '../theory/mueve.js'
+import { hojasDe, nombreCorto } from '../theory/hojas.js'
 import { claro, tinta } from '../ui/color.js'
 
 const entre = (x, [a, b]) => Math.max(a, Math.min(b, x))
 /** El destino que más se mueve de un LFO. */
-export const destinoDe = (l) => (l.filtro ? 'filtro' : l.altura ? 'altura' : l.volumen ? 'volumen' : 'filtro')
+export const destinoDe = (l) => (l.filtro ? 'filtro' : l.altura ? 'altura' : l.volumen ? 'volumen' : l.tabla ? 'tabla' : 'filtro')
 
 /**
  * EL LFO dibujado (P3.6, theory/lfo.js): lo que mueve (el corte, la nota o el volumen) a lo largo de unos tiempos. La línea de oro
  * es su lugar; el punto de oro lo recorre.
  *  - lfo, destino, corte (Hz, si mueve el filtro) · tiempo (s) y tiempos: lo que se ve, con una línea por tiempo; sin `tiempo`, dos
  *    vueltas y sin líneas
+ *  - tabla: { hojas, pos }: con destino 'tabla' (P3.7), la altura es la posición, con el nombre de cada hoja
  *  - onCresta({ hz, cant }): se arrastra la cresta; de lado, más rápido o más lento; hacia afuera, más cantidad. `mover`: cuáles
  *  - vivo(): la nota que se oye, { x, dura, desde }, o null · otra: otro LFO detrás, punteado · chica: para respuestas y opciones · baja: menos alta
  */
-export default function DibujoLfo({ lfo, destino = destinoDe(lfo), corte = 260, tiempo = null, tiempos = 4, color = 'var(--color-produccion)', onCresta, mover = ['hz', 'cant'], vivo, otra = null, chica = false, baja = false }) {
+export default function DibujoLfo({ lfo, destino = destinoDe(lfo), corte = 260, tabla = null, tiempo = null, tiempos = 4, color = 'var(--color-produccion)', onCresta, mover = ['hz', 'cant'], vivo, otra = null, chica = false, baja = false }) {
   const [W, H, base, cielo, m] = chica ? [120, 66, 58, 8, 6] : baja ? [300, 124, 98, 22, 16] : [300, 156, 128, 24, 16]
   const largo = tiempo ? tiempo * tiempos : 2 / lfo.hz
-  const x = (t) => m + (t / largo) * (W - 2 * m)
+  /** A la izquierda caben los nombres de las hojas. */
+  const mi = destino === 'tabla' && !chica ? 86 : m
+  const util = W - mi - m
+  const x = (t) => mi + (t / largo) * util
   const medio = (base + cielo) / 2
   const octavas = Math.log2(VISTA_HZ[1] / VISTA_HZ[0])
   const yHz = (f) => base - (Math.log2(f / VISTA_HZ[0]) / octavas) * (base - cielo)
@@ -31,6 +36,7 @@ export default function DibujoLfo({ lfo, destino = destinoDe(lfo), corte = 260, 
       // De raíz: un vibrato de 30 cents también se tiene que ver.
       altura: (w) => medio - w * CANTIDAD.altura.en(l.altura) * ((base - cielo) / 2),
       volumen: (w) => cielo + l.volumen * w * (base - cielo),
+      tabla: (w) => base - entre(tabla.pos + l.tabla * w, [0, 1]) * (base - cielo),
     })[destino]
   const trazo = (l, f0 = 0) => {
     const y = alto(l)
@@ -84,7 +90,7 @@ export default function DibujoLfo({ lfo, destino = destinoDe(lfo), corte = 260, 
   /** Qué cresta se agarra: la primera que ya entró completa. */
   const cual = Math.max(0, Math.ceil((lfo.entra + 0.12 * largo) * lfo.hz - cresta - 0.001))
   const k = jala.current?.k ?? cual
-  const xc = entre(x((k + cresta) / lfo.hz), [m, W - m])
+  const xc = entre(x((k + cresta) / lfo.hz), [mi, W - m])
   const yc = y(1)
   const enDibujo = (e) => {
     const r = e.currentTarget.getBoundingClientRect()
@@ -92,12 +98,13 @@ export default function DibujoLfo({ lfo, destino = destinoDe(lfo), corte = 260, 
   }
   const llevar = (px, py) => {
     const n = {}
-    if (mover.includes('hz')) n.hz = (k + cresta) / Math.max(0.02 * largo, ((px - m) / (W - 2 * m)) * largo)
+    if (mover.includes('hz')) n.hz = (k + cresta) / Math.max(0.02 * largo, ((px - mi) / util) * largo)
     if (mover.includes('cant')) {
       const p = {
         filtro: () => 0.5 + Math.log2((VISTA_HZ[0] * 2 ** (((base - py) / (base - cielo)) * octavas)) / corte) / 10,
         altura: () => (medio - py) / ((base - cielo) / 2),
         volumen: () => (py - cielo) / (base - cielo),
+        tabla: () => CANTIDAD.tabla.en((base - py) / (base - cielo) - tabla.pos),
       }[destino]()
       // Imán en cero, para poder apagarlo con el dedo.
       const v = CANTIDAD[destino].de(entre(p, [0, 1]))
@@ -138,6 +145,7 @@ export default function DibujoLfo({ lfo, destino = destinoDe(lfo), corte = 260, 
   const dice = {
     filtro: () => `${textoHz(corte)}${lfo.filtro ? ` → ${textoHz(llegaA(corte, lfo.filtro))}` : ''}`,
     altura: () => `su nota${lfo.altura ? ` ${textoAltura(lfo.altura)}` : ''}`,
+    tabla: () => '',
     volumen: () => `100 %${lfo.volumen ? ` → ${Math.round((1 - lfo.volumen) * 100)} %` : ''}`,
   }[destino]
 
@@ -150,6 +158,19 @@ export default function DibujoLfo({ lfo, destino = destinoDe(lfo), corte = 260, 
       data-lfo={[lfo.forma, +lfo.hz.toFixed(3), destino, +lfo[destino].toFixed(3), textoEntra(lfo.entra)].join()}
       {...gestos}
     >
+      {destino === 'tabla' &&
+        !chica &&
+        hojasDe(tabla.hojas).map((id, i, l) => {
+          const alturaY = base - (i / (l.length - 1)) * (base - cielo)
+          return (
+            <g key={id}>
+              <line x1={mi} x2={W - m} y1={alturaY} y2={alturaY} strokeWidth="1.2" style={{ stroke: 'var(--color-zinc-200)' }} />
+              <text x={mi - 8} y={alturaY + 4.5} textAnchor="end" className="font-dato" style={{ fill: 'var(--color-zinc-600)', fontSize: 12.5 }}>
+                {nombreCorto(id)}
+              </text>
+            </g>
+          )
+        })}
       {tiempo &&
         Array.from({ length: tiempos }, (_, i) => (
           <g key={i}>
@@ -166,8 +187,8 @@ export default function DibujoLfo({ lfo, destino = destinoDe(lfo), corte = 260, 
           {dice()}
         </text>
       )}
-      <path ref={(n) => (partes.current.relleno = n)} d={`${curva}L${x(largo)} ${cero}L${m} ${cero}Z`} style={{ fill: claro(color) }} />
-      <line x1={m} x2={W - m} y1={cero} y2={cero} strokeWidth={chica ? 1.8 : 2.5} strokeDasharray="5 4" style={{ stroke: 'var(--color-fijate)' }} />
+      <path ref={(n) => (partes.current.relleno = n)} d={`${curva}L${x(largo)} ${cero}L${mi} ${cero}Z`} style={{ fill: claro(color) }} />
+      <line x1={mi} x2={W - m} y1={cero} y2={cero} strokeWidth={chica ? 1.8 : 2.5} strokeDasharray="5 4" style={{ stroke: 'var(--color-fijate)' }} />
       {otra && <path d={trazo(otra)} fill="none" strokeWidth="2.5" strokeDasharray="4 5" style={{ stroke: 'var(--color-zinc-400)' }} />}
       <path ref={(n) => (partes.current.linea = n)} d={curva} data-trazo fill="none" strokeWidth={chica ? 2.5 : lfo.hz * largo > 14 ? 2 : 3} strokeLinejoin="round" strokeLinecap="round" style={{ stroke: tinta(color) }} />
       {conVivo && (

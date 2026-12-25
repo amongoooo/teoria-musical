@@ -1067,3 +1067,18 @@ Propuesta aprobada: https://claude.ai/artifact/XK2fZndUGUpEKwv4dDHFYt («sí, co
 - **De paso**: se quitó el contorno negro del navegador al arrastrar un dibujo con el dedo (`:focus:not(:focus-visible)`), que también salía en la P3.6.
 - **Fuera**: cargar tablas o audio propios, warp y FM (P3.8).
 - **Pruebas**: `docs/pruebas/tabla.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 9 partes): **Todo bien**; también `lfo`. No se comprobó de oído.
+
+
+## Las tablas del Sintetizador (2026-12-25)
+
+Segunda entrega de la P3.7 (misma propuesta: https://claude.ai/artifact/XK2fZndUGUpEKwv4dDHFYt). Sale al terminar la P3.7 (o en modo administrador); el final de la lección lleva directo.
+
+- **Onda**: cada una de las tres puede ser «Una onda» o «Tabla» (Básica, Pulso, Voz, Escalera), con su posición, que se arrastra en el dibujo. Al cambiar a tabla empieza en la Básica, parada en la forma que tenía: suena igual y ya se puede mover. El punto y la línea en oro enseñan a dónde la llevan la envolvente y el LFO.
+- **Envolvente**: «Volumen · Filtro · Tabla», con una envolvente propia para la posición. **LFO**: Tabla es el cuarto destino. En los dos dibujos, la altura es la posición y cada hoja lleva su nombre. Sin ninguna tabla puesta, en su lugar sale un botón que la pone.
+- **El sonido** guarda `tabla` y `pos` en cada capa, `pasa: { a, d, s, r, cant }` y `lfo.tabla`. Los guardados de antes quedan sin tabla y con las cantidades en 0: sus ondas y sus niveles son idénticos (comparado con el código anterior). Sonidos nuevos: **Cristal** y **Habla**.
+- **El motor**: una capa de `theory/capas.js` puede ser una tabla (`crearTabla` acepta varias copias). El volumen y el tope de la resonancia se calculan en todo el viaje de la tabla (`posturas`), para que no suba al moverse. Las hojas viven en `theory/hojas.js`.
+- **Celular**: hasta 3 voces por tabla. Al apagar notas viejas por exceso de osciladores ya no se tocan las del mismo acorde: con tres tablas cargadas, la tercera nota habría apagado la primera.
+- **Medido con Tone.Offline**: los armónicos que suenan son los que se dibujan (0,4 % o menos, con envolvente, LFO y los dos), una tabla suena tan fuerte como una onda y lo más cargado no pasa de 0,20.
+- **Limitación**: en la pestaña Filtro, las barras de armónicos son las de la posición quieta de la tabla; no se mueven con ella.
+- **Fuera**: cargar tablas propias, warp y guardar aquí la tabla que se arma en la lección.
+- **Pruebas**: `docs/pruebas/sintetizador.mjs` (ahora 13 partes): **Todo bien**; también las cuentas y el audio de `ondas`, `osciladores`, `filtro`, `envolvente`, `mueve`, `lfo` y `tabla`. No se comprobó de oído ni en un teléfono de verdad.

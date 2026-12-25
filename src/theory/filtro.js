@@ -8,8 +8,8 @@
 //  - sigue: cuánto sube el corte con la nota (0 = quieto, 1 = igual que la nota)
 //  - igual: suena con la misma energía que sin filtro (en las preguntas: que no se adivine por el volumen);
 //    un número = esa parte de la energía
-import { parcialesDe, rmsDe } from './ondas.js'
-import { todasLasVoces } from './capas.js'
+import { parcialesDe } from './ondas.js'
+import { armonicosVoz, posturas, todasLasVoces } from './capas.js'
 import { nombre, notaDesdeMidi } from './notas.js'
 
 export const TIPOS_FILTRO = { bajos: 'Pasa-bajos', altos: 'Pasa-altos', banda: 'Pasa-banda', hueco: 'Rechaza-banda' }
@@ -68,10 +68,9 @@ export const enDb = (x) => 20 * Math.log10(Math.max(1e-6, x))
 function espectro(onda, hz) {
   const voces = onda.capas ? todasLasVoces(onda).filter((v) => v.nivel) : [{ ...onda, nivel: 1, semis: 0, cents: 0 }]
   return voces.flatMap((v) => {
-    const a = parcialesDe(v, 128)
-    const r = rmsDe(a) || 1
+    const { sen, cos } = armonicosVoz(v)
     const base = hz * 2 ** ((v.semis + v.cents / 100) / 12)
-    return a.map((x, i) => ({ f: base * (i + 1), a: (x / r) * v.nivel })).filter((x) => x.f < SR / 2)
+    return Array.from(sen, (x, i) => ({ f: base * (i + 1), a: Math.hypot(x, cos[i]) * v.nivel })).filter((x) => x.f < SR / 2)
   })
 }
 
@@ -86,6 +85,10 @@ export function queda(onda, hz) {
 }
 /** El volumen a la salida del filtro: igualado, o tal cual pero con tope (la resonancia puede lastimar). */
 export function nivelSalida(onda, hz) {
+  // Con wavetables (Sintetizador): el que aguanta en todo su viaje.
+  return Math.min(...posturas(onda, true).map((o) => nivelEn(o, hz)))
+}
+function nivelEn(onda, hz) {
   const q = queda(onda, hz)
   return onda.filtro.igual ? Math.min(TOPE_IGUAL, Number(onda.filtro.igual) / Math.max(q, 1e-3)) : Math.min(1, (onda.tope ? TOPE_SINTE : TOPE) / q)
 }

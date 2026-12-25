@@ -3,11 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { soloCanales } from '../audio/canales.js'
 import { quitarCadenas, textoHz } from '../audio/efectos.js'
 import { latenciaAudio, startAudio, tiempoAudio } from '../audio/engine.js'
+import { faseLfo } from '../audio/lfo.js'
 import { ajustarOndas, notaSostenida } from '../audio/ondas.js'
 import { IconoPlay } from '../components/BotonSonido.jsx'
-import DibujoEnvolvente from '../components/DibujoEnvolvente.jsx'
+import DibujoEnvolvente, { redondaTabla } from '../components/DibujoEnvolvente.jsx'
 import DibujoFiltro from '../components/DibujoFiltro.jsx'
 import DibujoLfo, { FormaLfo, destinoDe } from '../components/DibujoLfo.jsx'
+import DibujoTabla from '../components/DibujoTabla.jsx'
 import Perilla from '../components/Perilla.jsx'
 import { BotonTempo } from '../components/exercises/LfoEjercicio.jsx'
 import { useBucleOnda } from '../components/useBucleOnda.js'
@@ -17,11 +19,13 @@ import { guardarSinte, leerSinte } from '../progress/sinte.js'
 import { CUANTAS } from '../theory/capas.js'
 import { PARTES, dePerilla, enPerilla, textoEnv } from '../theory/envolvente.js'
 import { RANGO_CORTE } from '../theory/filtro.js'
-import { CANTIDAD, DESTINOS_LFO, FORMAS_LFO, RANGO_HZ, aTempo, entraDePerilla, entraEnPerilla, perillaHz, prendido, textoEntra } from '../theory/lfo.js'
+import { CANTIDAD, DESTINOS_LFO, FORMAS_LFO, RANGO_HZ, aTempo, entraDePerilla, entraEnPerilla, perillaHz, textoEntra } from '../theory/lfo.js'
+import { TABLAS } from '../theory/hojas.js'
 import { RANGO_CANT, llegaA, redondaCant, textoCant } from '../theory/mueve.js'
 import { FORMAS_ONDA, NOMBRES_ONDA, dibujoOnda } from '../theory/ondas.js'
 import { nombre } from '../theory/notas.js'
-import { APAGADA, CON_LFO, CON_MUEVE, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, SEPARA_MAX, SONIDOS, TIEMPO_SINTE, armonicosSuma, fraseSinte, ondaSinte, sumaOndas } from '../theory/sinte.js'
+import { APAGADA, CON_LFO, CON_MUEVE, CON_TABLA, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, POS_FORMA, SEPARA_MAX, SONIDOS, TIEMPO_SINTE, VOCES_TABLA, armonicosSuma, conVueltas, esTabla, fraseSinte, ondaSinte, primeraTabla, sumaOndas } from '../theory/sinte.js'
+import { posEn } from '../theory/tabla.js'
 import Hoja from '../ui/Hoja.jsx'
 import { claro, tinta } from '../ui/color.js'
 import { itemLista, lista } from '../ui/movimiento.js'
@@ -49,6 +53,7 @@ const caminoDe = (y, ancho, alto, m = 4) => y.map((v, i) => `${i ? 'L' : 'M'}${(
  * sonido de ahora y los guardados se quedan en el dispositivo (progress/sinte.js).
  * Con la P3.5 (https://claude.ai/artifact/HJX7nup1YbHfMRvMG9FHdm), la pestaña Envolvente mueve también el filtro.
  * Con la P3.6 (https://claude.ai/artifact/EqW5wwjWRoSnSaN8EhXfuK), una cuarta pestaña: el LFO.
+ * Con la P3.7 (https://claude.ai/artifact/XK2fZndUGUpEKwv4dDHFYt), cada onda puede ser una tabla; la envolvente y el LFO pasan sus hojas.
  */
 export default function Sintetizador() {
   const [{ actual: s, mios }, setDatos] = useState(leerSinte)
@@ -57,6 +62,7 @@ export default function Sintetizador() {
   const { admin } = useOpciones()
   const conMueve = admin || Boolean(lecciones?.['13.5']?.completada)
   const conLfo = admin || Boolean(lecciones?.['13.6']?.completada)
+  const conTabla = admin || Boolean(lecciones?.['13.7']?.completada)
   const [va, setVa] = useState(() => destinoDe(s.lfo)) // a dónde va el LFO que se ve
   const [mira, setMira] = useState('volumen') // qué envolvente se ve
   const [cual, setCual] = useState(0) // la onda que se mueve
@@ -88,14 +94,23 @@ export default function Sintetizador() {
     setDatos((d) => ({ ...d, actual: nuevo }))
     ajustarOndas(ondaSinte(nuevo))
     // Con el LFO, la melodía toca notas largas: al prenderlo o apagarlo cambia la frase.
-    const otraFrase = nuevo.frase === 'melodia' && prendido(nuevo.lfo) !== prendido(s.lfo)
+    const otraFrase = nuevo.frase === 'melodia' && conVueltas(nuevo) !== conVueltas(s)
     if ((n.frase || n.octava !== undefined || n.id || otraFrase) && bucle.sonando) {
       bucle.alternar()
       bucle.empezar(ondaSinte(nuevo))
     }
   }
   const mover = (n) => cambiar({ mueve: { ...s.mueve, ...n } })
-  const enFiltro = conMueve && mira === 'filtro'
+  /** Qué se ve en Envolvente: volumen, filtro o tabla. */
+  const vista = (mira === 'filtro' && conMueve) || (mira === 'tabla' && conTabla) ? mira : 'volumen'
+  /** La tabla que dibujan la envolvente y el LFO: la de la onda elegida o, si no lleva, la primera. */
+  const queTabla = esTabla(s.capas[cual]) ? cual : primeraTabla(s.capas)
+  const tabla = queTabla < 0 ? null : { hojas: s.capas[queTabla].tabla, pos: s.capas[queTabla].pos }
+  const pasar = (n) => cambiar({ pasa: { ...s.pasa, ...n } })
+  /** La onda `i` se vuelve la tabla Básica, parada en la forma que tenía: suena igual y ya se puede mover. */
+  const ponerTabla = (i) => cambiar({ capas: s.capas.map((c, j) => (j === i ? enTabla(c) : c)) })
+  const prendida = Math.max(0, s.capas.findIndex((c) => c.nivel >= APAGADA))
+  const sinTabla = <SinTabla onda={prendida + 1} onPoner={() => ponerTabla(prendida)} />
   const elegir = (x) => {
     cambiar(x)
     setCual(0)
@@ -123,7 +138,7 @@ export default function Sintetizador() {
       </motion.header>
 
       <motion.div variants={itemLista}>
-        <Sonidos mios={mios} fuera={[...(conMueve ? [] : CON_MUEVE), ...(conLfo ? [] : CON_LFO)]} elegido={s.id} onElegir={elegir} />
+        <Sonidos mios={mios} fuera={[...(conMueve ? [] : CON_MUEVE), ...(conLfo ? [] : CON_LFO), ...(conTabla ? [] : CON_TABLA)]} elegido={s.id} onElegir={elegir} />
       </motion.div>
 
       <motion.div variants={itemLista} className="flex gap-1 rounded-2xl bg-zinc-100 p-1" role="tablist" aria-label="Partes del sonido">
@@ -142,27 +157,42 @@ export default function Sintetizador() {
       </motion.div>
 
       <motion.section variants={itemLista} className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-3" data-panel={pestana}>
-        {pestana === 'onda' && <PanelOnda capas={s.capas} cual={cual} setCual={setCual} onCapas={(capas) => cambiar({ capas })} />}
+        {pestana === 'onda' && <PanelOnda s={s} conTabla={conTabla} vivo={vivo} cual={cual} setCual={setCual} onCapas={(capas) => cambiar({ capas })} />}
         {pestana === 'filtro' && <PanelFiltro s={s} vivo={vivo} onFiltro={(f) => cambiar({ filtro: { ...s.filtro, ...f } })} />}
-        {pestana === 'lfo' && <PanelLfo s={s} va={va} setVa={setVa} vivo={vivo} onLfo={(n) => cambiar({ lfo: { ...s.lfo, ...n } })} />}
-        {pestana === 'env' && conMueve && (
+        {pestana === 'lfo' && <PanelLfo s={s} conTabla={conTabla} tabla={tabla} sinTabla={sinTabla} va={va} setVa={setVa} vivo={vivo} onLfo={(n) => cambiar({ lfo: { ...s.lfo, ...n } })} />}
+        {pestana === 'env' && (conMueve || conTabla) && (
           <div className="flex items-center gap-2">
-            <div className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label="Qué mueve la envolvente">
+            <div className="flex min-w-0 flex-1 gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label="Qué mueve la envolvente">
               {[
                 ['volumen', 'Volumen'],
-                ['filtro', 'Filtro'],
+                ...(conMueve ? [['filtro', 'Filtro']] : []),
+                ...(conTabla ? [['tabla', 'Tabla']] : []),
               ].map(([id, texto]) => (
-                <Pulsable key={id} data-mira={id} aria-pressed={mira === id} onClick={() => setMira(id)} className={`min-h-11 rounded-xl text-base font-semibold ${mira === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>
+                <Pulsable key={id} data-mira={id} aria-pressed={vista === id} onClick={() => setMira(id)} className={`min-h-11 flex-auto rounded-xl px-1 text-base font-semibold ${vista === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>
                   {texto}
                 </Pulsable>
               ))}
             </div>
-            {mira === 'filtro' && (
+            {vista === 'filtro' && (
               <Perilla id="cant" etiqueta="Cantidad" color={ACENTO} centro paso={0.02} valor={0.5 + s.mueve.cant / (2 * RANGO_CANT)} texto={textoCant(s.mueve.cant)} onCambio={(p) => mover({ cant: redondaCant((p - 0.5) * 2 * RANGO_CANT) })} />
+            )}
+            {vista === 'tabla' && tabla && (
+              <Perilla id="cant" etiqueta="Cantidad" color={ACENTO} centro paso={0.02} valor={CANTIDAD.tabla.en(s.pasa.cant)} texto={CANTIDAD.tabla.texto(s.pasa.cant)} onCambio={(p) => pasar({ cant: redondaTabla(CANTIDAD.tabla.de(p)) })} />
             )}
           </div>
         )}
-        {pestana === 'env' && enFiltro && (
+        {pestana === 'env' && vista === 'tabla' && !tabla && sinTabla}
+        {pestana === 'env' && vista === 'tabla' && tabla && (
+          <>
+            <DibujoEnvolvente env={s.pasa} tabla={tabla} vol={s.env} partes={['a', 'd', 's', 'r', 'cant']} color={ACENTO} vivo={vivo} onEnv={pasar} />
+            <Perillas>
+              {Object.entries(PARTES).map(([k, texto]) => (
+                <Perilla key={k} id={`tabla-${k}`} etiqueta={texto} color={ACENTO} paso={0.01} valor={enPerilla(k, s.pasa[k])} texto={textoEnv(k, s.pasa[k])} onCambio={(p) => pasar({ [k]: dePerilla(k, p) })} />
+              ))}
+            </Perillas>
+          </>
+        )}
+        {pestana === 'env' && vista === 'filtro' && (
           <>
             <DibujoEnvolvente env={s.mueve} corte={s.filtro.corte} vol={s.env} partes={['a', 'd', 's', 'r', 'cant']} color={ACENTO} vivo={vivo} onEnv={mover} />
             <Perillas>
@@ -172,7 +202,7 @@ export default function Sintetizador() {
             </Perillas>
           </>
         )}
-        {pestana === 'env' && !enFiltro && (
+        {pestana === 'env' && vista === 'volumen' && (
           <>
             <DibujoEnvolvente env={s.env} partes={['a', 'd', 's', 'r']} color={ACENTO} vivo={vivo} onEnv={(n) => cambiar({ env: { ...s.env, ...n } })} />
             <Perillas>
@@ -269,37 +299,98 @@ function Sonidos({ mios, fuera, elegido, onElegir }) {
   )
 }
 
-function PanelOnda({ capas, cual, setCual, onCapas }) {
+const enTabla = (c) => ({ ...c, tabla: 'basica', pos: POS_FORMA[c.forma], voces: Math.min(c.voces, VOCES_TABLA.at(-1)) })
+
+/** Todavía no hay hojas que pasar: un botón pone la tabla. */
+function SinTabla({ onda, onPoner }) {
+  return (
+    <Pulsable onClick={onPoner} data-poner-tabla className="grid min-h-40 place-items-center rounded-2xl border-2 border-dashed border-zinc-300 px-4 text-lg font-semibold text-zinc-800">
+      <span>
+        <span aria-hidden>+ </span>Tabla en la Onda {onda}
+      </span>
+    </Pulsable>
+  )
+}
+
+function PanelOnda({ s, conTabla, vivo, cual, setCual, onCapas }) {
+  const { capas, pasa, lfo } = s
   const c = capas[cual]
+  const voces = c.tabla ? VOCES_TABLA : CUANTAS
+  const llega = Math.max(0, Math.min(1, c.pos + pasa.cant + lfo.tabla))
+  /** Dónde va la tabla en la nota que se oye. */
+  const vaEn = () => {
+    const n = vivo()
+    return n ? posEn({ tabla: { pos: c.pos, mueve: pasa }, lfo }, n.x, n.dura, faseLfo(lfo, n.desde)) : null
+  }
   const poner = (n) => onCapas(capas.map((x, i) => (i === cual ? { ...x, ...n } : x)))
   const suma = useMemo(() => caminoDe(sumaOndas(capas), 300, 84, 10), [capas])
   return (
     <>
-      <svg viewBox="0 0 300 84" className="h-auto w-full rounded-xl bg-zinc-50" role="img" aria-label="La suma de tus ondas" data-suma>
-        <path d={suma} fill="none" strokeWidth="3" strokeLinejoin="round" style={{ stroke: tinta(ACENTO) }} />
-      </svg>
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Ondas">
-        {capas.map((x, i) => {
-          const prendida = x.nivel >= APAGADA
-          return (
-            <Pulsable
-              key={i}
-              data-capa={i}
-              aria-pressed={cual === i}
-              onClick={() => {
-                setCual(i)
-                // Tocar una apagada la prende.
-                if (!prendida) onCapas(capas.map((y, j) => (j === i ? { ...y, nivel: 0.6 } : y)))
-              }}
-              className={`min-h-11 rounded-2xl border-2 text-base font-semibold ${cual === i ? 'border-zinc-900 bg-zinc-100 text-zinc-900' : prendida ? 'border-zinc-200 bg-white text-zinc-700' : 'border-dashed border-zinc-300 text-zinc-500'}`}
-            >
-              {prendida ? '' : '+ '}Onda {i + 1}
-            </Pulsable>
-          )
-        })}
+      {c.tabla ? (
+        <DibujoTabla tabla={{ hojas: c.tabla }} pos={c.pos} onPos={(pos) => poner({ pos })} viaje={Math.abs(llega - c.pos) > 0.02 ? { de: c.pos, a: llega } : null} vivo={vaEn} baja color={ACENTO} />
+      ) : (
+        <svg viewBox="0 0 300 84" className="h-auto w-full rounded-xl bg-zinc-50" role="img" aria-label="La suma de tus ondas" data-suma>
+          <path d={suma} fill="none" strokeWidth="3" strokeLinejoin="round" style={{ stroke: tinta(ACENTO) }} />
+        </svg>
+      )}
+      <div className="flex gap-2">
+        <div className={`grid grid-cols-3 gap-2 ${conTabla ? 'w-36 shrink-0' : 'flex-1'}`} role="group" aria-label="Ondas">
+          {capas.map((x, i) => {
+            const prendida = x.nivel >= APAGADA
+            return (
+              <Pulsable
+                key={i}
+                data-capa={i}
+                aria-label={`${prendida ? '' : 'Prender '}Onda ${i + 1}`}
+                aria-pressed={cual === i}
+                onClick={() => {
+                  setCual(i)
+                  // Tocar una apagada la prende.
+                  if (!prendida) onCapas(capas.map((y, j) => (j === i ? { ...y, nivel: 0.6 } : y)))
+                }}
+                className={`min-h-11 rounded-2xl border-2 text-base font-semibold ${cual === i ? 'border-zinc-900 bg-zinc-100 text-zinc-900' : prendida ? 'border-zinc-200 bg-white text-zinc-700' : 'border-dashed border-zinc-300 text-zinc-500'}`}
+              >
+                {prendida ? '' : conTabla ? '+' : '+ '}
+                {conTabla ? '' : 'Onda '}
+                {i + 1}
+              </Pulsable>
+            )
+          })}
+        </div>
+        {conTabla && (
+          <div className="flex min-w-0 flex-1 gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label={`Qué es la Onda ${cual + 1}`}>
+            {[
+              [false, 'Una onda'],
+              [true, 'Tabla'],
+            ].map(([es, texto]) => (
+              <Pulsable
+                key={texto}
+                data-modo-onda={es ? 'tabla' : 'onda'}
+                aria-pressed={Boolean(c.tabla) === es}
+                onClick={() => Boolean(c.tabla) !== es && poner(es ? enTabla(c) : { tabla: null })}
+                className={`min-h-11 flex-auto whitespace-nowrap rounded-xl px-1 text-base font-semibold ${Boolean(c.tabla) === es ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}
+              >
+                {texto}
+              </Pulsable>
+            ))}
+          </div>
+        )}
       </div>
-      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Forma">
-        {FORMAS_ONDA.map((f) => (
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label={c.tabla ? 'Tabla' : 'Forma'}>
+        {c.tabla &&
+          Object.entries(TABLAS).map(([id, [texto]]) => (
+            <Pulsable
+              key={id}
+              data-tabla={id}
+              aria-pressed={c.tabla === id}
+              onClick={() => poner({ tabla: id })}
+              className={`min-h-12 rounded-2xl border-2 text-base font-semibold ${c.tabla === id ? '' : 'border-zinc-200 bg-white text-zinc-700'}`}
+              style={c.tabla === id ? { borderColor: tinta(ACENTO), background: claro(ACENTO), color: tinta(ACENTO) } : undefined}
+            >
+              {texto}
+            </Pulsable>
+          ))}
+        {!c.tabla && FORMAS_ONDA.map((f) => (
           <Pulsable
             key={f}
             data-forma={f}
@@ -318,7 +409,7 @@ function PanelOnda({ capas, cual, setCual, onCapas }) {
       <Perillas>
         <Perilla id="nivel" etiqueta="Volumen" color={ACENTO} valor={c.nivel} onCambio={(nivel) => poner({ nivel })} />
         <Perilla id="octava" etiqueta="Octava" color={ACENTO} paso={0.25} valor={(c.octava + 2) / 4} texto={c.octava > 0 ? `+${c.octava}` : `${c.octava}`.replace('-', '−')} onCambio={(p) => poner({ octava: OCTAVAS_CAPA[Math.round(p * 4)] })} />
-        <Perilla id="voces" etiqueta="Voces" color={ACENTO} paso={0.25} valor={CUANTAS.indexOf(c.voces) / 4} texto={`${c.voces}`} onCambio={(p) => poner({ voces: CUANTAS[Math.round(p * 4)] })} />
+        <Perilla id="voces" etiqueta="Voces" color={ACENTO} paso={1 / (voces.length - 1)} valor={voces.indexOf(c.voces) / (voces.length - 1)} texto={`${c.voces}`} onCambio={(p) => poner({ voces: voces[Math.round(p * (voces.length - 1))] })} />
         <Perilla id="sep" etiqueta="Separar" color={ACENTO} paso={0.05} valor={c.sep / SEPARA_MAX} texto={c.voces === 1 ? '—' : `${Math.round(c.sep)} cents`} onCambio={(p) => poner({ sep: p * SEPARA_MAX })} />
       </Perillas>
     </>
@@ -359,7 +450,7 @@ function PanelFiltro({ s, vivo, onFiltro }) {
 }
 
 /** El LFO: a dónde va (cada destino con su cantidad), su dibujo de un compás, su forma y sus perillas. */
-function PanelLfo({ s, va, setVa, vivo, onLfo }) {
+function PanelLfo({ s, conTabla, tabla, sinTabla, va, setVa, vivo, onLfo }) {
   const { lfo, filtro } = s
   const T = TIEMPO_SINTE
   const velocidad = perillaHz(lfo, T)
@@ -367,8 +458,8 @@ function PanelLfo({ s, va, setVa, vivo, onLfo }) {
   const rapido = (hz) => Math.max(RANGO_HZ[0], Math.min(RANGO_HZ[1], lfo.aTempo ? aTempo(hz, T) : hz))
   return (
     <>
-      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label="Qué mueve el LFO">
-        {Object.entries(DESTINOS_LFO).map(([id, nombreDe]) => (
+      <div className={`grid gap-1 rounded-2xl bg-zinc-100 p-1 ${conTabla ? 'grid-cols-4' : 'grid-cols-3'}`} role="group" aria-label="Qué mueve el LFO">
+        {Object.entries(DESTINOS_LFO).filter(([id]) => id !== 'tabla' || conTabla).map(([id, nombreDe]) => (
           <Pulsable key={id} data-destino-lfo={id} aria-pressed={va === id} onClick={() => setVa(id)} className={`flex min-h-11 flex-col items-center justify-center rounded-xl text-base font-semibold leading-tight ${va === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>
             {nombreDe}
             <span className="font-dato text-xs font-medium" style={lfo[id] ? { color: tinta(ACENTO) } : undefined}>
@@ -377,7 +468,11 @@ function PanelLfo({ s, va, setVa, vivo, onLfo }) {
           </Pulsable>
         ))}
       </div>
-      <DibujoLfo lfo={lfo} destino={va} corte={filtro.corte} tiempo={T} color={ACENTO} baja vivo={vivo} onCresta={({ hz, cant }) => onLfo({ hz: rapido(hz), [va]: cant })} />
+      {va === 'tabla' && !tabla ? (
+        sinTabla
+      ) : (
+        <DibujoLfo lfo={lfo} destino={va} corte={filtro.corte} tabla={tabla} tiempo={T} color={ACENTO} baja vivo={vivo} onCresta={({ hz, cant }) => onLfo({ hz: rapido(hz), [va]: cant })} />
+      )}
       <div className="grid grid-cols-4 gap-2" role="group" aria-label="Forma del LFO">
         {FORMAS_LFO.map((f) => (
           <Pulsable
@@ -395,7 +490,7 @@ function PanelLfo({ s, va, setVa, vivo, onLfo }) {
       </div>
       <Perillas>
         <Perilla id="hz" etiqueta="Velocidad" color={ACENTO} paso={velocidad.paso} valor={velocidad.valor} texto={velocidad.texto} onCambio={(p) => onLfo({ hz: velocidad.de(p) })} />
-        <Perilla id="cuanto" etiqueta="Cantidad" color={ACENTO} centro={va === 'filtro'} paso={0.01} valor={en(lfo[va])} texto={texto(lfo[va])} onCambio={(p) => onLfo({ [va]: de(p) })} />
+        <Perilla id="cuanto" etiqueta="Cantidad" color={ACENTO} centro={va === 'filtro' || va === 'tabla'} paso={0.01} valor={en(lfo[va])} texto={texto(lfo[va])} onCambio={(p) => onLfo({ [va]: de(p) })} />
         <Perilla id="entra" etiqueta="Entrada" color={ACENTO} paso={0.01} valor={entraEnPerilla(lfo.entra)} texto={textoEntra(lfo.entra)} onCambio={(p) => onLfo({ entra: entraDePerilla(p) })} />
         <div className="grid grid-cols-2 gap-1.5">
           <BotonTempo puesto={lfo.aTempo} onClick={() => onLfo(lfo.aTempo ? { aTempo: false } : { aTempo: true, hz: aTempo(lfo.hz, T) })} />
