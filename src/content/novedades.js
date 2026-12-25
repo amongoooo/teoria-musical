@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-sinte-fm',
+    fecha: '25 dic 2026',
+    titulo: 'FM en tu Sintetizador',
+    cosas: [
+      {
+        texto: 'Cada onda del **Sintetizador** puede ser una pareja de **FM**: un solo punto mueve su proporción y su cantidad. Trae cuatro sonidos nuevos: **Piano eléctrico**, **Campana**, **Metal** y **Bajo FM**. Se abre con la P3.8.',
+        donde: { etiqueta: 'Abrir Herramientas', href: '#/herramientas' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-fm',
     fecha: '25 dic 2026',
     titulo: 'Campanas y pianos con dos ondas',

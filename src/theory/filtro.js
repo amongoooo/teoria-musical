@@ -9,7 +9,7 @@
 //  - igual: suena con la misma energía que sin filtro (en las preguntas: que no se adivine por el volumen);
 //    un número = esa parte de la energía
 import { parcialesDe } from './ondas.js'
-import { armonicosVoz, posturas, todasLasVoces } from './capas.js'
+import { barrasVoz, posturas, todasLasVoces } from './capas.js'
 import { nombre, notaDesdeMidi } from './notas.js'
 
 export const TIPOS_FILTRO = { bajos: 'Pasa-bajos', altos: 'Pasa-altos', banda: 'Pasa-banda', hueco: 'Rechaza-banda' }
@@ -68,9 +68,8 @@ export const enDb = (x) => 20 * Math.log10(Math.max(1e-6, x))
 function espectro(onda, hz) {
   const voces = onda.capas ? todasLasVoces(onda).filter((v) => v.nivel) : [{ ...onda, nivel: 1, semis: 0, cents: 0 }]
   return voces.flatMap((v) => {
-    const { sen, cos } = armonicosVoz(v)
     const base = hz * 2 ** ((v.semis + v.cents / 100) / 12)
-    return Array.from(sen, (x, i) => ({ f: base * (i + 1), a: Math.hypot(x, cos[i]) * v.nivel })).filter((x) => x.f < SR / 2)
+    return barrasVoz(v).map(([f, sen, cos]) => ({ f: base * f, a: Math.hypot(sen, cos) * v.nivel })).filter((x) => x.f < SR / 2)
   })
 }
 

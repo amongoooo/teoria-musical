@@ -20,7 +20,7 @@ import { CAIDA } from '../theory/envolvente.js'
 import { frecuencia } from '../theory/notas.js'
 import { canal } from './canales.js'
 import { entrar, irse, recorrer } from './envolvente.js'
-import { crearFm } from './fm.js'
+import { crearCapasFm, crearFm } from './fm.js'
 import { crearFiltro, mismoFiltro } from './filtro.js'
 import { programar } from './engine.js'
 import { crearLfo } from './lfo.js'
@@ -83,20 +83,22 @@ function ruido(forma) {
 }
 
 /** Qué capas son: si no cambia, basta con mover sus perillas. Al juntarse del todo (0 cents) se vuelven a acomodar. */
-const estructura = (v) => v.capas.map((c) => [c.tabla ? `tabla ${c.tabla.hojas}` : c.forma, c.ancho, c.voces ?? 1, !c.cents, !c.lado].join()).join('|') + Boolean(v.crudo)
+const estructura = (v) => v.capas.map((c) => [c.tabla ? `tabla ${c.tabla.hojas}` : c.fm ? `fm ${c.octava}` : c.forma, c.ancho, c.voces ?? 1, !c.cents, !c.lado].join()).join('|') + Boolean(v.crudo)
 
 /**
- * Varios osciladores hacia `destino`: { nodos, detunes, tablas, ajustar(v), nota(hz) }. Cada voz arranca en su punto de la vuelta.
- * `tablas` = las capas que son una wavetable (audio/tabla.js).
+ * Varios osciladores hacia `destino`: { nodos, detunes, tablas, fm, ajustar(v), nota(hz) }. Cada voz arranca en su punto de la vuelta.
+ * `tablas` = las capas que son una wavetable (audio/tabla.js); `fm`, las que son una pareja (audio/fm.js).
  */
 function conjunto(v, hz, destino, t) {
   const ctx = Tone.getContext()
   let actual = hz
   const lista = todasLasVoces(v)
   const tablas = v.capas.map((c, i) => (c.tabla ? crearTabla(c, hz, destino, t, lista.filter((x) => x.capa === i)) : null))
+  const fm = crearCapasFm(v.capas, (i) => lista.filter((x) => x.capa === i), hz, destino, t)
   const deTabla = tablas.map((x) => x?.voces.values())
   const voces = lista.map((x) => {
     if (x.tabla) return deTabla[x.capa].next().value
+    if (x.fm) return null // la suya ya suena
     const nodo = ctx.createOscillator()
     nodo.setPeriodicWave(periodica({ forma: x.forma, ancho: x.ancho }))
     const g = ctx.createGain()
@@ -117,19 +119,24 @@ function conjunto(v, hz, destino, t) {
     nodo.start(t + x.fase / f)
     return { osc: [nodo], gs: [g], pan, semis: x.semis }
   })
-  const mover = () => voces.forEach((x) => x.osc.forEach((o) => o.frequency.setTargetAtTime(actual * 2 ** (x.semis / 12), Tone.immediate(), 0.008)))
+  const simples = voces.filter(Boolean)
+  const mover = () => simples.forEach((x) => x.osc.forEach((o) => o.frequency.setTargetAtTime(actual * 2 ** (x.semis / 12), Tone.immediate(), 0.008)))
   return {
-    nodos: [...tablas.flatMap((x) => x?.nodos.filter((n) => !n.detune) ?? []), ...voces.flatMap((x) => x.osc)],
-    detunes: voces.flatMap((x) => x.osc.map((o) => o.detune)),
+    nodos: [...tablas.flatMap((x) => x?.nodos.filter((n) => !n.detune) ?? []), ...(fm?.nodos ?? []), ...simples.flatMap((x) => x.osc)],
+    detunes: [...(fm?.detunes ?? []), ...simples.flatMap((x) => x.osc.map((o) => o.detune))],
+    fm,
     tablas: tablas.filter(Boolean),
     ajustar(otra) {
-      todasLasVoces(otra).forEach((x, i) => {
+      const nuevas = todasLasVoces(otra)
+      nuevas.forEach((x, i) => {
         const y = voces[i]
+        if (!y) return
         y.semis = x.semis
         y.osc.forEach((o) => o.detune.setTargetAtTime(x.cents, Tone.immediate(), 0.008))
         y.gs.forEach((g) => g.gain.setTargetAtTime(x.nivel * (y.pan ? Math.SQRT2 : 1), Tone.immediate(), 0.015))
       })
       tablas.forEach((x, i) => x?.ajustar(otra.capas[i]))
+      fm?.ajustar(otra.capas, (i) => nuevas.filter((x) => x.capa === i))
       mover()
     },
     nota(h) {
@@ -181,7 +188,7 @@ function voz(v, n, t, tope) {
     x.tablas = [tabla]
   } else if (v.capas) {
     x.capas = conjunto(v, hz, late ?? g, t)
-    ;({ nodos: x.nodos, detunes, tablas: x.tablas } = x.capas)
+    ;({ nodos: x.nodos, detunes, tablas: x.tablas, fm: x.fm } = x.capas)
   }
   else {
     const f = fuente(v, hz)
@@ -271,7 +278,7 @@ export function ajustarOndas(v) {
     if (x.callada || !x.onda.env) continue
     if (x.filtro && mismoFiltro(v.filtro, x.onda.filtro)) x.filtro.ajustar({ ...v, env: x.onda.env })
     x.lfo?.ajustar(v.lfo)
-    if (v.fm) x.fm?.ajustar(v)
+    if (v.fm && x.onda.fm) x.fm.ajustar(v)
     if (v.tabla && x.onda.tabla) x.tablas[0].ajustar(v)
     if (x.capas && v.capas && estructura(v) === estructura(x.onda)) x.capas.ajustar(v)
   }

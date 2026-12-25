@@ -6,9 +6,11 @@
 //  - voces: copias (unísono) · sep: cents entre la más grave y la más aguda · lado: 0 = al centro, 1 = abiertas a los lados
 //  - tabla: { hojas, pos, mueve, va }: la capa es una wavetable (P3.7, theory/hojas.js) en vez de una forma; `va` = [de, a], lo que
 //    la envolvente y el LFO le suman a su posición
+//  - fm: { r, cant, mueve, va }: la capa es una pareja de FM (P3.8, theory/parejas.js); `va` = lo que su envolvente le suma a la cantidad
 //  - nivel negativo = la onda volteada · crudo: sin igualar el volumen (solo para enseñar qué pasa al sumar dos iguales)
 // Sin `crudo`, todo suena con la misma energía que una onda sola.
 import { entre, parcialesEn } from './hojas.js'
+import { energiaFm, lineasFm } from './parejas.js'
 import { enCosenos, parcialesDe, rmsDe } from './ondas.js'
 
 /** Los lugares de las voces (−1…1). No van parejos: si lo fueran, todas latirían juntas. */
@@ -29,6 +31,7 @@ export function vocesDe(capa) {
   return LUGARES[voces].map((l, i) => ({
     forma: capa.forma ?? 'sierra',
     ...(capa.tabla ? { tabla: capa.tabla } : {}),
+    ...(capa.fm ? { fm: capa.fm } : {}),
     ancho: capa.ancho,
     semis: octava * 12 + semis,
     cents: cents + (una ? 0 : (l * sep) / 2),
@@ -43,23 +46,35 @@ export function vocesDe(capa) {
 export function todasLasVoces(v) {
   const lista = v.capas.flatMap((c, capa) => vocesDe(c).map((x) => ({ ...x, capa })))
   if (v.crudo) return lista
-  const suma = conTablas(v) ? energiaMayor(v.capas) : energia(lista)
+  const suma = cambia(v) ? energiaMayor(v.capas) : energia(lista)
   // `tope` (Sintetizador, P3.4): bajarle a una onda se oye; sumar no pasa de lo que suena una sola.
   const e = v.tope ? Math.max(1, suma) : suma
   return lista.map((x) => ({ ...x, nivel: e < 1e-6 ? 0 : x.nivel / Math.sqrt(e) }))
 }
 
-// --- Con wavetables: lo que suena cambia con la posición ---
-const conTablas = (v) => Boolean(v.capas?.some((c) => c.tabla))
+// --- Con wavetables y FM: lo que suena cambia con la posición y la cantidad ---
+const cambia = (v) => Boolean(v.capas?.some((c) => c.tabla || c.fm))
 /** Cuántas paradas de su viaje se miran. */
 const PARADAS = 7
-/** La onda parada en cada punto de su viaje: [onda] si no lleva tablas. `una`: sin las copias del unísono (no cambian el timbre). */
+/** La onda parada en cada punto de su viaje: [onda] si no lleva tablas ni FM. `una`: sin las copias del unísono (no cambian el timbre). */
 export function posturas(v, una = false) {
-  if (!conTablas(v)) return [v]
-  const viajes = v.capas.map((c) => c.tabla?.va ?? [0, 0])
-  const [de, a] = [Math.min(...viajes.map((x) => x[0])), Math.max(...viajes.map((x) => x[1]))]
-  const lista = a - de < 0.01 ? [0] : Array.from({ length: PARADAS }, (_, i) => de + ((a - de) * i) / (PARADAS - 1))
-  return lista.map((o) => ({ ...v, capas: v.capas.map((c) => ({ ...c, ...(una ? { voces: 1, sep: 0 } : {}), ...(c.tabla ? { tabla: { hojas: c.tabla.hojas, pos: entre(c.tabla.pos + o) } } : {}) })) }))
+  if (!cambia(v)) return [v]
+  const orillas = (que) => {
+    const viajes = v.capas.map((c) => c[que]?.va ?? [0, 0])
+    return [Math.min(...viajes.map((x) => x[0])), Math.max(...viajes.map((x) => x[1]))]
+  }
+  const [hojas, cantidad] = [orillas('tabla'), orillas('fm')]
+  const quieta = [hojas, cantidad].every(([de, a]) => a - de < 0.01)
+  const en = ([de, a], p) => de + (a - de) * p
+  return Array.from({ length: quieta ? 1 : PARADAS }, (_, i) => (quieta ? 0 : i / (PARADAS - 1))).map((p) => ({
+    ...v,
+    capas: v.capas.map((c) => ({
+      ...c,
+      ...(una ? { voces: 1, sep: 0 } : {}),
+      ...(c.tabla ? { tabla: { hojas: c.tabla.hojas, pos: entre(c.tabla.pos + (quieta ? 0 : en(hojas, p))) } } : {}),
+      ...(c.fm ? { fm: { r: c.fm.r, cant: entre(c.fm.cant + (quieta ? 0 : en(cantidad, p))) } } : {}),
+    })),
+  }))
 }
 const mayores = new Map()
 /** La energía donde más suena: el volumen se queda quieto aunque la tabla se mueva. */
@@ -86,21 +101,30 @@ export function armonicosVoz(x, cuantos = 128) {
   return enCosenos(x) ? { sen: nada, cos: lista } : { sen: lista, cos: nada }
 }
 
+/** Las barras de una voz, con RMS 1: [[veces su nota, seno, coseno]…]. Las de la FM pueden caer en medio de los armónicos. */
+export function barrasVoz(x) {
+  if (x.fm) {
+    const parejo = Math.SQRT2 / energiaFm(x.fm.r, x.fm.cant)
+    return lineasFm(x.fm.r, x.fm.cant).map(([f, a]) => [f, a * parejo, 0])
+  }
+  const { sen, cos } = armonicosVoz(x)
+  return Array.from(sen, (y, i) => [i + 1, y, cos[i]])
+}
+
 /** La energía de la suma (1 = una onda sola). Los armónicos que caen en la misma frecuencia se suman; los demás, aparte. */
 function energia(lista) {
   const suma = new Map()
   for (const x of lista) {
     if (!x.nivel) continue
-    const { sen, cos } = armonicosVoz(x)
     const razon = 2 ** ((x.semis + x.cents / 100) / 12)
-    sen.forEach((y, i) => {
-      if (!y && !cos[i]) return
-      const clave = Math.round((i + 1) * razon * 1e6)
+    for (const [f, sen, cos] of barrasVoz(x)) {
+      if (!sen && !cos) continue
+      const clave = Math.round(f * razon * 1e6)
       const antes = suma.get(clave) ?? [0, 0]
-      antes[0] += y * x.nivel
-      antes[1] += cos[i] * x.nivel
+      antes[0] += sen * x.nivel
+      antes[1] += cos * x.nivel
       suma.set(clave, antes)
-    })
+    }
   }
   let e = 0
   for (const [s, c] of suma.values()) e += (s * s + c * c) / 2
