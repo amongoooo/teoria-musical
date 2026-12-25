@@ -26,6 +26,7 @@ import Perilla from './Perilla.jsx'
  *      'cambio' = paso que acaba de cambiar al pasar de un género a otro (contorno de oro que se apaga solo; P1.2)
  *  - extra: algo más en la barra de arriba (el tempo de la Caja de ritmos)
  *  - api: ref que recibe { empezar, sonando } (para arrancar el bucle desde fuera, p. ej. al elegir un género)
+ *  - enLugar: lo que se ve en vez de los pasos, sin parar el bucle (el escenario de la Caja, P4.1)
  *  - swing (0–1) / onSwing: la PERILLA de Swing (árbol de géneros): retrasa los pasos impares, como la de FL. Con
  *      `swing` numérico se ve la perilla; sin `onSwing`, solo enseña el valor (el del género).
  *  - pinceles: true = el PINCEL de la P1.3 encima de las filas (Golpe · Suave · ×2 · ×3; theory/rack.js → PINCELES):
@@ -34,7 +35,7 @@ import Perilla from './Perilla.jsx'
  *  - bajo808 / saturado808: la línea de 808 de un género (P1.4: reggaetón, phonk) que suena con el bucle; no tiene fila
  *      (el 808 se escribe en el Piano roll, como en FL Studio).
  */
-export default function ChannelRack({ filas, patron, onCambio, fijas = [], mudas = [], onMudas, bpm = 90, color = 'var(--color-produccion)', guia = null, marcas = null, alPaso, extra = null, api = null, swing = null, onSwing, pinceles = false, bajo808 = null, saturado808 = false }) {
+export default function ChannelRack({ filas, patron, onCambio, fijas = [], mudas = [], onMudas, bpm = 90, color = 'var(--color-produccion)', guia = null, marcas = null, alPaso, extra = null, api = null, swing = null, onSwing, pinceles = false, bajo808 = null, saturado808 = false, enLugar = null }) {
   const [sonando, setSonando] = useState(false)
   const [pincel, setPincel] = useState(1)
   const pincelActivo = pinceles ? pincel : 1
@@ -178,9 +179,10 @@ export default function ChannelRack({ filas, patron, onCambio, fijas = [], mudas
         {extra ?? <span className="font-dato text-base font-medium tabular-nums text-zinc-600">{bpm} BPM</span>}
       </div>
 
-      {pinceles && editable && <Pinceles pincel={pincel} onPincel={setPincel} color={color} />}
+      {enLugar}
+      {!enLugar && pinceles && editable && <Pinceles pincel={pincel} onPincel={setPincel} color={color} />}
 
-      <div className="flex flex-col gap-1.5 rounded-3xl border border-zinc-200 bg-white p-2 select-none" onContextMenu={(e) => e.preventDefault()}>
+      <div className={`${enLugar ? 'hidden' : 'flex'} flex-col gap-1.5 rounded-3xl border border-zinc-200 bg-white p-2 select-none`} onContextMenu={(e) => e.preventDefault()}>
         {/* Números de los tiempos: el que suena se marca */}
         <div className="flex items-center gap-2" aria-hidden>
           <span className="w-[4.75rem] shrink-0" />

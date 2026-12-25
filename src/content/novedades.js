@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-caja-mezcla',
+    fecha: '25 dic 2026',
+    titulo: 'Mezcla en la Caja de ritmos',
+    cosas: [
+      {
+        texto: 'Con la P4.1, la Caja trae **Mezcla**: los pasos se cambian por el escenario y le das su lugar a cada sonido mientras suena. Se guarda con tu ritmo; lo que ya tenías suena igual.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-balance',
     fecha: '25 dic 2026',
     titulo: 'Balance y paneo',

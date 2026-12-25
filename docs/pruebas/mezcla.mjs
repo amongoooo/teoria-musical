@@ -2,8 +2,8 @@
 // 375 px en claro y oscuro:
 //  - node: código, catálogo, banco, códigos de los pasos, código de tu camino, `falla` y la práctica;
 //  - audio (Tone.Offline): el balance del beat, el volumen y el lado que suenan = los que se dibujan, sin mezcla todo igual que antes;
-//  - los 16 pasos sin errores ni scroll de lado; S45 en sus cinco usos, y la práctica jugada.
-// Uso: npm run dev -- --port 5199   y   node docs/pruebas/mezcla.mjs [carpeta-de-capturas]   (SOLO=datos,audio  SOLO=claro1…oscuro4)
+//  - los 16 pasos sin errores ni scroll de lado; S45 en sus cinco usos, y la práctica jugada; el escenario en la Caja de ritmos.
+// Uso: npm run dev -- --port 5199   y   node docs/pruebas/mezcla.mjs [carpeta-de-capturas]   (SOLO=datos,audio  SOLO=claro1…oscuro5)
 import { createRequire } from 'node:module'
 import { renderMezcla } from './render-mezcla.mjs'
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -49,6 +49,12 @@ async function datos() {
   comprobar(r, 'ladeada: hacia donde pesa', M.ladeada(M.enSitio({ acordes: [-0.7, 0.45] })) === -1 && M.ladeada(M.enSitio({ hats: [0.75, 0.42] })) === 1)
   const [l, b] = [M.aCanales({ hats: [-1, 0.42] }), M.aCanales({ hats: [-1, 0.42] }, { bocina: true })]
   comprobar(r, 'en una bocina: al centro y 3 dB menos lo que estaba a un lado', l.hats.lado === -1 && b.hats.lado === 0 && Math.abs(l.hats.db - b.hats.db - 3.01) < 0.02 && l.bombo.db === -90)
+
+  // La Caja de ritmos.
+  const c = M.canalesCaja(M.MEZCLA_CAJA)
+  comprobar(r, 'Caja: sin mover nada, todo a su volumen y en medio', Object.values(c).every((x) => x.db === 0 && x.lado === 0) && Object.keys(c).length === 4)
+  comprobar(r, 'Caja: solo lo que suena, con las filas de un canal juntas', JSON.stringify(M.golpesCaja({ kick: [0], clap: [4], snare: [12], hat: [2], tipo: {} }, ['hat'])) === '{"bombo":[0],"caja":[4,12]}')
+  comprobar(r, 'Caja: una mezcla rota se arregla', M.limpiarMezcla(undefined) === null && JSON.stringify(M.limpiarMezcla({ hats: [-1, 0.5], caja: [9, 'x'] })) === JSON.stringify({ ...M.MEZCLA_CAJA, hats: [-1, 0.5] }))
 
   // La práctica.
   const { getModoOido } = await import('../../src/theory/oido.js')
@@ -236,6 +242,42 @@ async function pantallas(tema, parte) {
     await foto('15.1-donde-bien')
     await apretar()
     comprobar(r, 'dónde: la siguiente empieza sin contestar', (await page.locator('[data-ronda]').getAttribute('data-ronda')) === '1' && (await boton().isDisabled()))
+  } else if (parte === 5) {
+    const abrirCaja = async (progreso, caja = null) => {
+      await preparar({ lecciones: progreso, retos: {} })
+      if (caja) await page.evaluate((x) => localStorage.setItem('teoria-musical:caja:v1', JSON.stringify(x)), caja)
+      await page.goto(BASE + '#/caja')
+      await page.reload()
+      await espera(700)
+    }
+    const guardada = () => page.evaluate(() => JSON.parse(localStorage.getItem('teoria-musical:caja:v1')).mezcla)
+    const hechas = { '12.1': { completada: true } }
+    await abrirCaja(hechas)
+    comprobar(r, 'Caja: sin la P4.1 no sale', (await page.locator('[data-ab="mezcla"]').count()) === 0)
+    await abrirCaja({ ...hechas, '15.1': { completada: true } }, { patron: { kick: [0, 7, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] }, bpm: 90, swing: 0 })
+    comprobar(r, 'Caja: lo guardado antes no trae mezcla', (await guardada()) === null)
+    await page.locator('[data-rack-play]').click()
+    await page.locator('[data-ab="mezcla"]').click()
+    await espera(300)
+    const estan = await page.locator('[data-escenario] [data-sonido]').evaluateAll((l) => l.map((e) => e.dataset.sonido).join())
+    comprobar(r, 'Caja: cambia los pasos por el escenario sin parar', estan === 'bombo,caja,hats' && (await page.locator('[data-rack="sonando"]').count()) === 1 && !(await page.locator('[data-paso]').first().isVisible()), estan)
+    await foto('caja-escenario')
+    await llevar('hats', [-0.7, 0.5])
+    comprobar(r, 'Caja: mover un sonido se guarda y sigue sonando', (await guardada())?.hats[0] === -0.7 && (await page.locator('[data-rack="sonando"]').count()) === 1, JSON.stringify(await guardada()))
+    await foto('caja-movida')
+    await page.reload()
+    await espera(700)
+    await page.locator('[data-ab="mezcla"]').click()
+    comprobar(r, 'Caja: al volver sigue ahí', (await en('hats'))[0] === -0.7)
+    await page.locator('[data-mezcla-inicio]').click()
+    comprobar(r, 'Caja: «Como estaba»', (await guardada()) === null && (await en('hats'))[0] === 0)
+    await llevar('caja', [0.4, 0.5])
+    await page.locator('[data-inicio="house"]').click()
+    comprobar(r, 'Caja: otro ritmo empieza sin mezcla', (await guardada()) === null)
+    await page.locator('[data-ab="pasos"]').click()
+    comprobar(r, 'Caja: los pasos vuelven', await page.locator('[data-paso]').first().isVisible())
+    const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
+    comprobar(r, 'Caja: sin scroll de lado', ancho <= 376, String(ancho))
   } else {
     // Sin audífonos.
     await irAlPaso(6)
@@ -292,7 +334,7 @@ async function pantallas(tema, parte) {
   await browser.close()
 }
 
-const partes = { datos, audio, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, audio, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map((p) => partes[p]().catch((e) => comprobar((resultados[p] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))
