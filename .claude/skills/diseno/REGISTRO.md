@@ -311,3 +311,9 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 - **Curva + armónicos** en el mismo dibujo: la curva dice cómo se dobla y las barras, qué notas salen de ahí. La nota original en `zinc-900` y las nuevas en el color del área: el color = lo que se agregó.
 - **Medidor y perilla arriba, curva abajo** cuando hay que ajustar a una zona: a 375 × 740 la curva los empujaba detrás del botón.
 - **Escuchar en dos bocinas**: un control segmentado con ✓ en cada opción ya oída, en vez de otra fila de casillas.
+
+### 2026-12-25 · La FM (P3.8)
+
+- **La flechita dentro del punto** dice en qué dirección se mueve (de lado, arriba o las dos): sin texto de instrucciones.
+- **Zonas con nombres cortos**: con el ✓ puesto, «Solo cuerpo» y «×3.5 metal» se partían en dos renglones a 375 px; quedaron «Cuerpo» y «×3.5» (el dibujo ya dice «metal»).
+- **Una nota suelta no lleva metrónomo**: para comparar tres sonidos de una nota se usa `notas`, no un `groove`.

@@ -24,6 +24,9 @@ import CablesEjercicio from '../components/exercises/CablesEjercicio.jsx'
 import HablaEjercicio from '../components/exercises/HablaEjercicio.jsx'
 import HojasEjercicio from '../components/exercises/HojasEjercicio.jsx'
 import TablaEjercicio from '../components/exercises/TablaEjercicio.jsx'
+import VibratoEjercicio from '../components/exercises/VibratoEjercicio.jsx'
+import FmEjercicio from '../components/exercises/FmEjercicio.jsx'
+import RecetaEjercicio from '../components/exercises/RecetaEjercicio.jsx'
 import CaidaEjercicio from '../components/exercises/CaidaEjercicio.jsx'
 import EnvolventeEjercicio from '../components/exercises/EnvolventeEjercicio.jsx'
 import LfoEjercicio from '../components/exercises/LfoEjercicio.jsx'
@@ -109,6 +112,9 @@ export const PASOS = {
   wobble: WobbleEjercicio,
   cables: CablesEjercicio,
   tabla: TablaEjercicio,
+  vibrato: VibratoEjercicio,
+  fm: FmEjercicio,
+  receta: RecetaEjercicio,
   habla: HablaEjercicio,
   hojas: HojasEjercicio,
 }

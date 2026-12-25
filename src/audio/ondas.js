@@ -10,6 +10,7 @@
 //  - El LFO (P3.6, theory/lfo.js y audio/lfo.js): `lfo` mueve el filtro, la altura o el volumen de cada nota una y otra vez.
 //  - Una onda con `tabla` (P3.7, theory/tabla.js y audio/tabla.js) son muchas ondas y una posición que se mueve.
 //    En el Sintetizador, la tabla es una de sus `capas`.
+//  - Una onda con `fm` (P3.8, theory/fm.js y audio/fm.js) son parejas: una suena y la otra la mueve.
 //    `afina` = semitonos de más y `nivel` = volumen (0–1) de esa onda: lo que hace la fuerza en la matriz.
 //  - `osciladorVivo`: un tono que se queda sonando mientras se cambia la nota, la forma o las barras.
 import * as Tone from 'tone'
@@ -19,6 +20,7 @@ import { CAIDA } from '../theory/envolvente.js'
 import { frecuencia } from '../theory/notas.js'
 import { canal } from './canales.js'
 import { entrar, irse, recorrer } from './envolvente.js'
+import { crearFm } from './fm.js'
 import { crearFiltro, mismoFiltro } from './filtro.js'
 import { programar } from './engine.js'
 import { crearLfo } from './lfo.js'
@@ -169,7 +171,11 @@ function voz(v, n, t, tope) {
   const late = v.lfo ? Tone.getContext().createGain() : null
   if (late) Tone.connect(late, g)
   let detunes = null
-  if (v.tabla) {
+  if (v.fm) {
+    const fm = crearFm(v, hz, late ?? g, t)
+    ;({ nodos: x.nodos, detunes } = fm)
+    x.fm = fm
+  } else if (v.tabla) {
     const tabla = crearTabla(v, hz, late ?? g, t)
     ;({ nodos: x.nodos, detunes } = tabla)
     x.tablas = [tabla]
@@ -204,12 +210,13 @@ export function notaOndaEn(nota, t, duracion, velocidad = 0.8, v = { forma: 'sen
   const notas = esRuido(v) ? [null] : [].concat(nota)
   const nivel = (VOLUMEN * velocidad) / 0.8 / Math.sqrt(notas.length)
   for (const n of notas) {
-    const { g, nodos, tope, filtro, lfo, tablas } = voz(v, n, t, nivel)
+    const { g, nodos, tope, filtro, lfo, tablas, fm } = voz(v, n, t, nivel)
     const dura = Math.max(0.06, duracion)
     let fin = t + dura
     if (v.env) {
       fin = recorrer(g.gain, v.env, t, dura, tope)
       filtro?.recorrer(t, dura)
+      fm?.recorrer(t, dura)
       tablas.forEach((x) => x.recorrer(t, dura))
     } else {
       g.gain.setValueAtTime(0, t)
@@ -230,6 +237,7 @@ export function notaSostenida(nota, v, velocidad = 0.8) {
   const { env } = v
   entrar(x.g.gain, env, t, x.tope)
   x.filtro?.entrar(t)
+  x.fm?.entrar(t)
   x.tablas.forEach((y) => y.entrar(t))
   return {
     soltar() {
@@ -238,6 +246,7 @@ export function notaSostenida(nota, v, velocidad = 0.8) {
       x.g.gain.cancelScheduledValues(ya)
       const fin = irse(x.g.gain, env, ya, ya - t, x.tope)
       x.filtro?.irse(ya, ya - t)
+      x.fm?.irse(ya, ya - t)
       x.tablas.forEach((y) => y.irse(ya, ya - t))
       x.nodos.forEach((o) => o.stop(fin))
       x.lfo?.parar(fin)
@@ -262,6 +271,7 @@ export function ajustarOndas(v) {
     if (x.callada || !x.onda.env) continue
     if (x.filtro && mismoFiltro(v.filtro, x.onda.filtro)) x.filtro.ajustar({ ...v, env: x.onda.env })
     x.lfo?.ajustar(v.lfo)
+    if (v.fm) x.fm?.ajustar(v)
     if (v.tabla && x.onda.tabla) x.tablas[0].ajustar(v)
     if (x.capas && v.capas && estructura(v) === estructura(x.onda)) x.capas.ajustar(v)
   }

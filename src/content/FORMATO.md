@@ -871,3 +871,16 @@ Atajos: `conTabla(hojas, pos, { mueve, saltos, vol, l })`, `conViaje(hojas, { de
   - `{ tipo: 'arreglar', falla: 'pluck' | 'pad', instruccion, hojas, frase, viaje: { de, a, t | hz }, solucion, avisos, tituloBien, tituloMal, explicacion }` (S28)
 - Paso **`habla`** (S29): `objetivo: { instruccion, rondas: [{ meta: ['U', 'A', 'I', 'A'], explicacion }] }`.
 - Paso **`hojas`** (S30): `{ tipo: 'ordenar', instruccion, hojas, meta, pista, tituloBien, tituloMal, explicacion }` o `{ tipo: 'armar', instruccion, hojas, cuantas, tituloBien, mensaje }`.
+
+## La FM (P3.8)
+
+Una `onda` con `fm` (`theory/fm.js`): `conFm(r, cant, { mueve, vol })` = una pareja (`r` = proporción, `cant` = cantidad 0–1); `conCaidaFm(r, { de, a, t }, vol)` = la cantidad que cae en cada nota; `conReceta({ cuerpo, golpe })` = dos parejas (`PIANO_FM`). Sonidos: `notaFm(onda, { nota, duracion, etiqueta })` y `loopFm(frase, onda)` (`nota`, `campana`, `piano`, `receta`).
+
+```js
+{ tipo: 'vibrato', objetivo: { instruccion, zonas: [{ nombre, hz: [de, a] }], tituloBien, mensaje } }                       // L28
+{ tipo: 'fm', objetivo: { tipo: 'explorar', mover: ['cant'] | ['r'], punto: { r, cant }, zonas: [{ nombre, cant: [de, a] | r }], … } } // S31
+{ tipo: 'fm', objetivo: { tipo: 'arreglar', falla: 'campana', punto, solucion, avisos: { organo, opaca, ruido }, … } }       // S31, puntúa
+{ tipo: 'receta', objetivo: { tipo: 'explorar', zonas: [{ nombre, cuerpo: true, golpe: false }], … } }                      // S32
+{ tipo: 'receta', objetivo: { tipo: 'adivinar', rondas: [{ meta: { cuerpo: 1, golpe: 14 }, titulo, explicacion }] } }        // S32, puntúa (golpe 0 = nada)
+{ tipo: 'envolvente', objetivo: { fm: { r, cant, vol }, env: { a, d, s, r, cant }, falla: 'martillo', … } }                 // S23: mueve la cantidad
+```

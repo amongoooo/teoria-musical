@@ -90,9 +90,12 @@ export const INTERACCIONES = {
   S26: ['oido', 'Escribe el wobble'],
   S27: ['practicar', 'Los cables'],
   L27: ['practicar', 'La tabla'],
+  L28: ['practicar', 'Acelera el vibrato'],
   S28: ['practicar', 'El viaje'],
   S29: ['oido', 'Escribe lo que dice'],
   S30: ['practicar', 'Las hojas'],
+  S31: ['practicar', 'El punto de la FM'],
+  S32: ['practicar', 'Cuerpo y golpe'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
 
@@ -192,7 +195,7 @@ export function codigoPaso(paso, indice = -1) {
       return paso.objetivo?.tipo === 'igualar' ? 'S7' : 'S21'
     case 'envolvente':
       // Con `filtro` (P3.5) la envolvente mueve el corte.
-      return paso.objetivo?.filtro ? ({ dedo: 'L25', igualar: 'S7' }[paso.objetivo.tipo] ?? 'S23') : ({ dedo: 'L24', igualar: 'S7' }[paso.objetivo?.tipo] ?? 'S22')
+      return paso.objetivo?.filtro ? ({ dedo: 'L25', igualar: 'S7' }[paso.objetivo.tipo] ?? 'S23') : paso.objetivo?.fm ? 'S23' : ({ dedo: 'L24', igualar: 'S7' }[paso.objetivo?.tipo] ?? 'S22')
     case 'caida':
       return 'S24'
     case 'lfo':
@@ -207,6 +210,12 @@ export function codigoPaso(paso, indice = -1) {
       return 'S29'
     case 'hojas':
       return 'S30'
+    case 'vibrato':
+      return 'L28'
+    case 'fm':
+      return 'S31'
+    case 'receta':
+      return 'S32'
     case 'reto':
       return 'X1'
     default:
@@ -219,7 +228,8 @@ export function etiquetaPaso(paso, indice) {
   const codigo = codigoPaso(paso, indice)
   const [actividad, ejercicio] = INTERACCIONES[codigo] ?? []
   if (!actividad) return null
-  return { codigo, actividad, texto: ACTIVIDADES[actividad], ejercicio }
+  // S23 con otro destino (P3.8): lo que se mueve es la cantidad de la FM.
+  return { codigo, actividad, texto: ACTIVIDADES[actividad], ejercicio: codigo === 'S23' && paso.objetivo.fm ? 'El camino de la cantidad' : ejercicio }
 }
 
 /** Ejercicios que tienen el sub-tipo con el que se puede fallar (los demás de su tipo no puntúan). */
@@ -240,6 +250,8 @@ const FALLAN = {
   cables: ['arreglar'],
   tabla: ['arreglar'],
   hojas: ['ordenar'],
+  fm: ['arreglar'],
+  receta: ['adivinar'],
 }
 const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla'])
 

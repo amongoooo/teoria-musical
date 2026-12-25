@@ -9,14 +9,16 @@ import { claro, tinta } from '../ui/color.js'
 /** Lo que mide cada parte (fracción del ancho útil) cuando va al máximo, y lo que siempre se deja para el sustain. */
 const ANCHO = { a: 0.25, d: 0.22, s: 0.17, r: 0.26 }
 
+/** Las alturas de la cantidad de la FM. */
+const PISOS_FM = ['Redonda', 'Brilla', 'Áspera']
 /** La cantidad de una tabla, con su imán en cero. */
 export const redondaTabla = (c) => (Math.abs(c) < 0.04 ? 0 : Math.round(Math.max(-1, Math.min(1, c)) * 100) / 100)
 
 /** Los lugares del dibujo: x de cada punto y la altura de un nivel. Con `corte` (Hz), la altura es el corte del filtro. */
-function lugares(env, chica, corte = null, tabla = null) {
+function lugares(env, chica, corte = null, pisos = null) {
   const [W, H, base, cielo, m] = chica ? [120, 66, 60, 6, 6] : [300, 172, 136, 20, 16]
-  // Con una tabla, a la izquierda van los nombres de sus hojas.
-  const mi = tabla ? 86 : m
+  // Con pisos (una tabla o la FM), a la izquierda van sus nombres.
+  const mi = pisos && !chica ? 86 : m
   const u = W - mi - m
   const [mA, mD, mR] = chica ? [1, 4, 3] : [3, 12, 10]
   const xA = mi + mA + enPerilla('a', env.a) * u * ANCHO.a
@@ -24,9 +26,9 @@ function lugares(env, chica, corte = null, tabla = null) {
   const xS = xD + u * ANCHO.s
   const xR = xS + mR + enPerilla('r', env.r) * u * ANCHO.r
   const g = { W, H, base, cielo, m: mi, derecha: m, u, mA, mD, mR, xA, xD, xS, xR, y: (l) => base - l * (base - cielo) }
-  if (tabla) {
+  if (pisos) {
     const yPos = (p) => base - Math.max(0, Math.min(1, p)) * (base - cielo)
-    return { ...g, curva: true, posEn: (y) => (base - y) / (base - cielo), yPos, y: (l) => yPos(tabla.pos + env.cant * l) }
+    return { ...g, curva: true, posEn: (y) => (base - y) / (base - cielo), yPos, y: (l) => yPos(pisos.pos + env.cant * l) }
   }
   if (corte === null) return g
   const octavas = Math.log2(VISTA_HZ[1] / VISTA_HZ[0])
@@ -60,11 +62,14 @@ function lugarVivo(env, g, { x, dura = Infinity }) {
  *  - corte (P3.5): la envolvente mueve el FILTRO; la altura son los Hz del corte y la línea de oro, de dónde sale y a dónde vuelve
  *    (`env.cant` = octavas). La A, arriba y abajo, cambia la cantidad (`cant` en `partes`).
  *  - tabla (P3.7): { hojas, pos }: la envolvente pasa las HOJAS; la altura es la posición, con sus nombres (`env.cant` = −1…1)
+ *  - fm (P3.8): la cantidad de donde sale la FM (0–1): la altura es la cantidad, de «Redonda» a «Áspera»
  *  - vol: la envolvente del volumen: el punto de oro se apaga con ella
  */
-export default function DibujoEnvolvente({ env, color = 'var(--color-produccion)', partes = [], onEnv, vivo, otra, chica = false, corte = null, tabla = null, vol = null }) {
-  const g = lugares(env, chica, corte, tabla)
-  const camino = corte !== null || tabla !== null
+export default function DibujoEnvolvente({ env, color = 'var(--color-produccion)', partes = [], onEnv, vivo, otra, chica = false, corte = null, tabla = null, fm = null, vol = null }) {
+  // Lo que marca cada altura cuando no son Hz: { pos: de dónde sale, nombres }.
+  const pisos = tabla ? { pos: tabla.pos, nombres: hojasDe(tabla.hojas).map(nombreCorto) } : fm !== null ? { pos: fm, nombres: PISOS_FM } : null
+  const g = lugares(env, chica, corte, pisos)
+  const camino = corte !== null || pisos !== null
   const jala = useRef(null)
   const oro = useRef(null)
   const estado = useRef({})
@@ -108,10 +113,10 @@ export default function DibujoEnvolvente({ env, color = 'var(--color-produccion)
   const llevar = (id, x, y) => {
     const n = {}
     /** Cuántas octavas arriba del corte está esa altura. */
-    const octavas = () => (tabla ? g.posEn(y) - tabla.pos : Math.log2(g.hzEn(y) / corte))
+    const octavas = () => (pisos ? g.posEn(y) - pisos.pos : Math.log2(g.hzEn(y) / corte))
     if (id === 'a') {
       if (partes.includes('a')) n.a = dePerilla('a', (x - g.m - g.mA) / (g.u * ANCHO.a))
-      if (partes.includes('cant')) n.cant = tabla ? redondaTabla(octavas()) : redondaCant(octavas())
+      if (partes.includes('cant')) n.cant = pisos ? redondaTabla(octavas()) : redondaCant(octavas())
     }
     if (id === 'r') n.r = dePerilla('r', (x - g.xS - g.mR) / (g.u * ANCHO.r))
     if (id === 'd') {
@@ -142,7 +147,7 @@ export default function DibujoEnvolvente({ env, color = 'var(--color-produccion)
       }
     : {}
   const R = 12
-  const cantidad = tabla ? CANTIDAD.tabla.texto(env.cant) : textoCant(env.cant ?? 0)
+  const cantidad = pisos ? CANTIDAD.tabla.texto(env.cant) : textoCant(env.cant ?? 0)
 
   return (
     <svg
@@ -150,22 +155,22 @@ export default function DibujoEnvolvente({ env, color = 'var(--color-produccion)
       className={`h-auto w-full select-none rounded-xl bg-zinc-50 ${sueltos.length ? 'cursor-grab' : ''}`}
       style={sueltos.length ? { touchAction: partes.includes('s') || partes.includes('cant') ? 'none' : 'pan-y' } : undefined}
       role={sueltos.length ? 'group' : 'img'}
-      aria-label={`${tabla ? `Envolvente de la tabla, ${cantidad}` : camino ? `Envolvente del filtro, desde ${textoHz(corte)}, ${cantidad}` : 'Envolvente'}: ${Object.keys(PARTES).map((k) => `${PARTES[k].toLowerCase()} ${textoEnv(k, env[k])}`).join(', ')}`}
+      aria-label={`${tabla ? `Envolvente de la tabla, ${cantidad}` : pisos ? `Envolvente de la FM, ${cantidad}` : camino ? `Envolvente del filtro, desde ${textoHz(corte)}, ${cantidad}` : 'Envolvente'}: ${Object.keys(PARTES).map((k) => `${PARTES[k].toLowerCase()} ${textoEnv(k, env[k])}`).join(', ')}`}
       data-dibujo-onda="envolvente"
       data-env={['a', 'd', 's', 'r', ...(camino ? ['cant'] : [])].map((k) => +env[k].toFixed(4)).join()}
-      data-camino={tabla ? 'tabla' : camino ? Math.round(corte) : undefined}
+      data-camino={tabla ? 'tabla' : pisos ? 'fm' : camino ? Math.round(corte) : undefined}
       {...gestos}
     >
-      {tabla &&
-        hojasDe(tabla.hojas).map((id, i, l) => (
-          <g key={id} className="font-dato" style={{ fontSize: 13 }}>
+      {pisos && !chica &&
+        pisos.nombres.map((nombre, i, l) => (
+          <g key={nombre} className="font-dato" style={{ fontSize: 13 }}>
             <line x1={g.m} x2={g.W - g.derecha} y1={g.yPos(i / (l.length - 1))} y2={g.yPos(i / (l.length - 1))} strokeWidth="1.2" style={{ stroke: 'var(--color-zinc-200)' }} />
             <text x={g.m - 8} y={g.yPos(i / (l.length - 1)) + 4.5} textAnchor="end" style={{ fill: 'var(--color-zinc-600)' }}>
-              {nombreCorto(id)}
+              {nombre}
             </text>
           </g>
         ))}
-      {camino && !tabla && !chica && (
+      {camino && !pisos && !chica && (
         <g className="font-dato" style={{ fontSize: 13 }}>
           {[100, 1000, 10000].map((f) => (
             <g key={f}>
@@ -194,8 +199,8 @@ export default function DibujoEnvolvente({ env, color = 'var(--color-produccion)
       )}
       <line x1={g.xS} x2={g.xS} y1={g.cielo} y2={chica ? g.base : g.H - 7} strokeWidth={chica ? 1.2 : 2} strokeDasharray="3 4" style={{ stroke: 'var(--color-zinc-300)' }} />
       <path d={`${trazo(env, g)}L${g.xR} ${camino ? g.y(0) : g.base}Z`} style={{ fill: claro(color) }} />
-      {camino && <line x1={g.m} x2={g.W - (chica || tabla ? g.derecha : 32)} y1={g.y(0)} y2={g.y(0)} strokeWidth={chica ? 1.8 : 2.5} strokeDasharray="5 4" data-base style={{ stroke: 'var(--color-fijate)' }} />}
-      {otra && <path d={trazo(otra, lugares(otra, chica, camino ? (otra.corte ?? corte) : null))} fill="none" strokeWidth="2.5" strokeDasharray="4 5" style={{ stroke: 'var(--color-zinc-400)' }} />}
+      {camino && <line x1={g.m} x2={g.W - (chica || pisos ? g.derecha : 32)} y1={g.y(0)} y2={g.y(0)} strokeWidth={chica ? 1.8 : 2.5} strokeDasharray="5 4" data-base style={{ stroke: 'var(--color-fijate)' }} />}
+      {otra && <path d={trazo(otra, lugares(otra, chica, camino ? (otra.corte ?? corte) : null, pisos))} fill="none" strokeWidth="2.5" strokeDasharray="4 5" style={{ stroke: 'var(--color-zinc-400)' }} />}
       <path d={trazo(env, g)} data-trazo fill="none" strokeWidth={chica ? 2.5 : 3} strokeLinejoin="round" strokeLinecap="round" style={{ stroke: tinta(color) }} />
       {!chica &&
         puntos.map((p) =>

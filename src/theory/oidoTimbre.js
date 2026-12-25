@@ -14,11 +14,13 @@
 // theory/lfo.js), con un pulso bajito para contar.
 // Nivel 9 (con la P3.7): ¿a dónde llega? Una tabla que sale de un seno y termina en una cuadrada, una sierra, un pulso angosto o una
 // voz (theory/tabla.js); en notas graves, para que la voz se entienda.
+// Nivel 10 (con la P3.8): ¿qué pareja es? Una FM con la misma cantidad y otra proporción: ×1, ×2, ×3.5 o ×14 (theory/fm.js).
 // Se importa vía oido.js.
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 import { con, unisono } from './capas.js'
 import { conEnv } from './envolvente.js'
 import { filtrada } from './filtro.js'
+import { conFm } from './fm.js'
 import { conLfo } from './lfo.js'
 import { FIRME, conCaida, conCamino } from './mueve.js'
 import { lineaOnda, notaOnda } from './ondas.js'
@@ -71,6 +73,9 @@ Object.assign(ONDA, {
 /** El nivel 9: del seno a otra onda, en medio segundo. */
 const alLlegar = (hoja) => conViaje(['seno', hoja], { de: 0, a: 1, t: 0.5 })
 Object.assign(ONDA, { aCuadrada: alLlegar('cuadrada'), aSierra: alLlegar('sierra'), aPulso: alLlegar('p12'), aVoz: alLlegar('A') })
+/** El nivel 10: la misma cantidad siempre; solo cambia la proporción. */
+const PAREJAS_FM = { llena: 1, hueca: 2, metal: 3.5, vidrio: 14 }
+Object.assign(ONDA, Object.fromEntries(Object.entries(PAREJAS_FM).map(([id, r]) => [id, conFm(r, 0.26)])))
 const RESPUESTAS = [
   { id: 'seno', label: 'Seno', detalle: 'redonda' },
   { id: 'triangulo', label: 'Triángulo', detalle: 'suave' },
@@ -115,6 +120,12 @@ const LLEGADAS = [
   { id: 'aPulso', label: 'Pulso angosto', detalle: 'nasal' },
   { id: 'aVoz', label: 'Voz', detalle: 'dice «a»' },
 ]
+const PAREJAS = [
+  { id: 'llena', label: 'Llena', detalle: '×1' },
+  { id: 'hueca', label: 'Hueca', detalle: '×2' },
+  { id: 'metal', label: 'Metal', detalle: '×3.5' },
+  { id: 'vidrio', label: 'Vidrio', detalle: '×14' },
+]
 const POR_QUE = {
   seno: 'solo la nota, sin armónicos: lo más redondo que hay',
   triangulo: 'casi un seno, con unos pocos armónicos impares muy débiles',
@@ -146,6 +157,10 @@ const POR_QUE = {
   aSierra: 'entran todos los armónicos, y se llena',
   aPulso: 'entra mucho agudo y se va el cuerpo',
   aVoz: 'resaltan los armónicos de en medio, como una boca abierta',
+  llena: 'con ×1 salen todos los armónicos de la nota',
+  hueca: 'con ×2 salen solo los impares, como en una cuadrada',
+  metal: 'con ×3.5 las barras de oro caen entre los armónicos y la nota se enturbia',
+  vidrio: 'con ×14 lo nuevo queda muy arriba: la nota redonda y un brillo de cristal encima',
 }
 const NIVELES = [
   { nombre: '¿Seno o sierra?', ids: ['seno', 'sierra'] },
@@ -157,8 +172,9 @@ const NIVELES = [
   { nombre: '¿Qué se mueve?', ids: MUEVE.map((r) => r.id) },
   { nombre: '¿Cada cuánto se mueve?', ids: PULSOS.map((r) => r.id) },
   { nombre: '¿A dónde llega?', ids: LLEGADAS.map((r) => r.id) },
+  { nombre: '¿Qué pareja es?', ids: PAREJAS.map((r) => r.id) },
 ]
-const TODAS = [...RESPUESTAS, ...SUMAS, ...FILTROS, ...FORMAS, ...MUEVE, ...PULSOS, ...LLEGADAS]
+const TODAS = [...RESPUESTAS, ...SUMAS, ...FILTROS, ...FORMAS, ...MUEVE, ...PULSOS, ...LLEGADAS, ...PAREJAS]
 const nivelDe = (n) => NIVELES[Math.max(1, Math.min(NIVELES.length, n)) - 1]
 const nombreDe = (id) => TODAS.find((r) => r.id === id)?.label ?? id
 const al = (lista) => lista[Math.floor(Math.random() * lista.length)]
@@ -249,13 +265,13 @@ export const modoTimbre = {
   descripcion: '¿Qué onda suena: seno, cuadrada, sierra…?',
   info:
     'Suena una **onda** de sintetizador, siempre con la misma fuerza. No te fijes en la nota: fíjate en si es **redonda**, **hueca** ' +
-    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Con la P3.2, **qué le sumaron** a una sierra; con la P3.3, **qué le hizo el filtro**; con la P3.4, **qué forma tiene** cada nota; con la P3.5, **qué se mueve** en ella, y con la P3.6, **cada cuánto**. Subes al acertar ' +
+    'o **brillante**. Primero seno o sierra, luego las cuatro y al final también el pulso angosto y el ruido. Con la P3.2, **qué le sumaron** a una sierra; con la P3.3, **qué le hizo el filtro**; con la P3.4, **qué forma tiene** cada nota; con la P3.5, **qué se mueve** en ella; con la P3.6, **cada cuánto**; con la P3.7, **a dónde llega**, y con la P3.8, **qué pareja** de FM es. Subes al acertar ' +
     '**8 de las últimas 10**, con cada onda nueva bien **2 veces**. La dificultad cambia el **contexto**: de una nota larga a una ' +
     'melodía dentro de un beat.',
   pregunta: '¿Qué onda es?',
   requiere: '13.1',
-  // El nivel 4 (lo que se suma) es de la P3.2; el 5 (el filtro), de la P3.3; el 6 (la envolvente), de la P3.4; el 7 (lo que mueve), de la P3.5; el 8 (el LFO), de la P3.6; el 9 (la tabla), de la P3.7.
-  requiereNivel: { 4: '13.2', 5: '13.3', 6: '13.4', 7: '13.5', 8: '13.6', 9: '13.7' },
+  // El nivel 4 (lo que se suma) es de la P3.2; el 5 (el filtro), de la P3.3; el 6 (la envolvente), de la P3.4; el 7 (lo que mueve), de la P3.5; el 8 (el LFO), de la P3.6; el 9 (la tabla), de la P3.7; el 10 (la FM), de la P3.8.
+  requiereNivel: { 4: '13.2', 5: '13.3', 6: '13.4', 7: '13.5', 8: '13.6', 9: '13.7', 10: '13.8' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
