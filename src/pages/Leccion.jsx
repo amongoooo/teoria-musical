@@ -21,6 +21,9 @@ import AnchoEjercicio from '../components/exercises/AnchoEjercicio.jsx'
 import CapasEjercicio from '../components/exercises/CapasEjercicio.jsx'
 import SeparaEjercicio from '../components/exercises/SeparaEjercicio.jsx'
 import CablesEjercicio from '../components/exercises/CablesEjercicio.jsx'
+import HablaEjercicio from '../components/exercises/HablaEjercicio.jsx'
+import HojasEjercicio from '../components/exercises/HojasEjercicio.jsx'
+import TablaEjercicio from '../components/exercises/TablaEjercicio.jsx'
 import CaidaEjercicio from '../components/exercises/CaidaEjercicio.jsx'
 import EnvolventeEjercicio from '../components/exercises/EnvolventeEjercicio.jsx'
 import LfoEjercicio from '../components/exercises/LfoEjercicio.jsx'
@@ -105,6 +108,9 @@ export const PASOS = {
   lfo: LfoEjercicio,
   wobble: WobbleEjercicio,
   cables: CablesEjercicio,
+  tabla: TablaEjercicio,
+  habla: HablaEjercicio,
+  hojas: HojasEjercicio,
 }
 
 /**

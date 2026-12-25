@@ -1052,3 +1052,18 @@ Segunda entrega de la P3.6 (misma propuesta: https://claude.ai/artifact/EqW5wwjW
 - **Volumen**: el Wobble con la frase y cuatro teclas se pasaba del techo (1,01) porque todas abren su filtro a la vez; en el Sintetizador, con el LFO en el filtro, todo sale 1 dB más bajo (`A_LA_VEZ`) y queda en 0,89.
 - **Fuera**: el tablero de cables en la herramienta, un segundo LFO y formas propias.
 - **Pruebas**: `docs/pruebas/sintetizador.mjs` (ahora 10 partes): **Todo bien**; también las cuentas y el audio de `ondas`, `osciladores`, `filtro` y `envolvente`. No se comprobó de oído ni en un teléfono de verdad.
+
+
+## P3.7 «Wavetables» y el nivel 9 de Timbre (2026-12-25)
+
+Propuesta aprobada: https://claude.ai/artifact/XK2fZndUGUpEKwv4dDHFYt («sí, como recomiendas»; dos entregas: la lección con el nivel 9 y luego las tablas del Sintetizador, **que faltan**). Lección `13.7` (requiere 13.6), 15 pasos y el reto.
+
+- **La tabla** (`theory/tabla.js`, `audio/tabla.js`): cada hoja es un oscilador con sus armónicos, todos a la vez; la posición es una señal (fija + envolvente + LFO) y una curva por hoja dice cuánto suena cada una. Así se mueve sin escalones y se topa sola en los extremos. La mezcla de dos hojas se iguala con lo que se parecen: el volumen no cambia en toda la tabla.
+- **Medido con Tone.Offline**: los armónicos que suenan son los que se dibujan (0,4 % de diferencia o menos, también en movimiento) y el volumen no varía entre hojas.
+- **Interacciones nuevas**: L27 «La tabla» y S28 «El viaje» (paso `tabla`), S29 «Escribe lo que dice» (paso `habla`), S30 «Las hojas» (paso `hojas`). Dibujo: `DibujoTabla.jsx`.
+- **Cuatro tablas**: Básica (seno, triángulo, cuadrada, sierra), Pulso, Voz (U, O, A, E, I) y Escalera. Las vocales son fijas sobre un La grave: con otra nota se corren, como en cualquier wavetable; por eso las lecciones usan notas graves.
+- **Timbre, nivel 9** «¿A dónde llega?» (`requiereNivel: { 9: '13.7' }`): del seno a una cuadrada, una sierra, un pulso angosto o una voz, en notas graves. Los cuatro suenan igual de fuerte.
+- **Plugins**: de Serum 2 solo se nombran WT Pos y Smooth Interpolation; lo de Harmor (Timbre 1 y 2) y FLEX sale del manual de Image-Line.
+- **De paso**: se quitó el contorno negro del navegador al arrastrar un dibujo con el dedo (`:focus:not(:focus-visible)`), que también salía en la P3.6.
+- **Fuera**: cargar tablas o audio propios, warp y FM (P3.8).
+- **Pruebas**: `docs/pruebas/tabla.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 9 partes): **Todo bien**; también `lfo`. No se comprobó de oído.

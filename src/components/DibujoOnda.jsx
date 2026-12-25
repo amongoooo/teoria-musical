@@ -3,6 +3,7 @@ import DibujoCaida from './DibujoCaida.jsx'
 import DibujoEnvolvente from './DibujoEnvolvente.jsx'
 import DibujoFiltro from './DibujoFiltro.jsx'
 import DibujoLfo from './DibujoLfo.jsx'
+import { ResumenTabla } from './DibujoTabla.jsx'
 import DibujoVoces from './DibujoVoces.jsx'
 import { prendido } from '../theory/lfo.js'
 import { BARRAS, altoBarra, dibujoOnda, esRuido, recetaDe } from '../theory/ondas.js'
@@ -16,9 +17,11 @@ import { BARRAS, altoBarra, dibujoOnda, esRuido, recetaDe } from '../theory/onda
  *  - { env } (P3.4): cómo entra, se queda y se va (DibujoEnvolvente)
  *  - { filtro.mueve } y { caida } (P3.5): el camino del filtro y la altura que cae
  *  - { lfo } (P3.6): lo que se mueve sin parar (DibujoLfo; `lfo.ver` = los tiempos que se ven)
+ *  - { tabla } (P3.7): la hoja en la que está o, si se mueve, de cuál a cuál (DibujoTabla)
  *  - otra: otra onda detrás, punteada en gris (la meta de S18) · chica: para la tarjeta de la respuesta
  */
 export default function DibujoOnda(props) {
+  if (props.valores.tabla) return <ResumenTabla onda={props.valores} color={props.color} />
   // Lo que mueve la envolvente (P3.5): el filtro o la altura.
   const { filtro, caida, lfo } = props.valores
   if (lfo?.ver || prendido(lfo)) return <DibujoLfo lfo={lfo} corte={filtro?.corte} {...lfo.ver} color={props.color} chica={props.chica} />

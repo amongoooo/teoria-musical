@@ -59,7 +59,7 @@ async function datos() {
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('timbre')
-  comprobar(r, 'Timbre: 8 niveles, el 8 con la 13.6', m.niveles === 8 && m.requiereNivel[8] === '13.6')
+  comprobar(r, 'Timbre: el nivel 8 con la 13.6', m.niveles >= 8 && m.requiereNivel[8] === '13.6')
   const raros = []
   const salieron = new Set()
   for (let d = 1; d <= 5; d++)

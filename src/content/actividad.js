@@ -89,6 +89,10 @@ export const INTERACCIONES = {
   S25: ['practicar', 'La onda del LFO'],
   S26: ['oido', 'Escribe el wobble'],
   S27: ['practicar', 'Los cables'],
+  L27: ['practicar', 'La tabla'],
+  S28: ['practicar', 'El viaje'],
+  S29: ['oido', 'Escribe lo que dice'],
+  S30: ['practicar', 'Las hojas'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
 
@@ -197,6 +201,12 @@ export function codigoPaso(paso, indice = -1) {
       return 'S26'
     case 'cables':
       return 'S27'
+    case 'tabla':
+      return ['hojear', 'saltos'].includes(paso.objetivo?.tipo) ? 'L27' : 'S28'
+    case 'habla':
+      return 'S29'
+    case 'hojas':
+      return 'S30'
     case 'reto':
       return 'X1'
     default:
@@ -228,8 +238,10 @@ const FALLAN = {
   caida: ['arreglar'],
   lfo: ['arreglar'],
   cables: ['arreglar'],
+  tabla: ['arreglar'],
+  hojas: ['ordenar'],
 }
-const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble'])
+const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA

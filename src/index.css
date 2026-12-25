@@ -380,6 +380,10 @@ html.cambiando-tema * {
     outline: 3px solid var(--color-azul);
     outline-offset: 2px;
   }
+  /* El navegador también lo pinta (negro) en un dibujo que se arrastra con el dedo. */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
   /* Títulos sin una palabra sola en la última línea; párrafos sin viudas. */
   h1,
   h2,

@@ -5,6 +5,7 @@ import { filtrada } from '../../theory/filtro.js'
 import { conLfo, loopLfo } from '../../theory/lfo.js'
 import { conCamino } from '../../theory/mueve.js'
 import { notaOnda } from '../../theory/ondas.js'
+import { conTabla, conViaje, loopTabla } from '../../theory/tabla.js'
 
 export default {
   '13.1': [
@@ -139,6 +140,31 @@ export default {
       opciones: ['La fuerza al filtro', 'El LFO al filtro', 'La fuerza a la altura', 'La envolvente al volumen'],
       correcta: 0,
       explicacion: 'La **fuente** es la fuerza y el **destino** es el corte del filtro, que es el brillo.',
+    },
+  ],
+  '13.7': [
+    {
+      pregunta: 'Una sola nota larga. **¿Qué le pasa al timbre?**',
+      sonidos: [loopTabla('quieta', conViaje(['sierra', 'cuadrada'], { de: 0, a: 1, t: 2.4 }), { etiqueta: 'Escuchar' })],
+      opciones: ['Pasa de sierra a cuadrada', 'Un filtro le quita el brillo', 'Pasa de sierra a seno', 'Baja de volumen'],
+      correcta: 0,
+      onda: conViaje(['sierra', 'cuadrada'], { de: 0, a: 1, t: 2.4 }),
+      explicacion: 'Se vuelve **hueca** sin perder brillo: la **posición** avanzó hasta otra onda.',
+    },
+    {
+      pregunta: 'Un bajo se queda en una vocal. **¿Cuál dice?**',
+      sonidos: [loopTabla('quieta', conTabla('voz', 1), { etiqueta: 'Escuchar' })],
+      opciones: ['A', 'O', 'I', 'U'],
+      ordenFijo: true,
+      correcta: 2,
+      onda: conTabla('voz', 1),
+      explicacion: 'La **I** tiene una montaña muy grave y otra muy aguda, sin casi nada en medio.',
+    },
+    {
+      pregunta: 'Tu pad con wavetable **distrae**. **¿Qué haces?**',
+      opciones: ['Que recorra un pedacito, más lento', 'Que recorra la tabla entera', 'Ponerlo a saltos', 'Subirle la velocidad al LFO'],
+      correcta: 0,
+      explicacion: 'Un fondo se mueve **poco y despacio**. Recorrer toda la tabla llama la atención.',
     },
   ],
 }

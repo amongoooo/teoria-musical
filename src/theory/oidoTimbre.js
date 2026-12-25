@@ -12,6 +12,8 @@
 // camino, para que no se adivine por el volumen.
 // Nivel 8 (con la P3.6): ¿cada cuánto se mueve? Una vez por nota (una envolvente) o una, dos o tres veces por tiempo (un LFO;
 // theory/lfo.js), con un pulso bajito para contar.
+// Nivel 9 (con la P3.7): ¿a dónde llega? Una tabla que sale de un seno y termina en una cuadrada, una sierra, un pulso angosto o una
+// voz (theory/tabla.js); en notas graves, para que la voz se entienda.
 // Se importa vía oido.js.
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 import { con, unisono } from './capas.js'
@@ -20,6 +22,7 @@ import { filtrada } from './filtro.js'
 import { conLfo } from './lfo.js'
 import { FIRME, conCaida, conCamino } from './mueve.js'
 import { lineaOnda, notaOnda } from './ondas.js'
+import { conViaje } from './tabla.js'
 
 const CONTEXTOS = ['Nota larga', 'Otras alturas', 'Melodía', 'Acorde', 'En un beat']
 /** Ancho del pulso de la práctica. */
@@ -65,6 +68,9 @@ Object.assign(ONDA, {
   vez: conCamino({ a: 0.12, d: 1.1, s: 0, r: 0.1, cant: 4 }, SUENA_PULSO),
   ...Object.fromEntries(Object.entries(VUELTAS).map(([id, n]) => [id, conLfo({ hz: (n * BPM_PULSO) / 60, filtro: 4, ver: { tiempo: 60 / BPM_PULSO, tiempos: 4 } }, SUENA_PULSO)])),
 })
+/** El nivel 9: del seno a otra onda, en medio segundo. */
+const alLlegar = (hoja) => conViaje(['seno', hoja], { de: 0, a: 1, t: 0.5 })
+Object.assign(ONDA, { aCuadrada: alLlegar('cuadrada'), aSierra: alLlegar('sierra'), aPulso: alLlegar('p12'), aVoz: alLlegar('A') })
 const RESPUESTAS = [
   { id: 'seno', label: 'Seno', detalle: 'redonda' },
   { id: 'triangulo', label: 'Triángulo', detalle: 'suave' },
@@ -103,6 +109,12 @@ const PULSOS = [
   { id: 'dos', label: 'Dos por tiempo', detalle: 'una más en medio' },
   { id: 'tres', label: 'Tres por tiempo', detalle: 'tresillos' },
 ]
+const LLEGADAS = [
+  { id: 'aCuadrada', label: 'Cuadrada', detalle: 'hueca' },
+  { id: 'aSierra', label: 'Sierra', detalle: 'llena y brillante' },
+  { id: 'aPulso', label: 'Pulso angosto', detalle: 'nasal' },
+  { id: 'aVoz', label: 'Voz', detalle: 'dice «a»' },
+]
 const POR_QUE = {
   seno: 'solo la nota, sin armónicos: lo más redondo que hay',
   triangulo: 'casi un seno, con unos pocos armónicos impares muy débiles',
@@ -130,6 +142,10 @@ const POR_QUE = {
   uno: 'una vuelta del LFO en cada pulso: 1/4',
   dos: 'dos vueltas en cada pulso, 1/8: una cae con él y otra a la mitad',
   tres: 'tres vueltas en cada pulso, 1/8 T: el tresillo',
+  aCuadrada: 'entran solo los armónicos impares, y se vuelve hueca',
+  aSierra: 'entran todos los armónicos, y se llena',
+  aPulso: 'entra mucho agudo y se va el cuerpo',
+  aVoz: 'resaltan los armónicos de en medio, como una boca abierta',
 }
 const NIVELES = [
   { nombre: '¿Seno o sierra?', ids: ['seno', 'sierra'] },
@@ -140,8 +156,9 @@ const NIVELES = [
   { nombre: '¿Qué forma tiene?', ids: FORMAS.map((r) => r.id) },
   { nombre: '¿Qué se mueve?', ids: MUEVE.map((r) => r.id) },
   { nombre: '¿Cada cuánto se mueve?', ids: PULSOS.map((r) => r.id) },
+  { nombre: '¿A dónde llega?', ids: LLEGADAS.map((r) => r.id) },
 ]
-const TODAS = [...RESPUESTAS, ...SUMAS, ...FILTROS, ...FORMAS, ...MUEVE, ...PULSOS]
+const TODAS = [...RESPUESTAS, ...SUMAS, ...FILTROS, ...FORMAS, ...MUEVE, ...PULSOS, ...LLEGADAS]
 const nivelDe = (n) => NIVELES[Math.max(1, Math.min(NIVELES.length, n)) - 1]
 const nombreDe = (id) => TODAS.find((r) => r.id === id)?.label ?? id
 const al = (lista) => lista[Math.floor(Math.random() * lista.length)]
@@ -205,6 +222,26 @@ function contextoPulso(dif) {
   })
 }
 
+/** Los del nivel 9: notas graves y con tiempo para llegar. */
+function contextoLlegada(dif) {
+  if (dif === 1) return (v) => notaOnda(v, { nota: 'A2', duracion: 1.6 })
+  if (dif === 2) {
+    const nota = al(['D2', 'F2', 'G2', 'C3', 'E3'])
+    return (v) => notaOnda(v, { nota, duracion: 1.4 })
+  }
+  if (dif === 4) {
+    // Quintas y octavas: tan abajo, una tercera se enturbia.
+    const nota = al([['A2', 'E3', 'A3'], ['F2', 'C3', 'F3'], ['G2', 'D3', 'G3']])
+    return (v) => notaOnda(v, { nota, duracion: 1.6 })
+  }
+  const linea = al([
+    [['A2', 0, 4], ['C3', 5, 4], ['G2', 10, 5]],
+    [['E3', 0, 4], ['D3', 5, 4], ['A2', 10, 5]],
+    [['G2', 0, 4], ['A2', 5, 4], ['D3', 10, 5]],
+  ])
+  return (v) => lineaOnda(v, { linea, beat: dif === 5, vueltas: dif === 5 ? 2 : 1 })
+}
+
 export const modoTimbre = {
   id: 'timbre',
   titulo: 'Timbre',
@@ -217,8 +254,8 @@ export const modoTimbre = {
     'melodía dentro de un beat.',
   pregunta: '¿Qué onda es?',
   requiere: '13.1',
-  // El nivel 4 (lo que se suma) es de la P3.2; el 5 (el filtro), de la P3.3; el 6 (la envolvente), de la P3.4; el 7 (lo que mueve), de la P3.5; el 8 (el LFO), de la P3.6.
-  requiereNivel: { 4: '13.2', 5: '13.3', 6: '13.4', 7: '13.5', 8: '13.6' },
+  // El nivel 4 (lo que se suma) es de la P3.2; el 5 (el filtro), de la P3.3; el 6 (la envolvente), de la P3.4; el 7 (lo que mueve), de la P3.5; el 8 (el LFO), de la P3.6; el 9 (la tabla), de la P3.7.
+  requiereNivel: { 4: '13.2', 5: '13.3', 6: '13.4', 7: '13.5', 8: '13.6', 9: '13.7' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
@@ -239,7 +276,7 @@ export const modoTimbre = {
   opciones: (nivel) => TODAS.filter((r) => nivelDe(nivel).ids.includes(r.id)).map((r) => ({ ...r })),
   generar(nivel, ajustes = {}, anterior, ctx = {}) {
     const item = elegirPesado(nivelDe(nivel).ids, ctx)
-    const suena = (PULSOS.some((p) => p.id === item) ? contextoPulso : ONDA[item].env ? contextoForma : contexto)(ajusteAbsoluto(ajustes, 'dificultad'))
+    const suena = (ONDA[item].tabla ? contextoLlegada : PULSOS.some((p) => p.id === item) ? contextoPulso : ONDA[item].env ? contextoForma : contexto)(ajusteAbsoluto(ajustes, 'dificultad'))
     const sonidoDe = (id) => suena(ONDA[id])
     return { item, sonido: sonidoDe(item), notas: [], sonidoDe, onda: ONDA[item], explicacion: `**${nombreDe(item)}**: ${POR_QUE[item]}.` }
   },

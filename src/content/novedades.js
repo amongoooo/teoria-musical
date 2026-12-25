@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-tabla',
+    fecha: '25 dic 2026',
+    titulo: 'Una onda que son muchas',
+    cosas: [
+      {
+        texto: '**P3.7**: las **wavetables**. Pasa sus hojas con el dedo, haz que un bajo diga **vocales** y arma tu propia tabla.',
+        donde: { etiqueta: 'Abrir la P3.7', href: '#/leccion/13.7' },
+      },
+      {
+        texto: '**Timbre** tiene nivel 9: ¿a dónde llega? Se abre con la P3.7.',
+        donde: { etiqueta: 'Abrir Timbre', href: '#/oido/timbre' },
+      },
+    ],
+  },
+  {
     id: '2026-12-24-lfo',
     fecha: '24 dic 2026',
     titulo: 'El wobble y el vibrato',
