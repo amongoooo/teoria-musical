@@ -255,6 +255,16 @@ export function Corchea(props) {
 }
 
 /** Inicio (casita). */
+/** Un sonido con otro de fondo (Sintetizador, P3.10): la línea que canta sobre dos acordes. */
+export function ConFondo(props) {
+  return (
+    <Icono {...props}>
+      <path d="M3 8.5c3 0 3-4 6-4s3 4 6 4 3-4 6-4" />
+      <path d="M2.5 20l2.5-6h5l2.5 6M11.5 20l2.5-6h5l2.5 6" />
+    </Icono>
+  )
+}
+
 export function Inicio(props) {
   return (
     <Icono {...props}>

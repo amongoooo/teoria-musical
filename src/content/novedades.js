@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-25-sinte-acompana',
+    fecha: '25 dic 2026',
+    titulo: 'Toca encima de tu propio pad',
+    cosas: [
+      {
+        texto: 'En el **Sintetizador**, el botón **Acompaña** pone otro de tus sonidos de fondo para que toques encima. Además: **Lados** abre un sonido a izquierda y derecha, **Dedo** lo hace temblar al subir el dedo, y hay tres sonidos nuevos: **Nube**, **Coro** y **Solista**. Se abre con la P3.10.',
+        donde: { etiqueta: 'Abrir Herramientas', href: '#/herramientas' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-pad-lead',
     fecha: '25 dic 2026',
     titulo: 'Tu pad y tu lead',

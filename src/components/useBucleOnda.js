@@ -8,6 +8,7 @@ import { bucleSonido } from '../audio/sonido.js'
 /**
  * Una frase en bucle con una onda que se mueve mientras suena (P3.4): cada nota sale con la onda de ese momento.
  *  - sonidoDe(onda): el sonido (theory/envolvente.js → `loopEnv`) · onda: la de ahora · alCuadro(ms): en cada cuadro mientras suena
+ * Las notas con `fondo` (otro sonido que acompaña, P3.10) suenan pero no cuentan para `vivo`.
  * Devuelve { sonando, empezar(onda), alternar, vivo, donde }; `donde()` = los segundos desde que empezó, lo que dura una vuelta y cuándo empezó ({ t, vuelta, inicio }), o null; `vivo()` = la nota que se oye: { x, dura (segundos), nota, i (cuál del loop), desde (tiempo de audio en que empezó) }, o null.
  */
 export function useBucleOnda(sonidoDe, onda, alCuadro) {
@@ -50,7 +51,7 @@ export function useBucleOnda(sonidoDe, onda, alCuadro) {
       },
     })
     const paso = 60 / sonido.bpm / sonido.porTiempo
-    const notas = sonido.groove.filter((e) => e.inst === 'onda').map((e) => ({ t: e.inicio * paso, dura: Math.max(0.1, e.duracion * paso * 0.95), nota: e.nota, liga: e.liga ?? [] }))
+    const notas = sonido.groove.filter((e) => e.inst === 'onda' && !e.fondo).map((e) => ({ t: e.inicio * paso, dura: Math.max(0.1, e.duracion * paso * 0.95), nota: e.nota, liga: e.liga ?? [] }))
     bucle.current = { b, inicio: b.inicio, compas: b.compas, notas, parar: b.parar }
     setSonando(true)
     let antes = performance.now()
