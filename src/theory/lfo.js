@@ -6,6 +6,7 @@
 //  - filtro: octavas (−5…5) desde el corte · altura: semitonos a cada lado de la nota (0–12) · volumen: cuánto baja (0–1)
 //  - entra: segundos que tarda en aparecer (callado la primera mitad) · porNota (por defecto): cada nota lo empieza de cero; con
 //    `false` va por su cuenta desde que empezó el loop
+//  - tramos: [[de, a]…] en segundos (P3.10): solo tiembla ahí; en cada tramo vuelve a entrar poco a poco (notas ligadas)
 //  - tabla: cuánto mueve la posición de una wavetable (−1…1; P3.7, theory/tabla.js)
 //  - ver: { tiempo, tiempos }: solo para el dibujo de la respuesta (segundos por tiempo y cuántos se ven)
 import { conEnv } from './envolvente.js'
@@ -33,7 +34,16 @@ export const aLosLados = (forma, p) => 2 * haciaArriba(forma, p + corre(forma)) 
 export const DESTINOS_LFO = { filtro: 'Filtro', altura: 'Altura', volumen: 'Volumen', tabla: 'Tabla' }
 export const prendido = (l) => Boolean(l && (l.filtro || l.altura || l.volumen))
 /** Cuánto ha entrado (0–1) a los `x` segundos de la nota. */
-export const entrada = ({ entra = 0 }, x) => (entra < 0.02 ? 1 : entre((x - entra / 2) / (entra / 2), [0, 1]))
+const crece = (entra, x) => (entra < 0.02 ? 1 : entre((x - entra / 2) / (entra / 2), [0, 1]))
+/** Lo que tarda en quedarse quieto al terminar un tramo (s). */
+export const SUELTA_LFO = 0.03
+export function entrada({ entra = 0, tramos }, x) {
+  if (!tramos) return crece(entra, x)
+  const va = tramos.findLast(([de]) => x >= de)
+  if (!va) return 0
+  const [de, a] = va
+  return x <= a ? crece(entra, x - de) : crece(entra, a - de) * entre(1 - (x - a) / SUELTA_LFO, [0, 1])
+}
 /** Dónde va, `x` segundos después de empezar la nota. `f0` = en qué parte de la vuelta la encontró. */
 export const nivelLfo = (l, x, destino = 'filtro', f0 = 0) => entrada(l, x) * (destino === 'altura' ? aLosLados : haciaArriba)(l.forma, f0 + x * l.hz)
 /** En qué parte de la vuelta está la cresta. */
@@ -113,6 +123,8 @@ export const FRASES_LFO = {
   canta: { bpm: 72, tiempos: 8, notas: [['A4', 0, 7.6], ['C5', 8, 7.6], ['B4', 16, 7.6], ['G4', 24, 7.6]] },
   // Notas parejas que no caen en vueltas enteras de un LFO suelto.
   iguales: { bpm: 90, tiempos: 4, notas: [['A2', 0, 3.6], ['A2', 4, 3.6], ['A2', 8, 3.6], ['A2', 12, 3.6]] },
+  // Un pad de un compás por acorde (P3.10): para un LFO más lento que todos los demás.
+  pad: { bpm: 100, tiempos: 16, notas: [[['A3', 'C4', 'E4'], 0, 16], [['A3', 'C4', 'F4'], 16, 16], [['G3', 'C4', 'E4'], 32, 16], [['G3', 'B3', 'D4'], 48, 16]] },
   // Una nota y el pulso para contar.
   contar: { bpm: 80, tiempos: 4, notas: [['A2', 0, 15.6]], beat: [0, 4, 8, 12].map((x) => golpe('hat', x, 0.45)) },
 }

@@ -27,6 +27,9 @@ import TablaEjercicio from '../components/exercises/TablaEjercicio.jsx'
 import VibratoEjercicio from '../components/exercises/VibratoEjercicio.jsx'
 import FmEjercicio from '../components/exercises/FmEjercicio.jsx'
 import RecetaEjercicio from '../components/exercises/RecetaEjercicio.jsx'
+import CantoEjercicio from '../components/exercises/CantoEjercicio.jsx'
+import DedoEjercicio from '../components/exercises/DedoEjercicio.jsx'
+import DuoEjercicio from '../components/exercises/DuoEjercicio.jsx'
 import TallerEjercicio from '../components/exercises/TallerEjercicio.jsx'
 import UnionesEjercicio from '../components/exercises/UnionesEjercicio.jsx'
 import CaidaEjercicio from '../components/exercises/CaidaEjercicio.jsx'
@@ -119,6 +122,9 @@ export const PASOS = {
   receta: RecetaEjercicio,
   taller: TallerEjercicio,
   uniones: UnionesEjercicio,
+  duo: DuoEjercicio,
+  canto: CantoEjercicio,
+  dedo: DedoEjercicio,
   habla: HablaEjercicio,
   hojas: HojasEjercicio,
 }
@@ -1325,7 +1331,7 @@ function Final({ leccion, modulo, enRuta, puntos, repaso = null, xp = null, onRe
 
       <motion.div variants={itemLista} className="flex flex-col gap-3">
         {/* La lección que abre el Sintetizador lleva directo a él. */}
-        {[HERRAMIENTAS.sinte.leccion, '13.5', '13.6', '13.7', '13.8', '13.9'].includes(leccion.id) && (
+        {[HERRAMIENTAS.sinte.leccion, '13.5', '13.6', '13.7', '13.8', '13.9', '13.10'].includes(leccion.id) && (
           <Pulsable href={rutas.sintetizador()} data-abrir-sinte className="grid min-h-14 place-items-center rounded-2xl px-6 text-lg font-semibold text-blanco" style={{ background: oscuro(acentoLeccion(leccion.id)) }}>
             Abrir el Sintetizador
           </Pulsable>

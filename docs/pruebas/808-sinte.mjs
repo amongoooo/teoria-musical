@@ -53,7 +53,7 @@ async function datos() {
   comprobar(r, 'uniones: la segunda trae a las que siguen', u.map((x) => (x.muda ? 'm' : x.desliza.notas.length)).join() === '0,2,m,m' && O.unionesMal([0, 0, 1], [0, 1, 1]).join() === '1')
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('timbre')
-  comprobar(r, 'Timbre: 11 niveles, el 11 con la 13.9', m.niveles === 11 && m.requiereNivel[11] === '13.9')
+  comprobar(r, 'Timbre: el 11 con la 13.9', m.niveles >= 11 && m.requiereNivel[11] === '13.9')
   const raros = []
   const salieron = new Set()
   for (let d = 1; d <= 5; d++)

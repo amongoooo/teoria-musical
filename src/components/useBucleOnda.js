@@ -8,7 +8,7 @@ import { bucleSonido } from '../audio/sonido.js'
 /**
  * Una frase en bucle con una onda que se mueve mientras suena (P3.4): cada nota sale con la onda de ese momento.
  *  - sonidoDe(onda): el sonido (theory/envolvente.js → `loopEnv`) · onda: la de ahora · alCuadro(ms): en cada cuadro mientras suena
- * Devuelve { sonando, empezar(onda), alternar, vivo }; `vivo()` = la nota que se oye: { x, dura (segundos), nota, i (cuál del loop), desde (tiempo de audio en que empezó) }, o null.
+ * Devuelve { sonando, empezar(onda), alternar, vivo, donde }; `donde()` = los segundos desde que empezó, lo que dura una vuelta y cuándo empezó ({ t, vuelta, inicio }), o null; `vivo()` = la nota que se oye: { x, dura (segundos), nota, i (cuál del loop), desde (tiempo de audio en que empezó) }, o null.
  */
 export function useBucleOnda(sonidoDe, onda, alCuadro) {
   const [sonando, setSonando] = useState(false)
@@ -20,11 +20,15 @@ export function useBucleOnda(sonidoDe, onda, alCuadro) {
   cuadro.current = alCuadro
   useEffect(() => () => bucle.current?.parar(), [])
 
+  const donde = () => {
+    const b = bucle.current
+    const t = b ? tiempoAudio() - latenciaAudio() - b.inicio : -1
+    return t < 0 ? null : { t, vuelta: b.compas, inicio: b.inicio }
+  }
   const vivo = () => {
     const b = bucle.current
-    if (!b) return null
-    const pasado = tiempoAudio() - latenciaAudio() - b.inicio
-    if (pasado < 0) return null
+    const pasado = donde()?.t
+    if (pasado === undefined) return null
     const pos = pasado % b.compas
     const e = b.notas.findLast((n) => n.t <= pos)
     return e ? { x: pos - e.t, dura: e.dura, nota: e.liga.findLast(([, dt]) => dt <= pos - e.t)?.[0] ?? e.nota, i: b.notas.indexOf(e), desde: b.inicio + pasado - pos + e.t } : null
@@ -58,5 +62,5 @@ export function useBucleOnda(sonidoDe, onda, alCuadro) {
     }
     reloj = requestAnimationFrame(tic)
   }
-  return { sonando, empezar, vivo, alternar: () => (bucle.current ? bucle.current.parar() : empezar()) }
+  return { sonando, empezar, vivo, donde, alternar: () => (bucle.current ? bucle.current.parar() : empezar()) }
 }

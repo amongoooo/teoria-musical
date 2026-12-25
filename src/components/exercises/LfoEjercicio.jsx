@@ -23,7 +23,9 @@ const entre = (x, [a, b]) => Math.max(a, Math.min(b, x))
  * Paso `lfo` (S25 «La onda del LFO», P3.6): se arrastra la cresta: de lado, la velocidad; hacia afuera, la cantidad.
  *  - objetivo { tipo: 'formas', instruccion, lfo, tituloBien, mensaje } (L26 «Una vuelta del LFO»): cuatro formas; el filtro se mueve
  *    con ellas. Listo al oír las cuatro. No puntúa.
- *  - { tipo: 'explorar', instruccion, lfo, zonas: [{ nombre, hz: [de, a], cant: [de, a] }], tituloBien, mensaje }. No puntúa.
+ *  - { tipo: 'explorar', instruccion, lfo, zonas: [{ nombre, hz: [de, a], cant: [de, a] }], tituloBien, mensaje }. No puntúa. Con
+ *    `lento: { hz: [de, a], tiempos, iman: [hz, de, a] }` (P3.10) el LFO va por su cuenta, la velocidad se lee en segundos por vuelta y
+ *    entre `de` y `a` cae justo en `hz`.
  *  - { tipo: 'arreglar', instruccion, falla: 'pelea' | 'sirena', lfo, mover, perillas: ['hz' | 'cant' | 'entra'], tempo (botón «A
  *    tempo»), solucion, avisos, tituloBien, tituloMal, explicacion }. PUNTÚA.
  * `frase` = una de FRASES_LFO (theory/lfo.js) · `sonido` = lo que no se mueve (`conLfo`).
@@ -103,10 +105,10 @@ function Formas({ paso, leccionId, setAccion, siguiente }) {
 
 const dentro = (l, z) => (!z.hz || (l.hz >= z.hz[0] && l.hz <= z.hz[1])) && (!z.cant || (l.filtro >= z.cant[0] && l.filtro <= z.cant[1]))
 /** La velocidad y la cantidad, escritas. */
-const Lectura = ({ l, destino }) => (
+const Lectura = ({ l, destino, lento }) => (
   <p className="flex justify-between gap-2 text-base font-semibold text-zinc-600">
     <span>
-      Velocidad <span className="font-dato font-medium text-zinc-900" data-valor="hz">{textoHzLfo(l.hz)}</span>
+      {lento ? 'Una vuelta' : 'Velocidad'} <span className="font-dato font-medium text-zinc-900" data-valor="hz">{lento ? `${(1 / l.hz).toFixed(1)} s` : textoHzLfo(l.hz)}</span>
     </span>
     <span>
       Cantidad <span className="font-dato font-medium text-zinc-900" data-valor="cant">{CANTIDAD[destino].texto(l[destino])}</span>
@@ -116,16 +118,23 @@ const Lectura = ({ l, destino }) => (
 
 function Explorar({ paso, leccionId, setAccion, siguiente }) {
   const { objetivo } = paso
-  const { zonas, frase = 'larga' } = objetivo
+  const { zonas, frase = 'larga', lento } = objetivo
+  const rango = lento?.hz ?? RANGO_HZ
+  const conIman = (hz) => (lento && hz >= lento.iman[1] && hz <= lento.iman[2] ? lento.iman[0] : hz)
   const [oidas, setOidas] = useState([])
   const tiempo = useRef(zonas.map(() => 0))
-  const { l, poner, onda, sonando, alternar, vivo } = useLfo({ frase, ...objetivo }, (dt) =>
+  const { l, poner, onda, sonando, alternar, vivo, donde } = useLfo({ frase, ...objetivo }, (dt) =>
     zonas.forEach((z, i) => {
       if (!dentro(l, z)) return
       tiempo.current[i] += dt
-      if (tiempo.current[i] >= OIR_ZONA) setOidas((o) => (o.includes(i) ? o : [...o, i]))
+      if (tiempo.current[i] >= (lento ? 1000 / l.hz : OIR_ZONA)) setOidas((o) => (o.includes(i) ? o : [...o, i]))
     }),
   )
+  // El que va por su cuenta no vuelve a empezar con cada acorde.
+  const suelto = () => {
+    const d = donde()
+    return d && { x: d.t, dura: Infinity, desde: d.inicio }
+  }
   const listo = oidas.length === zonas.length
   useEffect(() => {
     setAccion({
@@ -142,15 +151,16 @@ function Explorar({ paso, leccionId, setAccion, siguiente }) {
       <Instruccion texto={objetivo.instruccion} />
       <CasillasZona zonas={zonas} oidas={oidas} />
       <Caja>
-        <Lectura l={l} destino="filtro" />
+        <Lectura l={l} destino="filtro" lento={lento} />
         <DibujoLfo
           lfo={l}
           destino="filtro"
           corte={onda.filtro.corte}
           tiempo={tiempoDe(frase)}
+          tiempos={lento?.tiempos}
           color={acentoLeccion(leccionId)}
-          vivo={vivo}
-          onCresta={({ hz, cant }) => poner({ hz: entre(hz, RANGO_HZ), filtro: cant })}
+          vivo={lento ? suelto : vivo}
+          onCresta={({ hz, cant }) => poner({ hz: conIman(entre(hz, rango)), filtro: cant })}
         />
       </Caja>
       <BotonBucle sonando={sonando} onClick={alternar} />

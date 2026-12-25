@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { ajustarOndas } from '../../audio/ondas.js'
 import { acentoLeccion } from '../../content/index.js'
 import { ZONAS_CAPAS, fallaBajo, queSuena } from '../../theory/capas.js'
+import { PAD, conPad, loopPad } from '../../theory/duo.js'
 import { frecuencia } from '../../theory/notas.js'
 import { FORMAS_ONDA, LINEA, NOMBRES_ONDA, dibujoOnda } from '../../theory/ondas.js'
 import { claro, tinta } from '../../ui/color.js'
@@ -8,10 +10,12 @@ import Pulsable from '../../ui/Pulsable.jsx'
 import { DibujoLatido } from '../DibujoVoces.jsx'
 import Perilla from '../Perilla.jsx'
 import Rich from '../Rich.jsx'
+import { useBucleOnda } from '../useBucleOnda.js'
 import { useMelodia } from '../useMelodia.js'
 import CasillasZona from './CasillasZona.jsx'
 import { useAvisarRonda } from './rondaActual.js'
 import { BotonBucle } from './SubidaEjercicio.jsx'
+import { useListo, useOidas } from './useZonas.js'
 
 const OIR_ZONA = 1200
 const OCTAVAS = [-1, 0, 1]
@@ -21,11 +25,15 @@ const VOCES = [1, 3, 7]
  * Paso `capas` (S19 «Arma las capas», P3.2): varios osciladores tocando una melodía en bucle, cada uno en su tarjeta.
  *  - objetivo { tipo: 'explorar', instruccion, capas, zonas: [{ nombre, suena: 'piso' | 'brillo' | 'lleno' }], tituloBien,
  *    mensaje }: onda, octava (−1 · 0 · +1) y volumen de cada uno. No puntúa.
+ *  - objetivo { tipo: 'mezclar', instruccion, capas: [{ nombre, …capa }], zonas: [{ nombre, con: [1, 2] }], tituloBien, mensaje }
+ *    (P3.10): las capas de un pad, sonando en acordes; solo su volumen. La primera es el cuerpo; `con` = cuáles más se oyen, sin que
+ *    ninguna tape al cuerpo. No puntúa.
  *  - objetivo { tipo: 'arreglar', instruccion, linea, capas: [arriba, abajo], solucion: [voces, voces], avisos: { falla:
  *    [título, texto] }, tituloBien, tituloMal, explicacion }: cuántas voces lleva cada uno, con su latido a la vista. PUNTÚA.
  */
 export default function CapasEjercicio(props) {
-  return props.paso.objetivo.tipo === 'arreglar' ? <Arreglar {...props} /> : <Explorar {...props} />
+  const Modo = { arreglar: Arreglar, mezclar: Mezclar }[props.paso.objetivo.tipo] ?? Explorar
+  return <Modo {...props} />
 }
 
 const TRAZOS = Object.fromEntries(FORMAS_ONDA.map((f) => [f, dibujoOnda({ forma: f }, 1.5, 60).map((y, i) => `${i ? 'L' : 'M'}${(2 + (i * 24) / 60).toFixed(1)} ${(9 - y * 6.5).toFixed(1)}`).join('')]))
@@ -113,6 +121,57 @@ function Explorar({ paso, leccionId, setAccion, siguiente }) {
             </div>
             <div className="w-[7.25rem] shrink-0">
               <Perilla id={`volumen-${i + 1}`} etiqueta="Vol." valor={c.nivel} color={color} onCambio={(nivel) => poner(i, { nivel })} />
+            </div>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Desde cuánto se oye una capa y hasta cuánto sigue siendo parte del pad. */
+const [SE_OYE, DE_MAS] = [0.12, 0.6]
+
+function Mezclar({ paso, leccionId, setAccion, siguiente }) {
+  const { objetivo } = paso
+  const { zonas } = objetivo
+  const color = acentoLeccion(leccionId)
+  const [niveles, setNiveles] = useState(objetivo.capas.map((c) => c.nivel))
+  const ondaDe = (ns) => ({ ...conPad({ ...PAD, corte: 2600 }), capas: objetivo.capas.map((c, i) => ({ ...c, nivel: ns[i] })) })
+  const dentro = ({ con: van }) => niveles.every((x, i) => (i === 0 ? x >= 0.4 : van.includes(i) ? x >= SE_OYE && x <= DE_MAS : x < SE_OYE))
+  const [oidas, contar] = useOidas(zonas.length, 2000)
+  const { sonando, alternar, empezar } = useBucleOnda((onda) => loopPad(onda), ondaDe(niveles), (dt) => contar(dt, (i) => dentro(zonas[i])))
+  const listo = useListo({ oidas, total: zonas.length, primero: 'Dale a Reproducir y sube una capa', objetivo, setAccion, siguiente })
+  return (
+    <div className="flex flex-col gap-4" data-capas={listo ? 'listo' : 'jugando'}>
+      <p className="text-lg font-semibold leading-snug">
+        <Rich>{objetivo.instruccion}</Rich>
+      </p>
+      <CasillasZona zonas={zonas} oidas={oidas} />
+      <BotonBucle sonando={sonando} onClick={alternar} />
+      {objetivo.capas.map((c, i) => {
+        const [apagada, sola] = [niveles[i] < SE_OYE, i > 0 && niveles[i] > DE_MAS]
+        return (
+          <section key={c.nombre} data-capa={i + 1} data-sola={sola || undefined} aria-label={c.nombre} className={`flex min-h-20 items-center gap-3 rounded-3xl border-2 bg-white px-4 py-2 transition-colors duration-200 ${sola ? 'border-fijate' : 'border-zinc-200'}`}>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-titulo text-xl font-bold leading-tight" style={{ color: apagada ? 'var(--color-zinc-500)' : tinta(color) }}>
+                {c.nombre}
+              </h2>
+              <p className="text-base leading-snug text-zinc-600">{sola ? 'Ya se oye sola' : c.detalle}</p>
+            </div>
+            <div className="w-[7.25rem] shrink-0">
+              <Perilla
+                id={`volumen-${i + 1}`}
+                etiqueta="Vol."
+                valor={niveles[i]}
+                color={color}
+                onCambio={(x) => {
+                  const nuevos = niveles.map((y, k) => (k === i ? x : y))
+                  setNiveles(nuevos)
+                  ajustarOndas(ondaDe(nuevos))
+                  empezar()
+                }}
+              />
             </div>
           </section>
         )

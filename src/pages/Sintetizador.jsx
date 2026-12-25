@@ -1,10 +1,9 @@
 import { motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { soloCanales } from '../audio/canales.js'
-import { quitarCadenas, textoHz } from '../audio/efectos.js'
-import { latenciaAudio, startAudio, tiempoAudio } from '../audio/engine.js'
+import { textoHz } from '../audio/efectos.js'
+import { latenciaAudio, tiempoAudio } from '../audio/engine.js'
 import { faseLfo } from '../audio/lfo.js'
-import { ajustarOndas, notaSostenida } from '../audio/ondas.js'
+import { ajustarOndas } from '../audio/ondas.js'
 import { IconoPlay } from '../components/BotonSonido.jsx'
 import Dibujo808 from '../components/Dibujo808.jsx'
 import DibujoEnvolvente, { redondaTabla } from '../components/DibujoEnvolvente.jsx'
@@ -13,6 +12,7 @@ import DibujoLfo, { FormaLfo, destinoDe } from '../components/DibujoLfo.jsx'
 import DibujoFm from '../components/DibujoFm.jsx'
 import DibujoTabla from '../components/DibujoTabla.jsx'
 import Perilla from '../components/Perilla.jsx'
+import TecladoSinte from '../components/TecladoSinte.jsx'
 import { BotonTempo } from '../components/exercises/LfoEjercicio.jsx'
 import { useBucleOnda } from '../components/useBucleOnda.js'
 import { useOpciones } from '../progress/opciones.js'
@@ -26,7 +26,6 @@ import { TABLAS } from '../theory/hojas.js'
 import { RANGO_CANT, llegaA, redondaCant, textoCant } from '../theory/mueve.js'
 import { GLIDE, RANGO_808, TARDA, que808 } from '../theory/ocho.js'
 import { FORMAS_ONDA, NOMBRES_ONDA, dibujoOnda } from '../theory/ondas.js'
-import { nombre } from '../theory/notas.js'
 import { APAGADA, CON_FM, CON_LFO, CON_MUEVE, CON_TABLA, CON_TOQUE, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, POS_FORMA, SEPARA_MAX, SONIDOS, TIEMPO_SINTE, VOCES_POCAS, armonicosSuma, esFm, esTabla, fraseSinte, ondaSinte, primeraFm, primeraTabla, queFrase, sumaOndas } from '../theory/sinte.js'
 import { cantEn } from '../theory/fm.js'
 import { PROPORCIONES_SINTE } from '../theory/parejas.js'
@@ -282,7 +281,7 @@ export default function Sintetizador() {
       </motion.div>
 
       <motion.div variants={itemLista}>
-        <Teclado octava={s.octava} onda={onda} suenan={suenan} ultima={tecla} />
+        <TecladoSinte octava={s.octava} onda={onda} suenan={suenan} ultima={tecla} />
       </motion.div>
 
       <HojaGuardar
@@ -588,131 +587,6 @@ function PanelToque({ s, vivo, onToque, onCola }) {
         <Perilla id="glide" etiqueta="Glide" color={ACENTO} paso={0.05} valor={GLIDE.en(toque.glide)} texto={GLIDE.texto(toque.glide)} onCambio={(p) => onToque({ glide: GLIDE.de(p) })} />
       </div>
     </>
-  )
-}
-
-/** Do a Do: [nota sin octava, octava de más, tecla de la computadora]. */
-const BLANCAS = [['C', 0, 'KeyZ'], ['D', 0, 'KeyX'], ['E', 0, 'KeyC'], ['F', 0, 'KeyV'], ['G', 0, 'KeyB'], ['A', 0, 'KeyN'], ['B', 0, 'KeyM'], ['C', 1, 'Comma']]
-/** Las negras y entre qué blancas van (la línea n). */
-const NEGRAS = [['C#', 1, 'KeyS'], ['D#', 2, 'KeyD'], ['F#', 4, 'KeyG'], ['G#', 5, 'KeyH'], ['A#', 6, 'KeyJ']]
-
-/**
- * El teclado: varios dedos a la vez, y deslizar pasa a la tecla de al lado. En la computadora, Z…M y S D G H J. Con glide, la nota que se
- * encima a otra no golpea: la misma voz se desliza; al soltarla, vuelve a la que sigue abajo.
- */
-function Teclado({ octava, onda, suenan, ultima }) {
-  const dedos = useRef(new Map()) // dedo (o tecla) → { nota, voz, desde }
-  const [abajo, setAbajo] = useState([])
-  const ahora = useRef(onda)
-  ahora.current = onda
-  /** Lleva una voz a otra nota; false si ya casi no se oye. */
-  const ligar = (voz, nota) => {
-    const pudo = voz.deslizar(nota, ahora.current.glide)
-    if (pudo) voz.nota = nota
-    return pudo
-  }
-  const pintar = () => setAbajo([...dedos.current.values()].map((d) => d.nota))
-
-  const soltar = useCallback((id) => {
-    const d = dedos.current.get(id)
-    if (!d) return
-    dedos.current.delete(id)
-    // Los dedos que llevan la misma voz, ligada.
-    const [otro, sigue] = [...dedos.current].findLast(([, x]) => x.voz === d.voz) ?? []
-    if (sigue) {
-      if (d.voz.nota === d.nota) ligar(d.voz, sigue.nota)
-      if (ultima.current?.id === id) ultima.current.id = otro
-    } else {
-      d.voz.soltar()
-      if (ultima.current?.id === id) ultima.current = { ...ultima.current, id: null, dura: tiempoAudio() - d.desde }
-    }
-    pintar()
-  }, [ultima])
-  const tocar = useCallback((id, nota) => {
-    const antes = dedos.current.get(id)
-    if (antes?.nota === nota) return
-    const previa = ahora.current.glide > 0 && (antes ?? [...dedos.current.values()].at(-1))
-    if (previa && ligar(previa.voz, nota)) {
-      // Al final de la lista: la última que se tocó.
-      dedos.current.delete(id)
-      dedos.current.set(id, { ...previa, nota })
-      ultima.current = { id, desde: previa.desde, dura: null }
-      return pintar()
-    }
-    soltar(id)
-    startAudio()
-    quitarCadenas()
-    soloCanales(null)
-    const desde = tiempoAudio()
-    dedos.current.set(id, { nota, voz: Object.assign(notaSostenida(nota, ahora.current, 0.6), { nota }), desde })
-    ultima.current = { id, desde, dura: null }
-    pintar()
-  }, [soltar, ultima])
-
-  useEffect(() => {
-    const todas = () => [...dedos.current.keys()].forEach(soltar)
-    const conTecla = Object.fromEntries([...BLANCAS.map(([n, o, k]) => [k, `${n}${octava + o}`]), ...NEGRAS.map(([n, , k]) => [k, `${n}${octava}`])])
-    const baja = (e) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !conTecla[e.code] || e.target.closest?.('input, [role="dialog"]')) return
-      e.preventDefault()
-      tocar(e.code, conTecla[e.code])
-    }
-    const sube = (e) => soltar(e.code)
-    window.addEventListener('keydown', baja)
-    window.addEventListener('keyup', sube)
-    window.addEventListener('blur', todas)
-    document.addEventListener('visibilitychange', todas)
-    return () => {
-      todas()
-      window.removeEventListener('keydown', baja)
-      window.removeEventListener('keyup', sube)
-      window.removeEventListener('blur', todas)
-      document.removeEventListener('visibilitychange', todas)
-    }
-  }, [octava, soltar, tocar])
-
-  const notaEn = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-tecla]')?.dataset.tecla
-  const encendida = (n) => abajo.includes(n) || suenan.includes(n)
-  const color = (n) => (encendida(n) ? { background: ACENTO } : undefined)
-  return (
-    <div
-      className="relative h-32 touch-none select-none overflow-hidden rounded-2xl border border-zinc-300 bg-zinc-300"
-      style={{ WebkitTouchCallout: 'none' }}
-      role="group"
-      aria-label="Teclado"
-      data-teclado
-      onContextMenu={(e) => e.preventDefault()}
-      onPointerDown={(e) => {
-        const n = notaEn(e)
-        if (!n) return
-        // El dedo no se queda atado a su primera tecla.
-        if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId)
-        e.currentTarget.setPointerCapture?.(e.pointerId)
-        tocar(e.pointerId, n)
-      }}
-      onPointerMove={(e) => {
-        if (!dedos.current.has(e.pointerId)) return
-        const n = notaEn(e)
-        if (n) tocar(e.pointerId, n)
-      }}
-      onPointerUp={(e) => soltar(e.pointerId)}
-      onPointerCancel={(e) => soltar(e.pointerId)}
-    >
-      <div className="flex h-full gap-px">
-        {BLANCAS.map(([n, o]) => {
-          const nota = `${n}${octava + o}`
-          return (
-            <div key={nota} data-tecla={nota} data-on={encendida(nota) || undefined} aria-label={nombre(nota)} className="flex flex-1 items-end justify-center rounded-b-lg bg-blanco pb-1.5 text-sm font-semibold text-[#6b7080]" style={color(nota)}>
-              <span style={encendida(nota) ? { color: 'var(--color-blanco)' } : undefined}>{n === 'C' ? `Do${octava + o}` : ''}</span>
-            </div>
-          )
-        })}
-      </div>
-      {NEGRAS.map(([n, i]) => {
-        const nota = `${n}${octava}`
-        return <div key={nota} data-tecla={nota} data-on={encendida(nota) || undefined} aria-label={nombre(nota)} className="absolute top-0 h-[60%] w-[8%] -translate-x-1/2 rounded-b-md bg-[#1b1d27]" style={{ left: `${(i / 8) * 100}%`, ...color(nota) }} />
-      })}
-    </div>
   )
 }
 

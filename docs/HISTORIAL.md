@@ -1136,3 +1136,16 @@ Segunda entrega de la P3.9 (misma propuesta: https://claude.ai/artifact/37WcT2Qh
 - **El motor**: `audio/altura.js` = una sola señal con la caída y el glide que se suma a todos los osciladores (ondas, capas, tablas y FM); el filtro que sigue a la nota acompaña al glide. En la FM, el retraso y su hondura se acortan con la nota: al llegar suena igual que si hubiera nacido ahí. `audio/sucio.js` cambia de curva sin cortar la nota y tiene en cuenta el sustain.
 - **Medido con Tone.Offline** en seno, sierra, tabla y FM: la caída que suena es la que se dibuja (8 centésimas o menos), el glide llega a su nota (2 o menos), ensuciar cambia el volumen 1,2 dB como mucho y lo más cargado llega a 0,48.
 - **Pruebas**: `docs/pruebas/sintetizador.mjs` (ahora 19 partes: `toque`, `claro7` y `oscuro7`): **Todo bien**; también `808-sinte`, `mueve` y el audio de `fm`. No se comprobó de oído ni en un teléfono de verdad.
+
+## P3.10 «Diseña tu pad y tu lead» y el nivel 12 de Timbre (2026-12-25)
+
+Propuesta aprobada: https://claude.ai/artifact/NQQ8HfKQCA5FGmSMaTacCg («si adelante»; dos entregas: la lección con el nivel 12 y luego «Dedo», «Lados» y «Acompaña» en el Sintetizador). Lección `13.10`, 15 pasos y el reto.
+
+- **El sonido** (`theory/duo.js`): el pad y el lead salen de la misma sierra; cambian el ataque, el release, el brillo, los lados y cómo se toca. El fondo se juzga con `quePad` (escalones, fundido, lodo) y el lead con un número por nota (0 recta, 1 se desliza, 2 tiembla, 3 las dos).
+- **El motor**: `lfo.tramos` (el temblor entra y sale en cada nota de una línea ligada), `audio/dedo.js` (la altura del dedo mueve el temblor y el brillo de una nota sostenida; al soltarlo vuelve) y `ajustarOndas(v, canal)` para mover solo el pad o solo el lead.
+- **Interacciones nuevas**: S35 «Fondo y frente» (paso `duo`), S36 «Cómo se canta» (`canto`) y S37 «El dedo que canta» (`dedo`). S19 suma `mezclar` (solo volúmenes) y S25, vueltas más largas que el compás (`lento`). El teclado del Sintetizador salió a `components/TecladoSinte.jsx` y lo usan los dos.
+- **Timbre, nivel 12** «¿Qué hace este lead?» (`requiereNivel: { 12: '13.10' }`): va recto, se desliza, tiembla o las dos.
+- **Medido con Tone.Offline**: la altura que suena es la que se dibuja (0,12 semitonos o menos), el volumen del pad también (menos del 1 %), las cuatro maneras del nivel 12 suenan igual de fuerte (0,2 dB) y nada pasa de 0,6.
+- **Plugins**: lo de 3x Osc sale del manual de Image-Line.
+- **Fuera**: reverb y delay (P2.7 y P2.8), sidechain (P2.10), arpegiadores. Lo ancho nunca hace falta para responder (no se oye en la bocina del celular).
+- **Pruebas**: `docs/pruebas/pad-lead.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 10 partes): **Todo bien**; también partes de `lfo` y `808-sinte`. No se comprobó de oído ni en un teléfono de verdad.
