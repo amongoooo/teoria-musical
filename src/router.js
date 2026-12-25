@@ -17,6 +17,7 @@ function parse(hash) {
   if (partes[0] === 'piano') return { pagina: 'piano' }
   // #/caja/amen = la Caja con un break de la Historia de la música (theory/rack.js → BREAKS).
   if (partes[0] === 'sintetizador') return { pagina: 'sintetizador' }
+  if (partes[0] === 'cortadora') return { pagina: 'cortadora' }
   if (partes[0] === 'caja') return { pagina: 'caja', id: partes[1] ?? null }
   // Laboratorio de Gigantes (herramienta): #/gigantes(/artistas|comparar/A/B|generos|cancion/ID|artista/ID|genero/ID).
   // Historia de la música (herramienta): el árbol de los géneros de 1600 a hoy.
@@ -85,6 +86,8 @@ export const rutas = {
   piano: () => '#/piano',
   /** Caja de ritmos: el Channel rack libre (se abre con la P1.1); con id, abre un break de la Historia (BREAKS). */
   sintetizador: () => '#/sintetizador',
+  /** Cortadora: cortar una grabación y tocar sus pedazos (se abre con la P3.11). */
+  cortadora: () => '#/cortadora',
   caja: (id) => (id ? `#/caja/${id}` : '#/caja'),
   /** Laboratorio de Gigantes: qué hace grandes a artistas y canciones (pages/Gigantes.jsx; sus subrutas, `hrefGigantes`). */
   gigantes: () => '#/gigantes',

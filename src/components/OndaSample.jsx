@@ -5,8 +5,10 @@ import { claro, oscuro, tinta } from '../ui/color.js'
 
 const W = 300
 const M = 8
-/** Hasta dónde (en unidades del dibujo) el dedo agarra un corte o una manija, y cuánto se mueve para que ya sea arrastrar. */
+/** Hasta dónde (en unidades del dibujo) el dedo agarra un corte o una manija, desde dónde un toque ya no es para el corte (si no, no se podría
+ *  poner otro junto) y cuánto se mueve para que ya sea arrastrar. */
 const AGARRA = 15
+const TOCA = 9
 const ARRASTRA = 3
 
 /** El contorno (0–1) de un tramo de un disco en `n` barras. */
@@ -113,8 +115,8 @@ export default function OndaSample({ id, ventana, region, cortes, prendido = nul
       if (!p) return
       onSuelta?.()
       if (p.mueve) return
-      if (p.que?.corte) onCorte?.(p.que.corte)
-      else if (!p.que) onToca?.(T(p.x))
+      if (p.que?.corte && p.que.lejos < TOCA) onCorte?.(p.que.corte)
+      else if (!p.que?.manija) onToca?.(T(p.x))
     },
     onPointerCancel: () => {
       dedo.current = null

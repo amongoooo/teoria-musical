@@ -1174,3 +1174,15 @@ Propuesta aprobada: https://claude.ai/artifact/Mnigg69wY4WnQHTxFwfwn4 («si adel
 - **Plugins**: lo del Sampler y Fruity Slicer 2 sale del manual de Image-Line. Lo de Serum 2 es general: su manual no se pudo abrir.
 - **Fuera**: afinar, estirar y encimar (P3.12), stutter y al revés (P2.11).
 - **Pruebas**: `docs/pruebas/samplear.mjs` (cuentas, audio en vivo y 375 px claro y oscuro, en 10 partes). No se comprobó de oído ni en un teléfono de verdad.
+
+## La Cortadora (2026-12-25)
+
+Segunda entrega de la P3.11 (misma propuesta: https://claude.ai/artifact/Mnigg69wY4WnQHTxFwfwn4). Herramienta nueva `#/cortadora`: se abre al terminar la P3.11 (o en modo administrador) y la P3.11 termina con un botón que lleva a ella.
+
+- **La mesa** (`pages/Cortadora.jsx`, cuentas en `theory/cortadora.js`): la onda con hasta 8 cortes (por golpes o por tiempos, de pocos a muchos; se ponen, se mueven y se quitan con el dedo, como en S39), un pad por pedazo, 16 pasos, «Original · Tu orden», revolver, beat y tempo. Al poner o quitar un corte, los pasos siguen con el sonido que tenían.
+- **Tus audios** (`components/TraerAudio.jsx`, `audio/grabar.js`): grabar con el micrófono (sin los arreglos para llamadas, que se comen los golpes) o abrir un archivo (hasta 10 minutos), y elegir qué parte, hasta 20 s; «Recortar este» afina una que ya está. En iPhone la app cambia su sesión de audio a `play-and-record` mientras graba y luego la regresa.
+- **Dónde se guarda**: los cortes en `teoria-musical:cortadora:v1` (`{ actual, mios }`, hasta 6) y los audios en IndexedDB (`teoria-musical-audios`, 16 bits; se borran solos cuando ningún corte los usa). Lo que grabas o abres se guarda solo si cabe. No viaja con el código de tu camino. Si el teléfono borró un audio, se dice y se abre la batería.
+- **El tempo** sale de lo que dura (1, 2, 4 u 8 compases entre 70 y 140 BPM); se corrige con − y +.
+- `components/HojaGuardar.jsx` salió del Sintetizador y la usan los dos.
+- **Fuera**: afinar, estirar y encimar (P3.12, que se suma aquí), descargar el resultado, stutter y al revés.
+- **Pruebas**: `docs/pruebas/cortadora.mjs` (cuentas y 375 px claro y oscuro, con un WAV y un micrófono de mentira). No se probó de oído ni con el micrófono de un teléfono de verdad.

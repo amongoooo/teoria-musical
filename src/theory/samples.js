@@ -410,9 +410,8 @@ const HACE = {
 }
 registrar(HACE)
 
-/** Dónde va el loop: el pedazo que suena y en qué segundo del disco, a los `s` segundos de un `orden`. */
-export function dondeOrden({ cortes, orden }, s, dur) {
-  const p = dur / orden.length
+/** Dónde va el loop: el pedazo que suena y en qué segundo del disco, a los `s` segundos de un `orden` (`p` = lo que dura un paso). */
+export function dondeOrden({ cortes, orden }, s, dur, p = dur / orden.length) {
   const paso = Math.floor(s / p)
   for (let k = 0; k < orden.length; k++) {
     const i = (paso - k + orden.length) % orden.length
