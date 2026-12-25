@@ -5,6 +5,7 @@ import { HONDO_FM, VIBRATO, cantTope, energiaFm, mueveDe, repartoFm } from '../t
 import { canal } from './canales.js'
 import { programar } from './engine.js'
 import { entrar, irse, recorrer } from './envolvente.js'
+import { alLado, deLado } from './lados.js'
 
 /** Las curvas reciben la cantidad (0–1) en la mitad derecha de su entrada (−1…1). */
 const FINO = 64
@@ -25,7 +26,7 @@ const SOLA = [{ cents: 0, nivel: 1, fase: 0 }]
 
 /**
  * Una pareja `p` = { r, cant, vol } en `hz`, con la envolvente `mueve` en su cantidad. `copias` (una capa del Sintetizador;
- * theory/capas.js → `vocesDe`): [{ cents, nivel, fase }]; cada una lleva sus dos ondas y comparten la cantidad.
+ * theory/capas.js → `vocesDe`): [{ cents, nivel, fase, lado }]; cada una lleva sus dos ondas y comparten la cantidad.
  * `sube` (audio/altura.js) = la señal que mueve la nota: el retraso es de una vuelta, así que se acorta con ella.
  */
 function crearPareja(p, mueve, hz, destino, t, copias = SOLA, sube = null) {
@@ -72,12 +73,12 @@ function crearPareja(p, mueve, hz, destino, t, copias = SOLA, sube = null) {
       Tone.connect(una, retraso.delayTime)
     }
     const nivel = nodo('Gain')
-    nivel.gain.value = x.nivel
     Tone.connect(altura, suena.detune)
     Tone.connect(suena, retraso)
     Tone.connect(retraso, nivel)
-    Tone.connect(nivel, parejo)
-    return { suena, retraso, nivel, cents: x.cents, desde: t + x.fase / hz }
+    const pan = alLado(nivel, x.lado, parejo)
+    nivel.gain.value = x.nivel * deLado(pan)
+    return { suena, retraso, nivel, pan, cents: x.cents, desde: t + x.fase / hz }
   })
 
   let fin = null
@@ -166,9 +167,10 @@ function crearPareja(p, mueve, hz, destino, t, copias = SOLA, sube = null) {
       const ya = Tone.immediate()
       fija.offset.setTargetAtTime(otra.cant, ya, 0.015)
       hondo.gain.setTargetAtTime(suEnv?.cant ?? 0, ya, 0.015)
-      copiasNuevas.forEach(({ cents, nivel }, i) => {
+      copiasNuevas.forEach(({ cents, nivel, lado }, i) => {
         const x = voces[i]
-        x.nivel.gain.setTargetAtTime(nivel, ya, 0.015)
+        x.nivel.gain.setTargetAtTime(nivel * deLado(x.pan), ya, 0.015)
+        x.pan?.pan.setTargetAtTime(lado, ya, 0.015)
         if (cents === x.cents) return
         x.cents = cents
         for (const o of [x.suena, ...mueven.map((y) => y.osc[i])]) o.detune.setTargetAtTime(cents, ya, 0.008)

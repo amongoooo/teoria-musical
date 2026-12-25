@@ -3,6 +3,7 @@
 import * as Tone from 'tone'
 import { hojasDe, parcialesHoja, pesos } from '../theory/tabla.js'
 import { entrar, irse, recorrer } from './envolvente.js'
+import { alLado, deLado } from './lados.js'
 
 /** Puntos de la curva entre dos hojas. */
 const FINO = 64
@@ -36,7 +37,7 @@ const señal = (p) => 2 * p - 1
 /**
  * Una nota de `v.tabla` en `hz` hacia `destino`, sonando desde `t`: { nodos, detunes, posicion, … }. `posicion` = donde se suma el LFO.
  * `recorrer(t, dura)` = una nota entera; `entrar(t)` e `irse(t, dura)` = una tecla.
- * `copias` (una capa del Sintetizador; theory/capas.js → `vocesDe`): [{ semis, cents, nivel, fase }]; cada una lleva todas sus hojas.
+ * `copias` (una capa del Sintetizador; theory/capas.js → `vocesDe`): [{ semis, cents, nivel, fase, lado }]; cada una lleva todas sus hojas.
  */
 export function crearTabla(v, hz, destino, t, copias = SOLA) {
   const ctx = Tone.getContext()
@@ -74,20 +75,22 @@ export function crearTabla(v, hz, destino, t, copias = SOLA) {
     const f = hz * 2 ** (x.semis / 12)
     const osc = []
     const gs = []
+    const panes = []
     for (const { onda, g } of hojas) {
       const o = ctx.createOscillator()
       o.setPeriodicWave(onda)
       o.frequency.value = f
       o.detune.value = x.cents
       const suya = ctx.createGain()
-      suya.gain.value = x.nivel
       Tone.connect(o, suya)
-      Tone.connect(suya, g)
+      const pan = alLado(suya, x.lado, g)
+      suya.gain.value = x.nivel * deLado(pan)
+      if (pan) panes.push(pan)
       o.start(t + x.fase / f)
       osc.push(o)
       gs.push(suya)
     }
-    return { osc, gs, semis: x.semis }
+    return { osc, gs, panes, semis: x.semis }
   })
   const osciladores = voces.flatMap((x) => x.osc)
   nodos.push(...osciladores)

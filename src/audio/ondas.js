@@ -23,6 +23,7 @@ import { nivelEnv } from '../theory/envolvente.js'
 import { frecuencia } from '../theory/notas.js'
 import { crearAltura } from './altura.js'
 import { canal } from './canales.js'
+import { alLado, deLado } from './lados.js'
 import { entrar, irse, recorrer } from './envolvente.js'
 import { crearCapasFm, crearFm } from './fm.js'
 import { crearFiltro, mismoFiltro } from './filtro.js'
@@ -112,22 +113,14 @@ function conjunto(v, hz, destino, t, altura) {
     const nodo = ctx.createOscillator()
     nodo.setPeriodicWave(periodica({ forma: x.forma, ancho: x.ancho }))
     const g = ctx.createGain()
-    let pan = null
     Tone.connect(nodo, g)
-    if (x.lado) {
-      pan = ctx.createStereoPanner()
-      pan.channelCount = 1 // una voz es mono: como estéreo, el paneo la sube de volumen
-      pan.pan.value = x.lado
-      Tone.connect(g, pan)
-    }
-    Tone.connect(pan ?? g, destino)
+    const pan = alLado(g, x.lado, destino)
     const f = hz * 2 ** (x.semis / 12)
     nodo.frequency.value = f
     nodo.detune.value = x.cents
-    // El paneo reparte la energía entre los dos lados: se compensa para que suene igual que al centro.
-    g.gain.value = x.nivel * (pan ? Math.SQRT2 : 1)
+    g.gain.value = x.nivel * deLado(pan)
     nodo.start(t + x.fase / f)
-    return { osc: [nodo], gs: [g], pan, semis: x.semis }
+    return { osc: [nodo], gs: [g], panes: pan ? [pan] : [], semis: x.semis }
   })
   const simples = voces.filter(Boolean)
   const mover = () => simples.forEach((x) => x.osc.forEach((o) => o.frequency.setTargetAtTime(actual * 2 ** (x.semis / 12), Tone.immediate(), 0.008)))
@@ -143,7 +136,8 @@ function conjunto(v, hz, destino, t, altura) {
         if (!y) return
         y.semis = x.semis
         y.osc.forEach((o) => o.detune.setTargetAtTime(x.cents, Tone.immediate(), 0.008))
-        y.gs.forEach((g) => g.gain.setTargetAtTime(x.nivel * (y.pan ? Math.SQRT2 : 1), Tone.immediate(), 0.015))
+        y.gs.forEach((g) => g.gain.setTargetAtTime(x.nivel * deLado(y.panes.length), Tone.immediate(), 0.015))
+        y.panes.forEach((p) => p.pan.setTargetAtTime(x.lado, Tone.immediate(), 0.015))
       })
       tablas.forEach((x, i) => x?.ajustar(otra.capas[i]))
       fm?.ajustar(otra.capas, (i) => nuevas.filter((x) => x.capa === i))
@@ -242,9 +236,10 @@ export function notaOndaEn(nota, t, duracion, velocidad = 0.8, onda = { forma: '
   const notas = esRuido(v) ? [null] : [].concat(nota)
   const nivel = (VOLUMEN * velocidad) / 0.8 / Math.sqrt(notas.length)
   for (const n of notas) {
-    const { g, nodos, tope, filtro, lfo, tablas, fm } = voz(v, n, t, nivel)
+    const { g, nodos, tope, filtro, lfo, tablas, fm, dedo } = voz(v, n, t, nivel)
     const dura = Math.max(0.06, v.desliza?.dura ?? duracion)
     let fin = t + dura
+    dedo?.recorrer(t, dura)
     if (v.env) {
       fin = recorrer(g.gain, v.env, t, dura, tope)
       filtro?.recorrer(t, dura)

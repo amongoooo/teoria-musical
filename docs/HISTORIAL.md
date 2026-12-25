@@ -1149,3 +1149,14 @@ Propuesta aprobada: https://claude.ai/artifact/NQQ8HfKQCA5FGmSMaTacCg («si adel
 - **Plugins**: lo de 3x Osc sale del manual de Image-Line.
 - **Fuera**: reverb y delay (P2.7 y P2.8), sidechain (P2.10), arpegiadores. Lo ancho nunca hace falta para responder (no se oye en la bocina del celular).
 - **Pruebas**: `docs/pruebas/pad-lead.mjs` (cuentas, Tone.Offline y 375 px claro y oscuro, en 10 partes): **Todo bien**; también partes de `lfo` y `808-sinte`. No se comprobó de oído ni en un teléfono de verdad.
+
+## «Dedo», «Lados» y «Acompaña» en el Sintetizador (2026-12-25)
+
+Segunda entrega de la P3.10 (misma propuesta: https://claude.ai/artifact/NQQ8HfKQCA5FGmSMaTacCg). Sale al terminar la P3.10 (o en modo administrador).
+
+- **Dedo** (sexta perilla de Toque): subir el dedo en la tecla hace temblar y brillar la nota (flecha ↑ en la computadora). En la frase de la app, las notas largas crecen solas para que se oiga qué hace.
+- **Lados** (quinta perilla de Onda): abre las voces de una onda a izquierda y derecha, también en tablas y FM (`audio/lados.js`). Necesita más de una voz. No se oye en la bocina del celular.
+- **Acompaña** (botón junto a play): otro sonido, tuyo o de los que trae, toca lo que falta: si tú llevas la melodía, él los acordes, y al revés. Las dos frases duran 8 tiempos sobre Lam · Fa · Do · Sol. Al tocar el teclado, la app calla su melodía y deja solo el fondo. Se guarda como `fondo` (un id); si lo borras, queda nadie. «Melodía» y «Acordes» pasan a un solo botón.
+- **Sonidos nuevos**: **Nube**, **Coro** y **Solista**. El sonido guarda `lado` en cada onda y `toque.dedo`; los de antes quedan en cero y dan la misma onda.
+- **Medido con Tone.Offline**: Lados cambia el volumen 0,1 dB como mucho y dos sonidos con tres dedos encima llegan a 0,72. En vivo, un lead con un pad de fondo usa hasta 95 osciladores (el tope es 96); con dos pads a la vez se pasa y la app apaga las colas más viejas.
+- **Pruebas**: `docs/pruebas/sintetizador.mjs` (ahora 22 partes: `duo`, `claro8` y `oscuro8`): **Todo bien** en cuentas, audio y pantallas claras, y `oscuro8`; también partes de `osciladores` y `pad-lead`. No se comprobó de oído ni en un teléfono de verdad.

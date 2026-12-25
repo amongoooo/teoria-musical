@@ -4,12 +4,12 @@
 // theory/tabla.js; propuesta aprobada: https://claude.ai/artifact/XK2fZndUGUpEKwv4dDHFYt) y la FM (P3.8; theory/parejas.js;
 // https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD) y el toque (P3.9; theory/ocho.js; https://claude.ai/artifact/37WcT2QhGUFD1gUPwGvUbA)…
 //
-// Un sonido: { id, nombre, capas: [{ forma, octava, nivel, voces, sep, tabla, pos, fm }] × 3 (nivel 0 = apagada; `tabla` = el nombre
+// Un sonido: { id, nombre, capas: [{ forma, octava, nivel, voces, sep, lado, tabla, pos, fm }] × 3 (nivel 0 = apagada; `lado` 0–1 = cuánto se abren sus voces; `tabla` = el nombre
 // de una de TABLAS, o null = una onda con esa `forma`; `pos` 0–1; `fm` = { r, cant }, una pareja, o null), filtro: { tipo, corte, reso, sigue,
 // pend }, env: { a, d, s, r }, mueve: { a, d, s, r, cant } (cant 0 = el filtro no se mueve),
 // pasa: { a, d, s, r, cant } (la envolvente que pasa las hojas; cant −1…1 de la tabla),
 // fm: { a, d, s, r, cant } (la que mueve la cantidad de todas las parejas; cant −1…1),
-// toque: { semis, t, sucio, glide } (golpe, lo que tarda, suciedad y glide; en 0 no hacen nada. La cola es el decay de `env`),
+// toque: { semis, t, sucio, glide, dedo } (golpe, lo que tarda, suciedad, glide y cuánto obedece a la altura del dedo; en 0 no hacen nada. La cola es el decay de `env`),
 // lfo: { forma, hz, filtro, altura, volumen, tabla, entra, aTempo, porNota } (las cuatro cantidades en 0 = no mueve nada), frase: 'melodia' | 'acordes', octava }
 import { CUANTAS } from './capas.js'
 import { RANGO_ENV } from './envolvente.js'
@@ -33,8 +33,8 @@ export const VOCES_POCAS = CUANTAS.filter((n) => n <= 3)
 /** Dónde está cada forma en la tabla Básica: al pasar de «Una onda» a «Tabla», suena igual. */
 export const POS_FORMA = Object.fromEntries(TABLAS.basica[1].map((f, i, l) => [f, i / (l.length - 1)]))
 
-const capa = (forma, octava = 0, nivel = 1, voces = 1, sep = 12) => ({ forma, octava, nivel, voces, sep, tabla: null, pos: 0, fm: null })
-const deTabla = (tabla, pos = 0, octava = 0, nivel = 1, voces = 1, sep = 12) => ({ ...capa('seno', octava, nivel, voces, sep), tabla, pos })
+const capa = (forma, octava = 0, nivel = 1, voces = 1, sep = 12, lado = 0) => ({ forma, octava, nivel, voces, sep, lado, tabla: null, pos: 0, fm: null })
+const deTabla = (tabla, pos = 0, octava = 0, nivel = 1, voces = 1, sep = 12, lado = 0) => ({ ...capa('seno', octava, nivel, voces, sep, lado), tabla, pos })
 const pareja = (r, cant, octava = 0, nivel = 1) => ({ ...capa('seno', octava, nivel), fm: { r, cant } })
 const tres = (lista) => [0, 1, 2].map((i) => lista[i] ?? capa('seno', 0, 0))
 /** La envolvente del filtro de un sonido que aún no la usa: lista para un pluck, con la cantidad en cero. */
@@ -43,13 +43,13 @@ const QUIETA = [0.005, 0.35, 0, 0.3, 0]
 const SIN_PASAR = [0.002, 0.5, 0, 0.3, 0]
 /** Y la que mueve la cantidad de la FM. */
 const SIN_BRILLO = [0.002, 0.6, 0, 0.3, 0]
-/** Sin golpe, limpio y sin glide: [semitonos, lo que tarda en caer, suciedad, glide]. */
-const SIN_TOQUE = [0, 0.06, 0, 0]
+/** Sin golpe, limpio, sin glide y sin dedo: [semitonos, lo que tarda en caer, suciedad, glide, dedo]. */
+const SIN_TOQUE = [0, 0.06, 0, 0, 0]
 /** Lo que dura un tiempo de las frases (s): con «A tempo», el LFO se mide con él. */
 export const TIEMPO_SINTE = 60 / 72
 const SIN_LFO = { forma: 'seno', hz: 2 / TIEMPO_SINTE, filtro: 0, altura: 0, volumen: 0, tabla: 0, entra: 0, aTempo: true, porNota: true }
 const partes = ([a, d, s, r, cant]) => ({ a, d, s, r, cant })
-const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, mueve = QUIETA, lfo = {}, pasa = SIN_PASAR, fm = SIN_BRILLO, [semis, t, sucio, glide] = SIN_TOQUE) => ({
+const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, mueve = QUIETA, lfo = {}, pasa = SIN_PASAR, fm = SIN_BRILLO, [semis, t, sucio, glide, dedo = 0] = SIN_TOQUE) => ({
   id,
   nombre,
   capas: tres(capas),
@@ -58,7 +58,7 @@ const crear = (id, nombre, capas, filtro, [a, d, s, r], frase, octava, mueve = Q
   mueve: partes(mueve),
   pasa: partes(pasa),
   fm: partes(fm),
-  toque: { semis, t, sucio, glide },
+  toque: { semis, t, sucio, glide, dedo },
   lfo: { ...SIN_LFO, ...lfo },
   frase,
   octava,
@@ -87,6 +87,9 @@ export const SONIDOS = [
   ocho('808limpio', '808 limpio', 1.6, [14, 0.05, 0.08, 0]),
   ocho('808golpe', '808 con golpe', 0.9, [32, 0.07, 0.35, 0]),
   ocho('808sucio', '808 sucio', 1.4, [26, 0.06, 0.72, 0.12]),
+  crear('nube', 'Nube', [capa('sierra', 0, 1, 5, 22, 1), capa('sierra', 1, 0.25, 2, 16, 1)], { corte: 1300, reso: 0.05 }, [0.9, 1, 0.85, 2.2], 'acordes', 3),
+  crear('coro', 'Coro', [deTabla('voz', 0.5, 0, 1, 2, 18, 0.9), capa('sierra', 0, 0.3, 2, 20, 0.6)], { corte: 2600 }, [0.5, 0.8, 0.9, 1.2], 'acordes', 3, QUIETA, { hz: 0.3, tabla: 0.3, aTempo: false, porNota: false }),
+  crear('solista', 'Solista', [capa('sierra', 0, 1, 3, 14), capa('cuadrada', 0, 0.5)], { corte: 3400, reso: 0.15, sigue: 0.3 }, [0.015, 0.4, 0.8, 0.2], 'melodia', 4, QUIETA, {}, SIN_PASAR, SIN_BRILLO, [0, 0.06, 0, 0.12, 0.8]),
   crear('vacio', 'Vacío', [capa('sierra')], { corte: 12000 }, [0.005, 0.2, 1, 0.08], 'melodia', 3),
 ]
 /** Los que ya mueven el filtro: salen con la P3.5. */
@@ -99,6 +102,8 @@ export const CON_TABLA = SONIDOS.filter((s) => s.capas.some((c) => c.tabla)).map
 export const CON_FM = SONIDOS.filter((s) => s.capas.some((c) => c.fm)).map((s) => s.id)
 /** Los que llevan toque: salen con la P3.9. */
 export const CON_TOQUE = SONIDOS.filter(({ toque }) => toque.semis || toque.sucio || toque.glide).map((s) => s.id)
+/** El pad ancho, el coro y el lead que canta: salen con la P3.10. */
+export const CON_PAD = ['nube', 'coro', 'solista']
 export const SONIDO = Object.fromEntries(SONIDOS.map((s) => [s.id, s]))
 
 /** La `onda` que toca audio/ondas.js. `tope`: bajarle a una onda se oye, y sumarle no pasa de una sola. */
@@ -110,7 +115,7 @@ export const ondaSinte = ({ capas: todas, filtro, env, mueve, pasa, lfo, fm: bri
     return fm ? { ...c, fm: { ...fm, mueve: brillo, va: vaFm } } : c
   })
   const suenan = capas.filter((c) => c.nivel >= APAGADA)
-  return { capas: suenan.length ? suenan : [{ ...capas[0], nivel: 0 }], tope: true, filtro: mueve?.cant ? { ...filtro, mueve } : filtro, env, lfo, caida: { semis: toque.semis, t: toque.t }, sucio: toque.sucio, glide: toque.glide }
+  return { capas: suenan.length ? suenan : [{ ...capas[0], nivel: 0 }], tope: true, filtro: mueve?.cant ? { ...filtro, mueve } : filtro, env, lfo, caida: { semis: toque.semis, t: toque.t }, sucio: toque.sucio, glide: toque.glide, dedo: toque.dedo }
 }
 
 /** ¿La onda `i` es una tabla y se oye? Y la primera que sí (o −1). */
@@ -136,17 +141,32 @@ const LIGADAS = {
   melodia: { bpm: 72, notas: [['A3', 0, 5.6, [['C4', 3]]], ['E4', 6, 1.6], ['D4', 8, 5.6, [['E4', 10], ['A3', 12]]], ['G3', 14, 1.6]] },
   acordes: { bpm: 36, notas: [['A3', 0, 7.2, [['F3', 4]]], ['C4', 8, 7.2, [['G3', 12]]]] },
 }
-/** La que le toca a un sonido: cambia al prender su glide, su golpe o su LFO. */
-export const queFrase = (s) => (s.toque.glide ? LIGADAS[s.frase] : s.frase === 'acordes' ? FRASES.acordes : conVueltas(s) ? LARGA : s.toque.semis ? GOLPES : FRASES.melodia)
+/** Con otro sonido de fondo (P3.10), las dos frases duran lo mismo y van sobre Lam · Fa · Do · Sol. */
+const JUNTAS = {
+  melodia: { bpm: 72, tiempos: 8, notas: [['A3', 0, 1.4], ['C4', 2, 0.9], ['E4', 3, 3.6], ['C4', 8, 0.9], ['F4', 9, 1.8], ['E4', 12, 1.4], ['C4', 14, 1.4], ['E4', 16, 1.4], ['G4', 18, 0.9], ['E4', 19, 3.6], ['D4', 24, 0.9], ['B3', 25, 1.8], ['D4', 28, 3]] },
+  larga: { bpm: 72, tiempos: 8, notas: [['A3', 0, 7.4], ['C4', 8, 7.4], ['E4', 16, 7.4], ['D4', 24, 7.4]] },
+  golpes: { bpm: 72, tiempos: 8, notas: [['A3', 0, 5.6], ['F3', 8, 5.6], ['C4', 16, 5.6], ['G3', 24, 5.6]] },
+  ligada: { bpm: 72, tiempos: 8, notas: [['A3', 0, 6.6, [['C4', 2], ['E4', 4]]], ['F4', 8, 6.6, [['E4', 12]]], ['C4', 15, 0.8], ['E4', 16, 6.6, [['G4', 18]]], ['D4', 24, 7, [['B3', 28]]]] },
+}
+/** Los acordes duran lo mismo escritos al doble de tempo. */
+const alDoble = ({ bpm, notas }) => ({ bpm: bpm * 2, tiempos: 8, notas: notas.map(([n, i, d, liga]) => [n, i * 2, d * 2, ...(liga ? [liga.map(([m, k]) => [m, k * 2])] : [])]) })
+const ACORDES_JUNTOS = [alDoble(FRASES.acordes), alDoble(LIGADAS.acordes)]
+/** La que le toca a un sonido: cambia al prender su glide, su golpe o su LFO. `juntos`: cuando otro lo acompaña. */
+export const queFrase = (s, juntos = false) => (juntos ? queJunta(s) : s.toque.glide ? LIGADAS[s.frase] : s.frase === 'acordes' ? FRASES.acordes : conVueltas(s) ? LARGA : s.toque.semis ? GOLPES : FRASES.melodia)
+const queJunta = (s) => (s.frase === 'acordes' ? ACORDES_JUNTOS[s.toque.glide ? 1 : 0] : s.toque.glide ? JUNTAS.ligada : conVueltas(s) ? JUNTAS.larga : s.toque.semis ? JUNTAS.golpes : JUNTAS.melodia)
 const subir = (nota, n) => nota.replace(/-?\d+$/, (o) => Number(o) + n)
-/** La frase de un sonido, en su octava. */
-export function fraseSinte(s, onda) {
-  const { octava } = s
-  const { bpm, notas, tiempos = 4 } = queFrase(s)
+/** Las notas de un sonido, en su octava. */
+function notasDe({ octava }, { bpm, notas }, onda, velocity = 0.6) {
   const paso = 60 / bpm / 4
   const sube = (n) => subir(n, octava - 3)
+  return notas.map(([nota, inicio, duracion, liga]) => ({ nota: Array.isArray(nota) ? nota.map(sube) : sube(nota), inicio, duracion, velocity, inst: 'onda', onda, ...(liga ? { liga: liga.map(([n, k]) => [sube(n), (k - inicio) * paso]) } : {}) }))
+}
+/** La frase de un sonido. `fondo` (P3.10) = otro sonido que lo acompaña: si uno toca la melodía, el otro los acordes. */
+export function fraseSinte(s, onda, fondo = null) {
+  const { bpm, notas, tiempos = 4 } = queFrase(s, Boolean(fondo))
+  const detras = fondo && { ...fondo, frase: s.frase === 'acordes' ? 'melodia' : 'acordes' }
   return {
-    groove: notas.map(([nota, inicio, duracion, liga]) => ({ nota: Array.isArray(nota) ? nota.map(sube) : sube(nota), inicio, duracion, velocity: 0.6, inst: 'onda', onda, ...(liga ? { liga: liga.map(([n, k]) => [sube(n), (k - inicio) * paso]) } : {}) })),
+    groove: [...notasDe(s, { bpm, notas }, onda), ...(detras ? notasDe(detras, queFrase(detras, true), { ...ondaSinte(detras), canal: 'acordes' }, 0.42).map((e) => ({ ...e, fondo: true })) : [])],
     tiempos,
     porTiempo: 4,
     bpm,
@@ -214,6 +234,8 @@ export function limpiarSonido(s) {
       nivel: entre(c?.nivel, 0, 1, 0),
       voces: c?.tabla in TABLAS || esPareja(c) ? Math.min(3, deLista(c.voces, CUANTAS, 1)) : deLista(c?.voces, CUANTAS, 1),
       sep: entre(c?.sep, 0, SEPARA_MAX, 12),
+      // Ni las de antes de la P3.10 esta: todas al centro.
+      lado: entre(c?.lado, 0, 1, 0),
       // Los guardados antes de la P3.7 no la traen: son una onda, como siempre.
       tabla: deLista(c?.tabla, Object.keys(TABLAS), null),
       pos: entre(c?.pos, 0, 1, 0),
@@ -238,6 +260,7 @@ export function limpiarSonido(s) {
       t: entre(s.toque?.t, ...RANGO_808.t, v.toque.t),
       sucio: entre(s.toque?.sucio, ...RANGO_808.sucio, 0),
       glide: entre(s.toque?.glide, ...RANGO_808.glide, 0),
+      dedo: entre(s.toque?.dedo, 0, 1, 0),
     },
     // Ni antes de la P3.6 esta: con las cantidades en 0, tampoco cambian.
     lfo: {
