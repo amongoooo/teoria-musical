@@ -1026,3 +1026,17 @@ bomboY808({ cola, semis }, etiqueta)                                            
 { tipo: 'solo', objetivo: { rondas: [{ id, buena, idea, notas: [A, B], explicacion }] } }                           // S49: PUNTÚA, un solo intento; las versiones, en VERSIONES_SOLO
 mezcla: { kit: { id, antes, ahora } }                                                                      // en una respuesta: el golpe como estaba (punteado) y como sonó
 ```
+
+## La cadena de voz (P4.4)
+
+`theory/voz.js`. Una toma es `{ notas?, gan?, luego?, real?, tau?, soplo?, orden?, cuanto?, doble?, solo?, corre? }`: la misma frase (`FRASE`, 12 sílabas en dos compases a 92) con la nota y el volumen (dB) de cada sílaba, el aire de la «p», lo que tarda el afinador (`tau` en segundos; `null` = sin él; `real` = con el temblor de una persona) y sus efectos en orden (`CADENA`), con cuánto de cada uno (0 … 1). `conCadena(orden, cuanto)` y `TERMINADA` son las de la lección. `loopVoz(toma, { despues, beat, mapa, voces, escena, efectos })` la hace sonar con su beat; con `despues`, un compás de cada una. Suena con eventos `inst: 'toma'` (`audio/toma.js`), un paso a la vez: lo que se mueve se oye en el siguiente.
+
+```js
+{ tipo: 'silabas', objetivo: { tipo: 'volumen' | 'nota', rondas: [{ idea, desde: [12], sol: [12], quien: [sílabas], bien, explicacion }] } } // S51: PUNTÚA
+{ tipo: 'silabas', objetivo: { tipo: 'velocidad', instruccion, zonas: [{ nombre, de, a }], tituloBien, mensaje } }
+{ tipo: 'cadena', objetivo: { tipo: 'prender', instruccion, voz, tituloBien, mensaje } }                                                     // S50
+{ tipo: 'cadena', objetivo: { tipo: 'ordenar', rondas: [{ idea, que: 'soplo' | 'eses' | 'pausa', desde: [ids], bien, explicacion }] } }      // PUNTÚA: vale todo orden sin fallas (se mide lo que suena)
+{ tipo: 'cadena', objetivo: { tipo: 'libre', instruccion, orden, tituloBien, mensaje } }
+```
+
+También: `mezcla: { voz: { antes, ahora } }` dibuja dos tomas en la respuesta; en `escenario` › `construir`, `voces: VOCES` pone voces en vez del beat; en `respira`, `llave: 'voz'` y `piso` (dB que caben en el dibujo) hacen que mande la voz.

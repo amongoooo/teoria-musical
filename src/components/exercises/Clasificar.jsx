@@ -174,13 +174,13 @@ export default function Clasificar({ paso, leccionId, setAccion, siguiente, comp
           animate={{ y: elegida === i ? -4 : 0 }}
           aria-pressed={elegida === i}
           aria-label={`${deOido ? `Sonido ${etiqueta(i)}` : etiqueta(i)}${enCaja ? `, en ${cajaDe(i)}` : ''}`}
-          className={`flex items-center justify-center gap-1.5 rounded-2xl border-2 transition-colors duration-200 ${
-            enCaja ? 'min-h-11 w-full px-1.5 py-1' : 'min-h-14 min-w-[4.5rem] px-3 py-1.5'
+          className={`flex items-center justify-center rounded-2xl border-2 transition-colors duration-200 ${
+            enCaja ? 'min-h-11 w-full gap-0.5 px-0.5 py-1' : 'min-h-14 gap-1.5 min-w-[4.5rem] px-3 py-1.5'
           } ${claseFicha(estado, elegida === i)} ${sonando === i ? 'ring-4 ring-sky-300 dark:ring-sky-500' : ''}`}
         >
           {deOido && <IconoPlay sonando={sonando === i} />}
           <span className="flex flex-col items-center leading-tight">
-            <span className={`font-titulo font-bold ${enCaja ? 'text-lg' : 'text-xl'}`}>{etiqueta(i)}</span>
+            <span className={`font-titulo font-bold ${!enCaja ? 'text-xl' : cajas.length === 3 && f.nombre?.length > 7 ? 'text-sm tracking-tighter' : 'text-lg'}`}>{etiqueta(i)}</span>
             {f.detalle && !enCaja && <span className="font-dato text-sm font-medium opacity-70">{f.detalle}</span>}
           </span>
           {estado === 'bien' && <Check className="size-4 shrink-0" />}

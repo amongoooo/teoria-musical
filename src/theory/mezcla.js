@@ -17,6 +17,11 @@ export const EN_ESCENA = {
   hats: { nombre: 'Hats', color: S.hats.color, sitio: [-0.75, 0.42], el: 'Los hats', lo: 'los', son: true },
   // Solo en la Caja de ritmos.
   perc: { nombre: 'Percusión', color: '#7d8b2e', sitio: [0, 0.2], el: 'La percusión', lo: 'la' },
+  // La voz y las que la acompañan (P4.4), y tu voz en la Caja de ritmos.
+  voz: { nombre: 'Voz', color: S.voz.color, sitio: [0, 0.7], el: 'La voz', lo: 'la' },
+  dobleA: { nombre: 'Doble', color: '#a0589f', sitio: [-0.7, 0.42], el: 'El doble', lo: 'lo' },
+  dobleB: { nombre: 'Doble', color: '#a0589f', sitio: [0.7, 0.42], el: 'El otro doble', lo: 'lo' },
+  adlibs: { nombre: 'Adlibs', color: '#2f8ac2', sitio: [0.45, 0.25], el: 'Los adlibs', lo: 'los', son: true },
 }
 /** Los seis de la lección, del más importante al que menos (el orden en que entran en «De uno en uno»). */
 export const SEIS = ['bombo', '808', 'caja', 'melodia', 'acordes', 'hats']

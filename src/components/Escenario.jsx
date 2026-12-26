@@ -19,6 +19,8 @@ const ORILLA = 12
 /** Lo que se pega al centro. */
 const IMAN = 0.06
 
+/** Un micrófono. */
+const BOCA = <><rect x="-3" y="-8" width="6" height="10" rx="3" /><path d="M-6 0C-6 7 6 7 6 0M0 5V8" /></>
 export const GLIFOS = {
   bombo: <><circle r="6" /><circle r="1.2" /></>,
   melodia: <><path d="M-2 5V-6L5-7V3" /><circle cx="-4" cy="5" r="2" /><circle cx="3" cy="3.5" r="2" /></>,
@@ -27,6 +29,10 @@ export const GLIFOS = {
   acordes: <path d="M-6-5H6M-6 0H6M-6 5H6" />,
   hats: <path d="M-7 1L0-3L7 1M-7 4H7M0-3V-6" />,
   perc: <><ellipse cx="-3.5" cy="-1" rx="3.5" ry="2" /><ellipse cx="4" cy="-1" rx="3" ry="2" /><path d="M-7-1L-6 5H-1.5L0-1M1-1L2 5H6L7-1" /></>,
+  voz: BOCA,
+  dobleA: BOCA,
+  dobleB: BOCA,
+  adlibs: <path d="M-7-5H7V4H-1L-5 8V4H-7ZM-3 0H3" />,
 }
 const MARCAS = { oro: 'var(--color-fijate)', bien: 'var(--color-bien)', mal: 'var(--color-mal)' }
 const FLECHAS = { ArrowUp: [0, -1 / 30], ArrowDown: [0, 1 / 30], ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0] }

@@ -1,12 +1,14 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { CANALES, soloCanales } from '../../audio/canales.js'
+import { ponerMixer } from '../../audio/mixer.js'
 import { cargarDinamicaFina } from '../../audio/dinamicaFina.js'
 import { PERILLAS, aPerilla, aValor, ponerCadena, quitarCadenas } from '../../audio/efectos.js'
 import { bucleCompases, latenciaAudio, tiempoAudio } from '../../audio/engine.js'
 import { eventosBucle } from '../../audio/sonido.js'
 import { acentoLeccion } from '../../content/index.js'
 import { golpesDe } from '../../theory/sidechain.js'
+import { FRASE, muestrasToma, tomasDe } from '../../theory/voz.js'
 import { RESORTE } from '../../ui/movimiento.js'
 import Pulsable from '../../ui/Pulsable.jsx'
 import { IconoPlay } from '../BotonSonido.jsx'
@@ -16,6 +18,8 @@ import Rich from '../Rich.jsx'
 import Rondas from './Rondas.jsx'
 import { useAvisarRonda } from './rondaActual.js'
 
+/** Los pasos en que canta la voz. */
+const TRAMOS_VOZ = FRASE.map((s) => [s.paso, s.paso + s.largo])
 /** Tiempo sonando antes de poder comprobar (ms). */
 const OIR = 1500
 /** Bombo fantasma: tiempo oyéndolo mudo, con la llave cambiada (ms): un compás largo. */
@@ -41,11 +45,13 @@ export function fallaRespira({ baja, release }, meta) {
  *      release }, avisos: { poco, lento, rapido, mucho: [título, texto] }, tituloBien, explicacion }] }
  *      → Comprobar con dos intentos: al 1.º, oro con lo que falla; al 2.º, la curva buena en ROJO (la tuya queda
  *        punteada) y va al repaso. PUNTÚA.
+ *    Con `llave: 'voz'` (P4.4) la fuente trae su voz, lo agachado la sigue mientras canta (`sigue: true`) y `piso` = lo más que baja.
  *  - objetivo { tipo: 'fantasma', instruccion, tituloBien, mensaje } → además se pinta la LLAVE en los 16 pasos y el bombo
  *      se puede silenciar (lo agachado lo sigue escuchando). Listo al cambiar la llave y oírla con el bombo mudo. No puntúa.
  */
 export default function RespiraEjercicio({ paso, leccionId, setAccion, siguiente, completar, fallo }) {
-  const { fuente, canal = 'acordes', efecto, objetivo } = paso
+  const { fuente, canal = 'acordes', efecto, objetivo, piso } = paso
+  const tramos = paso.llave === 'voz' ? TRAMOS_VOZ : null
   const libre = objetivo.tipo === 'fantasma'
   const rondas = libre ? [objetivo] : objetivo.rondas
   const color = acentoLeccion(leccionId)
@@ -84,17 +90,20 @@ export default function RespiraEjercicio({ paso, leccionId, setAccion, siguiente
     silenciar(vivo.current.mudo)
     const c = ponerCadena([{ ...vivo.current.valores }], { canal })
     cadena.current = c
-    const resto = { ...fuente, groove: fuente.groove.filter((e) => e.nota !== 'kick') }
+    const mixer = fuente.mixer && ponerMixer(fuente.mixer)
+    tomasDe(fuente).forEach(muestrasToma)
+    const resto = tramos ? fuente : { ...fuente, groove: fuente.groove.filter((e) => e.nota !== 'kick') }
     const { eventos, bpm, tiempos } = eventosBucle(resto)
     const bombo = fuente.groove.find((e) => e.nota === 'kick')?.velocity ?? 0.8
     // La llave se lee en cada compás: lo que se pinta se oye a la vuelta siguiente.
-    const b = bucleCompases(() => [...eventos, ...vivo.current.golpes.map((p) => ({ nota: 'kick', t: p / 4, duracion: 0.2, velocity: bombo }))], {
+    const b = bucleCompases(() => (tramos ? eventos : [...eventos, ...vivo.current.golpes.map((p) => ({ nota: 'kick', t: p / 4, duracion: 0.2, velocity: bombo }))]), {
       bpm,
       tiempos,
       alParar: () => {
         if (bucle.current === b) bucle.current = null
         cancelAnimationFrame(reloj.current)
         c.quitar()
+        if (mixer) setTimeout(mixer.quitar, 300)
         cadena.current = null
         soloCanales(null)
         dibujo.current?.reiniciar()
@@ -217,7 +226,7 @@ export default function RespiraEjercicio({ paso, leccionId, setAccion, siguiente
         {libre && <BomboMudo mudo={mudo} onElegir={enmudecer} />}
       </div>
       <div className="flex flex-col gap-4 rounded-3xl border border-zinc-200 bg-white p-4">
-        <DibujoRespira ref={dibujo} valores={valores} golpes={golpes} bpm={fuente.bpm} quien={canal} color={tono} mudo={mudo} onPunto={respondida ? undefined : mover} otra={mia} />
+        <DibujoRespira ref={dibujo} valores={valores} golpes={golpes} bpm={fuente.bpm} quien={canal} color={tono} mudo={mudo} tramos={tramos} pasos={tramos ? 32 : 16} piso={piso} onPunto={respondida ? undefined : mover} otra={mia} />
         {libre && (
           <div className="grid grid-cols-8 gap-x-1 gap-y-2" role="group" aria-label="La llave: los 16 pasos del compás">
             {Array.from({ length: 16 }, (_, p) => {
@@ -248,10 +257,10 @@ export default function RespiraEjercicio({ paso, leccionId, setAccion, siguiente
                 key={clave}
                 id={clave}
                 etiqueta={p.nombre}
-                valor={aPerilla(id, valores[clave])}
+                valor={clave === 'baja' && piso ? valores.baja / piso : aPerilla(id, valores[clave])}
                 texto={p.texto(valores[clave])}
-                paso={p.paso ? p.paso / (p.max - p.min) : 0.01}
-                onCambio={respondida ? undefined : (x) => mover({ [clave]: aValor(id, x) })}
+                paso={clave === 'baja' && piso ? 1 / piso : p.paso ? p.paso / (p.max - p.min) : 0.01}
+                onCambio={respondida ? undefined : (x) => mover({ [clave]: clave === 'baja' && piso ? Math.round(x * piso) : aValor(id, x) })}
                 color={tono}
               />
             )

@@ -113,6 +113,8 @@ export const INTERACCIONES = {
   S47: ['oido', '¿Antes o después?'],
   S48: ['practicar', 'Los golpes'],
   S49: ['oido', 'Solo y con todos'],
+  S50: ['practicar', 'La cadena'],
+  S51: ['practicar', 'Sílaba por sílaba'],
   P10: ['oido', 'La nota del sample'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
@@ -270,6 +272,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'S48'
     case 'solo':
       return 'S49'
+    case 'cadena':
+      return 'S50'
+    case 'silabas':
+      return 'S51'
     case 'notaDe':
       return 'P10'
     case 'teclado':
@@ -326,6 +332,8 @@ const FALLAN = {
   escenario: ['arreglar', 'donde'],
   mapa: ['arreglar'],
   golpes: ['arreglar', 'igualar'],
+  cadena: ['ordenar'],
+  silabas: ['volumen', 'nota'],
 }
 const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo'])
 

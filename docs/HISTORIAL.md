@@ -1293,3 +1293,16 @@ Propuesta aprobada: https://claude.ai/artifact/V5dY5qkyF4PobZXUH9u8Cq («todo co
 - **Sin aviso en oro**: en la Caja que algo se encime es decisión de quien la usa.
 - **Guardado**: `golpes` en `teoria-musical:caja:v1`, con el ritmo; «Como estaban» los quita, y otro género o break empieza sin ellos.
 - **Pruebas**: `docs/pruebas/bateria.mjs`, partes `caja` y 5 (`render-golpes-caja.mjs` = su render). No se comprobó de oído ni en un teléfono de verdad.
+
+## P4.4 «La cadena de voz» y el nivel 8 de Mezcla (2026-12-26)
+
+Propuesta aprobada: https://claude.ai/artifact/8CQwA9aDruESRCuHjbFDPK («sigue como recomiendas»). Primera de dos entregas; la segunda pone tu voz en la Caja de ritmos.
+
+- **La lección** (`content/modulo-15/leccion-15-4.js`, 15 pasos y reto): antes de los efectos, la cadena, la voz y el beat, y la tuya.
+- **S51 «Sílaba por sílaba»** (paso `silabas`, `components/Silabas.jsx`): volumen y nota de cada sílaba (puntúan) y qué tan rápido corrige el afinador.
+- **S50 «La cadena»** (paso `cadena`, `components/Cadena.jsx`): prender, ordenar (puntúa) y libre. No hay una receta: se mide lo que suena (`fallaCadena` de `theory/voz.js`: el soplo que hunde la voz, las eses y las pausas). En los 120 órdenes posibles la medida coincide con tres reglas: corte antes del compresor, brillo antes del de-esser y compresor antes del cuarto.
+- **La voz** (`theory/voz.js`, `audio/toma.js`, eventos `inst: 'toma'`): calculada, con vocales, consonantes, eses, el aire de la «p», volumen y nota por sílaba, y sus cinco efectos. Se calcula en 0,1 o 0,2 s, a ratos y antes del primer toque.
+- **Reutilizado**: S6 con el hueco en los acordes, S14 con la voz como llave (`llave: 'voz'`) y S45 con voces (`voces`).
+- **Medido**: donde vive la letra (600 Hz a 2 kHz) la voz queda unos 13 dB delante del beat; lo que se compara va a menos de 2 dB; la música baja 2,0 dB cuando la perilla dice 2.
+- **Mezcla, nivel 8** «¿Qué le pasa a la voz?»: raspan las eses, se pierden sílabas, el beat la tapa, está muy lejos o está bien.
+- **Pruebas**: `docs/pruebas/voz.mjs` (cuentas, audio con Tone.Offline y 375 px claro y oscuro, en 12 partes). No se comprobó de oído ni en un teléfono de verdad.

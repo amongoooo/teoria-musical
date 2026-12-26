@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-26-voz',
+    fecha: '26 dic 2026',
+    titulo: 'La cadena de voz',
+    cosas: [
+      {
+        texto: '**P4.4**: empareja una voz sílaba por sílaba, afínala y arrastra sus efectos hasta que el orden suene bien. Luego hazle lugar en el beat y ponle dobles y adlibs.',
+        donde: { etiqueta: 'Abrir la P4.4', href: '#/leccion/15.4' },
+      },
+      {
+        texto: 'La práctica **Mezcla** tiene un nivel más: ¿qué le pasa a la voz? Se abre con la P4.4.',
+        donde: { etiqueta: 'Abrir Mezcla', href: '#/oido/mezcla' },
+      },
+    ],
+  },
+  {
     id: '2026-12-25-caja-golpes',
     fecha: '25 dic 2026',
     titulo: 'Golpes en la Caja de ritmos',

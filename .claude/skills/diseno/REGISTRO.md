@@ -331,3 +331,4 @@ De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`;
 - **Una nota suelta no lleva metrónomo**: para comparar tres sonidos de una nota se usa `notas`, no un `groove`.
 - 2026-12-25: (P3.13, propuesta https://claude.ai/artifact/56m7L9MMSpFY8GSaGo8UNR) **Cuatro cartas en lugar de veinte perillas** para armar un sonido, y **una perilla con su 0 y su 100 en cada línea** en lugar de una tabla de modulación.
 - 2026-12-25: (P4.2, propuesta https://claude.ai/artifact/2SQ9ecR3eNy8i99o3E9D4o) **Un mapa con cables en lugar de un Mixer chiquito**: por dónde pasa cada sonido se ve de un vistazo a 375 px. **Al conectar, el cable se muda**: no se puede enredar sin querer.
+- 2026-12-26 (P4.4): `Cadena.jsx` (piezas en fila que se arrastran; el puntero se captura hasta que se mueven, para no comerse el toque) y `Silabas.jsx` (una columna de toque por sílaba). Las eses, en azul. En `Clasificar` con tres cajas, los nombres largos van en `text-sm` ya puestos.

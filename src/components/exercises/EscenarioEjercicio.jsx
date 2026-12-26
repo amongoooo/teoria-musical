@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { SEIS, EN_ESCENA, enSitio, falla, lejosDe } from '../../theory/mezcla.js'
+import { GOLPES_VOCES, fallaVoces } from '../../theory/voz.js'
 import Pulsable from '../../ui/Pulsable.jsx'
 import Escenario from '../Escenario.jsx'
-import { useMezcla } from '../useMezcla.js'
+import { useMezcla, useVoces } from '../useMezcla.js'
 import CasillasZona from './CasillasZona.jsx'
 import { Instruccion, Segmentado } from './PuntoFiltro.jsx'
 import Rondas from './Rondas.jsx'
@@ -26,6 +27,7 @@ export const sinNegritas = (t) => t.replaceAll('**', '')
  *  - objetivo { tipo: 'explorar', instruccion, mezcla, zonas: [{ nombre, id, x: [de, a], y: [de, a] }], tituloBien, mensaje }. Con
  *    `audifonos: { boton, titulo, texto }`, un botón para decir que suena igual en los dos lados: esa lección ya no pregunta por lados.
  *  - { tipo: 'construir', orden, entra: { id: [x, y] }, tituloBien, mensaje }: el escenario vacío; entran de uno en uno. No puntúa.
+ *    Con `voces` (P4.4, theory/voz.js → VOCES), las que entran son la voz, sus dobles y los adlibs.
  *  - { tipo: 'arreglar', instruccion, rondas: [{ idea, desde, abrir, explicacion }] }: «Antes · Ahora». PUNTÚA; no hay una sola
  *    respuesta: basta con que nada tape, se pierda o se ladee (theory/mezcla.js → `falla`).
  *  - { tipo: 'donde', instruccion, rondas: [{ mueve, meta, desde, explicacion }], sinAudifonos: [título, texto] }: poner un sonido donde
@@ -94,10 +96,13 @@ function Construir({ paso, setAccion, siguiente }) {
   const { objetivo } = paso
   const { entra, orden = SEIS } = objetivo
   const [mezcla, setMezcla] = useState({ [orden[0]]: entra[orden[0]] })
-  const { sonando, alternar, empezar, donde } = useMezcla(mezcla)
+  const { voces } = objetivo
+  // El mismo todo el paso.
+  const [useSuyo] = useState(() => (voces ? useVoces : useMezcla))
+  const { sonando, alternar, empezar, donde } = useSuyo(mezcla, voces ?? undefined)
   const n = Object.keys(mezcla).length
   const todos = n === orden.length
-  const mal = falla(mezcla, { entrando: !todos })
+  const mal = voces ? fallaVoces(mezcla) : falla(mezcla, { entrando: !todos })
   const ayuda = mal && sinNegritas(mal.texto)
   useEffect(() => {
     const nuevo = orden[n]
@@ -119,7 +124,8 @@ function Construir({ paso, setAccion, siguiente }) {
       <Escenario
         mezcla={mezcla}
         donde={donde}
-        barra={todos}
+        barra={todos && !voces}
+        golpes={voces ? GOLPES_VOCES : undefined}
         marcas={marcar(mal?.ids, 'oro')}
         onMover={(id, v) => {
           setMezcla((m) => ({ ...m, [id]: v }))
