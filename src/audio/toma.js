@@ -1,4 +1,4 @@
-// UNA TOMA DE VOZ (P4.4 «La cadena de voz»; propuesta aprobada: https://claude.ai/artifact/8CQwA9aDruESRCuHjbFDPK): la voz ya calculada (theory/voz.js),
+// UNA TOMA DE VOZ (P4.4 «La cadena de voz»; propuesta aprobada: https://claude.ai/artifact/8CQwA9aDruESRCuHjbFDPK): la voz ya calculada (theory/voz.js), o la tuya en la Caja de ritmos,
 // tocada en rebanadas de un paso. Cada una lee la toma de ESE momento, así que un cambio se oye en el paso que sigue y sin perder el
 // lugar. Las rebanadas se cruzan: dos seguidas de la misma toma suenan como una sola.
 import * as Tone from 'tone'
@@ -18,8 +18,8 @@ function buferDe(datos) {
 }
 const vivas = new Set()
 
-/** Una rebanada en el instante `t`. toma: { voz (una toma o una función que la da), paso, canal }. */
-export function tocarToma({ voz, paso, canal: donde }, t, fuerza = 1) {
+/** Una rebanada en el instante `t`. toma: { voz (una toma o una función que la da), paso, canal, dura (s por paso) }. */
+export function tocarToma({ voz, paso, canal: donde, dura = PASO_VOZ }, t, fuerza = 1) {
   const datos = typeof voz === 'function' ? voz() : voz
   if (!datos) return
   const ctx = Tone.getContext()
@@ -29,12 +29,12 @@ export function tocarToma({ voz, paso, canal: donde }, t, fuerza = 1) {
   f.loop = true
   g.gain.setValueAtTime(0, t)
   g.gain.linearRampToValueAtTime(fuerza, t + CRUCE)
-  g.gain.setValueAtTime(fuerza, t + PASO_VOZ)
-  g.gain.linearRampToValueAtTime(0, t + PASO_VOZ + CRUCE)
+  g.gain.setValueAtTime(fuerza, t + dura)
+  g.gain.linearRampToValueAtTime(0, t + dura + CRUCE)
   f.connect(g)
   Tone.connect(g, canal(donde))
-  f.start(t, paso * PASO_VOZ)
-  f.stop(t + PASO_VOZ + CRUCE + 0.01)
+  f.start(t, paso * dura)
+  f.stop(t + dura + CRUCE + 0.01)
   const yo = { f, g }
   vivas.add(yo)
   f.onended = () => {

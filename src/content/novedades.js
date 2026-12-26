@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-26-caja-voz',
+    fecha: '26 dic 2026',
+    titulo: 'Tu voz en la Caja de ritmos',
+    cosas: [
+      {
+        texto: 'Con la P4.4, la Caja trae **Voz**: ponte audífonos, graba cuatro compases encima de tu ritmo y pásalos por la cadena. Si cambias el tempo, tu voz lo sigue. Se queda en tu dispositivo.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-26-voz',
     fecha: '26 dic 2026',
     titulo: 'La cadena de voz',

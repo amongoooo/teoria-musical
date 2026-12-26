@@ -3,7 +3,8 @@
 //  - node: código, catálogo, banco, códigos de los pasos, código de tu camino, los 120 órdenes de la cadena, las sílabas y la práctica;
 //  - audio (Tone.Offline): la voz delante del beat, volúmenes parecidos entre lo que se compara y la música que baja lo que dice;
 //  - los 15 pasos y el reto sin errores ni scroll de lado; S50 y S51 en todos sus usos, S45 con voces y la práctica jugada.
-// Uso: npm run dev -- --port 5199   y   node docs/pruebas/voz.mjs [carpeta-de-capturas]   (SOLO=datos,audio  SOLO=claro1…oscuro5)
+//  - la Caja: la voz grabada sigue al tempo y cae donde se cantó, con un micrófono de mentira que oye lo que suena (`caja`) y en pantalla (6).
+// Uso: npm run dev -- --port 5199   y   node docs/pruebas/voz.mjs [carpeta-de-capturas]   (SOLO=datos,audio  SOLO=caja  SOLO=claro1…oscuro6)
 import { createRequire } from 'node:module'
 import { renderKit } from './render-kit.mjs'
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -64,6 +65,60 @@ async function datos() {
   comprobar(r, 'Mezcla: salen las cinco', !malos.length && salieron.size === 5, `${malos.slice(0, 4)} ${salieron.size}`)
 }
 
+/** La voz de la Caja: el tempo, el margen, y una grabación de verdad en la que el micrófono oye un clic en cada compás. */
+async function caja() {
+  const r = (resultados.caja = {})
+  const C = await import('../../src/theory/vozCaja.js')
+  const sr = V.SR_VOZ
+  // Un clic en cada tiempo, grabado a 92.
+  const clics = new Float32Array(C.largoVoz(92) + Math.round(2 * C.MARGEN_VOZ * sr))
+  for (let i = 0; i < 16; i++) clics.fill(0.8, Math.round((C.MARGEN_VOZ + (i * 60) / 92) * sr), Math.round((C.MARGEN_VOZ + (i * 60) / 92) * sr) + 200)
+  const hacer = async (v, bpm) => V.aRatos(C.alTempo(clics, { ...C.vozNueva(92), ...v }, bpm))
+  const primeros = (d) => d.reduce((l, x, i) => (Math.abs(x) > 0.3 && (!l.length || i - l.at(-1) > sr / 10) ? [...l, i] : l), []).map((i) => i / sr)
+  const igual = primeros(await hacer({}, 92))
+  comprobar(r, 'a su tempo, cada clic en su tiempo', igual.length === 16 && igual.every((t, i) => Math.abs(t - (i * 60) / 92) < 0.002), igual.slice(0, 3).join())
+  const tarde = primeros(await hacer({ mueve: 40 }, 92))
+  comprobar(r, 'mover 40 ms la atrasa 40 ms', Math.abs(tarde[1] - 60 / 92 - 0.04) < 0.002, String(tarde[1]))
+  for (const bpm of [70, 120]) {
+    const d = await hacer({}, bpm)
+    const t = primeros(d)
+    comprobar(r, `a ${bpm} BPM sigue al ritmo`, d.length === C.largoVoz(bpm) && t.every((x) => Math.abs((x * bpm) / 60 - Math.round((x * bpm) / 60)) * (60 / bpm) < 0.045), t.map((x) => ((x * bpm) / 60).toFixed(2)).join())
+  }
+  comprobar(r, 'lo guardado se revisa', C.limpiarVoz({ bpm: 'x' }) === null && C.limpiarVoz({ bpm: 90, mueve: 999, cuanto: { corte: 7 } }).mueve === C.MUEVE_MAX && C.limpiarVoz({ bpm: 90 }).cuanto.cuarto === C.PRENDE.cuarto)
+
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
+  const page = await browser.newPage()
+  await page.goto(BASE)
+  await page.mouse.click(5, 5)
+  const m = await page.evaluate(async () => {
+    const texto = await (await fetch('/teoria-musical/src/audio/bateria.js')).text()
+    const Tone = await import(texto.match(/from\s+["']([^"']*deps\/tone\.js[^"']*)["']/)[1])
+    await Tone.start()
+    const ctx = Tone.getContext().rawContext
+    // El micrófono de mentira: un tono corto cada medio segundo del reloj del audio.
+    const sale = ctx.createMediaStreamDestination()
+    navigator.mediaDevices.getUserMedia = async () => sale.stream
+    const { grabarATiempo } = await import('/teoria-musical/src/audio/grabar.js')
+    const c = await grabarATiempo()
+    const t0 = ctx.currentTime + 0.3
+    for (let i = 0; i < 4; i++) {
+      const o = ctx.createOscillator()
+      const g = ctx.createGain()
+      g.gain.value = 0.3
+      o.connect(g)
+      g.connect(sale)
+      o.start(t0 + i / 2)
+      o.stop(t0 + i / 2 + 0.05)
+    }
+    const d = await c.sacar(t0, 2)
+    const l = []
+    d.forEach((x, i) => Math.abs(x) > 0.3 && (!l.length || i - l.at(-1) > 8000) && l.push(i))
+    return { largo: d.length, llegan: l.map((i) => i / 44100) }
+  })
+  comprobar(r, `lo grabado cae a menos de 60 ms de donde sonó (${m.llegan.map((x, i) => Math.round((x - (i + (4 - m.llegan.length)) / 2) * 1000)).join(' ')} ms)`, m.largo === 88200 && m.llegan.length >= 3 && m.llegan.every((x) => Math.abs(x * 2 - Math.round(x * 2)) / 2 < 0.06), JSON.stringify(m))
+  await browser.close()
+}
+
 async function audio() {
   const r = (resultados.audio = {})
   const browser = await chromium.launch()
@@ -99,7 +154,7 @@ async function audio() {
 
 async function pantallas(tema, parte) {
   const r = (resultados[tema + parte] = {})
-  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
   const page = await browser.newPage({ viewport: { width: 375, height: 740 }, deviceScaleFactor: 1, hasTouch: true })
   page.setDefaultTimeout(8000)
   const foto = (n) => carpeta && page.screenshot({ path: `${carpeta}/${n}-${tema}.png` })
@@ -284,6 +339,63 @@ async function pantallas(tema, parte) {
     }
     comprobar(r, 'voces: las cuatro en su lugar', (await listo()) && /coro/.test(await info()), await info())
     await foto('15.4-voces-listo')
+  } else if (parte === 6) {
+    const abrir = async (lecciones, hash = '#/caja') => {
+      await preparar({ lecciones: { '12.1': { completada: true }, '15.1': { completada: true }, '15.2': { completada: true }, '15.3': { completada: true }, ...lecciones }, retos: {} })
+      await page.goto(BASE + hash)
+      await page.reload()
+      await espera(700)
+    }
+    const vista = (v) => page.locator(`[data-ab="${v}"]`)
+    const guardada = () => page.evaluate(() => JSON.parse(localStorage.getItem('teoria-musical:caja:v1')).voz)
+    const panel = (e) => page.locator(`[data-voz-caja="${e}"]`)
+    const sonando = () => page.locator('[data-rack="sonando"]').count()
+    await abrir({})
+    comprobar(r, 'Caja: sin la P4.4 no sale', (await vista('voz').count()) === 0)
+    await abrir({ '15.4': { completada: true } })
+    // A 180 para no esperar tanto.
+    for (let i = 0; i < 18; i++) await page.locator('[aria-label="Más rápido"]').click()
+    await vista('voz').click()
+    await foto('caja-voz-vacia')
+    await page.locator('[data-grabar-voz]').click()
+    await panel('cuenta').waitFor()
+    await foto('caja-voz-cuenta')
+    await panel('graba').waitFor()
+    await espera(600)
+    await foto('caja-voz-graba')
+    await page.locator('[data-cancelar-voz]').click()
+    await panel('vacia').waitFor()
+    comprobar(r, 'Caja: cancelar no guarda nada', (await guardada()) === null && !(await sonando()))
+    await page.locator('[data-grabar-voz]').click()
+    await panel('lista').waitFor({ timeout: 20000 })
+    const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
+    comprobar(r, 'Caja: graba cuatro compases y sigue sonando', (await guardada())?.bpm === 180 && (await sonando()) === 1 && ancho <= 376, `${JSON.stringify(await guardada())} ${ancho}`)
+    await espera(400)
+    await foto('caja-voz')
+    await page.locator('[data-pieza="brillo"]').click()
+    await page.locator('[data-mover-voz]').fill('-30')
+    const v = await guardada()
+    comprobar(r, 'Caja: apagar un efecto y moverla se guardan', v.cuanto.brillo === 0 && v.mueve === -30 && (await page.locator('[data-pieza="brillo"][aria-pressed="false"]').count()) === 1, JSON.stringify(v))
+    await vista('mezcla').click()
+    await espera(500)
+    comprobar(r, 'Caja: una bolita más en la mezcla', (await page.locator('[data-sonido="voz"]').count()) === 1)
+    await page.locator('[data-sonido="voz"]').focus()
+    await page.keyboard.press('ArrowRight')
+    await foto('caja-voz-mezcla')
+    const x = await page.evaluate(() => JSON.parse(localStorage.getItem('teoria-musical:caja:v1')).mezcla.voz)
+    comprobar(r, 'Caja: moverla de lado se guarda', x[0] > 0, String(x))
+    await page.reload()
+    await vista('voz').click()
+    comprobar(r, 'Caja: al volver sigue ahí', await panel('lista').waitFor().then(() => true, () => false))
+    await page.locator('[data-inicio="house"]').click()
+    comprobar(r, 'Caja: otro ritmo no la borra', (await guardada())?.bpm === 180 && (await panel('lista').waitFor().then(() => true, () => false)))
+    await page.locator('[data-voz-suena]').click()
+    await vista('mezcla').click()
+    comprobar(r, 'Caja: callada, sale del escenario', (await guardada()).suena === false && (await page.locator('[data-sonido="voz"]').count()) === 0)
+    await vista('voz').click()
+    await page.locator('[data-borrar-voz]').click()
+    await page.locator('[data-borrar-voz]').click()
+    comprobar(r, 'Caja: borrarla pide confirmar', (await guardada()) === null && (await panel('vacia').count()) === 1)
   } else {
     await irAlPaso(8)
     await play()
@@ -335,7 +447,7 @@ async function pantallas(tema, parte) {
   await browser.close()
 }
 
-const partes = { datos, audio, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, audio, caja, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5, 6].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map((p) => partes[p]().catch((e) => comprobar((resultados[p] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))
