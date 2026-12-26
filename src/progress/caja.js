@@ -1,4 +1,4 @@
-// Caja de ritmos (#/caja): recuerda el patrón, el tempo, el swing, la mezcla (P4.1), el bus (P4.2) los golpes (P4.3) y los ajustes de tu voz (P4.4; su audio va en audios.js) (todo solo en este dispositivo; no viaja con «Tu progreso»).
+// Caja de ritmos (#/caja): recuerda el patrón, el tempo, el swing, la mezcla (P4.1, con el ancho de la P4.5), el bus (P4.2) los golpes (P4.3) y los ajustes de tu voz (P4.4; su audio va en audios.js) (todo solo en este dispositivo; no viaja con «Tu progreso»).
 import { limpiarBus } from '../theory/buses.js'
 import { limpiarGolpes } from '../theory/kit.js'
 import { limpiarMezcla } from '../theory/mezcla.js'

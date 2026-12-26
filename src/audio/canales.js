@@ -128,15 +128,44 @@ function rutear(c, destinos, t) {
     if (!c.rutas[d]) {
       c.rutas[d] = Tone.getContext().createGain()
       c.rutas[d].gain.value = 0
-      c.pan.connect(c.rutas[d])
+      c.sale.connect(c.rutas[d])
       Tone.connect(c.rutas[d], entradaDe(d))
     }
     c.rutas[d].gain.setTargetAtTime(abre ? 1 : 0, t, 0.015)
   }
 }
+/**
+ * El ANCHO de un canal (P4.5, la Caja de ritmos): una copia suya, 11 ms tarde, se suma en un lado y se resta en el otro. Los
+ * dos lados quedan distintos e igual de fuertes y, al juntarlos en una bocina, la copia se borra sola y queda el sonido entero.
+ */
+const TARDE = 0.011
+function ensanchar(c, w, t) {
+  if (w && !c.abre) {
+    const ctx = Tone.getContext()
+    const [tarde, lados, menos] = [ctx.createDelay(0.05), ctx.createChannelMerger(2), ctx.createGain()]
+    c.abre = ctx.createGain()
+    // La misma suma en mono que entra al paneo.
+    tarde.channelCount = 1
+    tarde.channelCountMode = 'explicit'
+    tarde.delayTime.value = TARDE
+    menos.gain.value = -1
+    c.abre.gain.value = 0
+    c.nivel.connect(tarde)
+    tarde.connect(c.abre)
+    c.abre.connect(lados, 0, 0)
+    c.abre.connect(menos)
+    menos.connect(lados, 0, 1)
+    lados.connect(c.sale)
+  }
+  if (!c.abre) return
+  // Abrir reparte la energía, no la suma.
+  const n = 1 / Math.hypot(1, w)
+  c.centro.gain.setTargetAtTime(n, t, 0.015)
+  c.abre.gain.setTargetAtTime((w * n) / Math.SQRT2, t, 0.015)
+}
 const soltarRutas = (c) => Object.values(c.rutas ?? {}).forEach((g) => g.disconnect())
 
-function conectarMezcla(c, { db, lado, a = AL_MASTER }, t = Tone.immediate()) {
+function conectarMezcla(c, { db, lado, ancho = 0, a = AL_MASTER }, t = Tone.immediate()) {
   const { id } = c
   c.nivel = Tone.getContext().createGain()
   c.pan = Tone.getContext().createStereoPanner()
@@ -148,14 +177,19 @@ function conectarMezcla(c, { db, lado, a = AL_MASTER }, t = Tone.immediate()) {
   c.fader.disconnect()
   Tone.connect(c.fader, c.nivel)
   Tone.connect(c.nivel, c.pan)
+  c.centro = Tone.getContext().createGain()
+  c.sale = Tone.getContext().createGain()
+  c.pan.connect(c.centro)
+  c.centro.connect(c.sale)
+  ensanchar(c, ancho, t)
   c.rutas = {}
   for (const d of a) {
     c.rutas[d] = Tone.getContext().createGain()
-    c.pan.connect(c.rutas[d])
+    c.sale.connect(c.rutas[d])
     Tone.connect(c.rutas[d], entradaDe(d))
   }
   c.salida.disconnect(c.copia)
-  Tone.connect(c.pan, c.copia)
+  Tone.connect(c.sale, c.copia)
 }
 /** Lo que pierden al hacerse mono (dB): su ruido es estéreo, distinto en cada lado. Medido con Tone.Offline. */
 const POR_MONO = { hats: 3, caja: 1.9 }
@@ -163,7 +197,7 @@ const POR_MONO = { hats: 3, caja: 1.9 }
 const aGanancia = (id, db) => (db <= -80 ? 0 : Math.SQRT2 * 10 ** ((db + (POR_MONO[id] ?? 0)) / 20))
 
 /**
- * Pone una mezcla: { canal: { db, lado (−1 … 1), a: ['master'] } } (o null para quitarla); `losBuses` = los dB de sus faders
+ * Pone una mezcla: { canal: { db, lado (−1 … 1), ancho? (0 … 1), a: ['master'] } } (o null para quitarla); `losBuses` = los dB de sus faders
  * { bateria: −6 } (−40 = nada). Devuelve { mover(canales, en, losBuses), quitar() }: `mover` la cambia sin cortes (`en` = dentro de cuántos segundos) y `quitar` no toca la que otro sonido haya puesto después.
  */
 export function ponerMezcla(nuevos, losBuses = {}) {
@@ -172,8 +206,9 @@ export function ponerMezcla(nuevos, losBuses = {}) {
     c.fader.disconnect()
     c.nivel.disconnect()
     c.pan.disconnect()
+    c.sale.disconnect()
     soltarRutas(c)
-    c.nivel = c.pan = c.rutas = null
+    c.nivel = c.pan = c.centro = c.sale = c.abre = c.rutas = null
     c.fader.toDestination()
     c.salida.connect(c.copia)
   }
@@ -192,10 +227,11 @@ export function ponerMezcla(nuevos, losBuses = {}) {
       yo.canales = { ...venian, ...otros }
       const t = Tone.immediate() + en
       for (const [id, db] of Object.entries(faders)) obtenerBus(id).fader.gain.setTargetAtTime(deBus(db), t, 0.015)
-      for (const [id, { db, lado, a = AL_MASTER }] of Object.entries(otros)) {
+      for (const [id, { db, lado, ancho = 0, a = AL_MASTER }] of Object.entries(otros)) {
         const era = venian[id]
         const c = obtener(id)
         if (String(era?.a ?? AL_MASTER) !== String(a)) rutear(c, a, t)
+        if ((era?.ancho ?? 0) !== ancho) ensanchar(c, ancho, t)
         if (era?.db === db && era.lado === lado) continue
         c.nivel.gain.setTargetAtTime(aGanancia(id, db), t, 0.015)
         c.pan.pan.setTargetAtTime(lado, t, 0.015)
@@ -211,6 +247,38 @@ export function ponerMezcla(nuevos, losBuses = {}) {
     else obtener(id)
   }
   return yo
+}
+
+// UNA BOCINA (P4.5): los dos lados de todo lo que suena se juntan, como en la bocina de un celular.
+let juntos = null
+/** Junta los dos lados (o los vuelve a separar), sin cortes. */
+export function unaBocina(si) {
+  const t = Tone.immediate()
+  if (!juntos) {
+    if (!si) return
+    const { input, output } = Tone.getDestination()
+    const [dos, una] = [new Tone.Gain(1), new Tone.Gain(0)]
+    una.channelCount = 1
+    una.channelCountMode = 'explicit'
+    input.disconnect(output)
+    input.fan(dos, una)
+    dos.connect(output)
+    una.connect(output)
+    juntos = { dos, una }
+  }
+  juntos.dos.gain.linearRampTo(si ? 0 : 1, 0.02, t)
+  juntos.una.gain.linearRampTo(si ? 1 : 0, 0.02, t)
+}
+/** Deja la salida como estaba. */
+export function quitarBocina() {
+  if (!juntos) return
+  const { input, output } = Tone.getDestination()
+  input.disconnect(juntos.dos)
+  input.disconnect(juntos.una)
+  input.connect(output)
+  juntos.dos.dispose()
+  juntos.una.dispose()
+  juntos = null
 }
 
 /**

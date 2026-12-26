@@ -1329,3 +1329,11 @@ Propuesta aprobada: https://claude.ai/artifact/B93dTyNACjmyyrxoN1FMTE. Primera d
 - **Sin audífonos**: los pasos que los necesitan se pueden saltar sin contar (`exercises/Audifonos.jsx`, compartido con el escenario).
 - **Mezcla, nivel 9** «¿Qué se pierde en una bocina?»: la melodía o el 808 se van, los acordes quedan huecos, o aguanta todo.
 - **Pruebas**: `docs/pruebas/estereo.mjs` (cuentas, audio en vivo y 375 px claro y oscuro, en 12 partes). En `mezcla.mjs`, la cuenta de canales de la Caja ya toma en cuenta la voz de la P4.4, callada mientras no se grabe. No se comprobó de oído ni en un teléfono de verdad.
+
+## Ancho y «Una bocina» en la Caja de ritmos (P4.5, segunda entrega; 2026-12-26)
+
+- **Ancho**: en «Mezcla», la bolita elegida trae dos flechitas a los lados; al jalarlas se estira. El bombo se queda en su centro. Es el tercer número del lugar de cada sonido (`mezcla` de `teoria-musical:caja:v1`: `[lado, cerca, ancho]`), así que se guarda con el ritmo y «Como estaba» lo quita.
+- **Una bocina**: junta los dos lados de todo mientras el ritmo sigue (`unaBocina` de `audio/canales.js`). Las bolitas se van al centro y no se mueven. Es para oír: no se guarda y se apaga al salir de «Mezcla».
+- **Audio** (`ensanchar` de `audio/canales.js`): una copia 11 ms tarde se suma en un lado y se resta en el otro. Al juntarlos, la copia se borra sola y queda el sonido entero. Pegado a un lado se abre menos (`anchoEn`).
+- **Medido**: abrir no sube ni ladea (menos de 1 dB), y en una bocina el sonido más abierto baja unos 3 dB, sin irse ni quedar hueco.
+- **Pruebas**: `docs/pruebas/estereo.mjs`, partes `caja` y 6 (`render-ancho-caja.mjs` = su render). No se comprobó de oído ni en un teléfono de verdad.

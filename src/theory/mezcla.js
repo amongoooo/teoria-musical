@@ -2,6 +2,7 @@
 // es un lugar para cada sonido. `mezcla` = { canal: [x, y] }:
 //  - x: de lado a lado (−1 izquierda … 1 derecha) = el paneo
 //  - y: qué tan cerca (0 al fondo … 1 encima de ti) = el volumen; de punta a punta, 30 dB
+//  - un tercer número, si lo hay (0 … 1): qué tan estirado está = el ancho (P4.5, solo en la Caja de ritmos)
 // Cada sonido suena a su volumen justo cuando está en su `sitio` (los del loop salen ya calibrados). Las cuentas, sin
 // navegador: las toca audio/canales.js (`ponerMezcla`) y las dibuja components/Escenario.jsx.
 import { SONIDO_MEZCLA } from './frecuencias.js'
@@ -37,7 +38,12 @@ export const fuera = (m, id) => RANGO_DB * (m[id][1] - EN_ESCENA[id].sitio[1])
 const signo = (v) => (v < -0.5 ? '−' : v > 0.5 ? '+' : '')
 export const textoLado = (x) => (Math.abs(x) < 0.05 ? 'centro' : `${Math.round(Math.abs(x) * 100)} % ${x < 0 ? 'izquierda' : 'derecha'}`)
 /** «50 % derecha, −10 dB». */
-export const textoLugar = ([x, y]) => `${textoLado(x)}, ${signo(faderDe(y))}${Math.abs(Math.round(faderDe(y)))} dB`
+export const textoLugar = ([x, y, w]) => `${textoLado(x)}, ${signo(faderDe(y))}${Math.abs(Math.round(faderDe(y)))} dB${w ? `, ${Math.round(w * 100)} % de ancho` : ''}`
+
+/** El bombo se queda en su centro: los demás se estiran. */
+export const seEstira = (id) => id !== 'bombo'
+/** Lo que de verdad se abre: pegado a un lado hay menos lugar. */
+export const anchoEn = ([x, , w = 0]) => w * (1 - 0.6 * Math.abs(x))
 
 /** Lo que baja toda la mezcla (dB): el lugar para lo que se acerca. */
 const AIRE = -5
@@ -54,7 +60,7 @@ export function aCanales(m, { bajito = false, bocina = false, ids = SEIS, aire =
       const [x] = m[id]
       const a = ((x + 1) * Math.PI) / 4
       const junta = bocina ? 20 * Math.log10((Math.cos(a) + Math.sin(a)) / Math.SQRT2) : 0
-      return [id, { db: fuera(m, id) + junta + aire - (bajito ? 18 : 0), lado: bocina ? 0 : x }]
+      return [id, { db: fuera(m, id) + junta + aire - (bajito ? 18 : 0), lado: bocina ? 0 : x, ...(m[id][2] && !bocina && seEstira(id) ? { ancho: anchoEn(m[id]) } : {}) }]
     }),
   )
 }
@@ -124,7 +130,7 @@ export const golpesCaja = (patron, mudas = []) =>
 export const canalesCaja = (m) => aCanales(m, { ids: [...CANALES_CAJA, 'voz'], aire: 0 })
 /** Una mezcla guardada, revisada; null si no hay o está rota. */
 export function limpiarMezcla(m) {
-  const bien = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 1 && p[1] >= 0 && p[1] <= 1
+  const bien = (p) => Array.isArray(p) && (p.length === 2 || p.length === 3) && p.every(Number.isFinite) && Math.abs(p[0]) <= 1 && p[1] >= 0 && p[1] <= 1 && (p.length < 3 || (p[2] >= 0 && p[2] <= 1))
   if (!m || typeof m !== 'object') return null
   return { ...Object.fromEntries(CANALES_CAJA.map((id) => [id, bien(m[id]) ? m[id] : MEZCLA_CAJA[id]])), ...(bien(m.voz) ? { voz: m.voz } : {}) }
 }

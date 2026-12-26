@@ -3,8 +3,10 @@
 //  - node: código, catálogo, banco, códigos de los pasos, las respuestas de cada ronda, lo que se mide contra lo que suena y la práctica;
 //  - audio (en vivo): por las dos bocinas sale lo que se calculó, y con una sola, lo mismo en las dos;
 //  - los 14 pasos y el reto sin errores ni scroll de lado; S52 y S53 en todos sus usos, sin audífonos y la práctica jugada.
-// Uso: npm run dev -- --port 5199   y   node docs/pruebas/estereo.mjs [carpeta-de-capturas]   (SOLO=datos,audio  SOLO=claro1…oscuro5)
+//  - la Caja de ritmos (`caja` y la parte 6): lo que se estira no sube de volumen ni se pierde en una bocina, y se guarda.
+// Uso: npm run dev -- --port 5199   y   node docs/pruebas/estereo.mjs [carpeta-de-capturas]   (SOLO=datos,audio,caja  SOLO=claro1…oscuro6)
 import { createRequire } from 'node:module'
+import { renderAnchoCaja } from './render-ancho-caja.mjs'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
 const BASE = process.env.BASE || 'http://localhost:5199/teoria-musical/'
@@ -147,6 +149,31 @@ async function audio() {
   })
   comprobar(r, `abierta, los lados son distintos (${m.nube.parecido.toFixed(2)}); al revés, contrarios (${m.acostada.parecido.toFixed(2)})`, m.nube.suena && Math.abs(m.nube.parecido) < 0.5 && m.acostada.parecido < -0.95, JSON.stringify(m))
   comprobar(r, 'en una bocina, los dos lados son iguales', m.una.suena && m.una.dif < 1e-6, JSON.stringify(m.una))
+  await browser.close()
+}
+
+async function caja() {
+  const r = (resultados.caja = {})
+  const M = await import('../../src/theory/mezcla.js')
+  const roto = M.limpiarMezcla({ caja: [0.5, 0.5, 0.4], hats: [0, 0.4, 7] })
+  comprobar(r, 'un ancho guardado se conserva; uno roto, no', String(roto.caja) === '0.5,0.5,0.4' && String(roto.hats) === String(M.MEZCLA_CAJA.hats))
+  const c = M.canalesCaja({ ...M.MEZCLA_CAJA, bombo: [0, 0.88, 1], hats: [0, 0.42, 1] })
+  comprobar(r, 'el bombo no se estira', c.bombo.ancho === undefined && c.hats.ancho === 1 && c.caja.ancho === undefined)
+  const browser = await chromium.launch()
+  const page = await browser.newPage()
+  const oye = (x) => renderAnchoCaja(page, BASE, x)
+  for (const [id, fila] of [['hats', 'hat'], ['caja', 'snare']]) {
+    const de = (w, x = 0) => ({ mezcla: { ...M.MEZCLA_CAJA, [id]: [x, M.MEZCLA_CAJA[id][1], w] }, filas: [fila] })
+    const [cerrado, medio, todo, lado, una] = [await oye(de(0)), await oye(de(0.5)), await oye(de(1)), await oye(de(1, 0.8)), await oye({ ...de(1), una: true })]
+    const n = (v) => v.toFixed(1)
+    comprobar(r, `${id}: abre (${[cerrado, medio, todo].map((x) => x.parecido.toFixed(2)).join(' → ')})`, cerrado.parecido > 0.999 && medio.parecido < 0.85 && medio.parecido > todo.parecido + 0.2 && Math.abs(todo.parecido) < 0.3)
+    comprobar(r, `${id}: no sube ni se ladea (${[cerrado, medio, todo].map((x) => `${n(x.izq)}/${n(x.der)}`).join(' · ')} dB)`, [medio, todo].every((x) => Math.abs(x.izq - cerrado.izq) < 1.5 && Math.abs(x.der - cerrado.der) < 1.5 && x.pico < 1))
+    comprobar(r, `${id}: en una bocina sigue ahí (${n(cerrado.junto)} → ${n(todo.junto)} dB)`, cerrado.junto - todo.junto < 3.2)
+    comprobar(r, `${id}: de lado y estirado, sigue de su lado`, lado.der > lado.izq + 3, `${n(lado.izq)} ${n(lado.der)}`)
+    comprobar(r, `${id}: «Una bocina» deja iguales los dos lados`, una.igual && Math.abs(una.izq - todo.junto) < 0.3, JSON.stringify(una))
+  }
+  const [sin, una] = [await oye({}), await oye({ una: true })]
+  comprobar(r, 'sin mezcla, «Una bocina» también junta', !sin.igual && una.igual && Math.abs(sin.junto - una.izq) < 0.5, `${JSON.stringify(sin)} ${JSON.stringify(una)}`)
   await browser.close()
 }
 
@@ -305,7 +332,7 @@ async function pantallas(tema, parte) {
     await espera(400)
     comprobar(r, 'tu ancho: aguanta', /Esa es tu mezcla/.test(await info()), await info())
     await foto('15.5-tuyo')
-  } else {
+  } else if (parte === 5) {
     await irAlPaso(0)
     await page.locator('[data-sin-audifonos]').click()
     await espera(300)
@@ -346,12 +373,76 @@ async function pantallas(tema, parte) {
     const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
     comprobar(r, 'Mezcla 9: acertar enseña qué quedó', ancho <= 376 && /Correcto/.test(await info()) && (await page.locator('[data-queda-chico]').count()) === 1, `${buena} ${ancho} ${await info()}`)
     await foto('mezcla-9-respuesta')
+  } else if (parte === 6) {
+    const PATRON = { patron: { kick: [0, 7, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] }, bpm: 90, swing: 0 }
+    const mezclaVista = () => page.locator('[data-ab="mezcla"]').click().then(() => espera(300))
+    const abrir = async (lecciones) => {
+      await preparar({ lecciones: { '12.1': { completada: true }, '15.1': { completada: true }, '15.2': { completada: true }, ...lecciones }, retos: {} })
+      await page.evaluate((x) => localStorage.setItem('teoria-musical:caja:v1', JSON.stringify(x)), PATRON)
+      await page.goto(BASE + '#/caja')
+      await page.reload()
+      await espera(700)
+      await mezclaVista()
+    }
+    const guardada = () => page.evaluate(() => JSON.parse(localStorage.getItem('teoria-musical:caja:v1')).mezcla)
+    const una = page.locator('[data-una-bocina]')
+    const asa = page.locator('[data-asa="derecha"]')
+    const jalar = async (loc, dx, dy = 0) => {
+      const c = await loc.boundingBox()
+      const [x, y] = [c.x + c.width / 2, c.y + c.height / 2]
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 })
+      await page.mouse.move(x + dx, y + dy, { steps: 4 })
+      await page.mouse.up()
+      await espera(450)
+    }
+    await abrir({})
+    comprobar(r, 'sin la P4.5 no salen', (await una.count()) + (await page.locator('[data-asa]').count()) === 0)
+    await abrir({ '15.5': { completada: true } })
+    comprobar(r, 'la elegida trae sus dos asas', (await page.locator('[data-asa]').count()) === 2)
+    await foto('caja-ancho')
+    await jalar(asa, 30)
+    const w = (await guardada())?.caja?.[2]
+    comprobar(r, 'jalar un asa la estira y enciende el ritmo', w > 0.5 && w <= 0.85 && (await page.locator('[data-rack="sonando"]').count()) === 1, String(w))
+    await page.locator('[data-sonido="hats"]').click()
+    await espera(300)
+    comprobar(r, 'tocar otra bolita no la estira ni la mueve', !(await guardada()).hats?.[2])
+    await jalar(asa, 40)
+    await jalar(page.locator('[data-sonido="hats"] > circle').first(), -60, 5)
+    const h = (await guardada()).hats
+    comprobar(r, 'al moverla se queda estirada', h[0] < -0.3 && h[2] > 0.7, String(h))
+    await foto('caja-ancho-abierto')
+    await page.locator('[data-asa][role="slider"]').focus()
+    await page.keyboard.press('ArrowLeft')
+    comprobar(r, 'con teclado, el asa cambia su ancho', (await guardada()).hats[2] < h[2] && (await guardada()).hats[0] === h[0], String((await guardada()).hats))
+    await page.locator('[data-sonido="bombo"]').click()
+    await espera(300)
+    comprobar(r, 'el bombo no tiene asas', (await page.locator('[data-asa]').count()) === 0)
+    const antes = JSON.stringify(await guardada())
+    await una.click()
+    await espera(600)
+    await foto('caja-una')
+    const centros = await page.locator('[data-sonido] > circle').evaluateAll((l) => l.map((n) => Math.round(n.getBoundingClientRect().x + n.getBoundingClientRect().width / 2)))
+    await jalar(page.locator('[data-sonido="caja"] > circle').first(), 50)
+    comprobar(r, 'en una bocina todo queda al centro y nada se mueve', new Set(centros).size === 1 && JSON.stringify(await guardada()) === antes && (await page.locator('[data-rack="sonando"]').count()) === 1, centros.join())
+    await page.locator('[data-ab="pasos"]').click()
+    await mezclaVista()
+    comprobar(r, 'al salir de la mezcla vuelven las dos', (await una.getAttribute('aria-pressed')) === 'false')
+    const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
+    comprobar(r, 'Caja: sin scroll de lado', ancho <= 376, String(ancho))
+    await page.reload()
+    await espera(700)
+    await mezclaVista()
+    comprobar(r, 'al volver, sigue estirada', JSON.stringify(await guardada()) === antes)
+    await page.locator('[data-mezcla-inicio]').click()
+    comprobar(r, '«Como estaba» la regresa', (await guardada()) === null)
   }
   comprobar(r, 'sin errores de página', errores.length === 0, errores.join(' | '))
   await browser.close()
 }
 
-const partes = { datos, audio, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, audio, caja, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5, 6].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map((p) => partes[p]().catch((e) => comprobar((resultados[p] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))
