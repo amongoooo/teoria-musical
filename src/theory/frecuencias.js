@@ -74,7 +74,9 @@ export const SONIDOS_MEZCLA = [
   { id: 'acordes', nombre: 'Acordes', color: '#2fa58a', franjas: [[150, 3000]], papel: 'Llenan los medios: cuerpo y presencia.', huella: (hz) => Math.max(gauss(hz, 500, 1.6, -3), gauss(hz, 2800, 0.9, -8), PISO) },
   { id: 'melodia', nombre: 'Melodía', color: '#d94f8a', franjas: [[500, 5000]], papel: 'Vive en los medios y la presencia (2–4 kHz).', huella: (hz) => Math.max(gauss(hz, 1600, 1.4, -2), PISO) },
 ]
-export const SONIDO_MEZCLA = Object.fromEntries(SONIDOS_MEZCLA.map((s) => [s.id, s]))
+/** La voz (P4.4) no está en el beat de siempre: su cuerpo, lo que la hace entenderse y sus eses. */
+const VOZ = { id: 'voz', nombre: 'Voz', color: '#d94f8a', franjas: [[200, 5000]], papel: 'Se entiende entre 1 y 4 kHz.', huella: (hz) => Math.max(gauss(hz, 650, 1.1, -3), gauss(hz, 2300, 0.8, -2), PISO) }
+export const SONIDO_MEZCLA = Object.fromEntries([...SONIDOS_MEZCLA, VOZ].map((s) => [s.id, s]))
 
 /** Las frecuencias (Hz) con las que se dibuja y se mide un espectro: de `desde` a `hasta`, repartidas en escala log. */
 export const rejillaHz = (n = 120, desde = 25, hasta = 12000) => Array.from({ length: n }, (_, i) => desde * (hasta / desde) ** (i / (n - 1)))

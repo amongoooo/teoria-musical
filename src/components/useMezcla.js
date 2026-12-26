@@ -6,6 +6,7 @@ import { ponerMixer } from '../audio/mixer.js'
 import { bucleSonido } from '../audio/sonido.js'
 import { aMixer, loopMapa, mapa as unMapa } from '../theory/buses.js'
 import { KIT, loopKit } from '../theory/kit.js'
+import { loopVoz, mixerVoz, muestrasToma, estaLista, prepararToma } from '../theory/voz.js'
 import { aCanales, enSitio, loopMezcla } from '../theory/mezcla.js'
 
 /**
@@ -14,6 +15,11 @@ import { aCanales, enSitio, loopMezcla } from '../theory/mezcla.js'
  * sonando (0 … 1), o null.
  */
 export const useMezcla = (mezcla, alCuadro) => useBeat(mezcla, { poner: (m) => ponerMezcla(aCanales(m)), aSonar: aCanales, loop: () => loopMezcla() }, alCuadro)
+/** El escenario de las voces (P4.4): la principal, sus dobles y los adlibs, sobre su beat. */
+export function useVoces(escena, { voz, ...voces }, alCuadro) {
+  const aSonar = (m) => mixerVoz({ escena: m })
+  return useBeat(escena, { poner: (m) => ponerMixer(aSonar(m)), aSonar, loop: () => loopVoz(voz, { voces }) }, alCuadro)
+}
 
 /** Lo mismo con un mapa (P4.2, theory/buses.js): los buses y los envíos. `cual` = solo estos sonidos. */
 export const useMapa = (mapa, alCuadro, cual) => {
@@ -32,6 +38,32 @@ export function useKit(kit, { bpm, cual, mapa = EN_SU_SITIO } = {}, alCuadro) {
   const aSonar = (m) => aMixer(m, cual ? { mezcla: enSitio({}, cual) } : undefined)
   const formas = Object.fromEntries(KIT.map((id) => [id, () => vivo.current[id]]))
   return useBeat(mapa, { poner: (m) => ponerMixer(aSonar(m)), aSonar, loop: () => loopKit(formas, { bpm, cual }) }, alCuadro)
+}
+
+/**
+ * Una toma de voz en bucle (P4.4, theory/voz.js), sola o con su beat. La toma nueva se calcula a ratos y entra en cuanto está; `datos` = las
+ * muestras de la que ya se oye (null mientras se arma la primera).
+ */
+export function useVoz(toma, { beat = true } = {}, alCuadro) {
+  const clave = JSON.stringify(toma)
+  const [datos, setDatos] = useState(() => (estaLista(toma) ? muestrasToma(toma) : null))
+  const vivo = useRef(datos)
+  useEffect(() => {
+    let sigue = true
+    // Un respiro: mientras se arrastra, solo se arma la última.
+    const espera = setTimeout(() => prepararToma(JSON.parse(clave), () => sigue).then((d) => {
+      if (!sigue || !d) return
+      vivo.current = d
+      setDatos(d)
+    }), 30)
+    return () => {
+      sigue = false
+      clearTimeout(espera)
+    }
+  }, [clave])
+  const aSonar = (conBeat) => mixerVoz({ beat: conBeat })
+  const b = useBeat(beat, { poner: (si) => ponerMixer(aSonar(si)), aSonar, loop: () => loopVoz(() => vivo.current) }, alCuadro)
+  return { ...b, datos }
 }
 
 function useBeat(dato, { poner, aSonar, loop }, alCuadro) {

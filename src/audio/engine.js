@@ -12,6 +12,7 @@ import { acordePad, callarPad } from './pad.js'
 import { fijarOrigenLfo } from './lfo.js'
 import { callarOndas, notaOndaEn } from './ondas.js'
 import { callarGolpes, cerrarAbierto, golpeCaja, golpeMoldeado } from './golpes.js'
+import { callarTomas, tocarToma } from './toma.js'
 
 /** Estado: 'loading' | 'ready' | 'fallback' */
 let status = 'loading'
@@ -148,6 +149,8 @@ function sonar(inst, nota, duracion, t, velocidad, evento) {
   // La batería que se moldea (P4.3): golpe, cola y tono.
   if (evento?.inst === 'golpe') return golpeMoldeado(nota, t, velocidad, evento.forma)
   if (evento?.inst === 'golpeCaja') return golpeCaja(nota, t, velocidad, evento.forma)
+  // Una rebanada de una toma de voz (P4.4).
+  if (evento?.inst === 'toma') return tocarToma(evento.toma, t, velocidad)
   // La voz sintética y el soplido de fondo (P2.6).
   if (evento?.inst === 'voz') return silabaVoz(evento.silaba ?? 'a', nota, t, duracion, velocidad)
   if (evento?.inst === 'soplido') return soplido(t, duracion, velocidad)
@@ -195,6 +198,7 @@ export function releaseAll() {
   callarPad()
   callarOndas()
   callarGolpes()
+  callarTomas()
   lead?.releaseAll()
   if (sampler && status === 'ready') sampler.releaseAll()
   if (synth) synth.releaseAll()

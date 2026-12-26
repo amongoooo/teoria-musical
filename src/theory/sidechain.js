@@ -54,6 +54,31 @@ export function curvaRespira(valores, { golpes = [0, 4, 8, 12], bpm = BPM_HOUSE,
   return xs.sort((a, b) => a - b).map((t) => ({ x: t / C, db: -en(C + t) }))
 }
 
+/**
+ * Lo mismo con una llave que se sostiene (P4.4: la voz, con `sigue`): lo agachado se queda abajo durante cada tramo [desde, hasta] (en
+ * pasos) y vuelve al terminar.
+ */
+export function curvaTramos(valores, { tramos, bpm, pasos = 32, n = 400 }) {
+  const { ataque = 0.005, release = 0.4, baja: red = 0 } = valores
+  const S = pasoS(bpm)
+  const cada = (pasos * S) / n
+  const puntos = []
+  let [r, desde, t, dentro] = [0, 0, 1e9, false]
+  // Dos vueltas: la segunda ya viene con lo que quedó de la primera.
+  for (let i = 0; i <= 2 * n; i++) {
+    const paso = ((i * cada) / S) % pasos
+    const canta = tramos.some(([a, z]) => paso >= a && paso < z)
+    if (canta && !dentro) [desde, t] = [r, 0]
+    if (!canta && dentro) t = 0
+    dentro = canta
+    if (canta) r = desde + (red - desde) * Math.min(1, t / ataque)
+    else r = t >= release ? 0 : red * (0.5 + 0.5 * Math.cos((Math.PI * t) / release))
+    t += cada
+    if (i >= n) puntos.push({ x: (i - n) / n, db: -r })
+  }
+  return puntos
+}
+
 /** La salida (dB) que deja un sonido parejo igual de fuerte agachándose que quieto (para no ganar por volumen). */
 export function salidaIgual(valores, opciones) {
   const c = curvaRespira(valores, opciones)

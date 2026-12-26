@@ -5,6 +5,7 @@ import { eventosSonido, notasDe, reproducir } from '../audio/sonido.js'
 import { PERCUSION, esPercusion, formaGroove } from '../theory/bateria.js'
 import { SR, contorno, muestrasDe } from '../theory/cortes.js'
 import { midi, nombre, notaDesdeMidi } from '../theory/notas.js'
+import { LARGO_VOZ, SR_VOZ, muestrasToma, tomasDe } from '../theory/voz.js'
 import { oscuro, tinta } from '../ui/color.js'
 import { Metronomo } from '../ui/Iconos.jsx'
 import Pulsable from '../ui/Pulsable.jsx'
@@ -20,6 +21,7 @@ import { Pad } from './PiezasRitmo.jsx'
 //  - notas: un teclado de las octavas que usa, con las notas del sonido marcadas; cada una se enciende (celeste = lo que
 //    suena) y abajo su nombre. Tocar una tecla la hace sonar.
 //  - bufer (P2.11): el contorno de un sonido calculado (al revés, la cola va primero), con su cabezal.
+//  - una toma de voz (P4.4): su contorno, como un búfer.
 //  - onda (P3.1): la forma del oscilador (y su receta con `receta`; `vueltas` = cuántas se ven); ahí no sale el teclado (lo que se compara es la onda).
 //  - frecuencia: la onda, más apretada cuanto más aguda, que corre mientras suena.
 
@@ -29,6 +31,8 @@ const ORDEN_GOLPES = ['kick', 'snare', 'clap', 'hat', 'ohat', 'tom', 'cencerro']
 export function partesSonido(sonido) {
   if (sonido.frecuencia) return { frecuencia: sonido.frecuencia }
   if (sonido.bufer) return { onda: { barras: contorno(muestrasDe(sonido.bufer), 72), duracion: muestrasDe(sonido.bufer).length / SR } }
+  const [toma] = tomasDe(sonido)
+  if (toma) return { onda: { barras: contorno(muestrasToma(toma), 72), duracion: LARGO_VOZ / SR_VOZ } }
   const eventos = eventosSonido(sonido)
   const tonos = [...new Set(eventos.flatMap(notasDe).filter((n) => !esPercusion(n)).map(midi))].sort((a, b) => a - b)
   const partes = { notas: tonos.length && !sonido.onda ? tonos : null, ...(sonido.onda ? { forma: sonido.onda, receta: sonido.receta, vueltas: sonido.vueltas } : {}) }

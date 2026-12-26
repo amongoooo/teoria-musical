@@ -9,8 +9,8 @@
 // el EQ dinámico de otro canal. El `fader` solo sirve para «Solo 808», «Solo bombo»… (silenciar sin que cambie nada más).
 import * as Tone from 'tone'
 
-/** Los canales, en el orden del Mixer: la batería, el 808 y el piano (acordes), el sinte de la melodía y la voz (P2.6). */
-export const CANALES = ['bombo', 'caja', 'hats', 'perc', '808', 'acordes', 'melodia', 'voz']
+/** Los canales, en el orden del Mixer: la batería, el 808 y el piano (acordes), el sinte de la melodía, la voz (P2.6) y las que la acompañan (P4.4). */
+export const CANALES = ['bombo', 'caja', 'hats', 'perc', '808', 'acordes', 'melodia', 'voz', 'dobleA', 'dobleB', 'adlibs']
 
 /** De qué canal es cada golpe de batería (audio/bateria.js). */
 export const CANAL_GOLPE = { kick: 'bombo', snare: 'caja', clap: 'caja', hat: 'hats', ohat: 'hats', click: 'perc', tom: 'perc', toque: 'perc', cencerro: 'perc' }

@@ -181,6 +181,8 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S47** | ¿Antes o después del fader? | Se baja el fader de un sonido y se oye si su reverb se va o se queda. Dos respuestas y un solo intento. Puntúa. | P4.2 |
 | **S48** | Los golpes | Un compás con el bombo, la caja y los hats; cada golpe es un pico y su cola. Un punto por sonido: de lado la cola, hacia arriba el golpe. Explorar y armar la tuya no puntúan; que quepan e igualar de oído, sí. | P4.3 |
 | **S49** | Solo engaña | Dos versiones de un sonido, «Solo · Con todos», sin que el beat se detenga. Un solo intento, después de oír las dos con todos. La respuesta enseña qué parte se asoma. Puntúa. | P4.3 |
+| **S50** | La cadena | Los cinco efectos de una voz, en fila; arrastrar uno lo cambia de lugar y abajo se ve lo que sale, con las eses en azul. Prender uno a la vez y armar la tuya no puntúan; ordenarla, sí: vale cualquier orden en el que ya no se oiga el problema. | P4.4 |
+| **S51** | Sílaba por sílaba | Una frase cantada; cada sílaba se arrastra hacia arriba o hacia abajo. De volumen o de nota (puntúan), o una perilla de qué tan rápido corrige el afinador (no puntúa). | P4.4 |
 | **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 

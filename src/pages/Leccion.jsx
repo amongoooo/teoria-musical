@@ -42,6 +42,8 @@ import MapaEjercicio from '../components/exercises/MapaEjercicio.jsx'
 import FaderEjercicio from '../components/exercises/FaderEjercicio.jsx'
 import GolpesEjercicio from '../components/exercises/GolpesEjercicio.jsx'
 import SoloEjercicio from '../components/exercises/SoloEjercicio.jsx'
+import CadenaEjercicio from '../components/exercises/CadenaEjercicio.jsx'
+import SilabasEjercicio from '../components/exercises/SilabasEjercicio.jsx'
 import MacroEjercicio from '../components/exercises/MacroEjercicio.jsx'
 import PresetEjercicio from '../components/exercises/PresetEjercicio.jsx'
 import DuoEjercicio from '../components/exercises/DuoEjercicio.jsx'
@@ -73,6 +75,7 @@ import DibujoOnda from '../components/DibujoOnda.jsx'
 import DibujoEnvio from '../components/DibujoEnvio.jsx'
 import { EscenarioChico } from '../components/Escenario.jsx'
 import { GolpesChico } from '../components/Golpes.jsx'
+import { OndaChica } from '../components/Cadena.jsx'
 import DibujoRespira from '../components/DibujoRespira.jsx'
 import { TarjetaXP } from '../components/XP.jsx'
 import { areaDe, xpLeccion } from '../components/useXP.js'
@@ -81,6 +84,7 @@ import { etiquetaPaso, puedeFallar, soloRonda } from '../content/actividad.js'
 import { RondaActual } from '../components/exercises/rondaActual.js'
 import { alternarBandera, bandera as banderaDe, claveRonda, ponerBandera, useBanderas } from '../progress/banderas.js'
 import { acentoLeccion, codigoLeccion, faltanRequisitos, getLeccion, getModulo, leccionDisponible } from '../content/index.js'
+import { prepararPaso } from '../theory/voz.js'
 import { datosPrueba, pendientes, pruebaRequisitos } from '../content/pruebas/index.js'
 import { HERRAMIENTAS, RUTAS } from '../content/rutas.js'
 import { contrasteAlto, getOpciones, useOpciones, vidrioOpaco } from '../progress/opciones.js'
@@ -157,6 +161,8 @@ export const PASOS = {
   fader: FaderEjercicio,
   golpes: GolpesEjercicio,
   solo: SoloEjercicio,
+  cadena: CadenaEjercicio,
+  silabas: SilabasEjercicio,
   preset: PresetEjercicio,
   habla: HablaEjercicio,
   hojas: HojasEjercicio,
@@ -238,6 +244,15 @@ function Visor({ leccion, soloReto, guiada, onRepetir }) {
   // { en: paso visto (índice o 'repaso-N'), r } — al cambiar de paso vuelve sola a 0.
   const [rondaVista, setRondaVista] = useState({ en: null, r: 0 })
   const banderas = useBanderas()
+
+  // Las voces de este paso (P4.4) se arman mientras se lee.
+  useEffect(() => {
+    let sigue = true
+    prepararPaso(leccion.pasos[indice] ?? {}, () => sigue)
+    return () => {
+      sigue = false
+    }
+  }, [leccion, indice])
 
   useEffect(() => {
     initPiano()
@@ -1005,7 +1020,7 @@ function Retroalimentacion({ feedback, acento = null }) {
   const modula = plegable ? null : (feedback.modula ?? null)
   // LA ONDA que sonó (`feedback.onda`; la P3.1 y el modo Timbre): su forma y su receta.
   const onda = plegable ? null : (feedback.onda ?? null)
-  // LO QUE SE MOVIÓ en el escenario (`feedback.mezcla` = { antes, ahora }; la P4.1 y el modo Mezcla), o de dónde sale un envío ({ envio: { id, antes } }; P4.2), o la forma de un golpe ({ kit: { id, antes, ahora } }; P4.3).
+  // LO QUE SE MOVIÓ en el escenario (`feedback.mezcla` = { antes, ahora }; la P4.1 y el modo Mezcla), o de dónde sale un envío ({ envio: { id, antes } }; P4.2), la forma de un golpe ({ kit: { id, antes, ahora } }; P4.3) o una toma de voz ({ voz: { antes, ahora } }; P4.4).
   const mezcla = plegable ? null : (feedback.mezcla ?? null)
   return (
     <motion.div
@@ -1026,7 +1041,7 @@ function Retroalimentacion({ feedback, acento = null }) {
           <div className="flex max-h-36 min-w-0 flex-1 flex-col gap-0.5 overflow-y-auto text-left">{contenido}</div>
           <div className="w-24 shrink-0 rounded-xl bg-white p-1" data-curva-respuesta>
             {mezcla ? (
-              mezcla.kit ? <GolpesChico valores={mezcla.kit} /> : mezcla.envio ? <DibujoEnvio {...mezcla.envio} chico /> : <EscenarioChico valores={mezcla} />
+              mezcla.voz ? <OndaChica valores={mezcla.voz} /> : mezcla.kit ? <GolpesChico valores={mezcla.kit} /> : mezcla.envio ? <DibujoEnvio {...mezcla.envio} chico /> : <EscenarioChico valores={mezcla} />
             ) : onda ? (
               <DibujoOnda valores={onda} color={acento ?? 'var(--color-produccion)'} chica receta />
             ) : curva ? (

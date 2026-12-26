@@ -1,6 +1,7 @@
 // Prueba rápida «¿Ya lo sabes?»: Producción 4 «Mezcla y máster» (módulo 15). 3 preguntas por lección (ver FORMATO.md).
 import { DIRECTO, EN_GRUPOS, loopMapa, mapa } from '../../theory/buses.js'
 import { BIEN, KIT, kit, loopKit } from '../../theory/kit.js'
+import { sinEfecto } from '../../theory/voz.js'
 import { enSitio, loopMezcla } from '../../theory/mezcla.js'
 
 const LEJOS = enSitio({ melodia: [0, 0.36] })
@@ -78,6 +79,27 @@ export default {
       opciones: ['Un cuarto corto en su bus', 'Un EQ en cada uno', 'Afinar los hats', 'Una reverb larga en el Máster'],
       correcta: 0,
       explicacion: 'Un poco del **mismo cuarto** para los tres, y parecen tocar juntos.',
+    },
+  ],
+  '15.4': [
+    {
+      ...sinEfecto('eses'),
+      pregunta: 'La misma frase, bien y mal. **¿Qué arreglas en la segunda?**',
+      opciones: ['Las eses, con un de-esser', 'Lo grave, con un corte', 'El volumen, con un compresor', 'La distancia, con reverb'],
+      correcta: 0,
+      explicacion: 'Las **eses raspan**. El brillo las sube y nadie las cuida después.',
+    },
+    {
+      pregunta: 'En tu canal va primero el compresor y luego el EQ que quita lo grave. En cada «p», **la voz se hunde**. **¿Qué haces?**',
+      opciones: ['Pongo el corte antes del compresor', 'Comprimo más', 'Subo los agudos', 'Le pongo otra reverb'],
+      correcta: 0,
+      explicacion: 'El compresor oye **el soplo** de la «p» y baja todo. Quítaselo antes de que llegue.',
+    },
+    {
+      pregunta: 'La voz suena bien sola, pero con el beat **no se entiende la letra**. **¿Qué pruebas primero?**',
+      opciones: ['Bajarles un poco de 1 a 4 kHz a los acordes', 'Ponerle más reverb a la voz', 'Quitarle los agudos a la voz', 'Subir el bombo'],
+      correcta: 0,
+      explicacion: 'Ahí vive la letra. Un hueco **ancho y poco hondo** en los acordes le hace lugar sin subirla.',
     },
   ],
 }

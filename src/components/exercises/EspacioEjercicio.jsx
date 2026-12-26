@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { espectro, soloCanales } from '../../audio/canales.js'
+import { ponerMixer } from '../../audio/mixer.js'
 import { PERILLAS, cadenaActual, ponerCadena, quitarCadenas, respuestaFiltro, textoHz } from '../../audio/efectos.js'
 import { bucleSonido } from '../../audio/sonido.js'
 import { acentoLeccion } from '../../content/index.js'
@@ -78,6 +79,8 @@ export default function EspacioEjercicio({ paso, leccionId, setAccion, siguiente
     quitarCadenas()
     const c = ponerCadena([{ ...paso.efecto, ...estado.current.valores }], { canal: paso.canal })
     cadena.current = c
+    // La voz con su beat trae su Mixer (P4.4).
+    const mixer = paso.fuente.mixer && ponerMixer(paso.fuente.mixer)
     soloCanales(solo ? [solo] : null)
     const reducir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (!reducir) {
@@ -94,6 +97,7 @@ export default function EspacioEjercicio({ paso, leccionId, setAccion, siguiente
         setVivo(null)
         if (cadenaActual(paso.canal) === c) c.quitar()
         cadena.current = null
+        if (mixer) setTimeout(mixer.quitar, 300)
         soloCanales(null)
         estado.current.antes = null
         setSonando(false)

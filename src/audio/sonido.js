@@ -22,8 +22,10 @@
 // a los N segundos pasa a la otra (práctica Mezcla).
 // Con `mixer` (P4.2, theory/buses.js → `aMixer`), además los buses y los envíos; con `mixerDespues` y `cambio`, pasa al otro.
 // Un golpe con `inst: 'golpe'` y `forma: { golpe, cola, semis, cuerpo }` (P4.3, theory/kit.js) se moldea.
+// Una rebanada de voz con `inst: 'toma'` y `toma: { voz, paso, canal }` (P4.4, theory/voz.js → `loopVoz`).
 // Con `bus: { efecto, envios: { caja: 0.5 } }` (P2.7), una reverb POR ENVÍO que comparten esos canales.
 import { formaGroove } from '../theory/bateria.js'
+import { muestrasToma, tomasDe } from '../theory/voz.js'
 import { tocarBufer } from './bufer.js'
 import { ponerMezcla, soloCanales } from './canales.js'
 import { ponerEfectos } from './efectos.js'
@@ -48,7 +50,7 @@ export function eventosSonido(sonido, { retraso = 0 } = {}) {
         casilla: e.inicio,
         compas: c,
         // El 808 (P1.4): su voz, el glide y la saturación.
-        ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba, onda: e.onda, liga: e.liga, forma: e.forma } : {}),
+        ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba, onda: e.onda, liga: e.liga, forma: e.forma, toma: e.toma } : {}),
       })),
     ).flat()
   }
@@ -121,6 +123,8 @@ function sonar(sonido, { retraso = 0, alSonar, alParar } = {}) {
     playFrequency(sonido.frecuencia, dur)
     return dur
   }
+  // Una toma que no se ha calculado (P4.4) se hace antes de poner la hora: si no, el principio llega tarde.
+  tomasDe(sonido).forEach(muestrasToma)
   return programar(eventosSonido(sonido, { retraso }), { alSonar, alParar }).duracion
 }
 
@@ -144,6 +148,7 @@ export function seguirNotas(sonido, onNotas, opciones) {
  * Devuelve { inicio, compas, parar }.
  */
 export function bucleSonido(sonido, { alParar } = {}) {
+  tomasDe(sonido).forEach(muestrasToma)
   const { eventos, bpm, tiempos } = eventosBucle(sonido)
   return bucleCompases(() => eventos, { bpm, tiempos, alParar })
 }
@@ -158,7 +163,7 @@ export function eventosBucle(sonido) {
     t: e.inicio / forma.porTiempo,
     duracion: Math.max(0.1, (e.duracion ?? 1) * paso * 0.95),
     velocity: e.velocity ?? 0.8,
-    ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba, onda: e.onda, liga: e.liga, forma: e.forma } : {}),
+    ...(e.inst ? { inst: e.inst, slide: e.slide, saturado: e.saturado, limpio: e.limpio, silaba: e.silaba, onda: e.onda, liga: e.liga, forma: e.forma, toma: e.toma } : {}),
   }))
   return { eventos, bpm, tiempos: forma.casillas / forma.porTiempo }
 }
