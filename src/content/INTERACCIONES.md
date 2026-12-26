@@ -183,6 +183,8 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S49** | Solo engaña | Dos versiones de un sonido, «Solo · Con todos», sin que el beat se detenga. Un solo intento, después de oír las dos con todos. La respuesta enseña qué parte se asoma. Puntúa. | P4.3 |
 | **S50** | La cadena | Los cinco efectos de una voz, en fila; arrastrar uno lo cambia de lugar y abajo se ve lo que sale, con las eses en azul. Prender uno a la vez y armar la tuya no puntúan; ordenarla, sí: vale cualquier orden en el que ya no se oiga el problema. | P4.4 |
 | **S51** | Sílaba por sílaba | Una frase cantada; cada sílaba se arrastra hacia arriba o hacia abajo. De volumen o de nota (puntúan), o una perilla de qué tan rápido corrige el afinador (no puntúa). | P4.4 |
+| **S52** | Una o dos bocinas | Un sonido como una nube: se estira de los lados y, al pasar a «Una», se junta en una raya y abajo se ve qué queda. Explorar el ancho, comparar tres maneras de abrir y abrir sin perder (puntúa por lo que se oye: hay varias respuestas) | P4.5 |
+| **S53** | El ancho por zonas | Tres franjas, agudos arriba y graves abajo, que se estiran desde el centro; con «Una bocina» se desvanece lo que se pierde. Una mezcla, o el verso y el coro lado a lado. Arreglar (puntúa) y libre | P4.5 |
 | **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 

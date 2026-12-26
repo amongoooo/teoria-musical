@@ -102,4 +102,26 @@ export default {
       explicacion: 'Ahí vive la letra. Un hueco **ancho y poco hondo** en los acordes le hace lugar sin subirla.',
     },
   ],
+  '15.5': [
+    {
+      pregunta: 'Un compás en estéreo y el mismo en **una sola bocina**. **¿Quién se perdió?**',
+      sonidos: [{ bufer: { id: 'junta', falla: 'melodia' }, etiqueta: 'Dos bocinas y una' }],
+      opciones: ['La melodía', 'El 808', 'El bombo', 'Nadie'],
+      correcta: 0,
+      mezcla: { queda: { falla: 'melodia', dif: 1 } },
+      explicacion: 'Tenía **un lado al revés** del otro: al juntarlos, se borran.',
+    },
+    {
+      pregunta: 'Quieres abrir unos acordes **sin que se pierdan** en una bocina. **¿Qué haces?**',
+      opciones: ['Los toco dos veces, una en cada lado', 'Copio la pista y volteo un lado', 'Copio la pista y retraso un lado', 'Les subo el volumen'],
+      correcta: 0,
+      explicacion: 'Dos tomas se parecen, pero **no son iguales**: al juntarse, siguen siendo dos.',
+    },
+    {
+      pregunta: 'Tu coro ya está muy abierto y aun así **no se siente grande**. **¿Qué pruebas primero?**',
+      opciones: ['Cerrar un poco el verso', 'Abrir también el 808', 'Voltear un lado del coro', 'Abrir más todo el coro'],
+      correcta: 0,
+      explicacion: 'Lo ancho se nota **por contraste**. El mismo coro crece si lo de antes estaba cerrado.',
+    },
+  ],
 }

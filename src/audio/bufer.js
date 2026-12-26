@@ -9,8 +9,10 @@ const CRUCE = 0.03
 
 function fuente(bufer, t, desde, bucle) {
   const datos = muestrasDe(bufer)
-  const b = Tone.getContext().createBuffer(1, datos.length, SR)
+  // Con `derecha` (P4.5, theory/ancho.js), un sonido de dos lados.
+  const b = Tone.getContext().createBuffer(datos.derecha ? 2 : 1, datos.length, SR)
   b.copyToChannel(datos, 0)
+  if (datos.derecha) b.copyToChannel(datos.derecha, 1)
   const salida = new Tone.Gain(0).toDestination()
   const s = new Tone.ToneBufferSource({ url: new Tone.ToneAudioBuffer(b), loop: bucle }).connect(salida)
   salida.gain.setValueAtTime(0, t)

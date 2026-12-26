@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-26-estereo',
+    fecha: '26 dic 2026',
+    titulo: 'Estéreo y mono',
+    cosas: [
+      {
+        texto: '**P4.5**: estira un sonido alrededor de ti y oye qué queda de él en una sola bocina. Luego abre una mezcla por zonas y haz que el coro se sienta enorme. Es mejor con audífonos.',
+        donde: { etiqueta: 'Abrir la P4.5', href: '#/leccion/15.5' },
+      },
+      {
+        texto: 'La práctica **Mezcla** tiene un nivel más: ¿qué se pierde en una bocina? Se abre con la P4.5.',
+        donde: { etiqueta: 'Abrir Mezcla', href: '#/oido/mezcla' },
+      },
+    ],
+  },
+  {
     id: '2026-12-26-caja-voz',
     fecha: '26 dic 2026',
     titulo: 'Tu voz en la Caja de ritmos',

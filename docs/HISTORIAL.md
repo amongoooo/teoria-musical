@@ -1316,3 +1316,16 @@ Propuesta aprobada: https://claude.ai/artifact/8CQwA9aDruESRCuHjbFDPK («sigue c
 - **Guardado**: los ajustes en `teoria-musical:caja:v1` (`voz`) y el audio en IndexedDB (`caja-voz`), solo en el dispositivo.
 - **Medido**: con un micrófono de mentira, lo grabado cae a 2 ms de donde sonó. Falta comprobarlo con un teléfono y un micrófono de verdad.
 - **Pruebas**: `docs/pruebas/voz.mjs`, partes `caja` y 6.
+
+## P4.5 «Estéreo y mono» y el nivel 9 de Mezcla (2026-12-26)
+
+Propuesta aprobada: https://claude.ai/artifact/B93dTyNACjmyyrxoN1FMTE. Primera de dos entregas; la segunda pone «Una bocina» y el ancho en la Caja de ritmos.
+
+- **La lección** (`content/modulo-15/leccion-15-5.js`, 14 pasos y reto): el ancho y sus tres maneras, el ancho por zonas, el verso y el coro, y el tuyo.
+- **S52 «Una o dos bocinas»** (paso `bocinas`, `components/Nube.jsx`): la nube que se estira (el vectorscopio), copia tarde, dos tomas y al revés, y abrir sin perder (puntúa).
+- **S53 «El ancho por zonas»** (paso `zonas`, `components/Franjas.jsx`): graves, medios y agudos; una mezcla, o verso y coro.
+- **Se califica por lo que se oye** (`fallaAncho`, `fallaZonas` de `theory/ancho.js`): qué tan abierto queda, cuánto se pierde al juntar los lados y si queda hueco. Cada manera de abrir tiene un ancho que sirve.
+- **Audio**: búferes calculados de dos lados (`audio/bufer.js`), con los dos lados igual de fuertes: abrir no sube el volumen ni ladea.
+- **Sin audífonos**: los pasos que los necesitan se pueden saltar sin contar (`exercises/Audifonos.jsx`, compartido con el escenario).
+- **Mezcla, nivel 9** «¿Qué se pierde en una bocina?»: la melodía o el 808 se van, los acordes quedan huecos, o aguanta todo.
+- **Pruebas**: `docs/pruebas/estereo.mjs` (cuentas, audio en vivo y 375 px claro y oscuro, en 12 partes). En `mezcla.mjs`, la cuenta de canales de la Caja ya toma en cuenta la voz de la P4.4, callada mientras no se grabe. No se comprobó de oído ni en un teléfono de verdad.
