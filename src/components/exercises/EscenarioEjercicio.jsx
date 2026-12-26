@@ -4,6 +4,7 @@ import { GOLPES_VOCES, fallaVoces } from '../../theory/voz.js'
 import Pulsable from '../../ui/Pulsable.jsx'
 import Escenario from '../Escenario.jsx'
 import { useMezcla, useVoces } from '../useMezcla.js'
+import { SinAudifonos, sinLados } from './Audifonos.jsx'
 import CasillasZona from './CasillasZona.jsx'
 import { Instruccion, Segmentado } from './PuntoFiltro.jsx'
 import Rondas from './Rondas.jsx'
@@ -14,8 +15,6 @@ import { useOidas } from './useZonas.js'
 /** Lo que hay que quedarse en una zona (ms) y lo que hay que oír antes de comprobar. */
 const OIR_ZONA = 900
 const OIR = 2000
-/** Las lecciones en las que se dijo «suena igual en los dos lados» (sin audífonos): las preguntas de lados se saltan. */
-const sinLados = new Set()
 
 const dentro = (v, r) => !r || (v >= r[0] && v <= r[1])
 const enZona = (m, z) => dentro(m[z.id][0], z.x) && dentro(m[z.id][1], z.y)
@@ -146,12 +145,12 @@ const ORIGINAL_TUYO = [
 ]
 
 /** Reproducir y qué suena, en una fila. */
-export function Controles({ sonando, alternar, opciones, elegido, onElegir }) {
+export function Controles({ sonando, alternar, opciones, elegido, onElegir, columnas }) {
   return (
     <div className="flex items-center gap-2">
       <BotonBucle sonando={sonando} onClick={alternar} />
       <div className="min-w-0 flex-1">
-        <Segmentado nombre="Qué suena" opciones={opciones} elegido={elegido} onElegir={onElegir} />
+        <Segmentado nombre="Qué suena" columnas={columnas} opciones={opciones} elegido={elegido} onElegir={onElegir} />
       </div>
     </div>
   )
@@ -220,29 +219,8 @@ function Arreglar({ paso, ...visor }) {
 }
 
 function Donde(props) {
-  const { leccionId, paso, setAccion, siguiente } = props
-  const { sinAudifonos } = paso.objetivo
-  const [salta, setSalta] = useState(sinLados.has(leccionId))
-  useEffect(() => {
-    if (salta) setAccion({ label: 'Continuar', avanza: true, flotante: true, onClick: siguiente })
-  }, [salta, setAccion, siguiente])
-  if (!salta) return <Buscar {...props} />
-  return (
-    <div className="flex flex-col items-start gap-4 rounded-3xl border border-zinc-200 bg-white p-5" data-escena="sin-audifonos">
-      <Instruccion texto={sinAudifonos[0]} />
-      <p className="text-base leading-relaxed text-zinc-600">{sinAudifonos[1]}</p>
-      <Pulsable
-        data-ya-tengo
-        onClick={() => {
-          sinLados.delete(leccionId)
-          setSalta(false)
-        }}
-        className="min-h-12 rounded-2xl border border-zinc-200 bg-white px-4 text-base font-semibold text-zinc-800"
-      >
-        Ya los traigo
-      </Pulsable>
-    </div>
-  )
+  const [salta, setSalta] = useState(sinLados.has(props.leccionId))
+  return salta ? <SinAudifonos {...props} texto={props.paso.objetivo.sinAudifonos} onYa={() => setSalta(false)} /> : <Buscar {...props} />
 }
 
 function Buscar({ paso, ...visor }) {

@@ -6,9 +6,11 @@
 // 5 ¿Uno o todo el grupo? · 6 ¿Se fue con su reverb? (los dos, con la P4.2 y theory/buses.js)
 // 7 ¿Qué le pasa a la batería? (con la P4.3 y theory/kit.js: un compás bien puesto y otro con un sonido mal)
 // 8 ¿Qué le pasa a la voz? (con la P4.4 y theory/voz.js: la voz bien puesta y otra vez con un problema)
+// 9 ¿Qué se pierde en una bocina? (con la P4.5 y theory/ancho.js: un compás con dos lados y el mismo en mono)
 // Dificultad = Cambio: cuántos dB se mueve; en los niveles de lados, qué tan lejos del centro; en el 6, cuánta reverb y qué tan larga;
-// en el 7 y el 8, cuánto se nota el problema.
+// en el 7, el 8 y el 9, cuánto se nota el problema.
 // Se importa vía oido.js.
+import './ancho.js'
 import { BATERIA, DIRECTO, MUSICA, NADA, loopMapa, mapa } from './buses.js'
 import { espacio } from './espacios.js'
 import { BIEN, KIT, kitCon, loopKit } from './kit.js'
@@ -74,6 +76,15 @@ const VOZ_MAL = {
 }
 const LE_PASA_VOZ = Object.entries(VOZ_MAL).map(([id, { label }]) => ({ id: `voz-${id}`, label }))
 
+/** Nivel 9: lo que se pierde al juntar los dos lados y por qué. */
+const EN_UNA = {
+  melodia: { label: 'La melodía', detalle: 'se va', explicacion: 'La **melodía** estaba al revés de un lado al otro: al juntarlos, se borra.' },
+  grave: { label: 'El 808', detalle: 'se va', explicacion: 'El **808** estaba abierto. En una bocina, el beat se queda sin piso.' },
+  hueco: { label: 'Los acordes', detalle: 'quedan huecos', explicacion: 'Un lado de los **acordes** llegaba tarde: al juntarlos, unas notas se borran.' },
+  nada: { label: 'Nada', detalle: 'aguanta todo', explicacion: 'Se cierra, pero **sigue todo**: nadie dependía del otro lado.' },
+}
+const SE_PIERDE = Object.entries(EN_UNA).map(([id, { label, detalle }]) => ({ id: `una-${id}`, label, detalle }))
+
 const NIVELES = [
   { nombre: '¿Quién cambió?', respuestas: TRES.map((id) => ({ id, label: EN_ESCENA[id].nombre })) },
   {
@@ -88,13 +99,14 @@ const NIVELES = [
   { nombre: '¿Se fue con su reverb?', respuestas: SU_REVERB },
   { nombre: '¿Qué le pasa a la batería?', respuestas: QUE_LE_PASA },
   { nombre: '¿Qué le pasa a la voz?', respuestas: LE_PASA_VOZ },
+  { nombre: '¿Qué se pierde en una bocina?', respuestas: SE_PIERDE },
 ]
 
 const nivelDe = (nivel) => NIVELES[Math.max(1, Math.min(NIVELES.length, nivel)) - 1]
 const quienMovio = (id, dir) => `${EN_ESCENA[id].el} se ${dir > 0 ? 'acerc' : 'alej'}${EN_ESCENA[id].son ? 'aron' : 'ó'}`
 const NOMBRE = {
   ...Object.fromEntries(TODOS.flatMap((id) => [[id, EN_ESCENA[id].nombre], [`${id}+`, `${EN_ESCENA[id].nombre}: más cerca`], [`${id}-`, `${EN_ESCENA[id].nombre}: más lejos`]])),
-  ...Object.fromEntries([...LUGARES, ...LUGARES_5, ...UNO_O_TODOS, ...SU_REVERB, ...QUE_LE_PASA, ...LE_PASA_VOZ].map((l) => [l.id, l.detalle ? `${l.label}, ${l.detalle}` : l.label])),
+  ...Object.fromEntries([...LUGARES, ...LUGARES_5, ...UNO_O_TODOS, ...SU_REVERB, ...QUE_LE_PASA, ...LE_PASA_VOZ, ...SE_PIERDE].map((l) => [l.id, l.detalle ? `${l.label}, ${l.detalle}` : l.label])),
 }
 
 /** Dónde queda el sonido que se mueve: { quien, en: [x, y], dir }. `dir` = +1 / −1 en el nivel 1 (en el 2 lo dice la respuesta). */
@@ -146,6 +158,11 @@ function deLaVoz(item, dif) {
     explicacion: VOZ_MAL[que].explicacion,
   }
 }
+/** Nivel 9: un compás con dos lados y el mismo en una bocina. */
+function enUnaBocina(item, dif) {
+  const falla = item.slice(4)
+  return { sonidoDe: (cual) => ({ bufer: { id: 'junta', falla: cual.slice(4), dif } }), mezcla: { queda: { falla, dif } }, explicacion: EN_UNA[falla].explicacion }
+}
 
 export const modoMezcla = {
   id: 'mezcla',
@@ -154,11 +171,11 @@ export const modoMezcla = {
   descripcion: '¿Quién se movió? ¿De qué lado?',
   info:
     'Suena un compás normal y luego otro con **un solo sonido movido**. Primero, quién cambió; luego hacia dónde, y al final **de qué ' +
-    'lado** quedó la melodía. Con la P4.2, si bajó **uno o todo su grupo**, y si un sonido se fue **con su reverb**. Con la P4.3, qué le pasa a **una batería**, y con la P4.4, a **una voz**. Subes al acertar **8 de las últimas 10**, con cada respuesta nueva bien **2 veces**. La dificultad lo ' +
-    'mueve **menos**. Para los niveles 3 y 4, usa **audífonos**.',
+    'lado** quedó la melodía. Con la P4.2, si bajó **uno o todo su grupo**, y si un sonido se fue **con su reverb**. Con la P4.3, qué le pasa a **una batería**, con la P4.4, a **una voz**, y con la P4.5, qué se pierde en **una sola bocina**. Subes al acertar **8 de las últimas 10**, con cada respuesta nueva bien **2 veces**. La dificultad lo ' +
+    'mueve **menos**. Para los niveles 3, 4 y 9, usa **audífonos**.',
   pregunta: '¿Quién cambió?',
   requiere: '15.1',
-  requiereNivel: { 5: '15.2', 6: '15.2', 7: '15.3', 8: '15.4' },
+  requiereNivel: { 5: '15.2', 6: '15.2', 7: '15.3', 8: '15.4', 9: '15.5' },
   sinTeclado: true,
   dificultad: true,
   claveDificultad: 'dificultad',
@@ -176,7 +193,7 @@ export const modoMezcla = {
     const dif = ajusteAbsoluto(ajustes, 'dificultad')
     const item = elegirPesado(nivelDe(n).respuestas.map((r) => r.id), contexto)
     if (n >= 5) {
-      const { sonidoDe, ...resto } = n === 8 ? deLaVoz(item, dif) : n === 7 ? deLaBateria(item, dif) : n === 5 ? delGrupo(item, dif) : conSuReverb(item, dif, Math.random() < 0.5 ? 'caja' : 'melodia')
+      const { sonidoDe, ...resto } = n === 9 ? enUnaBocina(item, dif) : n === 8 ? deLaVoz(item, dif) : n === 7 ? deLaBateria(item, dif) : n === 5 ? delGrupo(item, dif) : conSuReverb(item, dif, Math.random() < 0.5 ? 'caja' : 'melodia')
       return { item, sonido: sonidoDe(item), notas: [], sonidoDe, ...resto }
     }
     const dir = Math.random() < 0.5 ? 1 : -1

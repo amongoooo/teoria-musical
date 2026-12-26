@@ -1040,3 +1040,19 @@ mezcla: { kit: { id, antes, ahora } }                                           
 ```
 
 También: `mezcla: { voz: { antes, ahora } }` dibuja dos tomas en la respuesta; en `escenario` › `construir`, `voces: VOCES` pone voces en vez del beat; en `respira`, `llave: 'voz'` y `piso` (dB que caben en el dibujo) hacen que mande la voz.
+
+## Estéreo y mono (P4.5)
+
+`theory/ancho.js`. Un sonido abierto es `{ que: 'pad' | 'melodia' | 'acordes' | 'bajo', manera: 'tarde' | 'tomas' | 'reves', w }`: qué suena, cómo se abre (una copia 11 ms tarde, dos tomas distintas, un lado volteado) y cuánto (0 … 1). `medir(x)` dice qué tan abierto queda y cuánto pierde en una bocina; `fallaAncho(x)` da `'pierde' | 'hueco' | 'cerrado' | null`. Una mezcla por zonas es `{ graves, medios, agudos }` (0 … 1) y `fallaZonas(partes, pide)` la juzga.
+
+```js
+{ tipo: 'bocinas', objetivo: { tipo: 'nube', instruccion, x, zonas: [{ nombre, w: [de, a] }], tituloBien, mensaje } }          // S52
+{ tipo: 'bocinas', objetivo: { tipo: 'maneras', instruccion, x, tituloBien, mensaje } }
+{ tipo: 'bocinas', objetivo: { tipo: 'abrir', rondas: [{ idea, x, bien, explicacion }] } }                                     // PUNTÚA: vale todo lo que quede abierto y entero
+{ tipo: 'zonas', objetivo: { tipo: 'arreglar', rondas: [{ idea, desde: [zonas], pide, sol: [zonas], quien, bien, explicacion }] } } // S53: PUNTÚA. Una parte, o dos (verso y coro). quien: '0-graves'
+{ tipo: 'zonas', objetivo: { tipo: 'libre', instruccion, partes: [zonas], tituloBien, mensaje } }
+```
+
+`pide`: `{ abierta: true }` (que no quede cerrada) o `{ contraste: 0.6 }` (el verso, cuando mucho a 0,6 del coro).
+
+También: en `elegir`, `audifonos: ['título', 'texto']` pone el botón «No traigo audífonos» (con él, el paso se salta sin contar); `sonidos: [{ bufer: { id: 'abierto' | 'zonas' | 'junta', … } }]` son sonidos calculados de dos lados (un `Float32Array` con `.derecha`); `mezcla: { queda: [falla, dif] }` dibuja en la respuesta lo que queda de cada sonido; y `dibujos: [{ tramos: [ancho] }]`, el ancho compás por compás.

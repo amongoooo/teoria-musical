@@ -13,6 +13,7 @@ import LetraAnalizada from '../LetraAnalizada.jsx'
 import { CurvasCompresor } from '../Compresor.jsx'
 import DibujoOnda from '../DibujoOnda.jsx'
 import Rich from '../Rich.jsx'
+import { PideAudifonos } from './Audifonos.jsx'
 import Rondas from './Rondas.jsx'
 import { ordenNatural } from './ordenOpciones.js'
 import { useAvisarRonda } from './rondaActual.js'
@@ -56,7 +57,12 @@ const ordenOpciones = (ronda) => {
  * la opción tachada en oro y se intenta otra vez; el segundo enseña la correcta en ROJO (ícono Repaso), cuenta como mal
  * y la ronda va al repaso del final (`fallo(r)`). Con dos opciones, un solo intento (el segundo sería regalado).
  */
-export default function EscuchaElige({ paso, leccionId, setAccion, siguiente, completar, fallo, noLoSe = false }) {
+export default function EscuchaElige(props) {
+  // `paso.audifonos` = [título, texto] (P4.5): se contesta con audífonos, y quien no los trae la puede saltar.
+  return props.paso.audifonos ? <PideAudifonos Paso={Elegir} {...props} /> : <Elegir {...props} />
+}
+
+function Elegir({ paso, leccionId, setAccion, siguiente, completar, fallo, noLoSe = false, pie = null }) {
   const rondas = paso.rondas
   const [r, setR] = useState(0)
   useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
@@ -233,6 +239,7 @@ export default function EscuchaElige({ paso, leccionId, setAccion, siguiente, co
         </>
       )}
       {noLoSe && !respondida && <BotonNoLoSe onClick={noSe} />}
+      {!respondida && pie}
     </div>
   )
 }

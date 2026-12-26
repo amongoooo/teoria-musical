@@ -49,5 +49,6 @@ export function useBufer(bufer, alCuadro, { proporcion = false, espera = 90 } = 
     }
     reloj = requestAnimationFrame(cuadro)
   }
-  return { sonando, oido, alternar }
+  // `empezar`: solo si estaba callado (al arrastrar).
+  return { sonando, oido, alternar, empezar: () => bucle.current || alternar() }
 }

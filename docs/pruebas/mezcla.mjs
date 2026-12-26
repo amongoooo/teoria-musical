@@ -51,8 +51,8 @@ async function datos() {
   comprobar(r, 'en una bocina: al centro y 3 dB menos lo que estaba a un lado', l.hats.lado === -1 && b.hats.lado === 0 && Math.abs(l.hats.db - b.hats.db - 3.01) < 0.02 && l.bombo.db === -90)
 
   // La Caja de ritmos.
-  const c = M.canalesCaja(M.MEZCLA_CAJA)
-  comprobar(r, 'Caja: sin mover nada, todo a su volumen y en medio', Object.values(c).every((x) => x.db === 0 && x.lado === 0) && Object.keys(c).length === 4)
+  const { voz, ...c } = M.canalesCaja(M.MEZCLA_CAJA) // La voz (P4.4) calla mientras no se haya grabado.
+  comprobar(r, 'Caja: sin mover nada, todo a su volumen y en medio', Object.values(c).every((x) => x.db === 0 && x.lado === 0) && Object.keys(c).length === 4 && voz.db === -90)
   comprobar(r, 'Caja: solo lo que suena, con las filas de un canal juntas', JSON.stringify(M.golpesCaja({ kick: [0], clap: [4], snare: [12], hat: [2], tipo: {} }, ['hat'])) === '{"bombo":[0],"caja":[4,12]}')
   comprobar(r, 'Caja: una mezcla rota se arregla', M.limpiarMezcla(undefined) === null && JSON.stringify(M.limpiarMezcla({ hats: [-1, 0.5], caja: [9, 'x'] })) === JSON.stringify({ ...M.MEZCLA_CAJA, hats: [-1, 0.5] }))
 

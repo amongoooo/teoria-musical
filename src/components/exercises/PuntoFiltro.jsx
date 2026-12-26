@@ -51,10 +51,10 @@ export function Instruccion({ texto }) {
   )
 }
 
-/** Control segmentado: opciones [[valor, texto, id]]; dos por fila, o las que diga `columnas`. */
+/** Control segmentado: opciones [[valor, texto, id]]; dos por fila, o las que diga `columnas` (un número, o sus anchos: '2fr 1fr'). */
 export function Segmentado({ opciones, elegido, onElegir, nombre, disabled = false, columnas = 2 }) {
   return (
-    <div className="grid gap-1 rounded-2xl bg-zinc-100 p-1" style={{ gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))` }} role="group" aria-label={nombre}>
+    <div className="grid gap-1 rounded-2xl bg-zinc-100 p-1" style={{ gridTemplateColumns: typeof columnas === 'string' ? columnas : `repeat(${columnas}, minmax(0, 1fr))` }} role="group" aria-label={nombre}>
       {opciones.map(([valor, texto, id]) => (
         <Pulsable
           key={id}
