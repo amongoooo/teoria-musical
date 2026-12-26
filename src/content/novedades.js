@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-26-caja-ancho',
+    fecha: '26 dic 2026',
+    titulo: 'Ancho en la Caja de ritmos',
+    cosas: [
+      {
+        texto: 'Con la P4.5, en **Mezcla** cada sonido se estira de sus dos flechitas, y **Una bocina** junta los dos lados para oír si tu ritmo aguanta. El ancho se guarda con tu ritmo.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-26-estereo',
     fecha: '26 dic 2026',
     titulo: 'Estéreo y mono',

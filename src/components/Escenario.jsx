@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { EN_ESCENA, GOLPES, PASOS_MEZCLA, faderDe, ladeada, pesos, textoLugar } from '../theory/mezcla.js'
+import { EN_ESCENA, GOLPES, PASOS_MEZCLA, anchoEn, faderDe, ladeada, pesos, seEstira, textoLugar } from '../theory/mezcla.js'
 import { oscuro } from '../ui/color.js'
 
 const AN = 340
@@ -16,6 +16,9 @@ const radio = (y) => 15 + 9 * tope(y)
 const AGARRE = 34
 /** Lo que un nombre puede salirse del dibujo (el margen de la página). */
 const ORILLA = 12
+/** Lo que crece hacia cada lado al estirarse, y lo que sobresale el asa. */
+const ESTIRA = 42
+const ASA = 13
 /** Lo que se pega al centro. */
 const IMAN = 0.06
 
@@ -43,15 +46,16 @@ const FLECHAS = { ArrowUp: [0, -1 / 30], ArrowDown: [0, 1 / 30], ArrowLeft: [-0.
  *  - marcas { id: 'oro' | 'bien' | 'mal' } · busca: el sonido con «?» (suena el original y no se dice dónde está)
  *  - barra: lo que pesa cada lado, junto a ti (en oro si se ladea) · donde(): la vuelta que suena (0 … 1): laten los que tocan
  *  - elegido: el que tiene un aro oscuro · onElegir(id): al tocarlo (la Caja de ritmos)
+ *  - anchos: el elegido se estira de sus dos asas (el tercer número de su lugar; el bombo no) · una: en una bocina, todo se junta en el centro y no se mueve (P4.5)
  *  - golpes { id: [casillas] } y `casillas` = el patrón que late (el del beat de la mezcla si no se da)
  */
-export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, barra = true, donde, golpes = GOLPES, casillas = PASOS_MEZCLA, elegido, onElegir }) {
+export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, barra = true, donde, golpes = GOLPES, casillas = PASOS_MEZCLA, elegido, onElegir, anchos = false, una = false }) {
   const svg = useRef(null)
   const halos = useRef({})
   const agarra = useRef(null)
   const quieto = useReducedMotion()
   const ids = Object.keys(mezcla)
-  const puede = (id) => Boolean(onMover) && (!mueve || mueve === id)
+  const puede = (id) => Boolean(onMover) && !una && (!mueve || mueve === id)
 
   // El halo late con cada golpe: qué suena, sin leer nada.
   const patron = useRef()
@@ -77,7 +81,18 @@ export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, 
 
   const mover = (id, x, y) => {
     const v = tope(y)
-    onMover(id, [Math.abs(x) < IMAN ? 0 : Math.round(tope(x, -1) * 100) / 100, Math.round(v * 1000) / 1000])
+    onMover(id, [Math.abs(x) < IMAN ? 0 : Math.round(tope(x, -1) * 100) / 100, Math.round(v * 1000) / 1000, ...mezcla[id].slice(2)])
+  }
+  const estirar = (id, w) => {
+    const v = Math.round(tope(w) * 20) / 20
+    onMover(id, [...mezcla[id].slice(0, 2), ...(v ? [v] : [])])
+  }
+  /** Medio ancho de una bolita, y dónde quedan sus asas. */
+  const mitad = (id) => radio(mezcla[id][1]) + (una ? 0 : ESTIRA * anchoEn(mezcla[id]))
+  const asas = (id) => {
+    if (!anchos || !id || elegido !== id || !puede(id) || !seEstira(id)) return []
+    const [x] = enPantalla(mezcla[id])
+    return [-1, 1].map((s) => s * (mitad(id) + ASA)).filter((d) => x + d > -ORILLA && x + d < AN + ORILLA)
   }
   const punto = (e) => {
     const c = svg.current.getBoundingClientRect()
@@ -89,6 +104,13 @@ export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, 
       .filter(puede)
       .map((id) => [Math.hypot(enPantalla(mezcla[id])[0] - x, enPantalla(mezcla[id])[1] - y), id])
       .sort((a, b) => a[0] - b[0])[0]
+    const asa = asas(elegido).map((d) => Math.hypot(enPantalla(mezcla[elegido])[0] + d - x, enPantalla(mezcla[elegido])[1] - y)).sort((a, b) => a - b)[0]
+    if (asa < 26 && !(cerca?.[0] < asa)) {
+      const w = mezcla[elegido][2] ?? 0
+      agarra.current = { id: elegido, w, desde: Math.abs(x - enPantalla(mezcla[elegido])[0]) }
+      e.currentTarget.setPointerCapture(e.pointerId)
+      return
+    }
     if (!cerca || cerca[0] > AGARRE) return
     const [cx, cy] = enPantalla(mezcla[cerca[1]])
     agarra.current = { id: cerca[1], dx: cx - x, dy: cy - y }
@@ -99,13 +121,17 @@ export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, 
     const a = agarra.current
     if (!a) return
     const [x, y] = punto(e)
+    if (a.w !== undefined) {
+      const da = ESTIRA * anchoEn([mezcla[a.id][0], 0, 1])
+      return estirar(a.id, a.w + (Math.abs(x - enPantalla(mezcla[a.id])[0]) - a.desde) / da)
+    }
     const v = tope((y + a.dy - FONDO) / LARGO)
     mover(a.id, (x + a.dx - AN / 2) / medio(v), v)
   }
   const soltar = () => (agarra.current = null)
 
-  const [izq, der] = barra ? pesos(mezcla) : [0, 0]
-  const cae = barra ? ladeada(mezcla) : 0
+  const [izq, der] = barra && !una ? pesos(mezcla) : [0, 0]
+  const cae = barra && !una ? ladeada(mezcla) : 0
   const largo = (v) => 14 + 100 * (1 - Math.exp(-v / 1.1))
 
   return (
@@ -127,19 +153,21 @@ export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, 
       <g onPointerDown={bajar} onPointerMove={arrastrar} onPointerUp={soltar} onPointerCancel={soltar}>
         {ids.map((id) => {
           const { nombre, color } = EN_ESCENA[id]
-          const [x, y] = enPantalla(mezcla[id])
+          const [x, y] = enPantalla(una ? [0, mezcla[id][1]] : mezcla[id])
           const r = radio(mezcla[id][1])
+          const m = mitad(id)
+          const sus = asas(id)
+          const fuera = m + (sus.length ? ASA + 11 : 7)
           const ancho = 7.8 * nombre.length
           // El nombre va hacia afuera; si ahí no cabe, debajo.
           const lado = x < AN / 2 - 40 ? -1 : 1
-          const cabe = lado < 0 ? x - r - 7 - ancho > -ORILLA : x + r + 7 + ancho < AN + ORILLA
+          const cabe = lado < 0 ? x - fuera - ancho > -ORILLA : x + fuera + ancho < AN + ORILLA
           const marca = MARCAS[marcas[id]]
           const libre = puede(id)
           const oculto = busca === id
           return (
             <g
               key={id}
-              transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}
               role="slider"
               tabIndex={libre ? 0 : -1}
               aria-label={nombre}
@@ -160,20 +188,46 @@ export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, 
                 mover(id, mezcla[id][0] + f[0], mezcla[id][1] + f[1])
               }}
               className={`outline-none ${libre ? 'cursor-grab [&:focus-visible>.foco]:opacity-100' : ''}`}
-              style={{ opacity: mueve && mueve !== id ? 0.4 : 1, touchAction: libre ? 'none' : undefined }}
+              style={{ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`, transition: anchos && !quieto && !agarra.current ? 'transform 0.35s cubic-bezier(0.3, 1.2, 0.4, 1)' : undefined, opacity: mueve && mueve !== id ? 0.4 : 1, touchAction: libre ? 'none' : undefined }}
             >
               <circle r="27" fill="transparent" />
-              <circle className="foco" r={r + 7} fill="none" strokeWidth="2" opacity="0" style={{ stroke: 'var(--color-sky-500)' }} />
-              <circle ref={(n) => { halos.current[id] = n }} r={r + 5} style={{ fill: oculto ? 'var(--color-zinc-400)' : color, opacity: 0 }} />
-              {!marca && elegido === id && <circle r={r + 4} fill="none" strokeWidth="3" style={{ stroke: 'var(--color-zinc-800)' }} />}
-              {marca && <circle r={r + 4} fill="none" strokeWidth="4" style={{ stroke: marca }} />}
-              <circle r={r} strokeWidth="2" strokeDasharray={oculto ? '4 4' : undefined} style={{ fill: oculto ? 'var(--color-zinc-100)' : oscuro(color), stroke: oculto ? 'var(--color-zinc-500)' : 'var(--color-white)' }} />
+              <Bolita className="foco" m={m} r={r} mas={7} fill="none" strokeWidth="2" opacity="0" style={{ stroke: 'var(--color-sky-500)' }} />
+              <Bolita nodo={(n) => { halos.current[id] = n }} m={m} r={r} mas={5} style={{ fill: oculto ? 'var(--color-zinc-400)' : color, opacity: 0 }} />
+              {!marca && elegido === id && <Bolita m={m} r={r} mas={4} fill="none" strokeWidth="3" style={{ stroke: 'var(--color-zinc-800)' }} />}
+              {marca && <Bolita m={m} r={r} mas={4} fill="none" strokeWidth="4" style={{ stroke: marca }} />}
+              <Bolita m={m} r={r} strokeWidth="2" strokeDasharray={oculto ? '4 4' : undefined} style={{ fill: oculto ? 'var(--color-zinc-100)' : oscuro(color), stroke: oculto ? 'var(--color-zinc-500)' : 'var(--color-white)' }} />
               {oculto ? (
                 <text y="6" textAnchor="middle" fontSize="17" fontWeight="700" style={{ fill: 'var(--color-zinc-700)' }}>?</text>
               ) : (
                 <g fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--color-blanco)' }}>{GLIFOS[id]}</g>
               )}
-              <text x={cabe ? lado * (r + 7) : 0} y={cabe ? 5 : r + 16} textAnchor={!cabe ? 'middle' : lado < 0 ? 'end' : 'start'} fontSize="14" fontWeight="600" strokeWidth="4" paintOrder="stroke" style={{ fill: 'var(--color-zinc-800)', stroke: 'var(--color-white)' }}>{nombre}</text>
+              {una && elegido !== id ? null : <text x={cabe ? lado * fuera : 0} y={cabe ? 5 : r + 16} textAnchor={!cabe ? 'middle' : lado < 0 ? 'end' : 'start'} fontSize="14" fontWeight="600" strokeWidth="4" paintOrder="stroke" style={{ fill: 'var(--color-zinc-800)', stroke: 'var(--color-white)' }}>{nombre}</text>}
+              {sus.map((d, i) => (
+                <g
+                  key={d < 0 ? 'izq' : 'der'}
+                  transform={`translate(${d.toFixed(1)} 0)`}
+                  role={i ? undefined : 'slider'}
+                  tabIndex={i ? undefined : 0}
+                  aria-hidden={i ? true : undefined}
+                  aria-label={`Ancho: ${nombre}`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(100 * (mezcla[id][2] ?? 0))}
+                  data-asa={d < 0 ? 'izquierda' : 'derecha'}
+                  onKeyDown={(e) => {
+                    const f = { ArrowRight: 0.1, ArrowUp: 0.1, ArrowLeft: -0.1, ArrowDown: -0.1 }[e.key]
+                    if (!f) return
+                    e.preventDefault()
+                    e.stopPropagation()
+                    estirar(id, (mezcla[id][2] ?? 0) + f)
+                  }}
+                  className="cursor-ew-resize outline-none [&:focus-visible>.aro]:opacity-100"
+                >
+                  <circle r="20" fill="transparent" />
+                  <circle className="aro" r="11" fill="none" strokeWidth="2" opacity="0" style={{ stroke: 'var(--color-sky-500)' }} />
+                  <path d={d < 0 ? 'M3-6L-3 0L3 6' : 'M-3-6L3 0L-3 6'} fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--color-zinc-700)' }} />
+                </g>
+              ))}
             </g>
           )
         })}
@@ -181,6 +235,9 @@ export default function Escenario({ mezcla, onMover, mueve, marcas = {}, busca, 
     </svg>
   )
 }
+
+/** Una bolita de radio `r`, estirada hasta `m` de cada lado, con `mas` alrededor. */
+const Bolita = ({ nodo, m, r, mas = 0, ...como }) => <rect ref={nodo} x={-m - mas} y={-r - mas} width={2 * (m + mas)} height={2 * (r + mas)} rx={r + mas} {...como} />
 
 /** El escenario en chiquito, para una respuesta: `{ antes, ahora }`; lo que se movió, a color, con su huella de antes. */
 export function EscenarioChico({ valores: { antes, ahora } }) {

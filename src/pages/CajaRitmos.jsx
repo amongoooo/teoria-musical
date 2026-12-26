@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { quitarBocina, unaBocina } from '../audio/canales.js'
 import { prepararGolpes } from '../audio/golpes.js'
 import { isAudioRunning, startAudio } from '../audio/engine.js'
 import { grabarATiempo } from '../audio/grabar.js'
@@ -68,7 +69,7 @@ const Rombo = ({ id, className = 'size-2.5' }) => (
 
 /**
  * CAJA DE RITMOS (#/caja; herramienta del área Producción, se abre con la P1.1): el Channel rack libre. El patrón, el
- * tempo, la mezcla (P4.1: volumen y lado de cada sonido) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) y tu voz (P4.4) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
+ * tempo, la mezcla (P4.1: volumen y lado de cada sonido; P4.5: su ancho) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) y tu voz (P4.4) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
  * la ficha de un sample) empieza con ese break recreado, sonando, y la flechita ‹ vuelve a su ficha en la Historia.
  */
 export default function CajaRitmos({ breakId = null }) {
@@ -221,6 +222,17 @@ export default function CajaRitmos({ breakId = null }) {
     api.current?.empezar()
   }
 
+  // El ancho de cada sonido y «Una bocina» (P4.5): es para oír, no se guarda, y se apaga al salir de la mezcla.
+  const conAncho = Boolean(progreso?.lecciones?.['15.5']?.completada || Object.values(datos.mezcla ?? {}).some((l) => l[2]) || admin)
+  const [una, setUna] = useState(false)
+  const junta = una && vista === 'mezcla'
+  useEffect(() => unaBocina(junta), [junta])
+  useEffect(() => quitarBocina, [])
+  const ver = (v) => {
+    setVista(v)
+    setUna(false)
+  }
+
   // Los golpes (P4.3): golpe, cola y tono de cada fila. La que no se mueve suena como siempre.
   const conGolpes = Boolean(progreso?.lecciones?.['15.3']?.completada || datos.golpes || admin)
   const filasConGolpes = FILAS_CAJA.filter((f) => datos.patron[f]?.length && !mudas.includes(f))
@@ -260,7 +272,7 @@ export default function CajaRitmos({ breakId = null }) {
       {brk && <TarjetaBreak id={brk} />}
 
       <motion.div variants={itemLista} className="flex flex-col gap-3">
-        {vistas.length > 1 && <Segmentado nombre="Qué se ve" opciones={vistas} columnas={vistas.length} elegido={vista} onElegir={setVista} />}
+        {vistas.length > 1 && <Segmentado nombre="Qué se ve" opciones={vistas} columnas={vistas.length} elegido={vista} onElegir={ver} />}
         <ChannelRack
           api={api}
           filas={FILAS_CAJA}
@@ -353,7 +365,9 @@ export default function CajaRitmos({ breakId = null }) {
                   golpes={golpes}
                   casillas={16}
                   donde={donde}
-                  elegido={conBus ? elegido : undefined}
+                  elegido={conBus || conAncho ? elegido : undefined}
+                  anchos={conAncho}
+                  una={junta}
                   onElegir={setTocado}
                   onMover={(id, v) => {
                     setDatos((x) => ({ ...x, mezcla: { ...(x.mezcla ?? MEZCLA_CAJA), [id]: v } }))
@@ -369,14 +383,29 @@ export default function CajaRitmos({ breakId = null }) {
                     <Perilla debajo etiqueta="Suciedad" color={ACENTO} valor={bus.suciedad} onCambio={(suciedad) => girar({ suciedad })} />
                   </div>
                 )}
-                <Pulsable
-                  onClick={() => setDatos((x) => ({ ...x, mezcla: null, bus: null }))}
-                  disabled={!datos.mezcla && !datos.bus}
-                  data-mezcla-inicio
-                  className="min-h-11 rounded-full bg-zinc-100 px-4 text-base font-semibold text-zinc-700 disabled:text-zinc-400"
-                >
-                  Como estaba
-                </Pulsable>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {conAncho && (
+                    <Pulsable
+                      onClick={() => {
+                        setUna(!una)
+                        api.current?.empezar()
+                      }}
+                      aria-pressed={una}
+                      data-una-bocina
+                      className={`min-h-11 rounded-full px-4 text-base font-semibold ${una ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-700'}`}
+                    >
+                      Una bocina
+                    </Pulsable>
+                  )}
+                  <Pulsable
+                    onClick={() => setDatos((x) => ({ ...x, mezcla: null, bus: null }))}
+                    disabled={!datos.mezcla && !datos.bus}
+                    data-mezcla-inicio
+                    className="min-h-11 rounded-full bg-zinc-100 px-4 text-base font-semibold text-zinc-700 disabled:text-zinc-400"
+                  >
+                    Como estaba
+                  </Pulsable>
+                </div>
               </div>
             )
           }
