@@ -1,4 +1,4 @@
-// Los audios de la Cortadora (los que abres o grabas), en IndexedDB: solo en este dispositivo, no se suben a ningún lado. En 16 bits: 20 s
+// Los audios de la Cortadora (los que abres o grabas) y tu voz en la Caja de ritmos, en IndexedDB: solo en este dispositivo, no se suben a ningún lado. En 16 bits: 20 s
 // ocupan 1,7 MB. Sin almacenamiento (modo privado) todo sigue sonando y se pierde al salir.
 const BASE = 'teoria-musical-audios'
 const CAJON = 'audios'
@@ -41,13 +41,17 @@ export async function leerAudio(id) {
     return null
   }
 }
-/** Borra los que ya no usa ningún corte. */
+/** Donde guarda la Caja de ritmos tu voz (P4.4). */
+export const VOZ_CAJA = 'caja-voz'
+/** Borra los que ya no usa ningún corte (la voz de la Caja no es de la Cortadora). */
 export async function limpiarAudios(usados) {
   try {
     const todos = await hacer('readonly', (c) => c.getAllKeys())
-    const sobran = todos.filter((id) => !usados.includes(id))
+    const sobran = todos.filter((id) => id !== VOZ_CAJA && !usados.includes(id))
     if (sobran.length) await hacer('readwrite', (c) => sobran.map((id) => c.delete(id))[0])
   } catch {
     // Sin almacenamiento no hay nada que limpiar.
   }
 }
+/** Borra uno. */
+export const borrarAudio = (id) => hacer('readwrite', (c) => c.delete(id)).catch(() => {})

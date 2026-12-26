@@ -424,7 +424,7 @@ export function iniciarPista(porCompas, { bpm = 90, tiempos = 4 } = {}) {
 
 /**
  * Bucle del CHANNEL RACK (components/ChannelRack.jsx): repite `pasos` semicorcheas a `bpm` y en cada TIEMPO pregunta
- * qué suena (`golpesDe(paso)` → [{ nota: 'kick', velocity }]), así un paso que el dedo enciende o apaga se oye al tiempo
+ * qué suena (`golpesDe(paso, n)` → [{ nota: 'kick', velocity }]; `n` = los pasos desde que empezó), así un paso que el dedo enciende o apaga se oye al tiempo
  * siguiente, sin cortar el bucle. Es una reproducción más («un sonido a la vez»): para lo que sonaba y la para
  * cualquier otro sonido (o `pararRitmo`). Devuelve { inicio, paso, parar } (`inicio`: tiempo de audio del primer paso;
  * `paso`: segundos por semicorchea), para que el cabezal siga lo que se oye.
@@ -442,7 +442,8 @@ export function bucleRack(golpesDe, { bpm = 90, pasos = 16, alParar, swing = () 
       for (let s = 0; s < 4; s++) {
         const d = s % 2 ? sw : 0
         // El 808 (`inst`) trae su duración en segundos; los golpes, 0,2 s.
-        for (const g of golpesDe(base + s)) eventos.push({ ...g, t: (s + d + (g.dentro ?? 0) * (1 - d)) / 4, velocity: g.velocity ?? 0.8, duracion: g.duracion ?? 0.2 })
+        // `recto`: lo que el swing no mueve (tu voz, que ya trae el suyo).
+        for (const g of golpesDe(base + s, k * 4 + s)) eventos.push({ ...g, t: (s + (g.recto ? 0 : d) + (g.dentro ?? 0) * (1 - d)) / 4, velocity: g.velocity ?? 0.8, duracion: g.duracion ?? 0.2 })
       }
       return eventos
     },

@@ -22,14 +22,15 @@ const GRANO = 4096
 const SALTO = GRANO / 2
 const BUSCA = 900
 const VENTANA = Float32Array.from({ length: GRANO }, (_, i) => 0.5 - 0.5 * Math.cos((TAU * i) / GRANO))
-/** El mismo sonido, `k` veces más largo y en la misma nota: granos encimados donde mejor empatan (WSOLA). Lo que se pasa del final da la vuelta. */
-export function estirar(d, k) {
+/** El mismo sonido, `k` veces más largo y en la misma nota: granos encimados donde mejor empatan (WSOLA). Lo que se pasa del final da la vuelta. A ratos: descansa cada pocos granos (P4.4). */
+export function* estirando(d, k) {
   const L = d.length
   const M = Math.round(L * k)
   const y = new Float32Array(M + GRANO)
   const en = (i) => d[((i % L) + L) % L]
   let antes = 0
   for (let j = 0; j * SALTO < M; j++) {
+    if (j % 4 === 3) yield
     const ideal = Math.round((j * SALTO) / k)
     let a = ideal
     if (j) {
@@ -59,6 +60,13 @@ export function estirar(d, k) {
     antes = a
   }
   return y.subarray(0, M)
+}
+/** Lo mismo, de una vez. */
+export function estirar(d, k) {
+  const g = estirando(d, k)
+  let x = g.next()
+  while (!x.done) x = g.next()
+  return x.value
 }
 /** Como un disco a otra velocidad: `v` veces más rápido y más agudo. */
 export function aVelocidad(d, v) {

@@ -1,14 +1,17 @@
 import { motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { prepararGolpes } from '../audio/golpes.js'
-import { isAudioRunning } from '../audio/engine.js'
+import { isAudioRunning, startAudio } from '../audio/engine.js'
+import { grabarATiempo } from '../audio/grabar.js'
 import { ponerCaja } from '../audio/mixer.js'
 import ChannelRack from '../components/ChannelRack.jsx'
 import Escenario, { GLIFOS } from '../components/Escenario.jsx'
 import Golpes from '../components/Golpes.jsx'
 import Perilla from '../components/Perilla.jsx'
+import VozCaja, { useVozCaja } from '../components/VozCaja.jsx'
 import { Segmentado } from '../components/exercises/PuntoFiltro.jsx'
 import { POR_ID, SAMPLE, colorDe, partesCancion } from '../content/historia.js'
+import { VOZ_CAJA, borrarAudio, guardarAudio } from '../progress/audios.js'
 import { guardarCaja, leerCaja } from '../progress/caja.js'
 import { pedirSample } from '../progress/historia.js'
 import { usarGeneros, dominado } from '../progress/generos.js'
@@ -19,6 +22,7 @@ import { BUS_CAJA } from '../theory/buses.js'
 import { COLAS_CAJA, GOLPES_CAJA, SEMIS_MAX, limpiarGolpes, textoGolpe } from '../theory/kit.js'
 import { CANAL_DE, EN_ESCENA, MEZCLA_CAJA, golpesCaja } from '../theory/mezcla.js'
 import { BREAKS, FILAS_CAJA, FILAS_RACK, GENEROS, normalizar } from '../theory/rack.js'
+import { MARGEN_VOZ, PASOS_VOZ, latidosVoz, vozNueva } from '../theory/vozCaja.js'
 import { rutas } from '../router.js'
 import { Atras } from '../ui/Iconos.jsx'
 import { itemLista, lista } from '../ui/movimiento.js'
@@ -33,6 +37,10 @@ const BPM_MAX = 180
 const VOCES = Object.fromEntries(
   FILAS_CAJA.map((f) => [f, { nombre: { ohat: 'Abierto', tom: 'Perc' }[f] ?? FILAS_RACK[f].nombre, color: EN_ESCENA[CANAL_DE[f]].color, glifo: GLIFOS[CANAL_DE[f]] }]),
 )
+/** La fuerza de tu voz sobre un ritmo de la Caja (medida: tan fuerte como la batería). */
+const FUERZA = 0.85
+/** La cuenta de entrada: un compás. */
+const CUENTA = 16
 const textoSemis = (n) => (n ? `${n > 0 ? '+' : '−'}${Math.abs(n)}` : '0')
 
 /** Los géneros en el orden del árbol (tronco por tronco, de arriba abajo). */
@@ -60,12 +68,17 @@ const Rombo = ({ id, className = 'size-2.5' }) => (
 
 /**
  * CAJA DE RITMOS (#/caja; herramienta del área Producción, se abre con la P1.1): el Channel rack libre. El patrón, el
- * tempo, la mezcla (P4.1: volumen y lado de cada sonido) el bus (P4.2: reverb, pegamento y suciedad) y los golpes (P4.3: golpe, cola y tono de cada fila) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
+ * tempo, la mezcla (P4.1: volumen y lado de cada sonido) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) y tu voz (P4.4) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
  * la ficha de un sample) empieza con ese break recreado, sonando, y la flechita ‹ vuelve a su ficha en la Historia.
  */
 export default function CajaRitmos({ breakId = null }) {
   const desdeBreak = BREAKS[breakId] ? breakId : null
-  const [datos, setDatos] = useState(() => (desdeBreak ? datosBreak(BREAKS[desdeBreak]) : leerCaja()))
+  const [datos, setDatos] = useState(() => {
+    if (!desdeBreak) return leerCaja()
+    // El break suena solo; tu voz se queda, callada.
+    const { voz } = leerCaja()
+    return { ...datosBreak(BREAKS[desdeBreak]), voz: voz && { ...voz, suena: false } }
+  })
   // El break que suena (la tarjeta de arriba); se va al elegir otro inicio.
   const [brk, setBrk] = useState(desdeBreak)
   const api = useRef(null)
@@ -108,8 +121,95 @@ export default function CajaRitmos({ breakId = null }) {
     const pasados = p && ((performance.now() - p.t) / 1000 / 60) * datos.bpm * 4
     return !p || pasados > 2 ? null : ((p.s + pasados) % 16) / 16
   }
-  const golpes = golpesCaja(datos.patron, mudas)
-  const mezcla = Object.fromEntries(Object.keys(golpes).map((id) => [id, (datos.mezcla ?? MEZCLA_CAJA)[id]]))
+
+  // Tu voz (P4.4): cuatro compases que siguen al ritmo; la Caja repite uno, así que aquí se cuenta en cuál va.
+  const conVoz = Boolean(progreso?.lecciones?.['15.4']?.completada || datos.voz || admin)
+  const { voz } = datos
+  const ponerVoz = (cambio) => setDatos((x) => ({ ...x, voz: cambio && { ...x.voz, ...cambio } }))
+  const { setAudio, lista: hecha } = useVozCaja(voz, datos.bpm, () => ponerVoz(null))
+  const [graba, setGraba] = useState(null)
+  const [tiempo, setTiempo] = useState(0)
+  const [falla, setFalla] = useState(null)
+  const cinta = useRef(null) // { c, inicio, paso } mientras se graba
+  const salto = useRef(0) // los pasos de la cuenta, que no son de la voz
+  const suya = useRef(null)
+  suya.current = voz?.suena && !graba ? hecha : null
+  const vivo = useRef(true)
+  useEffect(() => {
+    vivo.current = true
+    return () => {
+      vivo.current = false
+      cinta.current?.c.cancelar()
+      cinta.current = null
+    }
+  }, [])
+  const capa = (golpes, n, dura) => {
+    if (!n) salto.current = cinta.current ? CUENTA : 0
+    if (n < salto.current) return n % 4 ? [] : [{ nota: 'click', velocity: n ? 0.6 : 0.9, recto: true }]
+    const l = suya.current
+    if (l?.bpm !== datos.bpm) return golpes
+    return [...golpes, { nota: 'voz', inst: 'toma', recto: true, duracion: dura, velocity: FUERZA, toma: { voz: () => suya.current?.d, paso: (n - salto.current) % PASOS_VOZ, canal: 'voz', dura } }]
+  }
+  const cancelar = () => {
+    if (!cinta.current) return
+    cinta.current.c.cancelar()
+    cinta.current = null
+    setGraba(null)
+  }
+  const fallo = (e) => {
+    if (!vivo.current) return
+    setFalla(e.que ?? 'micro')
+    setGraba(null)
+  }
+  const grabarVoz = async () => {
+    startAudio()
+    api.current?.parar()
+    setFalla(null)
+    setTiempo(0)
+    setGraba('pide')
+    try {
+      const c = await grabarATiempo()
+      if (!vivo.current) return c.cancelar()
+      cinta.current = { c }
+      const { inicio, paso: dura } = api.current.reiniciar()
+      Object.assign(cinta.current, { inicio, dura })
+      setGraba('cuenta')
+    } catch (e) {
+      fallo(e)
+    }
+  }
+  const terminarVoz = async () => {
+    const { c, inicio, dura } = cinta.current
+    cinta.current = null
+    setGraba('guarda')
+    try {
+      const d = await c.sacar(inicio + CUENTA * dura - MARGEN_VOZ, PASOS_VOZ * dura + 2 * MARGEN_VOZ)
+      if (!vivo.current) return
+      guardarAudio(VOZ_CAJA, d)
+      setAudio(d)
+      ponerVoz({ ...vozNueva(datos.bpm), ...(voz ? { cuanto: voz.cuanto } : {}) })
+      setGraba(null)
+    } catch (e) {
+      fallo(e)
+    }
+  }
+  const alPaso = (s, _, n) => {
+    paso.current = { s, n, t: performance.now() }
+    if (!cinta.current) return
+    if (n < CUENTA) setTiempo(Math.floor(n / 4))
+    else if (n < CUENTA + PASOS_VOZ) setGraba('graba')
+    else terminarVoz()
+  }
+  /** Por dónde va la voz (0 … 1 de sus cuatro compases). */
+  const dondeVoz = () => {
+    const v = donde()
+    const n = paso.current?.n - salto.current
+    return v === null || !(n >= 0) ? null : ((Math.floor(n / 16) % 4) + v) / 4
+  }
+
+  const laten = useMemo(() => (hecha ? latidosVoz(hecha.d) : []), [hecha])
+  const golpes = { ...golpesCaja(datos.patron, mudas), ...(voz?.suena ? { voz: laten } : {}) }
+  const mezcla = Object.fromEntries(Object.keys(golpes).map((id) => [id, datos.mezcla?.[id] ?? MEZCLA_CAJA[id] ?? EN_ESCENA[id].sitio]))
 
   // El bus (P4.2): el cuarto del sonido que tocaste, y el pegamento y la suciedad de toda la batería.
   const conBus = Boolean(progreso?.lecciones?.['15.2']?.completada || datos.bus || admin)
@@ -134,7 +234,7 @@ export default function CajaRitmos({ breakId = null }) {
     setDatos((x) => ({ ...x, golpes: limpiarGolpes({ ...x.golpes, [f]: forma }) }))
     api.current?.empezar()
   }
-  const vistas = [['pasos', 'Pasos', 'pasos'], ...(conMezcla ? [['mezcla', 'Mezcla', 'mezcla']] : []), ...(conGolpes ? [['golpes', 'Golpes', 'golpes']] : [])]
+  const vistas = [['pasos', 'Pasos', 'pasos'], ...(conMezcla ? [['mezcla', 'Mezcla', 'mezcla']] : []), ...(conGolpes ? [['golpes', 'Golpes', 'golpes']] : []), ...(conVoz ? [['voz', 'Voz', 'voz']] : [])]
 
   const tempo = (d) => setDatos((x) => ({ ...x, bpm: Math.min(BPM_MAX, Math.max(BPM_MIN, x.bpm + d)) }))
 
@@ -174,9 +274,34 @@ export default function CajaRitmos({ breakId = null }) {
           color={ACENTO}
           pinceles={pinceles}
           formas={datos.golpes}
-          alPaso={(s) => (paso.current = { s, t: performance.now() })}
+          alPaso={alPaso}
+          capa={capa}
+          alParar={cancelar}
           enLugar={
-            vista === 'golpes' ? (
+            vista === 'voz' ? (
+              <VozCaja
+                voz={voz}
+                onCambio={(cambio) => {
+                  ponerVoz(cambio)
+                  api.current?.empezar()
+                }}
+                lista={hecha}
+                donde={dondeVoz}
+                graba={graba}
+                tiempo={tiempo}
+                avance={() => (graba === 'graba' ? (dondeVoz() ?? 0) : 0)}
+                nivel={() => cinta.current?.c.nivel() ?? 0}
+                falla={falla}
+                onGrabar={grabarVoz}
+                onParar={() => api.current?.parar()}
+                onBorrar={() => {
+                  borrarAudio(VOZ_CAJA)
+                  setAudio(null)
+                  ponerVoz(null)
+                }}
+                color={EN_ESCENA.voz.color}
+              />
+            ) : vista === 'golpes' ? (
               <div className="flex flex-col items-center gap-2" data-golpes-caja={datos.golpes ? 'movidos' : 'igual'}>
                 {fila && (
                   <>
@@ -238,7 +363,7 @@ export default function CajaRitmos({ breakId = null }) {
                 {conBus && elegido && (
                   <div className="grid w-full max-w-md grid-cols-3 py-1" role="group" aria-label="El bus de batería">
                     <div role="group" aria-label={`Reverb: ${EN_ESCENA[elegido].nombre}`}>
-                      <Perilla debajo id="cuarto" etiqueta="Cuarto" color={EN_ESCENA[elegido].color} valor={bus.cuarto[elegido] ?? 0} onCambio={(v) => girar({ cuarto: { ...bus.cuarto, [elegido]: v } })} />
+                      <Perilla debajo id="cuarto" etiqueta="Cuarto" color={EN_ESCENA[elegido].color} valor={(elegido === 'voz' ? voz.cuanto : bus.cuarto)[elegido === 'voz' ? 'cuarto' : elegido] ?? 0} onCambio={(v) => (elegido === 'voz' ? ponerVoz({ cuanto: { ...voz.cuanto, cuarto: v } }) : girar({ cuarto: { ...bus.cuarto, [elegido]: v } }))} />
                     </div>
                     <Perilla debajo etiqueta="Pegamento" color={ACENTO} valor={bus.pegamento} onCambio={(pegamento) => girar({ pegamento })} />
                     <Perilla debajo etiqueta="Suciedad" color={ACENTO} valor={bus.suciedad} onCambio={(suciedad) => girar({ suciedad })} />

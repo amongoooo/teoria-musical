@@ -21,9 +21,9 @@ const TRAZOS = {
 /**
  * LA CADENA (S50, P4.4): los cinco efectos en fila; la voz entra por la izquierda. Arrastrar uno lo cambia de lugar.
  *  - orden: ['corte', …] · onOrden(orden) al soltar, si cambió (sin él, no se mueven) · onTocar(id): sin arrastrar
- *  - elegido · apagados: en gris · oidos: con ✓ · marcas { id: 'oro' | 'bien' | 'mal' }
+ *  - prende: tocar es prender o apagar (la Caja de ritmos) · elegido · apagados: en gris · oidos: con ✓ · marcas { id: 'oro' | 'bien' | 'mal' }
  */
-export default function Cadena({ orden, onOrden, onTocar, elegido, apagados = [], oidos = [], marcas = {}, color = 'var(--color-produccion)' }) {
+export default function Cadena({ orden, onOrden, onTocar, elegido, apagados = [], oidos = [], marcas = {}, prende = false, color = 'var(--color-produccion)' }) {
   const caja = useRef(null)
   const jala = useRef(null)
   const alSoltar = useRef(null)
@@ -84,7 +84,7 @@ export default function Cadena({ orden, onOrden, onTocar, elegido, apagados = []
               type="button"
               data-pieza={id}
               data-marca={marcas[id]}
-              aria-pressed={onTocar ? elegido === id : undefined}
+              aria-pressed={prende ? !apagado : onTocar ? elegido === id : undefined}
               aria-label={`${EFECTOS_VOZ[id].nombre}, lugar ${lugar(id) + 1} de ${orden.length}${oido ? ', ya lo oíste' : ''}`}
               onClick={() => performance.now() - (alSoltar.current ?? -1e3) > 250 && onTocar?.(id)}
               onKeyDown={(e) => {

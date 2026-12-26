@@ -1306,3 +1306,13 @@ Propuesta aprobada: https://claude.ai/artifact/8CQwA9aDruESRCuHjbFDPK («sigue c
 - **Medido**: donde vive la letra (600 Hz a 2 kHz) la voz queda unos 13 dB delante del beat; lo que se compara va a menos de 2 dB; la música baja 2,0 dB cuando la perilla dice 2.
 - **Mezcla, nivel 8** «¿Qué le pasa a la voz?»: raspan las eses, se pierden sílabas, el beat la tapa, está muy lejos o está bien.
 - **Pruebas**: `docs/pruebas/voz.mjs` (cuentas, audio con Tone.Offline y 375 px claro y oscuro, en 12 partes). No se comprobó de oído ni en un teléfono de verdad.
+
+## «Voz» en la Caja de ritmos (P4.4, segunda entrega; 2026-12-26)
+
+- **Pasos · Mezcla · Golpes · Voz**: sale al terminar la P4.4. Un compás de cuenta (solo clic) y cuatro grabados encima de tu ritmo, con audífonos. Luego, la cadena de la lección ya en orden (tocar un efecto lo prende o lo apaga), «Antes · Después» para moverla hasta 120 ms, callarla, grabar otra o borrarla (pide confirmar). Sin afinador, como se aprobó.
+- **En Mezcla**, la voz es una bolita más y la perilla Cuarto es la de su cadena. No pasa por el bus de batería.
+- **Grabar a tiempo** (`grabarATiempo` de `audio/grabar.js`): un AudioWorklet copia lo que entra con la hora del reloj del audio, así que la toma cae donde se cantó. Se descuenta lo que el dispositivo dice que tarda; con Bluetooth puede faltar, y para eso está moverla.
+- **Sigue al tempo** (`theory/vozCaja.js`): si cambias los BPM, se alarga o se acorta sin cambiar de nota (`estirando` de `theory/afinar.js`, a ratos). Otro género o break no la borra; un break abierto desde la Historia la deja callada.
+- **Guardado**: los ajustes en `teoria-musical:caja:v1` (`voz`) y el audio en IndexedDB (`caja-voz`), solo en el dispositivo.
+- **Medido**: con un micrófono de mentira, lo grabado cae a 2 ms de donde sonó. Falta comprobarlo con un teléfono y un micrófono de verdad.
+- **Pruebas**: `docs/pruebas/voz.mjs`, partes `caja` y 6.

@@ -324,6 +324,20 @@ function* hacer(v) {
   return tarde ? Float32Array.from(d, (_, i) => d[(i - tarde + LARGO_VOZ) % LARGO_VOZ]) : d
 }
 
+/** Lo que se oye de una grabación (dB): su volumen medio sin contar las pausas. */
+function cuerpoGrabado(d) {
+  const n = Math.round(0.04 * SR_VOZ)
+  const l = Array.from({ length: Math.floor(d.length / n) }, (_, i) => energia(d, (i * n) / SR_VOZ, ((i + 1) * n) / SR_VOZ))
+  const tope = [...l].sort((a, b) => b - a)[Math.floor(l.length * 0.03)]
+  return media(l.filter((x) => x > tope - 18))
+}
+/** Una grabación por la cadena (tu voz en la Caja de ritmos: theory/vozCaja.js). */
+export function* grabada(d, cuanto) {
+  // Entra al volumen de la voz de la lección: los umbrales de la cadena son los mismos.
+  const g = deDb(CUERPO - cuerpoGrabado(d))
+  const o = yield* pasar(d.map((x) => x * g), CADENA, cuanto)
+  return nivelar(o, cuerpoGrabado(o))
+}
 const hechas = new Map()
 const claveToma = (v) => JSON.stringify(v)
 /** Las muestras de una toma, ya. */
@@ -339,22 +353,27 @@ export function muestrasToma(v) {
 }
 export const estaLista = (v) => hechas.has(claveToma(v))
 const respira = () => new Promise((r) => setTimeout(r, 0))
+/** Hace un cálculo largo sin detener la pantalla; null si `sigue()` dice que ya no hace falta. */
+export async function aRatos(g, sigue = () => true) {
+  let x = g.next()
+  let desde = performance.now()
+  while (!x.done) {
+    if (performance.now() - desde > 12) {
+      await respira()
+      if (!sigue()) return null
+      desde = performance.now()
+    }
+    x = g.next()
+  }
+  return x.value
+}
 /** Lo mismo, a ratos: sin detener la pantalla ni el beat. null si `sigue()` dice que ya no hace falta. */
-export async function prepararToma(v, sigue = () => true) {
+export async function prepararToma(v, sigue) {
   const clave = claveToma(v)
   if (!hechas.has(clave)) {
-    const g = hacer(v)
-    let x = g.next()
-    let desde = performance.now()
-    while (!x.done) {
-      if (performance.now() - desde > 12) {
-        await respira()
-        if (!sigue()) return null
-        desde = performance.now()
-      }
-      x = g.next()
-    }
-    if (!hechas.has(clave)) recordar(hechas, clave, x.value, 16)
+    const d = await aRatos(hacer(v), sigue)
+    if (!d) return null
+    if (!hechas.has(clave)) recordar(hechas, clave, d, 16)
   }
   return hechas.get(clave)
 }

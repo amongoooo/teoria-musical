@@ -128,7 +128,8 @@ const CUARTO_CAJA = espacio('hall', { decay: 1.2, corteGraves: 250, corteAgudos:
 
 /** El Mixer de la Caja: sus canales, al bus de batería, y la reverb también. */
 export const mixerCaja = (mezcla, bus) => ({
-  canales: Object.fromEntries(Object.entries(canalesCaja(mezcla ?? MEZCLA_CAJA)).map(([id, c]) => [id, { ...c, a: ['bateria'] }])),
+  // Tu voz (P4.4) no es de la batería: va directo.
+  canales: Object.fromEntries(Object.entries(canalesCaja({ voz: EN_ESCENA.voz.sitio, ...(mezcla ?? MEZCLA_CAJA) })).map(([id, c]) => [id, { ...c, a: [id === 'voz' ? 'master' : 'bateria'] }])),
   buses: { bateria: 0 },
   cuarto: { efecto: CUARTO_CAJA, envios: Object.fromEntries(CANALES_CAJA.map((id) => [id, 1.6 * ((bus ?? BUS_CAJA).cuarto[id] ?? 0)])), a: 'bateria' },
 })

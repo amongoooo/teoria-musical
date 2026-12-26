@@ -121,12 +121,12 @@ export const golpesCaja = (patron, mudas = []) =>
     CANALES_CAJA.map((id) => [id, FILAS_DE[id].filter((f) => !mudas.includes(f)).flatMap((f) => patron[f] ?? [])]).filter(([, l]) => l.length),
   )
 /** Lo que hace cada canal de la Caja. Sin aire: al mover el primero, los demás no cambian. */
-export const canalesCaja = (m) => aCanales(m, { ids: CANALES_CAJA, aire: 0 })
+export const canalesCaja = (m) => aCanales(m, { ids: [...CANALES_CAJA, 'voz'], aire: 0 })
 /** Una mezcla guardada, revisada; null si no hay o está rota. */
 export function limpiarMezcla(m) {
   const bien = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 1 && p[1] >= 0 && p[1] <= 1
   if (!m || typeof m !== 'object') return null
-  return Object.fromEntries(CANALES_CAJA.map((id) => [id, bien(m[id]) ? m[id] : MEZCLA_CAJA[id]]))
+  return { ...Object.fromEntries(CANALES_CAJA.map((id) => [id, bien(m[id]) ? m[id] : MEZCLA_CAJA[id]])), ...(bien(m.voz) ? { voz: m.voz } : {}) }
 }
 
 // ---------------------------------------------------------------------------
