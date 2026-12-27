@@ -9,6 +9,7 @@ import ChannelRack from '../components/ChannelRack.jsx'
 import Escenario, { GLIFOS } from '../components/Escenario.jsx'
 import Golpes from '../components/Golpes.jsx'
 import Lugares from '../components/Lugares.jsx'
+import MasterCaja, { useMasterCaja } from '../components/MasterCaja.jsx'
 import Perilla from '../components/Perilla.jsx'
 import ReferenciaCaja, { useReferencia } from '../components/ReferenciaCaja.jsx'
 import VozCaja, { useVozCaja } from '../components/VozCaja.jsx'
@@ -62,7 +63,7 @@ function useInicios() {
 }
 
 /** Un break de la Historia como datos de la Caja (su patrón, su tempo y su swing). */
-const datosBreak = (b) => ({ patron: normalizar(b.patron, FILAS_CAJA), bpm: b.bpm, swing: b.swing ?? 0, mezcla: null, bus: null, golpes: null })
+const datosBreak = (b) => ({ patron: normalizar(b.patron, FILAS_CAJA), bpm: b.bpm, swing: b.swing ?? 0, mezcla: null, bus: null, golpes: null, master: null })
 
 /** Rombo de un sample, del color del género donde nació (como en la Historia de la música). */
 const Rombo = ({ id, className = 'size-2.5' }) => (
@@ -71,7 +72,7 @@ const Rombo = ({ id, className = 'size-2.5' }) => (
 
 /**
  * CAJA DE RITMOS (#/caja; herramienta del área Producción, se abre con la P1.1): el Channel rack libre. El patrón, el
- * tempo, la mezcla (P4.1: volumen y lado de cada sonido; P4.5: su ancho) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) tu voz (P4.4) y tu referencia (P4.6) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
+ * tempo, la mezcla (P4.1: volumen y lado de cada sonido; P4.5: su ancho) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) tu voz (P4.4), tu referencia (P4.6) y tu máster (P4.7) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
  * la ficha de un sample) empieza con ese break recreado, sonando, y la flechita ‹ vuelve a su ficha en la Historia.
  */
 export default function CajaRitmos({ breakId = null }) {
@@ -237,6 +238,9 @@ export default function CajaRitmos({ breakId = null }) {
   const ponerReferencia = (nombre) => setDatos((x) => ({ ...x, referencia: nombre }))
   const referencia = useReferencia({ nombre: datos.referencia, activa: conReferencia && vista === 'mezcla', suena: () => donde() !== null, onPerdida: () => ponerReferencia(null) })
   useEffect(() => probarEn(vista === 'mezcla' ? lugar : 'audifonos'), [vista, lugar])
+  // Tu máster (P4.7): el muro, en vivo. Con tu voz, lo que se repite son cuatro compases.
+  const conMaster = Boolean(progreso?.lecciones?.['15.7']?.completada || datos.master || admin)
+  const master = useMasterCaja({ empuje: datos.master, activa: vista === 'master', donde, vuelta: (240 / datos.bpm) * (voz?.suena ? 4 : 1) })
   useEffect(() => quitarSalida, [])
   const ver = (v) => {
     setVista(v)
@@ -257,7 +261,7 @@ export default function CajaRitmos({ breakId = null }) {
     setDatos((x) => ({ ...x, golpes: limpiarGolpes({ ...x.golpes, [f]: forma }) }))
     api.current?.empezar()
   }
-  const vistas = [['pasos', 'Pasos', 'pasos'], ...(conMezcla ? [['mezcla', 'Mezcla', 'mezcla']] : []), ...(conGolpes ? [['golpes', 'Golpes', 'golpes']] : []), ...(conVoz ? [['voz', 'Voz', 'voz']] : [])]
+  const vistas = [['pasos', 'Pasos', 'pasos'], ...(conMezcla ? [['mezcla', 'Mezcla', 'mezcla']] : []), ...(conGolpes ? [['golpes', 'Golpes', 'golpes']] : []), ...(conVoz ? [['voz', 'Voz', 'voz']] : []), ...(conMaster ? [['master', 'Máster', 'master']] : [])]
 
   const tempo = (d) => setDatos((x) => ({ ...x, bpm: Math.min(BPM_MAX, Math.max(BPM_MIN, x.bpm + d)) }))
 
@@ -305,7 +309,16 @@ export default function CajaRitmos({ breakId = null }) {
             referencia.alParar()
           }}
           enLugar={
-            vista === 'voz' ? (
+            vista === 'master' ? (
+              <MasterCaja
+                caja={master}
+                empuje={datos.master}
+                onEmpuje={(empuje) => setDatos((x) => ({ ...x, master: empuje }))}
+                donde={donde}
+                referencia={datos.referencia ? { nombre: datos.referencia, d: referencia.ella?.d } : null}
+                empezar={() => api.current?.empezar()}
+              />
+            ) : vista === 'voz' ? (
               <VozCaja
                 voz={voz}
                 onCambio={(cambio) => {
@@ -471,7 +484,7 @@ export default function CajaRitmos({ breakId = null }) {
               key={i.id}
               onClick={() => {
                 setBrk(null)
-                setDatos((x) => ({ ...x, patron: normalizar(i.patron, FILAS_CAJA), bpm: i.bpm ?? x.bpm, swing: i.swing ?? x.swing ?? 0, mezcla: null, bus: null, golpes: null }))
+                setDatos((x) => ({ ...x, patron: normalizar(i.patron, FILAS_CAJA), bpm: i.bpm ?? x.bpm, swing: i.swing ?? x.swing ?? 0, mezcla: null, bus: null, golpes: null, master: null }))
               }}
               data-inicio={i.id}
               className="min-h-11 rounded-full border-2 border-zinc-200 bg-white px-4 text-base font-semibold text-zinc-800"

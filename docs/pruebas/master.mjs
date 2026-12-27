@@ -2,8 +2,11 @@
 // en claro y oscuro:
 //  - node: código, catálogo, banco, códigos de los pasos; los LUFS contra tonos conocidos, el limitador bajo su techo, las respuestas de cada ronda
 //    contra lo que se mide, y la práctica;
-//  - los 14 pasos y el reto sin errores ni scroll de lado; S56, S57, L30, L31 y la cadena del máster en todos sus usos, y la práctica jugada.
-// Uso: npm run dev -- --port 5199   y   node docs/pruebas/master.mjs [carpeta-de-capturas]   (SOLO=datos  SOLO=claro1…oscuro5)
+//  - caja: el muro en vivo (audio/muro.js) da lo mismo que el calculado, y sus LUFS también;
+//  - los 14 pasos y el reto sin errores ni scroll de lado; S56, S57, L30, L31 y la cadena del máster en todos sus usos, la práctica jugada, y «Máster»
+//    en la Caja de ritmos (parte 6): empuja, mide, empareja, se guarda y se apaga.
+// Uso: npm run dev -- --port 5199   y   node docs/pruebas/master.mjs [carpeta-de-capturas]   (SOLO=datos,caja  SOLO=claro1…oscuro6)
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
@@ -101,6 +104,57 @@ async function datos() {
   comprobar(r, 'Mezcla: salen las cinco', !malos.length && salieron.size === 5, `${malos.slice(0, 4)} ${salieron.size}`)
   const danos = ['golpe', 'truena', 'respira', 'apagado', 'bien'].flatMap((que) => [1, 5].map((dif) => muestrasDe(M.oye(M.conDano(que, dif)).bufer)))
   comprobar(r, 'Mezcla: todos igual de fuertes y sin pasarse', danos.every((x) => Math.abs(M.lufs(x) - M.PAREJO) < 0.1 && 0.6 * M.pico(x) < 0.9))
+}
+
+/** El procesador del worklet en node, contra el calculado: el mismo ritmo dando vueltas. */
+async function caja() {
+  const r = (resultados.caja = {})
+  const fuente = readFileSync(new URL('../../src/audio/muro.js', import.meta.url), 'utf8')
+  const definir = new Function(`return (${fuente.slice(fuente.indexOf('function definirMuro'), fuente.indexOf('const cargas'))})`)()
+  class Base {
+    port = {
+      l: [],
+      postMessage(x) {
+        this.l.push(x)
+      },
+    }
+  }
+  const Muro = definir(() => {}, Base, SR)
+  const d = M.muestrasMaster({})
+  for (const empuje of [0, 8, 15]) {
+    const muro = new Muro({ processorOptions: { empuje, techo: M.TECHO, entre: M.ENTRE, k: M.filtrosK(SR) } })
+    const sale = new Float32Array(Math.ceil((2.2 * d.length) / 128) * 128)
+    for (let b = 0; b < sale.length; b += 128) {
+      const x = Float32Array.from({ length: 128 }, (_, i) => d[(b + i) % d.length])
+      muro.process([[x, x]], [[sale.subarray(b, b + 128), new Float32Array(128)]])
+    }
+    const debe = M.muestrasMaster({ empuje })
+    let dif = 0
+    for (let i = 2 * d.length; i < sale.length; i++) dif = Math.max(dif, Math.abs(sale[i] - debe[(i - 100) % d.length]))
+    comprobar(r, `empuje ${empuje}: suena lo que se calcula (${dif.toFixed(3)})`, dif < 0.05)
+    const vuelta = Math.round(d.length / 512)
+    const mide = 10 * Math.log10(muro.port.l.slice(vuelta, 2 * vuelta).reduce((s, x) => s + x.sale / x.n, 0) / vuelta) - 0.691
+    comprobar(r, `empuje ${empuje}: y mide lo mismo (${n1(mide)} LUFS)`, Math.abs(mide - M.medidas({ empuje }).lufs) < 1, n1(M.medidas({ empuje }).lufs))
+  }
+}
+
+/** Un WAV mono de 16 bits. */
+function wav(d) {
+  const b = Buffer.alloc(44 + d.length * 2)
+  b.write('RIFF', 0)
+  b.writeUInt32LE(36 + d.length * 2, 4)
+  b.write('WAVEfmt ', 8)
+  b.writeUInt32LE(16, 16)
+  b.writeUInt16LE(1, 20)
+  b.writeUInt16LE(1, 22)
+  b.writeUInt32LE(SR, 24)
+  b.writeUInt32LE(SR * 2, 28)
+  b.writeUInt16LE(2, 32)
+  b.writeUInt16LE(16, 34)
+  b.write('data', 36)
+  b.writeUInt32LE(d.length * 2, 40)
+  d.forEach((x, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x)) * 32767), 44 + i * 2))
+  return b
 }
 
 async function pantallas(tema, parte) {
@@ -300,11 +354,87 @@ async function pantallas(tema, parte) {
     comprobar(r, 'Mezcla 11: acertar enseña los dos con sus LUFS', ancho <= 376 && /Correcto/.test(await info()) && (await page.locator('[data-master-chico]').count()) === 1, `${buena} ${ancho} ${await info()}`)
     await foto('mezcla-11-respuesta')
   }
+  if (parte === 6) {
+    const PATRON = { patron: { kick: [0, 2, 3, 6, 8, 10, 11, 14], snare: [4, 7, 12, 15], hat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], ohat: [2, 6, 10, 14], tom: [1, 5, 9, 13] }, bpm: 130, swing: 0 }
+    const abrir = async (lecciones) => {
+      await preparar({ lecciones: { '12.1': { completada: true }, '15.1': { completada: true }, '15.3': { completada: true }, '15.4': { completada: true }, '15.6': { completada: true }, ...lecciones }, retos: {} })
+      await page.evaluate((x) => localStorage.setItem('teoria-musical:caja:v1', JSON.stringify(x)), PATRON)
+      await page.goto(BASE + '#/caja')
+      await page.reload()
+      await espera(700)
+    }
+    const vista = (id) => page.locator(`[data-ab="${id}"]`).click().then(() => espera(300))
+    const guardado = () => page.evaluate(() => JSON.parse(localStorage.getItem('teoria-musical:caja:v1')).master)
+    const mide = async () => Number(await page.locator('[data-lufs]').getAttribute('data-lufs'))
+    /** Lo que sale de las bocinas en una vuelta: { rms (dB), pico }. */
+    const oye = () =>
+      page.evaluate(async () => {
+        const texto = await (await fetch('/teoria-musical/src/audio/bateria.js')).text()
+        const Tone = await import(texto.match(/from\s+["']([^"']*deps\/tone\.js[^"']*)["']/)[1])
+        const a = Tone.getContext().createAnalyser()
+        a.fftSize = 4096
+        Tone.connect(Tone.getDestination().output, a)
+        let [pico, e] = [0, 0]
+        for (let k = 0; k < 60; k++) {
+          const d = new Float32Array(4096)
+          a.getFloatTimeDomainData(d)
+          for (const x of d) [pico, e] = [Math.max(pico, Math.abs(x)), e + x * x]
+          await new Promise((x) => setTimeout(x, 43))
+        }
+        return { rms: 10 * Math.log10(e / 60 / 4096 + 1e-12), pico }
+      })
+    await abrir({})
+    comprobar(r, 'sin la P4.7 no sale', (await page.locator('[data-ab="master"]').count()) === 0)
+    await abrir({ '15.7': { completada: true } })
+    await vista('master')
+    comprobar(r, 'cinco pestañas en su renglón', await page.locator('[data-ab="pasos"]').evaluate((n) => [...n.parentElement.children].length === 5 && [...n.parentElement.children].every((x) => x.scrollWidth <= x.clientWidth && x.clientHeight < 50)))
+    await foto('caja-master-vacia')
+    await page.locator('[data-ab="master-solo"]').click()
+    await espera(4500)
+    const [antes, sin] = [await mide(), await oye()]
+    comprobar(r, 'empieza sin muro', (await page.locator('[data-muro="mezcla"]').count()) === 1 && (await guardado()) == null)
+    await poner('empuje', 14)
+    await espera(4000)
+    const [con, suena] = [await mide(), await oye()]
+    comprobar(r, `empujar sube los LUFS (${antes} → ${con}) y lo que suena (${n1(sin.rms)} → ${n1(suena.rms)} dB)`, con > antes + 1.5 && suena.rms > sin.rms + 1.5)
+    comprobar(r, `nada pasa del techo (${suena.pico.toFixed(2)})`, suena.pico < 0.9)
+    comprobar(r, 'se ve lo aplastado', (await page.locator('[data-pasa]').count()) > 2 && Number(await page.locator('[data-aplastado]').getAttribute('data-aplastado')) > 1)
+    await foto('caja-master')
+    await page.locator('[data-como="parejo"]').click()
+    await espera(3500)
+    const parejo = await oye()
+    comprobar(r, `al parejo, como la mezcla (${n1(parejo.rms)} dB)`, Math.abs(parejo.rms - sin.rms) < 2.5)
+    await page.locator('[data-como="alla"]').click()
+    await espera(3500)
+    const alla = await oye()
+    const dice = await page.locator('[data-como="alla"]').textContent()
+    comprobar(r, `en la plataforma baja (${n1(alla.rms)} dB)`, alla.rms < suena.rms - 1 && /−14,0/.test(dice), dice)
+    await foto('caja-master-plataforma')
+    await vista('pasos')
+    const fuera = await oye()
+    comprobar(r, 'al salir se queda el muro y se apaga lo demás', Math.abs(fuera.rms - suena.rms) < 1.5 && (await guardado()) === 14, `${n1(fuera.rms)} ${await guardado()}`)
+    await vista('mezcla')
+    await page.locator('[data-abrir-referencia]').click()
+    await espera(400)
+    await page.locator('[data-archivo]').setInputFiles({ name: 'Mi cancion.wav', mimeType: 'audio/wav', buffer: wav(M.muestrasMaster({ empuje: 8 })) })
+    await page.locator('[data-usar]').click()
+    await espera(700)
+    await vista('master')
+    const suya = Number(await page.locator('[data-lufs-referencia]').getAttribute('data-lufs-referencia'))
+    comprobar(r, `los LUFS de tu referencia (${suya})`, Math.abs(suya - M.medidas({ empuje: 8 }).lufs) < 0.6)
+    await foto('caja-master-referencia')
+    await page.locator('[data-master-inicio]').click()
+    await espera(3500)
+    const vuelve = await oye()
+    comprobar(r, 'como estaba', Math.abs(vuelve.rms - sin.rms) < 1.5 && (await guardado()) === null, `${n1(vuelve.rms)} ${n1(sin.rms)}`)
+    const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
+    comprobar(r, 'Caja: sin scroll de lado', ancho <= 376, String(ancho))
+  }
   comprobar(r, 'sin errores de página', errores.length === 0, errores.join(' | '))
   await browser.close()
 }
 
-const partes = { datos, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, caja, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5, 6].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map((p) => partes[p]().catch((e) => comprobar((resultados[p] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))

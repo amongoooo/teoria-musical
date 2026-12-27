@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useState } from 'react'
-import { AVISO_MURO, deMas, dibujoMuro, fallaMuro, medidas, mueve, oye, preparar } from '../../theory/master.js'
+import { AVISO_MURO, EMPUJE_MAX, deMas, dibujoMuro, fallaMuro, medidas, mueve, oye, preparar } from '../../theory/master.js'
 import OndaMuro, { MedidorLufs, numero } from '../Muro.jsx'
 import Pulsable from '../../ui/Pulsable.jsx'
 import { useBocinas } from './BocinasEjercicio.jsx'
@@ -22,7 +22,7 @@ const AQUI_ALLA = [
   [true, 'Plataforma', 'alla'],
 ]
 const CONTROL = {
-  empuje: { nombre: 'Empuje', min: 0, max: 18 },
+  empuje: { nombre: 'Empuje', min: 0, max: EMPUJE_MAX },
   caja: { nombre: 'Caja', min: -14, max: 0 },
 }
 
@@ -62,7 +62,7 @@ function Vista({ x, master, zona, marca, donde }) {
   )
 }
 
-function Mueve({ id, valor, onCambio, disabled }) {
+export function Mueve({ id, valor, onCambio, disabled }) {
   const { nombre, min, max } = CONTROL[id]
   const texto = `${valor > 0 ? '+' : valor < 0 ? '−' : ''}${Math.abs(valor)} dB`
   return (
@@ -89,7 +89,9 @@ function Mueve({ id, valor, onCambio, disabled }) {
 
 /** Cuánto aplasta el muro en lo más duro (en rojo si ya es de más) y, al lado, «Al parejo». */
 function Aplastado({ x, children }) {
-  const { baja } = medidas(JSON.parse(useDeferredValue(JSON.stringify(x))))
+  return <CuantoAplasta baja={medidas(JSON.parse(useDeferredValue(JSON.stringify(x)))).baja}>{children}</CuantoAplasta>
+}
+export function CuantoAplasta({ baja, children }) {
   return (
     <div className="flex min-h-11 items-center justify-between gap-2">
       <p className="flex flex-wrap gap-x-2 text-base text-zinc-600">

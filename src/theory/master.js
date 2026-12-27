@@ -32,7 +32,7 @@ function ultimos(cuantos, f) {
 // ---------------------------------------------------------------------------
 /** Los tres puntos que la curva dibuja entre cada dos muestras. */
 const TAPS = 24
-const ENTRE = [0.25, 0.5, 0.75].map((f) =>
+export const ENTRE = [0.25, 0.5, 0.75].map((f) =>
   Float64Array.from({ length: TAPS }, (_, k) => {
     const x = k - TAPS / 2 + 1 - f
     return ((0.5 + 0.5 * Math.cos((Math.PI * x) / (TAPS / 2 + 0.5))) * Math.sin(Math.PI * x)) / (Math.PI * x)
@@ -60,20 +60,21 @@ export function picosReales(d) {
 }
 export const picoReal = (d) => aDb(pico(picosReales(d)))
 
-/** Los dos filtros K de la norma, para esta frecuencia de muestreo. */
-const K = (() => {
-  const t = Math.tan((Math.PI * 1681.974450955533) / SR)
+/** Los dos filtros K de la norma, para una frecuencia de muestreo. */
+export function filtrosK(sr) {
+  const t = Math.tan((Math.PI * 1681.974450955533) / sr)
   const [q, h] = [0.7071752369554196, 10 ** (3.999843853973347 / 20)]
   const b = h ** 0.4996667741545416
   const a = 1 + t / q + t * t
-  const u = Math.tan((Math.PI * 38.13547087602444) / SR)
+  const u = Math.tan((Math.PI * 38.13547087602444) / sr)
   const r = 0.5003270373238773
   const c = 1 + u / r + u * u
   return [
     [(h + (b * t) / q + t * t) / a, (2 * (t * t - h)) / a, (h - (b * t) / q + t * t) / a, (2 * (t * t - 1)) / a, (1 - t / q + t * t) / a],
     [1, -2, 1, (2 * (u * u - 1)) / c, (1 - u / r + u * u) / c],
   ]
-})()
+}
+const K = filtrosK(SR)
 /** La energía que siente el oído en cada décima de segundo de un bucle que sale igual por las dos bocinas. */
 function decimas(d) {
   const [n, pre, paso] = [d.length, SR >> 1, Math.round(SR / 10)]
@@ -98,10 +99,10 @@ function decimas(d) {
   }
   return o
 }
-const nivel = (e) => 10 * Math.log10(Math.max(e, 1e-10)) - 0.691
+export const nivel = (e) => 10 * Math.log10(Math.max(e, 1e-10)) - 0.691
 const media = (l) => (l.length ? l.reduce((s, x) => s + x, 0) / l.length : 0)
 /** Bloques de 0,4 s; lo callado (−70, y 10 abajo del promedio) no cuenta. */
-function integrar(bloques) {
+export function integrar(bloques) {
   const oye = bloques.filter((e) => nivel(e) > -70)
   const piso = nivel(media(oye)) - 10
   return nivel(media(oye.filter((e) => nivel(e) > piso)))
@@ -380,3 +381,10 @@ export function conDano(que, dif = 1) {
   return { [campo]: cuanto[dif - 1], a: PAREJO }
 }
 export const MEZCLA = { a: PAREJO }
+
+// ---------------------------------------------------------------------------
+// Tu máster en la Caja de ritmos
+// ---------------------------------------------------------------------------
+export const EMPUJE_MAX = 18
+/** El empuje guardado: 1 … 18 dB, o null (sin máster). */
+export const limpiarEmpuje = (v) => (Number(v) > 0 ? Math.min(EMPUJE_MAX, Math.round(Number(v))) : null)

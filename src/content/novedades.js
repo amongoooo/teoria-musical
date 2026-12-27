@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-27-caja-master',
+    fecha: '27 dic 2026',
+    titulo: 'Tu máster en la Caja de ritmos',
+    cosas: [
+      {
+        texto: 'Una pestaña nueva, **Máster**: empuja tu ritmo contra el muro, mira sus LUFS y óyelo al parejo o como en la plataforma. Se abre con la P4.7.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-27-master',
     fecha: '27 dic 2026',
     titulo: 'El máster y los LUFS',
