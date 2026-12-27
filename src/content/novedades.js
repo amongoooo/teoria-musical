@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-27-referencias',
+    fecha: '27 dic 2026',
+    titulo: 'Referencias y escucha',
+    cosas: [
+      {
+        texto: '**P4.6**: pon tu mezcla al lado de una canción terminada y encuentra qué le falta. Luego llévala al celular, al coche y a bajo volumen: ¿eres tú o es el lugar?',
+        donde: { etiqueta: 'Abrir la P4.6', href: '#/leccion/15.6' },
+      },
+      {
+        texto: 'La práctica **Mezcla** tiene un nivel más: ¿qué le falta a la tuya? Se abre con la P4.6.',
+        donde: { etiqueta: 'Abrir Mezcla', href: '#/oido/mezcla' },
+      },
+    ],
+  },
+  {
     id: '2026-12-26-caja-ancho',
     fecha: '26 dic 2026',
     titulo: 'Ancho en la Caja de ritmos',

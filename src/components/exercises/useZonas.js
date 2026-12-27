@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-/** Las zonas ya oídas de un paso que no puntúa (P3.7 y P3.8): `contar(dt, cual)` suma tiempo a las que cumplen; `hace` = ms para que cuente. */
+/** Lo ya oído de un paso (P3.7 y P3.8): `contar(dt, cual)` suma tiempo a las zonas que cumplen; `hace` = ms para que cuente; `reinicia()`, para la ronda que sigue. */
 export function useOidas(cuantas, hace) {
   const [oidas, setOidas] = useState([])
   const tiempo = useRef(Array(cuantas).fill(0))
@@ -10,7 +10,11 @@ export function useOidas(cuantas, hace) {
       tiempo.current[i] += dt
       if (tiempo.current[i] >= hace) setOidas((o) => (o.includes(i) ? o : [...o, i]))
     })
-  return [oidas, contar]
+  const reinicia = () => {
+    tiempo.current.fill(0)
+    setOidas([])
+  }
+  return [oidas, contar, reinicia]
 }
 
 /** El botón de un paso que no puntúa: listo al encontrar todo. `primero` = la ayuda antes de oír nada. */

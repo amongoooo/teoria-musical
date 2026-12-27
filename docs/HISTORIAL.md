@@ -1337,3 +1337,17 @@ Propuesta aprobada: https://claude.ai/artifact/B93dTyNACjmyyrxoN1FMTE. Primera d
 - **Audio** (`ensanchar` de `audio/canales.js`): una copia 11 ms tarde se suma en un lado y se resta en el otro. Al juntarlos, la copia se borra sola y queda el sonido entero. Pegado a un lado se abre menos (`anchoEn`).
 - **Medido**: abrir no sube ni ladea (menos de 1 dB), y en una bocina el sonido más abierto baja unos 3 dB, sin irse ni quedar hueco.
 - **Pruebas**: `docs/pruebas/estereo.mjs`, partes `caja` y 6 (`render-ancho-caja.mjs` = su render). No se comprobó de oído ni en un teléfono de verdad.
+
+## P4.6 «Referencias y escucha» y el nivel 10 de Mezcla (2026-12-27)
+
+Propuesta aprobada: https://claude.ai/artifact/ASAMLDxVLeXGmf2LTL7TkC. Primera de dos entregas; la segunda pone «Probar en» y «Tu referencia» en la Caja de ritmos.
+
+- **La lección** (`content/modulo-15/leccion-15-6.js`, 14 pasos y reto): con quién te comparas, al lado de la referencia, otros lugares y tu lista.
+- **S54 «Al lado de la referencia»** (paso `alLado`, `components/Siluetas.jsx`): igualar el volumen, arreglar el balance con los faders y tres referencias que se vuelven una franja.
+- **S55 «Otros lugares»** (paso `lugares`, `components/Lugares.jsx`): audífonos, celular, coche y bajito; ¿tu mezcla o el lugar?; y tu lista.
+- **Primero el oído**: la silueta de la referencia sale solo al fallar, y los faders empiezan siempre en medio, para que su lugar no diga la respuesta.
+- **«Cerca», no «igual»** (`fallaBalance` de `theory/referencias.js`): menos de 2,5 dB en cada una de las cinco zonas, contra la zona de en medio, para que subir todo no cuente.
+- **Las referencias las hace la app** (tres canciones calculadas con los mismos cinco papeles): no son canciones reales. Todo suena por `audio/bufer.js`.
+- **Mezcla, nivel 10** «¿Qué le falta a la tuya?»: le sobra grave, está turbia, le falta brillo, la melodía quedó atrás o ya está cerca.
+- **Cambió de la propuesta**: la ronda del celular suena sin acordes ni melodía, porque con todo encima el 808 limpio y el sucio casi no se distinguían (0,3 dB; así son 6).
+- **Pruebas**: `docs/pruebas/referencias.mjs` (cuentas, filtros contra los del navegador y 375 px claro y oscuro, en 12 partes). No se comprobó de oído ni en un teléfono de verdad.

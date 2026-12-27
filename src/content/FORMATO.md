@@ -1056,3 +1056,18 @@ También: `mezcla: { voz: { antes, ahora } }` dibuja dos tomas en la respuesta; 
 `pide`: `{ abierta: true }` (que no quede cerrada) o `{ contraste: 0.6 }` (el verso, cuando mucho a 0,6 del coro).
 
 También: en `elegir`, `audifonos: ['título', 'texto']` pone el botón «No traigo audífonos» (con él, el paso se salta sin contar); `sonidos: [{ bufer: { id: 'abierto' | 'zonas' | 'junta', … } }]` son sonidos calculados de dos lados (un `Float32Array` con `.derecha`); `mezcla: { queda: [falla, dif] }` dibuja en la respuesta lo que queda de cada sonido; y `dibujos: [{ tramos: [ancho] }]`, el ancho compás por compás.
+
+## Referencias y escucha (P4.6)
+
+`theory/referencias.js`. Una mezcla es `x = { cancion: 'tuya' | 'otra' | 'tercera', off: { papel: dB }, limpio, parte: 'intro' | 'verso' | 'coro', vol, lugar }`; los papeles son `grave` (bombo y 808), `caja`, `hats`, `acordes` y `melodia`. Todas salen **igual de fuertes** (salvo `vol`). `barrasDe(x)` = sus 30 barras; `lejos(barras, ref)` = cuánto se separa cada una de las cinco zonas; `fallaBalance` da `{ z, sobra }` si alguna pasa de 2,5 dB. `LUGARES`: audífonos, celular, coche y bajito.
+
+```js
+{ tipo: 'alLado', objetivo: { tipo: 'volumen', rondas: [{ idea, desde: 7, bien, explicacion }] } }                      // S54: PUNTÚA. `desde` = cuánto llega arriba la referencia
+{ tipo: 'alLado', objetivo: { tipo: 'balance', rondas: [{ idea, desde: { acordes: 11, hats: -5 }, bien, explicacion }] } } // PUNTÚA: vale todo lo que quede cerca
+{ tipo: 'alLado', objetivo: { tipo: 'rango', instruccion, tituloBien, mensaje } }
+{ tipo: 'lugares', objetivo: { tipo: 'explorar', instruccion, tituloBien, mensaje } }                                   // S55
+{ tipo: 'lugares', objetivo: { tipo: 'juzgar', rondas: [{ idea, donde: 'coche', x, ref, es: 'mezcla' | 'lugar', quien: 'graves', explicacion }] } } // PUNTÚA, un intento
+{ tipo: 'lugares', objetivo: { tipo: 'lista', instruccion, x, marcas: [{ id, nombre }], repite, sueltas } }
+```
+
+También: `suena(x, etiqueta)` es un sonido para `elegir`, `siente` o `texto`; con una lista (`suena([REF, TUYA])`), un compás de cada una. `mezcla: { balance: x }` dibuja en la respuesta cuánto se separó de la referencia.

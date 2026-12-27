@@ -6,17 +6,17 @@ import { SR, azar, registrar } from './cortes.js'
 
 const TAU = 2 * Math.PI
 export const BPM_ANCHO = 92
-const PASO = 15 / BPM_ANCHO
+export const PASO = 15 / BPM_ANCHO
 /** Un compás y dos (muestras). */
-const UNO = Math.round(16 * PASO * SR)
+export const UNO = Math.round(16 * PASO * SR)
 export const LARGO = 2 * UNO
 
-const hz = (m) => 440 * 2 ** ((m - 69) / 12)
+export const hz = (m) => 440 * 2 ** ((m - 69) / 12)
 export const dB = (x) => 10 * Math.log10(Math.max(x, 1e-9))
 const entre = (v, a, b) => Math.max(a, Math.min(b, v))
-const vacia = () => new Float32Array(LARGO)
+export const vacia = () => new Float32Array(LARGO)
 /** Calcula una sola vez por clave. */
-const unaVez = (f) => {
+export const unaVez = (f) => {
   const hechos = new Map()
   return (...a) => {
     const k = a.join()
@@ -29,14 +29,14 @@ const unaVez = (f) => {
 // Los sonidos
 // ---------------------------------------------------------------------------
 /** Suma f(segundos) desde un paso; lo que se pasa del final cae en el principio, para que el bucle no se note. */
-function pon(d, paso, seg, f) {
+export function pon(d, paso, seg, f) {
   const a = Math.round(paso * PASO * SR)
   const L = Math.round(seg * SR)
   for (let i = 0; i < L; i++) d[(a + i + LARGO) % LARGO] += f(i / SR) * Math.min(1, i / 60, (L - i) / 400)
 }
 
 /** Una sierra tapada. `cents`, `tarde` y `fase` cambian un poco en cada toma. */
-function nota(d, m, paso, pasos, { cents = 0, tarde = 0, fase = 0, vol = 0.1, tapa = 0.3, ataque = 0.01, cae = 0, vib = 0 }) {
+export function nota(d, m, paso, pasos, { cents = 0, tarde = 0, fase = 0, vol = 0.1, tapa = 0.3, ataque = 0.01, cae = 0, vib = 0 }) {
   const f = hz(m + cents / 100)
   let [ph, a, b] = [fase, 0, 0]
   pon(d, paso + tarde / PASO, pasos * PASO, (t) => {
@@ -187,10 +187,11 @@ const PARTES = {
 
 /** Las barras de grave a agudo con las que se ve lo que queda. */
 export const BARRAS = 30
-const [HZ0, HZ1, F, VENTANAS] = [150, 5000, 4096, 24]
+export const F = 4096
+const [HZ0, HZ1, VENTANAS] = [150, 5000, 24]
 const SENO = Float32Array.from({ length: F / 2 }, (_, i) => Math.sin((TAU * i) / F))
 const COSENO = Float32Array.from({ length: F / 2 }, (_, i) => Math.cos((TAU * i) / F))
-function fft(re, im) {
+export function fft(re, im) {
   for (let i = 1, j = 0; i < F; i++) {
     let b = F >> 1
     for (; j & b; b >>= 1) j ^= b
