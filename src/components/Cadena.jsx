@@ -22,8 +22,9 @@ const TRAZOS = {
  * LA CADENA (S50, P4.4): los cinco efectos en fila; la voz entra por la izquierda. Arrastrar uno lo cambia de lugar.
  *  - orden: ['corte', …] · onOrden(orden) al soltar, si cambió (sin él, no se mueven) · onTocar(id): sin arrastrar
  *  - prende: tocar es prender o apagar (la Caja de ritmos) · elegido · apagados: en gris · oidos: con ✓ · marcas { id: 'oro' | 'bien' | 'mal' }
+ *  - piezas: { id: { nombre, trazo } }, si no es la de la voz (la del máster, P4.7)
  */
-export default function Cadena({ orden, onOrden, onTocar, elegido, apagados = [], oidos = [], marcas = {}, prende = false, color = 'var(--color-produccion)' }) {
+export default function Cadena({ orden, onOrden, onTocar, elegido, apagados = [], oidos = [], marcas = {}, prende = false, color = 'var(--color-produccion)', piezas = EFECTOS_VOZ }) {
   const caja = useRef(null)
   const jala = useRef(null)
   const alSoltar = useRef(null)
@@ -75,7 +76,7 @@ export default function Cadena({ orden, onOrden, onTocar, elegido, apagados = []
     <div className="relative -mx-0.5">
       <span aria-hidden className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-zinc-200" />
       <div ref={caja} className="relative h-23 select-none" style={{ touchAction: onOrden ? 'none' : undefined }} role="group" aria-label="La cadena, de izquierda a derecha" data-cadena={orden.join()} onPointerDown={bajar} onPointerMove={arrastrar} onPointerUp={soltar} onPointerCancel={soltar} onPointerLeave={() => !jala.current?.va && (jala.current = null)}>
-        {CADENA.map((id) => {
+        {Object.keys(piezas).filter((id) => orden.includes(id)).map((id) => {
           const apagado = apagados.includes(id)
           const oido = oidos.includes(id)
           return (
@@ -85,7 +86,7 @@ export default function Cadena({ orden, onOrden, onTocar, elegido, apagados = []
               data-pieza={id}
               data-marca={marcas[id]}
               aria-pressed={prende ? !apagado : onTocar ? elegido === id : undefined}
-              aria-label={`${EFECTOS_VOZ[id].nombre}, lugar ${lugar(id) + 1} de ${orden.length}${oido ? ', ya lo oíste' : ''}`}
+              aria-label={`${piezas[id].nombre}, lugar ${lugar(id) + 1} de ${orden.length}${oido ? ', ya lo oíste' : ''}`}
               onClick={() => performance.now() - (alSoltar.current ?? -1e3) > 250 && onTocar?.(id)}
               onKeyDown={(e) => {
                 const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
@@ -99,9 +100,9 @@ export default function Cadena({ orden, onOrden, onTocar, elegido, apagados = []
             >
               <span className={`relative flex size-full flex-col items-center justify-center gap-1.5 rounded-2xl border-2 bg-white transition-colors duration-200 ${BORDES[marcas[id]] ?? (elegido === id ? 'border-zinc-800' : 'border-zinc-200')} ${apagado ? 'text-zinc-500' : 'text-zinc-800'}`}>
                 <svg viewBox="0 0 30 30" aria-hidden className="size-9 rounded-full p-1.5 transition-colors duration-200" style={{ background: apagado ? 'var(--color-zinc-400)' : oscuro(color) }}>
-                  <path d={TRAZOS[id]} fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--color-blanco)' }} />
+                  <path d={piezas[id].trazo ?? TRAZOS[id]} fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--color-blanco)' }} />
                 </svg>
-                <span className="text-xs font-semibold tracking-tight">{EFECTOS_VOZ[id].nombre}</span>
+                <span className="text-xs font-semibold tracking-tight">{piezas[id].nombre}</span>
                 {oido && (
                   <span className="absolute -right-0.5 -top-1.5 grid size-5 place-items-center rounded-full bg-bien-relleno text-blanco">
                     <Check className="size-3" />

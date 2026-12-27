@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-27-master',
+    fecha: '27 dic 2026',
+    titulo: 'El máster y los LUFS',
+    cosas: [
+      {
+        texto: '**P4.7**: empuja una canción contra el muro, encuentra dónde se muere el golpe y mira qué te quita la plataforma.',
+        donde: { etiqueta: 'Abrir la P4.7', href: '#/leccion/15.7' },
+      },
+      {
+        texto: 'La práctica **Mezcla** tiene un nivel más: ¿qué le hizo el máster? Se abre con la P4.7.',
+        donde: { etiqueta: 'Abrir Mezcla', href: '#/oido/mezcla' },
+      },
+    ],
+  },
+  {
     id: '2026-12-27-rueda',
     fecha: '27 dic 2026',
     titulo: 'Rueda de acordes',

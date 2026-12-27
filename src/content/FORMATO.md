@@ -1071,3 +1071,19 @@ También: en `elegir`, `audifonos: ['título', 'texto']` pone el botón «No tra
 ```
 
 También: `suena(x, etiqueta)` es un sonido para `elegir`, `siente` o `texto`; con una lista (`suena([REF, TUYA])`), un compás de cada una. `mezcla: { balance: x }` dibuja en la respuesta cuánto se separó de la referencia.
+
+## El máster y los LUFS (P4.7)
+
+`theory/master.js`. Un máster es la mezcla `{ caja, desde, solo: ['grave'], limpio, parte: 'verso', cancion: true, callado: 3 }` y lo que se le hace: `empuje` (dB contra el muro), `orden` (la cadena: `eq`, `pega`, `muro`, `medidor`) o un error (`truena`, `respira`, `apaga`). Su volumen al sonar: `a` (LUFS), `alla: true` (como en la plataforma), `hasta` (su pico) o `llena` (su energía). `medidas(x)` = `{ lufs, pico, baja, mide }`; `mueve(medidas)` = lo que le hace la plataforma.
+
+```js
+{ tipo: 'muro', objetivo: { tipo: 'explorar', instruccion, zonas: [{ nombre: 'Crece', baja: [2, 6] }], tituloBien, mensaje } }            // S56; `baja` = dB aplastados
+{ tipo: 'muro', objetivo: { tipo: 'zona', rondas: [{ idea, x, empuje, controles: ['empuje', 'caja'], sol: { empuje, caja }, bien, explicacion }] } } // PUNTÚA: de −12 a −9 LUFS sin aplastar más de 8 dB
+{ tipo: 'muro', objetivo: { tipo: 'libre', instruccion, tituloBien } }
+{ tipo: 'masters', objetivo: { rondas: [{ idea, m: [x, x], es: 0 | 1 | 2, pista, explicacion }] } }                                    // S57: PUNTÚA; 2 = empatan
+{ tipo: 'cadena', objetivo: { tipo: 'master', rondas: [{ idea, desde: ['muro', 'eq', 'pega'], bien, explicacion }] } }                  // S50 con las piezas del máster: PUNTÚA
+{ tipo: 'texto', relojes: true }   // L30: los LUFS de ahora, de tres segundos y de toda la canción
+{ tipo: 'texto', puntos: true }    // L31: el pico real
+```
+
+También: `oye(x, etiqueta)` es un sonido; con una lista (`oye([MEZCLA, conDano('golpe')])`), un compás de cada uno. `mezcla: { master: [x, x] }` dibuja en la respuesta sus dos ondas con sus LUFS.

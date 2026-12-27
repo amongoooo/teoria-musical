@@ -187,6 +187,10 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S53** | El ancho por zonas | Tres franjas, agudos arriba y graves abajo, que se estiran desde el centro; con «Una bocina» se desvanece lo que se pierde. Una mezcla, o el verso y el coro lado a lado. Arreglar (puntúa) y libre | P4.5 |
 | **S54** | Al lado de la referencia | Tu mezcla y una canción terminada suenan a la vez; un botón cambia entre las dos sin perder el lugar. Igualar el volumen y arreglar el balance con los faders (puntúan; vale quedar cerca, y la silueta de la referencia sale solo al fallar), o tres referencias que se vuelven una franja | P4.6 |
 | **S55** | Otros lugares | La misma mezcla en audífonos, en el celular, en el coche y bajito. Explorar; ¿tu mezcla o el lugar? (puntúa, un solo intento, después de oír la referencia ahí mismo); y la lista de lo que oyes, con lo que se repite arriba | P4.6 |
+| **S56** | El muro | Una mezcla que se empuja contra el techo: en oro, lo que se aplasta, y abajo sus LUFS. «Al parejo» deja oír lo que se perdió. Explorar, llegar a la zona (puntúa) y tu máster, libre | P4.7 |
+| **S57** | Dos másters | Dos másters de la misma canción, en tu programa y en una plataforma que los empareja. Puntúa, después de oír los dos allá; sus LUFS salen con la respuesta | P4.7 |
+| **L30** | Tres relojes | Una canción corta y sus LUFS de ahora, de los últimos tres segundos y de toda (`texto` con `relojes`) | P4.7 |
+| **L31** | Entre los puntos | La curva que une los puntos se asoma del límite: el pico real (`texto` con `puntos`) | P4.7 |
 | **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 

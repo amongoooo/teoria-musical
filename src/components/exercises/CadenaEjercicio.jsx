@@ -7,6 +7,7 @@ import { ANTES_AHORA, Controles, marcar, sinNegritas } from './EscenarioEjercici
 import { Instruccion } from './PuntoFiltro.jsx'
 import Rondas from './Rondas.jsx'
 import { BotonBucle } from './SubidaEjercicio.jsx'
+import OrdenMaster from './OrdenMaster.jsx'
 import { useJuicio } from './useJuicio.js'
 import { useListo, useOidas } from './useZonas.js'
 
@@ -24,10 +25,11 @@ const SOLA_BEAT = [
  *  - objetivo { tipo: 'prender', instruccion, voz, tituloBien, mensaje }: tocar un efecto deja solo ese. No puntúa.
  *  - { tipo: 'ordenar', rondas: [{ idea, que, desde: [ids], bien, explicacion }] }: «Antes · Ahora» al mismo volumen. PUNTÚA, y vale
  *    cualquier orden en el que ya no se oiga ningún problema (se mide lo que suena: `fallaCadena`). `que` = 'soplo' | 'eses' | 'pausa'.
+ *  - { tipo: 'master', rondas: [{ idea, desde, bien, explicacion }] }: la cadena del máster (P4.7, OrdenMaster.jsx). PUNTÚA.
  *  - { tipo: 'libre', instruccion, orden, tituloBien, mensaje }: con su beat y cuánto de cada uno; lo que falla, en oro, sin detenerte.
  */
 export default function CadenaEjercicio(props) {
-  const Modo = { prender: Prender, ordenar: Ordenar, libre: Libre }[props.paso.objetivo.tipo]
+  const Modo = { prender: Prender, ordenar: Ordenar, libre: Libre, master: OrdenMaster }[props.paso.objetivo.tipo]
   return <Modo {...props} />
 }
 

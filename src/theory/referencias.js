@@ -81,7 +81,7 @@ const TOCA = {
     for (const [p, l, m] of c.melodia) nota(d, m, p, l, { tapa: 0.6, vib: 0.004 })
   },
 }
-const pista = unaVez((cancion, papel, limpio = false) => {
+export const pista = unaVez((cancion, papel, limpio = false) => {
   const d = vacia()
   TOCA[papel](d, CANCIONES[cancion], limpio)
   let e = 0
@@ -193,7 +193,7 @@ export const LUGARES = {
 }
 
 /** Los números de un filtro (los mismos que usa el navegador): [b0, b1, b2, a1, a2]. */
-function coeficientes([tipo, f, g, q]) {
+export function coeficientes([tipo, f, g, q]) {
   const w = (TAU * f) / SR
   const [c, s, A] = [Math.cos(w), Math.sin(w), 10 ** (g / 40)]
   const a = tipo.endsWith('shelf') ? (s / 2) * Math.SQRT2 : s / (2 * q)
@@ -241,7 +241,7 @@ function enLugar(d, lugar) {
 /** Lo fuerte que sale todo (la referencia a +7 dB todavía cabe) y el techo, por si se sube más. */
 const [SALE, TECHO] = [1.2, 1.45]
 /** Las partes de una canción: quién toca y cuánto (dB). */
-const PARTES = {
+export const PARTES = {
   intro: { grave: -90, caja: -90, hats: -90, melodia: -90, acordes: 3 },
   verso: { melodia: -90, acordes: -3, hats: -3 },
   coro: {},
