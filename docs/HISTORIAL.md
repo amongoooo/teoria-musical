@@ -1372,3 +1372,16 @@ Pedido del usuario: una rueda como la de papel, «como un teléfono de los vieji
 - **Dibujo**: el ángulo es un motionValue que se pinta directo en el SVG; React solo se entera al cambiar de tonalidad. En el celular el disco mide 113 % del ancho: se cortan solo hoyos y disminuidos de fuera.
 - **Sonido**: el piano de la app y `audio/disco.js` (clic seco; en Android, además, vibra). Se guarda en `teoria-musical:rueda:v1` (`{ k, menor }`), solo en el dispositivo.
 - **Pruebas**: `docs/pruebas/rueda.mjs` (las 12 tonalidades contra Tonal; 375 px claro, oscuro y con reducir movimiento, y 1280 px). No se comprobó de oído ni en un teléfono de verdad.
+
+## P4.7 «El máster y los LUFS» y el nivel 11 de Mezcla (2026-12-27)
+
+Propuesta aprobada: https://claude.ai/artifact/SWUsVAMCbcfPUVo5FG68Nn («como recomiendas»). Primera de dos entregas; la segunda pone la pestaña «Máster» en la Caja de ritmos.
+
+- **La lección** (`content/modulo-15/leccion-15-7.js`, 14 pasos y reto): qué tan fuerte es fuerte, el muro, la plataforma empareja y tu máster.
+- **S56 «El muro»** (paso `muro`, `components/Muro.jsx`): la mezcla contra el techo, en oro lo que se aplasta. Vale todo entre −12 y −9 LUFS sin aplastar más de 8 dB; en la tercera ronda no alcanza con el empuje: hay que bajar la caja en la mezcla.
+- **S57 «Dos másters»** (paso `masters`): en tu programa y en una plataforma. Solo se usan las reglas de Spotify (−14 LUFS; lo callado sube hasta que su pico llega a −1), y los LUFS salen con la respuesta.
+- **L30 «Tres relojes»** y **L31 «Entre los puntos»** (`components/Relojes.jsx`, `EntrePuntos.jsx`); la cadena de la voz (S50) acepta otras piezas (`piezas`) para «El muro va al final».
+- **Las cuentas** (`theory/master.js`): LUFS de la norma BS.1770 (coinciden a la décima con FFmpeg), pico real y un limitador que mira 2 ms adelante, muestra a muestra. Suena por `audio/bufer.js`.
+- **Mezcla, nivel 11** «¿Qué le hizo el máster?»: le mató el golpe, truena, respira con el bombo, le quitó brillo o quedó bien; siempre igual de fuertes.
+- **Código de tu camino**: con todo hecho pasó de 24 a 25 caracteres. La versión viaja en 5 bits y ya va en 30 de 32: hay que darle más lugar antes de la segunda lección después de la P4.8 (su prueba avisa).
+- **Pruebas**: `docs/pruebas/master.mjs` (cuentas y 375 px claro y oscuro, en 11 partes). No se comprobó de oído ni en un teléfono de verdad.

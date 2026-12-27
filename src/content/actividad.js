@@ -119,6 +119,8 @@ export const INTERACCIONES = {
   S53: ['practicar', 'El ancho por zonas'],
   S54: ['practicar', 'Al lado de la referencia'],
   S55: ['oido', 'Otros lugares'],
+  S56: ['practicar', 'El muro'],
+  S57: ['oido', 'Dos másters'],
   P10: ['oido', 'La nota del sample'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
@@ -145,6 +147,8 @@ export function codigoPaso(paso, indice = -1) {
       if (paso.notaOForma) return 'L21'
       if (paso.encimadas) return 'L22'
       if (paso.granos) return 'L29'
+      if (paso.relojes) return 'L30'
+      if (paso.puntos) return 'L31'
       if (paso.quita) return 'L23'
       return paso.roll ? 'L3' : paso.sonidos?.length || paso.fichas?.filas?.length ? 'L2' : 'L1'
     case 'siente':
@@ -288,6 +292,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'S54'
     case 'lugares':
       return 'S55'
+    case 'muro':
+      return 'S56'
+    case 'masters':
+      return 'S57'
     case 'notaDe':
       return 'P10'
     case 'teclado':
@@ -344,14 +352,15 @@ const FALLAN = {
   escenario: ['arreglar', 'donde'],
   mapa: ['arreglar'],
   golpes: ['arreglar', 'igualar'],
-  cadena: ['ordenar'],
+  cadena: ['ordenar', 'master'],
   silabas: ['volumen', 'nota'],
   bocinas: ['abrir'],
   zonas: ['arreglar'],
   alLado: ['volumen', 'balance'],
   lugares: ['juzgar'],
+  muro: ['zona'],
 }
-const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo'])
+const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA

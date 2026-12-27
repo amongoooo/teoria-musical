@@ -1,4 +1,5 @@
 // Prueba rápida «¿Ya lo sabes?»: Producción 4 «Mezcla y máster» (módulo 15). 3 preguntas por lección (ver FORMATO.md).
+import { MEZCLA, conDano, oye } from '../../theory/master.js'
 import { DIRECTO, EN_GRUPOS, loopMapa, mapa } from '../../theory/buses.js'
 import { BIEN, KIT, kit, loopKit } from '../../theory/kit.js'
 import { REF, conProblema, suena } from '../../theory/referencias.js'
@@ -145,6 +146,28 @@ export default {
       opciones: ['Nada: es el coche', 'Le bajo al 808', 'Le corto los graves al Máster', 'Le subo a la melodía'],
       correcta: 0,
       explicacion: 'Ese coche infla el grave de **todas** las canciones. Si le bajas, en los demás lugares te faltará.',
+    },
+  ],
+  '15.7': [
+    {
+      pregunta: 'Una mezcla y luego **su máster**, igual de fuertes. **¿Qué le pasó?**',
+      sonidos: [oye([MEZCLA, conDano('golpe', 2)], 'Mezcla y máster')],
+      opciones: ['Se murió el golpe', 'Le falta grave', 'Truena', 'Nada: quedó bien'],
+      correcta: 0,
+      mezcla: { master: [MEZCLA, conDano('golpe', 2)] },
+      explicacion: 'El limitador aplastó **las puntas** del bombo y de la caja.',
+    },
+    {
+      pregunta: 'Tu máster mide **−8 LUFS** y el de tu amigo **−14**. En una plataforma que empareja a −14, **¿qué pasa?**',
+      opciones: ['Suenan casi igual de fuertes', 'El tuyo suena 6 dB más fuerte', 'El tuyo se corta', 'El de tu amigo sube a −8'],
+      correcta: 0,
+      explicacion: 'Al tuyo **le bajan 6 dB**. Lo que aplastaste para ganarlos se queda aplastado.',
+    },
+    {
+      pregunta: 'El limitador trabaja muchísimo, y **solo cuando suena la caja**. **¿Qué haces?**',
+      opciones: ['Bajo la caja en la mezcla', 'Le subo al empuje', 'Pongo otro limitador', 'Subo el techo a 0 dB'],
+      correcta: 0,
+      explicacion: 'Un solo sonido se come el espacio de todos. Eso se arregla **antes** del máster.',
     },
   ],
 }
