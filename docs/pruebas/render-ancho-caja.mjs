@@ -8,7 +8,7 @@ export async function renderAnchoCaja(page, base, { mezcla = null, una = false, 
       const Tone = await import(texto.match(/from\s+["']([^"']*deps\/tone\.js[^"']*)["']/)[1])
       const { golpe } = await import('/teoria-musical/src/audio/bateria.js')
       const { ponerCaja } = await import('/teoria-musical/src/audio/mixer.js')
-      const { unaBocina } = await import('/teoria-musical/src/audio/canales.js')
+      const { unaBocina } = await import('/teoria-musical/src/audio/salida.js')
       const PATRON = { kick: [0, 7, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] }
       const buf = await Tone.Offline(() => {
         if (mezcla) ponerCaja(mezcla, null)

@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-27-caja-referencia',
+    fecha: '27 dic 2026',
+    titulo: 'Tu referencia en la Caja de ritmos',
+    cosas: [
+      {
+        texto: 'En **Mezcla**, abre una canción de tu teléfono y cambia entre ella y tu ritmo, igual de fuertes. Y prueba cómo suena todo en el celular, en el coche o bajito. Se abre con la P4.6.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-27-referencias',
     fecha: '27 dic 2026',
     titulo: 'Referencias y escucha',

@@ -105,21 +105,32 @@ export const BARRAS = POR_ZONA * ZONAS.length
 const BORDES = [...ZONAS.flatMap(({ hz: [a, b] }) => Array.from({ length: POR_ZONA }, (_, i) => a * (b / a) ** (i / POR_ZONA))), 16000]
 export const CENTROS = BORDES.slice(0, BARRAS).map((a, i) => Math.sqrt(a * BORDES[i + 1]))
 
-/** Cuánta energía hay en cada barra. `ventanas`: las que hacen falta para no saltarse nada del bucle. */
+const [RE, IM] = [new Float32Array(F), new Float32Array(F)]
+/** Cuánta energía hay en cada barra de un pedacito de `F` muestras que empieza en `a`. */
+function ventana(d, a, sr) {
+  for (let i = 0; i < F; i++) RE[i] = d[(a + i) % d.length] * (0.5 - 0.5 * Math.cos((TAU * i) / F))
+  IM.fill(0)
+  fft(RE, IM)
+  return CENTROS.map((_, b) => {
+    const [x, y] = [(BORDES[b] * F) / sr, (BORDES[b + 1] * F) / sr]
+    let e = 0
+    for (let k = Math.floor(x); k <= y; k++) e += (RE[k] ** 2 + IM[k] ** 2) * Math.max(0, Math.min(k + 0.5, y) - Math.max(k - 0.5, x))
+    return e
+  })
+}
+/** Cuánta energía hay en cada barra de un sonido. `ventanas`: las que hacen falta para no saltarse nada del bucle. */
 export function medir(d, ventanas = 56) {
   const barras = new Array(BARRAS).fill(0)
-  const [re, im] = [new Float32Array(F), new Float32Array(F)]
-  for (let v = 0; v < ventanas; v++) {
-    const a = Math.floor((v * d.length) / ventanas)
-    for (let i = 0; i < F; i++) re[i] = d[(a + i) % d.length] * (0.5 - 0.5 * Math.cos((TAU * i) / F))
-    im.fill(0)
-    fft(re, im)
-    for (let b = 0; b < BARRAS; b++) {
-      const [x, y] = [(BORDES[b] * F) / SR, (BORDES[b + 1] * F) / SR]
-      for (let k = Math.floor(x); k <= y; k++) barras[b] += ((re[k] ** 2 + im[k] ** 2) * Math.max(0, Math.min(k + 0.5, y) - Math.max(k - 0.5, x))) / ventanas
-    }
-  }
+  for (let v = 0; v < ventanas; v++) ventana(d, Math.floor((v * d.length) / ventanas), SR).forEach((e, b) => (barras[b] += e / ventanas))
   return barras
+}
+/** Lo mismo de algo que está sonando (P4.6, la Caja): cada ventana de `VENTANA` muestras pesa menos con el tiempo (unos 4 s). */
+export const VENTANA = F
+const RECUERDA = 80
+export const nuevaCuenta = () => ({ n: 0, barras: new Array(BARRAS).fill(0) })
+export function sumarVentana(cuenta, d, sr) {
+  cuenta.n = Math.min(RECUERDA, cuenta.n + 1)
+  ventana(d, 0, sr).forEach((e, b) => (cuenta.barras[b] += (e - cuenta.barras[b]) / cuenta.n))
 }
 const medida = unaVez((cancion, papel, limpio = false) => medir(pista(cancion, papel, limpio)))
 
@@ -139,6 +150,11 @@ const iguala = (x) => fuerte(crudas({})) - fuerte(crudas(x))
 /** Las 30 barras de una mezcla a volumen igualado, `vol` dB arriba o abajo, en un `lugar`. */
 export function barrasDe({ vol = 0, lugar, ...x }) {
   const b = subir(crudas(x), iguala(x) + vol)
+  return lugar ? b.map((e, i) => e * pasa(lugar)[i]) : b
+}
+/** Unas barras medidas, tan fuertes como las de la lección, en un `lugar`: para dibujar dos canciones juntas. */
+export function igualada(barras, lugar) {
+  const b = subir(barras, fuerte(crudas({})) - fuerte(barras))
   return lugar ? b.map((e, i) => e * pasa(lugar)[i]) : b
 }
 export const enZonas = (barras) => ZONAS.map((_, z) => dB(barras.slice(z * POR_ZONA, (z + 1) * POR_ZONA).reduce((s, x) => s + x, 0)))
