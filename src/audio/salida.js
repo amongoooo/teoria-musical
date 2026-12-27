@@ -1,9 +1,10 @@
-// LA SALIDA DE TODO (P4.5 y P4.6): una sola bocina, otros lugares y una referencia que toma el turno de lo que suena. Se pone entre la salida
+// LA SALIDA DE TODO (P4.5, P4.6 y P4.7): el máster, una sola bocina, otros lugares y una referencia que toma el turno de lo que suena. Se pone entre la salida
 // general y las bocinas solo cuando hace falta, y `quitarSalida` la deja como estaba:
-//   lo tuyo ─ (turno) ┐
-//   la referencia ────┴ dos bocinas o una ─ el lugar ─ las bocinas
+//   lo tuyo ─ (el muro) ─ su volumen ─ (turno) ┐
+//   la referencia ────────────────────────────┴ dos bocinas o una ─ el lugar ─ las bocinas
 import * as Tone from 'tone'
 import { LUGARES } from '../theory/referencias.js'
+import { cargarMuro, crearMuro } from './muro.js'
 
 const SUAVE = 0.02
 const ORILLA = 441 // 10 ms: para que la referencia dé la vuelta sin tronar
@@ -12,16 +13,17 @@ let puesta = null
 function poner() {
   if (puesta) return puesta
   const { input, output } = Tone.getDestination()
-  const [turno, ref, dos, una, reparte] = [1, 0, 1, 0, 1].map((g) => new Tone.Gain(g))
+  const [tuya, turno, ref, dos, una, reparte] = [1, 1, 0, 1, 0, 1].map((g) => new Tone.Gain(g))
   una.channelCount = 1
   una.channelCountMode = 'explicit'
   input.disconnect(output)
-  input.connect(turno)
+  input.connect(tuya)
+  tuya.connect(turno)
   turno.fan(dos, una)
   ref.fan(dos, una)
   dos.connect(reparte)
   una.connect(reparte)
-  puesta = { turno, ref, dos, una, reparte, lugares: {}, suena: null, oido: null }
+  puesta = { tuya, turno, ref, dos, una, reparte, lugares: {}, suena: null, oido: null, muro: null }
   lugar('audifonos').sale.gain.value = 1
   return puesta
 }
@@ -35,7 +37,48 @@ function lugar(id) {
     return { sale, filtros }
   })())
 }
-const llevar = (nodo, a) => nodo.gain.linearRampTo(a, SUAVE, Tone.immediate())
+const llevar = (nodo, a, en = SUAVE) => nodo.gain.linearRampTo(a, en, Tone.immediate())
+
+/** El máster (P4.7): un limitador en vivo sobre lo tuyo, no sobre la referencia. Entra solo cuando carga; `alMedir` = lo que informa (audio/muro.js). */
+export function ponerMuro(valores, alMedir) {
+  const p = poner()
+  quitarMuro()
+  const m = { valores, nodo: null }
+  p.muro = m
+  cargarMuro().then((ok) => {
+    if (!ok || puesta !== p || p.muro !== m) return
+    m.nodo = crearMuro(m.valores, alMedir)
+    const { input } = Tone.getDestination()
+    Tone.connect(input, m.nodo)
+    Tone.connect(m.nodo, p.tuya)
+    input.disconnect(p.tuya)
+  })
+}
+/** { empuje (dB), pasa (sin muro, solo mide) } */
+export function moverMuro(valores) {
+  const m = puesta?.muro
+  if (!m) return
+  m.valores = { ...m.valores, ...valores }
+  m.nodo?.port.postMessage(m.valores)
+}
+/** Cuánto se le sube a lo tuyo después del muro (dB): al parejo o como en la plataforma. */
+export function volumenTuya(db) {
+  if (puesta) llevar(puesta.tuya, 10 ** (db / 20), 0.12)
+}
+export function quitarMuro() {
+  const m = puesta?.muro
+  if (!m) return
+  puesta.muro = null
+  puesta.tuya.gain.cancelScheduledValues(Tone.immediate())
+  puesta.tuya.gain.value = 1
+  if (!m.nodo) return
+  const { input } = Tone.getDestination()
+  input.connect(puesta.tuya)
+  Tone.disconnect(input, m.nodo)
+  m.nodo.port.postMessage({ fin: true })
+  m.nodo.port.onmessage = null
+  m.nodo.disconnect()
+}
 
 /** Junta los dos lados, como en la bocina de un celular (o los vuelve a separar), sin cortes. */
 export function unaBocina(si) {
@@ -83,7 +126,7 @@ export function escucharSalida(n) {
   if (!p.oido) {
     p.oido = Tone.getContext().createAnalyser()
     p.oido.fftSize = n
-    Tone.connect(Tone.getDestination().input, p.oido)
+    Tone.connect(p.tuya, p.oido)
   }
   const d = new Float32Array(n)
   p.oido.getFloatTimeDomainData(d)
@@ -95,11 +138,12 @@ export function quitarSalida() {
   if (!puesta) return
   const p = puesta
   pararReferencia()
+  quitarMuro()
   puesta = null
   const { input, output } = Tone.getDestination()
-  input.disconnect(p.turno)
-  if (p.oido) Tone.disconnect(input, p.oido)
+  input.disconnect(p.tuya)
+  if (p.oido) Tone.disconnect(p.tuya, p.oido)
   input.connect(output)
-  for (const n of [p.turno, p.ref, p.dos, p.una, p.reparte]) n.dispose()
+  for (const n of [p.tuya, p.turno, p.ref, p.dos, p.una, p.reparte]) n.dispose()
   for (const { sale, filtros } of Object.values(p.lugares)) for (const n of [...filtros, sale]) n.dispose()
 }

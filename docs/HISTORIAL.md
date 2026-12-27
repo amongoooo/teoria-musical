@@ -1385,3 +1385,11 @@ Propuesta aprobada: https://claude.ai/artifact/SWUsVAMCbcfPUVo5FG68Nn («como re
 - **Mezcla, nivel 11** «¿Qué le hizo el máster?»: le mató el golpe, truena, respira con el bombo, le quitó brillo o quedó bien; siempre igual de fuertes.
 - **Código de tu camino**: con todo hecho pasó de 24 a 25 caracteres. La versión viaja en 5 bits y ya va en 30 de 32: hay que darle más lugar antes de la segunda lección después de la P4.8 (su prueba avisa).
 - **Pruebas**: `docs/pruebas/master.mjs` (cuentas y 375 px claro y oscuro, en 11 partes). No se comprobó de oído ni en un teléfono de verdad.
+
+## «Máster» en la Caja de ritmos (P4.7, segunda entrega; 2026-12-27)
+
+- **La pestaña** (`components/MasterCaja.jsx`, quinta de la Caja): Empuje, lo aplastado en oro sobre la onda que se dibuja sola, los LUFS de la vuelta entera y los de ahora, «Mezcla · Máster», «Al parejo», «En la plataforma» y, si hay referencia (P4.6), sus LUFS.
+- **Empieza apagada**: sin empujar, el sonido pasa igual. El empuje se guarda (`master` en `teoria-musical:caja:v1`) y sigue en las otras pestañas; comparar es solo para oír y se apaga al salir.
+- **Audio** (`audio/muro.js`): el mismo limitador de la lección, en un AudioWorklet con los dos lados amarrados; va en `audio/salida.js`, sobre lo tuyo y no sobre la referencia. Si el navegador no puede, suena sin muro.
+- **Cambió de la propuesta**: el medidor de la Caja no pinta la zona de −12 a −9. Un beat solo tiene silencios y, medido, uno sencillo se queda en −16 LUFS aun aplastando 14 dB: la zona invitaría a destrozarlo.
+- **Pruebas**: `docs/pruebas/master.mjs`, partes `caja` (el worklet contra el cálculo) y 6 (lo que sale de las bocinas). No se comprobó de oído ni en un teléfono de verdad.
