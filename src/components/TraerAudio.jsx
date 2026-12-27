@@ -23,7 +23,7 @@ const ERRORES = {
 
 /**
  * Traer un audio a la Cortadora: abrir uno del teléfono, grabarlo o recortar el que ya está (`recortable` = { fuente, nombre }); luego se
- * elige el tramo (hasta 20 s). `onListo(muestras, nombre)`.
+ * elige el tramo (hasta 20 s). `onListo(muestras, nombre)`. `soloAbrir`: sin grabar (la referencia de la Caja de ritmos, P4.6), con su `titulo`.
  */
 export default function TraerAudio({ abierta, onCerrar, ...datos }) {
   return (
@@ -33,7 +33,7 @@ export default function TraerAudio({ abierta, onCerrar, ...datos }) {
   )
 }
 
-function Pasos({ recortable, color, onListo }) {
+function Pasos({ recortable, color, onListo, titulo = 'Tu audio', soloAbrir = false }) {
   const [va, setVa] = useState('inicio') // inicio | pide | graba | abre | recorta
   const [falla, setFalla] = useState(null)
   const [nombre, setNombre] = useState('')
@@ -67,7 +67,7 @@ function Pasos({ recortable, color, onListo }) {
     setVa('abre')
     try {
       const d = await abrirAudio(f)
-      if (vivo.current) recortar(d, f.name.replace(/\.[^.]*$/, '').slice(0, 20) || 'Mi audio', [0, Math.min(d.length / SR, LARGO[1])])
+      if (vivo.current) recortar(d, f.name.replace(/\.[^.]*$/, '').slice(0, 20).trim() || 'Mi audio', [0, Math.min(d.length / SR, LARGO[1])])
     } catch (e) {
       fallo(e)
     }
@@ -106,11 +106,13 @@ function Pasos({ recortable, color, onListo }) {
   const boton = 'flex min-h-16 items-center gap-4 rounded-2xl border-2 border-zinc-200 bg-white px-4 text-left text-lg font-semibold text-zinc-800 disabled:opacity-50'
   return (
     <div className="flex flex-col gap-3" data-traer={va}>
-      <h2 className="font-titulo text-2xl font-bold tracking-tight">{va === 'abre' ? 'Abriendo…' : 'Tu audio'}</h2>
-      <Pulsable onClick={empezar} disabled={espera} data-grabar className={boton}>
-        <Microfono className="size-7 shrink-0" style={{ color: oscuro(color) }} />
-        Grabar
-      </Pulsable>
+      <h2 className="font-titulo text-2xl font-bold tracking-tight">{va === 'abre' ? 'Abriendo…' : titulo}</h2>
+      {!soloAbrir && (
+        <Pulsable onClick={empezar} disabled={espera} data-grabar className={boton}>
+          <Microfono className="size-7 shrink-0" style={{ color: oscuro(color) }} />
+          Grabar
+        </Pulsable>
+      )}
       <Pulsable onClick={() => archivo.current.click()} disabled={espera} data-abrir className={boton}>
         <Carpeta className="size-7 shrink-0" style={{ color: oscuro(color) }} />
         Abrir un audio

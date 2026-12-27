@@ -1,14 +1,16 @@
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { quitarBocina, unaBocina } from '../audio/canales.js'
 import { prepararGolpes } from '../audio/golpes.js'
 import { isAudioRunning, startAudio } from '../audio/engine.js'
 import { grabarATiempo } from '../audio/grabar.js'
 import { ponerCaja } from '../audio/mixer.js'
+import { probarEn, quitarSalida, unaBocina } from '../audio/salida.js'
 import ChannelRack from '../components/ChannelRack.jsx'
 import Escenario, { GLIFOS } from '../components/Escenario.jsx'
 import Golpes from '../components/Golpes.jsx'
+import Lugares from '../components/Lugares.jsx'
 import Perilla from '../components/Perilla.jsx'
+import ReferenciaCaja, { useReferencia } from '../components/ReferenciaCaja.jsx'
 import VozCaja, { useVozCaja } from '../components/VozCaja.jsx'
 import { Segmentado } from '../components/exercises/PuntoFiltro.jsx'
 import { POR_ID, SAMPLE, colorDe, partesCancion } from '../content/historia.js'
@@ -69,7 +71,7 @@ const Rombo = ({ id, className = 'size-2.5' }) => (
 
 /**
  * CAJA DE RITMOS (#/caja; herramienta del área Producción, se abre con la P1.1): el Channel rack libre. El patrón, el
- * tempo, la mezcla (P4.1: volumen y lado de cada sonido; P4.5: su ancho) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) y tu voz (P4.4) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
+ * tempo, la mezcla (P4.1: volumen y lado de cada sonido; P4.5: su ancho) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) tu voz (P4.4) y tu referencia (P4.6) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
  * la ficha de un sample) empieza con ese break recreado, sonando, y la flechita ‹ vuelve a su ficha en la Historia.
  */
 export default function CajaRitmos({ breakId = null }) {
@@ -77,8 +79,8 @@ export default function CajaRitmos({ breakId = null }) {
   const [datos, setDatos] = useState(() => {
     if (!desdeBreak) return leerCaja()
     // El break suena solo; tu voz se queda, callada.
-    const { voz } = leerCaja()
-    return { ...datosBreak(BREAKS[desdeBreak]), voz: voz && { ...voz, suena: false } }
+    const { voz, referencia } = leerCaja()
+    return { ...datosBreak(BREAKS[desdeBreak]), voz: voz && { ...voz, suena: false }, referencia }
   })
   // El break que suena (la tarjeta de arriba); se va al elegir otro inicio.
   const [brk, setBrk] = useState(desdeBreak)
@@ -196,6 +198,7 @@ export default function CajaRitmos({ breakId = null }) {
   }
   const alPaso = (s, _, n) => {
     paso.current = { s, n, t: performance.now() }
+    referencia.alPaso()
     if (!cinta.current) return
     if (n < CUENTA) setTiempo(Math.floor(n / 4))
     else if (n < CUENTA + PASOS_VOZ) setGraba('graba')
@@ -218,6 +221,7 @@ export default function CajaRitmos({ breakId = null }) {
   const elegido = mezcla[tocado] ? tocado : Object.keys(mezcla)[0]
   const bus = datos.bus ?? BUS_CAJA
   const girar = (cambio) => {
+    referencia.setQuien('tuya')
     setDatos((x) => ({ ...x, bus: { ...(x.bus ?? BUS_CAJA), ...cambio } }))
     api.current?.empezar()
   }
@@ -227,10 +231,17 @@ export default function CajaRitmos({ breakId = null }) {
   const [una, setUna] = useState(false)
   const junta = una && vista === 'mezcla'
   useEffect(() => unaBocina(junta), [junta])
-  useEffect(() => quitarBocina, [])
+  // Otros lugares y tu referencia (P4.6): también se apagan al salir.
+  const conReferencia = Boolean(progreso?.lecciones?.['15.6']?.completada || datos.referencia || admin)
+  const [lugar, setLugar] = useState('audifonos')
+  const ponerReferencia = (nombre) => setDatos((x) => ({ ...x, referencia: nombre }))
+  const referencia = useReferencia({ nombre: datos.referencia, activa: conReferencia && vista === 'mezcla', suena: () => donde() !== null, onPerdida: () => ponerReferencia(null) })
+  useEffect(() => probarEn(vista === 'mezcla' ? lugar : 'audifonos'), [vista, lugar])
+  useEffect(() => quitarSalida, [])
   const ver = (v) => {
     setVista(v)
     setUna(false)
+    setLugar('audifonos')
   }
 
   // Los golpes (P4.3): golpe, cola y tono de cada fila. La que no se mueve suena como siempre.
@@ -288,7 +299,11 @@ export default function CajaRitmos({ breakId = null }) {
           formas={datos.golpes}
           alPaso={alPaso}
           capa={capa}
-          alParar={cancelar}
+          alParar={() => {
+            cancelar()
+            paso.current = null
+            referencia.alParar()
+          }}
           enLugar={
             vista === 'voz' ? (
               <VozCaja
@@ -371,6 +386,7 @@ export default function CajaRitmos({ breakId = null }) {
                   onElegir={setTocado}
                   onMover={(id, v) => {
                     setDatos((x) => ({ ...x, mezcla: { ...(x.mezcla ?? MEZCLA_CAJA), [id]: v } }))
+                    referencia.setQuien('tuya')
                     api.current?.empezar()
                   }}
                 />
@@ -406,6 +422,28 @@ export default function CajaRitmos({ breakId = null }) {
                     Como estaba
                   </Pulsable>
                 </div>
+                {conReferencia && (
+                  <>
+                    <div className="w-full max-w-md">
+                      <Lugares
+                        elegido={lugar}
+                        onElegir={(id) => {
+                          setLugar(id)
+                          api.current?.empezar()
+                        }}
+                      />
+                    </div>
+                    <ReferenciaCaja
+                      referencia={referencia}
+                      nombre={datos.referencia}
+                      onNombre={ponerReferencia}
+                      lugar={lugar}
+                      color={ACENTO}
+                      empezar={() => api.current?.empezar()}
+                      parar={() => api.current?.parar()}
+                    />
+                  </>
+                )}
               </div>
             )
           }

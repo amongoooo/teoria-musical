@@ -1351,3 +1351,12 @@ Propuesta aprobada: https://claude.ai/artifact/ASAMLDxVLeXGmf2LTL7TkC. Primera d
 - **Mezcla, nivel 10** «¿Qué le falta a la tuya?»: le sobra grave, está turbia, le falta brillo, la melodía quedó atrás o ya está cerca.
 - **Cambió de la propuesta**: la ronda del celular suena sin acordes ni melodía, porque con todo encima el 808 limpio y el sucio casi no se distinguían (0,3 dB; así son 6).
 - **Pruebas**: `docs/pruebas/referencias.mjs` (cuentas, filtros contra los del navegador y 375 px claro y oscuro, en 12 partes). No se comprobó de oído ni en un teléfono de verdad.
+
+## «Probar en» y «Tu referencia» en la Caja de ritmos (P4.6, segunda entrega; 2026-12-27)
+
+- **Probar en**: en «Mezcla», audífonos, celular, coche y bajito debajo de «Una bocina», con los mismos filtros de la lección. Es para oír: no se guarda y se apaga al salir de «Mezcla».
+- **Tu referencia** (`components/ReferenciaCaja.jsx`): se abre un archivo de audio, se elige hasta 20 s y un toque cambia entre ella y tu ritmo, que sigue corriendo callado. Mover un sonido regresa a la tuya. Sin grabar: la lección dice que un audio grabado de una bocina no sirve de referencia.
+- **Igual de fuerte**: la Caja mide tu ritmo mientras suena (unos 4 s, con los mismos pesos de la lección) y pone la referencia a ese volumen al cambiar, sin pasar del techo. Las dos siluetas, a la misma escala.
+- **Audio** (`audio/salida.js`, nuevo): la bocina única de la P4.5, los lugares y el turno de la referencia viven juntos entre la salida general y las bocinas; `unaBocina` se mudó ahí desde `canales.js`.
+- **Guardado**: el nombre en `teoria-musical:caja:v1` (`referencia`) y el audio en IndexedDB (`caja-referencia`), solo en el dispositivo.
+- **Pruebas**: `docs/pruebas/referencias.mjs`, partes `caja` y 6. Falta oírlo en un teléfono de verdad, con una canción de verdad.

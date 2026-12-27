@@ -249,38 +249,6 @@ export function ponerMezcla(nuevos, losBuses = {}) {
   return yo
 }
 
-// UNA BOCINA (P4.5): los dos lados de todo lo que suena se juntan, como en la bocina de un celular.
-let juntos = null
-/** Junta los dos lados (o los vuelve a separar), sin cortes. */
-export function unaBocina(si) {
-  const t = Tone.immediate()
-  if (!juntos) {
-    if (!si) return
-    const { input, output } = Tone.getDestination()
-    const [dos, una] = [new Tone.Gain(1), new Tone.Gain(0)]
-    una.channelCount = 1
-    una.channelCountMode = 'explicit'
-    input.disconnect(output)
-    input.fan(dos, una)
-    dos.connect(output)
-    una.connect(output)
-    juntos = { dos, una }
-  }
-  juntos.dos.gain.linearRampTo(si ? 0 : 1, 0.02, t)
-  juntos.una.gain.linearRampTo(si ? 1 : 0, 0.02, t)
-}
-/** Deja la salida como estaba. */
-export function quitarBocina() {
-  if (!juntos) return
-  const { input, output } = Tone.getDestination()
-  input.disconnect(juntos.dos)
-  input.disconnect(juntos.una)
-  input.connect(output)
-  juntos.dos.dispose()
-  juntos.una.dispose()
-  juntos = null
-}
-
 /**
  * El ESPECTRO de un canal mientras se dibuja: pide un analizador (solo mientras se usa, para no gastar batería) y lo
  * devuelve con `valores()` = dB por banda de `bandas` (frecuencias en Hz, de grave a agudo) y `quitar()`.
