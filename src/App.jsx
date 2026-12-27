@@ -13,6 +13,7 @@ import Configuracion from './pages/Configuracion.jsx'
 import Herramientas from './pages/Herramientas.jsx'
 import Practicar from './pages/Practicar.jsx'
 import Circulo from './pages/Circulo.jsx'
+import Rueda from './pages/Rueda.jsx'
 import PianoLibre from './pages/PianoLibre.jsx'
 import CajaRitmos from './pages/CajaRitmos.jsx'
 import Sintetizador from './pages/Sintetizador.jsx'
@@ -46,6 +47,7 @@ function Pagina({ ruta }) {
   if (ruta.pagina === 'letras') return <Letras id={ruta.id} />
   if (ruta.pagina === 'vocabulario') return <Vocabulario modo={ruta.id} />
   if (ruta.pagina === 'circulo') return <Circulo />
+  if (ruta.pagina === 'rueda') return <Rueda />
   if (ruta.pagina === 'piano') return <PianoLibre />
   if (ruta.pagina === 'sintetizador') return <Sintetizador />
   if (ruta.pagina === 'cortadora') return <Cortadora />

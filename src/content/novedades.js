@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-27-rueda',
+    fecha: '27 dic 2026',
+    titulo: 'Rueda de acordes',
+    cosas: [
+      {
+        texto: 'Una herramienta nueva: gira el disco como el de un teléfono viejito y la ventana te enseña **los siete acordes de cada tonalidad** con sus números. Tócalos y suenan. Está abierta desde el principio.',
+        donde: { etiqueta: 'Abrir la rueda', href: '#/rueda' },
+      },
+    ],
+  },
+  {
     id: '2026-12-27-caja-referencia',
     fecha: '27 dic 2026',
     titulo: 'Tu referencia en la Caja de ritmos',
