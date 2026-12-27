@@ -1,6 +1,7 @@
 // Prueba rápida «¿Ya lo sabes?»: Producción 4 «Mezcla y máster» (módulo 15). 3 preguntas por lección (ver FORMATO.md).
 import { DIRECTO, EN_GRUPOS, loopMapa, mapa } from '../../theory/buses.js'
 import { BIEN, KIT, kit, loopKit } from '../../theory/kit.js'
+import { REF, conProblema, suena } from '../../theory/referencias.js'
 import { sinEfecto } from '../../theory/voz.js'
 import { enSitio, loopMezcla } from '../../theory/mezcla.js'
 
@@ -122,6 +123,28 @@ export default {
       opciones: ['Cerrar un poco el verso', 'Abrir también el 808', 'Voltear un lado del coro', 'Abrir más todo el coro'],
       correcta: 0,
       explicacion: 'Lo ancho se nota **por contraste**. El mismo coro crece si lo de antes estaba cerrado.',
+    },
+  ],
+  '15.6': [
+    {
+      pregunta: 'Una canción terminada y luego **tu mezcla**, igual de fuertes. **¿Qué le pasa a la tuya?**',
+      sonidos: [suena([REF, conProblema('melodia', 2)], 'Referencia y tuya')],
+      opciones: ['La melodía quedó atrás', 'Le sobra grave', 'Le falta brillo', 'Está turbia'],
+      correcta: 0,
+      mezcla: { balance: conProblema('melodia', 2) },
+      explicacion: 'En la referencia la melodía va adelante. En la tuya **hay que buscarla**.',
+    },
+    {
+      pregunta: 'Pones una referencia al lado de tu mezcla. **¿Qué haces antes de compararlas?**',
+      opciones: ['Las dejo igual de fuertes', 'Subo la mía hasta que gane', 'Le pongo mi mismo EQ', 'Copio su dibujo de frecuencias'],
+      correcta: 0,
+      explicacion: 'Lo más fuerte **siempre parece mejor**. Sin igualar el volumen, comparas otra cosa.',
+    },
+    {
+      pregunta: 'En un coche, tu mezcla retumba. Pones la referencia en ese coche y **también retumba**. **¿Qué arreglas?**',
+      opciones: ['Nada: es el coche', 'Le bajo al 808', 'Le corto los graves al Máster', 'Le subo a la melodía'],
+      correcta: 0,
+      explicacion: 'Ese coche infla el grave de **todas** las canciones. Si le bajas, en los demás lugares te faltará.',
     },
   ],
 }

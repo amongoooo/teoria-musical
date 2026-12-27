@@ -185,6 +185,8 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S51** | Sílaba por sílaba | Una frase cantada; cada sílaba se arrastra hacia arriba o hacia abajo. De volumen o de nota (puntúan), o una perilla de qué tan rápido corrige el afinador (no puntúa). | P4.4 |
 | **S52** | Una o dos bocinas | Un sonido como una nube: se estira de los lados y, al pasar a «Una», se junta en una raya y abajo se ve qué queda. Explorar el ancho, comparar tres maneras de abrir y abrir sin perder (puntúa por lo que se oye: hay varias respuestas) | P4.5 |
 | **S53** | El ancho por zonas | Tres franjas, agudos arriba y graves abajo, que se estiran desde el centro; con «Una bocina» se desvanece lo que se pierde. Una mezcla, o el verso y el coro lado a lado. Arreglar (puntúa) y libre | P4.5 |
+| **S54** | Al lado de la referencia | Tu mezcla y una canción terminada suenan a la vez; un botón cambia entre las dos sin perder el lugar. Igualar el volumen y arreglar el balance con los faders (puntúan; vale quedar cerca, y la silueta de la referencia sale solo al fallar), o tres referencias que se vuelven una franja | P4.6 |
+| **S55** | Otros lugares | La misma mezcla en audífonos, en el celular, en el coche y bajito. Explorar; ¿tu mezcla o el lugar? (puntúa, un solo intento, después de oír la referencia ahí mismo); y la lista de lo que oyes, con lo que se repite arriba | P4.6 |
 | **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 

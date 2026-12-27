@@ -50,7 +50,7 @@ async function datos() {
   const puntuan = pasos.flatMap((p, i) => (puedeFallar(p) ? [i] : [])).join()
   comprobar(r, 'puntúan los que deben', puntuan === '0,3,4,5,6,7,8,9,10', puntuan)
   const { ORDEN, VERSIONES } = await import('../../src/progress/codigoCamino.js')
-  comprobar(r, 'código de tu camino: la 15.5 al final', ORDEN.at(-1) === '15.5' && VERSIONES.at(-1) === ORDEN.length)
+  comprobar(r, 'código de tu camino: la 15.5 en su lugar', ORDEN.indexOf('15.5') === 108 && VERSIONES.includes(109))
 
   const fallas = pasos[3].objetivo.rondas.map((y) => A.fallaAncho(y.x)).join()
   comprobar(r, 'paso 3: cada ronda empieza con su problema', fallas === 'pierde,hueco,cerrado', fallas)
