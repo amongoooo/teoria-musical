@@ -1360,3 +1360,15 @@ Propuesta aprobada: https://claude.ai/artifact/ASAMLDxVLeXGmf2LTL7TkC. Primera d
 - **Audio** (`audio/salida.js`, nuevo): la bocina única de la P4.5, los lugares y el turno de la referencia viven juntos entre la salida general y las bocinas; `unaBocina` se mudó ahí desde `canales.js`.
 - **Guardado**: el nombre en `teoria-musical:caja:v1` (`referencia`) y el audio en IndexedDB (`caja-referencia`), solo en el dispositivo.
 - **Pruebas**: `docs/pruebas/referencias.mjs`, partes `caja` y 6. Falta oírlo en un teléfono de verdad, con una canción de verdad.
+
+## Rueda de acordes (2026-12-27)
+
+Pedido del usuario: una rueda como la de papel, «como un teléfono de los viejitos que se le da vuelta, para aprender y de uso rápido, sin tanta información o botones que salten». Propuesta aprobada: https://claude.ai/artifact/7n9iSLJDhPpVzJS5NQ17WL («sí, todo como recomiendas»). Es aparte del Círculo de quintas, que no cambió.
+
+- **La página** (`#/rueda`, `pages/Rueda.jsx` + `components/RuedaAcordes.jsx`): solo el disco. Tres anillos (12 mayores, 24 menores, 12 disminuidos con hoyos de teléfono en medio), la ventana quieta arriba con los 7 acordes y sus números, y el buje con la tonalidad y su armadura.
+- **Gestos**: girar (sigue al dedo, inercia, cae en uno de 12 topes con un clic; apoyar el dedo lo frena sin tocar nada), tocar un acorde de la ventana (suena), uno de fuera (el disco lo trae), el centro (la relativa: los mismos acordes, otros números). En computadora, flechas y rueda del mouse.
+- **Decisiones**: gira el disco y no la ventana (el dedo no tapa lo que se lee y cada número vive en su lugar); cifrado C, Dm, B°; solo los 7 acordes, sin prestados ni séptimas; siempre abierta; sin juego (si se pide, iría en Entrenar con su propuesta).
+- **Teoría** (`theory/rueda.js`): dentro de la ventana, cada acorde se escribe con la ortografía de esa tonalidad (la misma casilla es D♯m en Fa♯ y E♭m en Re♭).
+- **Dibujo**: el ángulo es un motionValue que se pinta directo en el SVG; React solo se entera al cambiar de tonalidad. En el celular el disco mide 113 % del ancho: se cortan solo hoyos y disminuidos de fuera.
+- **Sonido**: el piano de la app y `audio/disco.js` (clic seco; en Android, además, vibra). Se guarda en `teoria-musical:rueda:v1` (`{ k, menor }`), solo en el dispositivo.
+- **Pruebas**: `docs/pruebas/rueda.mjs` (las 12 tonalidades contra Tonal; 375 px claro, oscuro y con reducir movimiento, y 1280 px). No se comprobó de oído ni en un teléfono de verdad.

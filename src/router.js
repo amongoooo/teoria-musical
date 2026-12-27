@@ -14,6 +14,7 @@ function parse(hash) {
   if (partes[0] === 'ritmo') return { pagina: 'ritmo', id: partes[1] ?? null }
   if (partes[0] === 'letras' && partes[1] === 'vocabulario') return { pagina: 'vocabulario', id: partes[2] ?? null }
   if (partes[0] === 'circulo') return { pagina: 'circulo' }
+  if (partes[0] === 'rueda') return { pagina: 'rueda' }
   if (partes[0] === 'piano') return { pagina: 'piano' }
   // #/caja/amen = la Caja con un break de la Historia de la música (theory/rack.js → BREAKS).
   if (partes[0] === 'sintetizador') return { pagina: 'sintetizador' }
@@ -82,6 +83,8 @@ export const rutas = {
   reto: (id) => `#/leccion/${id}/reto`,
   /** Explorador del círculo de quintas. */
   circulo: () => '#/circulo',
+  /** Rueda de acordes: el disco que se gira (siempre abierta). */
+  rueda: () => '#/rueda',
   /** Piano libre (antes estaba al final de Inicio). */
   piano: () => '#/piano',
   /** Caja de ritmos: el Channel rack libre (se abre con la P1.1); con id, abre un break de la Historia (BREAKS). */

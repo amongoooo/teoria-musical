@@ -17,6 +17,9 @@ import { Candado } from '../ui/Iconos.jsx'
 import { HERRAMIENTAS } from '../content/rutas.js'
 import { useRuta } from './rutaModulo.js'
 import { ultimaTonalidad } from '../progress/circulo.js'
+import { ultimaRueda } from '../progress/rueda.js'
+import { tonalidadRueda } from '../theory/rueda.js'
+import { MiniRueda } from './RuedaAcordes.jsx'
 import CirculoNodos, { tonalidad } from './CirculoNodos.jsx'
 import { datosCasilla } from './CirculoQuintas.jsx'
 import { COLOR_CIRCULO } from '../pages/Circulo.jsx'
@@ -217,6 +220,33 @@ export function TarjetaCirculo({ abierta }) {
         </span>
         <span className="font-dato text-sm font-medium text-zinc-500">
           {t.textoArmadura} · ↔ {datosCasilla(t.relativa).nombre}
+        </span>
+      </span>
+      <span className="text-2xl text-zinc-400" aria-hidden>
+        ›
+      </span>
+    </Pulsable>
+  )
+}
+
+/** Tarjetita de la Rueda de acordes (Herramientas; siempre abierta): el disco con su ventana y la tonalidad en la que quedó. */
+export function TarjetaRueda() {
+  const { k, menor } = ultimaRueda()
+  const t = tonalidadRueda(k, menor)
+  return (
+    <Pulsable
+      href={rutas.rueda()}
+      tipo="tarjeta"
+      data-tarjeta-rueda
+      aria-label={`Rueda de acordes: ${t.nombre}`}
+      className="flex items-center gap-4 rounded-3xl border-2 border-zinc-200 bg-white p-3 pr-4 text-left"
+      style={{ boxShadow: RELIEVE }}
+    >
+      <MiniRueda color="var(--color-armonia)" menor={menor} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-juego text-lg uppercase tracking-wide text-zinc-800">Rueda de acordes</span>
+        <span className="font-titulo text-xl font-bold leading-tight" style={{ color: tinta('var(--color-armonia)') }}>
+          {t.nombre}
         </span>
       </span>
       <span className="text-2xl text-zinc-400" aria-hidden>
