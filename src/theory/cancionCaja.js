@@ -1,6 +1,6 @@
 // «PARTES» EN LA CAJA DE RITMOS (P5.1): hasta cuatro patrones con nombre y el orden en que suenan. En la Caja, `patron` es siempre el de la parte que se
 // ve; las demás esperan en `partes = { cual, otras: { C: patron }, mapa: [['V', 2], …], mano }`, o null si solo hay un ritmo. Un bloque del mapa son
-// cuatro compases, como en theory/forma.js; puede traer su fuerza y su hueco (P5.2): ['C', 2, 4, 1]. Sin dependencias del navegador.
+// cuatro compases, como en theory/forma.js; puede traer su fuerza y su hueco (P5.2): ['C', 2, 4, 1]. `callan` (P5.3) = quién no toca en cada parte: { V: ['hat', 'voz'] }; sus pasos siguen ahí. Sin dependencias del navegador.
 import { MAX, agregar, enBloque, pegar, total } from './forma.js'
 import { PARTE } from './partes.js'
 import { FILAS_CAJA, normalizar } from './rack.js'
@@ -24,10 +24,29 @@ export const cualDe = (partes) => partes?.cual ?? 'V'
 /** Las partes que ya tienen patrón. */
 export const hechas = (partes) => SUYAS.filter((p) => p === cualDe(partes) || partes?.otras[p])
 export const patronDe = ({ patron, partes }, p) => (p === cualDe(partes) ? patron : (partes?.otras[p] ?? VACIO))
+/** Quién no toca en una parte (P5.3): filas del rack y 'voz'. */
+export const callados = (partes, p = cualDe(partes)) => partes?.callan?.[p] ?? []
+/** Callar a uno en una parte, o que vuelva. */
+export function callar(partes, p, id) {
+  const ya = callados(partes, p)
+  return { ...partes, callan: juntar(partes.callan, p, ya.includes(id) ? ya.filter((x) => x !== id) : [...ya, id]) }
+}
+/** `callan` con la lista de una parte cambiada; sin nadie callado no se guarda nada. */
+function juntar(callan, p, l) {
+  const { [p]: _, ...resto } = callan ?? {}
+  const todo = l.length ? { ...resto, [p]: l } : resto
+  return Object.keys(todo).length ? todo : undefined
+}
+/** El patrón de una parte como suena: sin los pasos de quien se calla ahí. */
+export function sonado(datos, p = cualDe(datos.partes)) {
+  const patron = patronDe(datos, p)
+  const no = callados(datos.partes, p).filter((f) => patron[f]?.length)
+  return no.length ? { ...patron, ...Object.fromEntries(no.map((f) => [f, []])) } : patron
+}
 /** El patrón que suena en un compás de la canción, o null cuando ya se acabó. */
 export function suenaEn({ patron, partes }, compas) {
   const x = partes && enBloque(partes.mapa, Math.floor(compas / PARTE))
-  return x ? { ...x, patron: patronDe({ patron, partes }, x.id) } : null
+  return x ? { ...x, patron: sonado({ patron, partes }, x.id) } : null
 }
 /** La fuerza de un paso de la canción (0 = va en un hueco). `paso`: 0–15 dentro del compás. */
 export function fuerzaEn(partes, compas, paso) {
@@ -65,7 +84,7 @@ export function nueva(datos, p, tuyo) {
   const otras = { ...partes?.otras, [cualDe(partes)]: patron }
   const mano = Boolean(partes?.mano)
   const mapa = mano ? (agregar(partes.mapa, partes.mapa.length - 1, p)?.mapa ?? partes.mapa) : mapaPara(SUYAS.filter((q) => q === p || otras[q]), tuyo)
-  return { ...datos, partes: { cual: p, otras, mapa, mano } }
+  return { ...datos, partes: { cual: p, otras, mapa, mano, callan: juntar(partes?.callan, p, callados(partes)) } }
 }
 /** Borrar la parte que se ve (nunca la última). */
 export function borrar(datos, tuyo) {
@@ -75,7 +94,7 @@ export function borrar(datos, tuyo) {
   const [cual] = quedan
   const { [cual]: patron, ...otras } = partes.otras
   const suyo = partes.mano ? pegar(partes.mapa.filter(([p]) => p !== partes.cual), 0).mapa : []
-  return { ...datos, patron, partes: { cual, otras, mapa: suyo.length ? suyo : mapaPara(quedan, tuyo), mano: partes.mano && suyo.length > 0 } }
+  return { ...datos, patron, partes: { cual, otras, mapa: suyo.length ? suyo : mapaPara(quedan, tuyo), mano: partes.mano && suyo.length > 0, callan: juntar(partes.callan, partes.cual, []) } }
 }
 
 /** Lo guardado, revisado; null = un solo ritmo. */
@@ -84,6 +103,7 @@ export function limpiarPartes(x) {
   const otras = Object.fromEntries(SUYAS.filter((p) => p !== x.cual && x.otras?.[p] && typeof x.otras[p] === 'object').map((p) => [p, normalizar(x.otras[p], FILAS_CAJA)]))
   const ids = hechas({ cual: x.cual, otras })
   const mapa = (Array.isArray(x.mapa) ? x.mapa : []).filter((y) => Array.isArray(y) && ids.includes(y[0]) && Number.isInteger(y[1]) && y[1] > 0).map(([p, n, alto, hueco]) => bloque(p, n, FUERZAS[alto] ? alto : LLENA, HUECOS.includes(hueco) ? hueco : 0))
+  const callan = ids.reduce((c, p) => juntar(c, p, Array.isArray(x.callan?.[p]) ? [...FILAS_CAJA, 'voz'].filter((f) => x.callan[p].includes(f)) : []), undefined)
   const sirve = mapa.length > 0 && total(mapa) <= MAX
-  return { cual: x.cual, otras, mapa: sirve ? pegar(mapa, 0).mapa : mapaPara(ids), mano: sirve && Boolean(x.mano) }
+  return { cual: x.cual, otras, mapa: sirve ? pegar(mapa, 0).mapa : mapaPara(ids), mano: sirve && Boolean(x.mano), ...(callan ? { callan } : {}) }
 }
