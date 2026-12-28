@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-28-forma',
+    fecha: '28 dic 2026',
+    titulo: 'De un loop a una canción',
+    cosas: [
+      {
+        texto: '**P5.1**: recorre el mapa de una canción, sácalo de oído y arma el de la tuya. Con esta empieza De la teoría a la canción.',
+        donde: { etiqueta: 'Abrir la P5.1', href: '#/leccion/10.1' },
+      },
+      {
+        texto: 'Práctica nueva, **Forma**: ¿volvió o es nueva?, ¿qué parte entró? Se abre con la P5.1.',
+        donde: { etiqueta: 'Abrir Forma', href: '#/oido/forma' },
+      },
+    ],
+  },
+  {
     id: '2026-12-28-caja-exportar',
     fecha: '28 dic 2026',
     titulo: 'Llévate tu ritmo',

@@ -1419,3 +1419,16 @@ Segunda y última entrega de la P4.8 (propuesta: https://claude.ai/artifact/MRmc
 - **Con su cola**, espera 2 s de silencio antes de grabar (para que no entre lo que sonaba), deja sonar hasta 3 s después y corta lo que ya no se oye. Se descuenta lo que tarda el muro: el primer golpe cae al principio.
 - Sin máster, si algo pasa del techo se baja todo parejo, sin recortar.
 - **Pruebas**: `docs/pruebas/exportar-caja.mjs` abre el archivo que sale y lo mide (golpes a menos de 1 ms, largo exacto, techo, dos lados, la voz en su compás). No se probó en un teléfono de verdad ni en FL Studio.
+
+## P5.1 «Forma de canción» y la práctica Forma (2026-12-28)
+
+Propuesta aprobada: https://claude.ai/artifact/4soQ8FKdcUq5dB8msMxhL9 (con lo recomendado). Primera de dos entregas; la segunda pone «Partes» en la Caja de ritmos. Con esta lección empieza **Producción 5**.
+
+- **La lección** (`content/modulo-10/leccion-10-1.js`, 14 pasos y reto): qué hace cada parte, cuándo cambian, el mapa de oído, cuatro formas, en qué segundo llega el coro y tu mapa.
+- **Dos canciones calculadas** (`theory/partes.js`, 108 BPM, partes de cuatro compases): en la A cada parte suena distinta; en la B el beat casi no cambia y avisa la melodía. Ninguna es de verdad. El verso cambia de letra cada vez con la misma melodía. `audio/partes.js` las toca seguidas y deja saltar a cualquier parte.
+- **S60 «El mapa»** (paso `partes`, `components/ElMapa.jsx`): una fila por parte y una columna por lugar. Se recorre, o se llena de oído (oro, luego rojo con la respuesta puesta).
+- **S61 «Tu mapa»** (paso `tuMapa`, `components/EscaleraMapa.jsx`): cada parte dura sus compases y se ve cuándo llega el coro y cuánto dura todo. Arreglar uno puntúa por **lo que se pide** (hay muchas respuestas buenas); el tuyo, de dos a tres minutos, se guarda en `teoria-musical:forma:v1`, solo en el dispositivo.
+- **La silueta** (`components/Silueta.jsx`): el mapa en chiquito, en «Cuatro mapas», en las parejas, en los lados de un `siente` y en las respuestas.
+- **Práctica «Forma»** en Oído (`theory/oidoForma.js`, `requiere: '10.1'`): ¿volvió o es nueva?, ¿qué parte entró?, ¿cuánto duró? y ¿cuál es su mapa? La rueda es «Contraste»: cuánto se parecen las partes.
+- **Código de tu camino**: la versión iba en 31 de 32. Ahora **31 quiere decir «31 más los cinco bits que siguen»**: hay lugar para 32 versiones más y los códigos de antes abren igual.
+- **Pruebas**: `docs/pruebas/forma.mjs` (cuentas y 375 px claro y oscuro, en 9 partes) y `codigoCamino.test.mjs`. No se comprobó de oído.

@@ -52,6 +52,8 @@ import MuroEjercicio from '../components/exercises/MuroEjercicio.jsx'
 import MastersEjercicio from '../components/exercises/MastersEjercicio.jsx'
 import CopiaEjercicio from '../components/exercises/CopiaEjercicio.jsx'
 import FichaEjercicio from '../components/exercises/FichaEjercicio.jsx'
+import PartesEjercicio from '../components/exercises/PartesEjercicio.jsx'
+import TuMapaEjercicio from '../components/exercises/TuMapaEjercicio.jsx'
 import MacroEjercicio from '../components/exercises/MacroEjercicio.jsx'
 import PresetEjercicio from '../components/exercises/PresetEjercicio.jsx'
 import DuoEjercicio from '../components/exercises/DuoEjercicio.jsx'
@@ -88,6 +90,7 @@ import { QuedaChico } from '../components/Franjas.jsx'
 import { BalanceChico } from '../components/Siluetas.jsx'
 import { MasterChico } from '../components/Muro.jsx'
 import { ArchivoChico } from '../components/MapaArchivo.jsx'
+import Silueta from '../components/Silueta.jsx'
 import DibujoRespira from '../components/DibujoRespira.jsx'
 import { TarjetaXP } from '../components/XP.jsx'
 import { areaDe, xpLeccion } from '../components/useXP.js'
@@ -183,6 +186,8 @@ export const PASOS = {
   masters: MastersEjercicio,
   copia: CopiaEjercicio,
   ficha: FichaEjercicio,
+  partes: PartesEjercicio,
+  tuMapa: TuMapaEjercicio,
   preset: PresetEjercicio,
   habla: HablaEjercicio,
   hojas: HojasEjercicio,
@@ -1040,7 +1045,7 @@ function Retroalimentacion({ feedback, acento = null }) {
   const modula = plegable ? null : (feedback.modula ?? null)
   // LA ONDA que sonó (`feedback.onda`; la P3.1 y el modo Timbre): su forma y su receta.
   const onda = plegable ? null : (feedback.onda ?? null)
-  // LO QUE SE MOVIÓ en el escenario (`feedback.mezcla` = { antes, ahora }; la P4.1 y el modo Mezcla), o de dónde sale un envío ({ envio: { id, antes } }; P4.2), la forma de un golpe ({ kit: { id, antes, ahora } }; P4.3) o una toma de voz ({ voz: { antes, ahora } }; P4.4), o lo que queda en una bocina ({ queda: { falla, dif } }; P4.5), o cuánto se separó de la referencia ({ balance: x }; P4.6), o dos másters con sus LUFS ({ master: [x, x] }; P4.7), o lo que perdió un archivo ({ archivo: { que, dif } }; P4.8).
+  // LO QUE SE MOVIÓ en el escenario (`feedback.mezcla` = { antes, ahora }; la P4.1 y el modo Mezcla), o de dónde sale un envío ({ envio: { id, antes } }; P4.2), la forma de un golpe ({ kit: { id, antes, ahora } }; P4.3) o una toma de voz ({ voz: { antes, ahora } }; P4.4), o lo que queda en una bocina ({ queda: { falla, dif } }; P4.5), o cuánto se separó de la referencia ({ balance: x }; P4.6), o dos másters con sus LUFS ({ master: [x, x] }; P4.7), o lo que perdió un archivo ({ archivo: { que, dif } }; P4.8), o la forma de una canción ({ silueta: mapa }; P5.1).
   const mezcla = plegable ? null : (feedback.mezcla ?? null)
   return (
     <motion.div
@@ -1061,7 +1066,7 @@ function Retroalimentacion({ feedback, acento = null }) {
           <div className="flex max-h-36 min-w-0 flex-1 flex-col gap-0.5 overflow-y-auto text-left">{contenido}</div>
           <div className="w-24 shrink-0 rounded-xl bg-white p-1" data-curva-respuesta>
             {mezcla ? (
-              mezcla.archivo ? <ArchivoChico valores={mezcla.archivo} /> : mezcla.master ? <MasterChico valores={mezcla.master} /> : mezcla.balance ? <BalanceChico valores={mezcla.balance} /> : mezcla.queda ? <QuedaChico valores={mezcla.queda} /> : mezcla.voz ? <OndaChica valores={mezcla.voz} /> : mezcla.kit ? <GolpesChico valores={mezcla.kit} /> : mezcla.envio ? <DibujoEnvio {...mezcla.envio} chico /> : <EscenarioChico valores={mezcla} />
+              mezcla.silueta ? <Silueta mapa={mezcla.silueta} /> : mezcla.archivo ? <ArchivoChico valores={mezcla.archivo} /> : mezcla.master ? <MasterChico valores={mezcla.master} /> : mezcla.balance ? <BalanceChico valores={mezcla.balance} /> : mezcla.queda ? <QuedaChico valores={mezcla.queda} /> : mezcla.voz ? <OndaChica valores={mezcla.voz} /> : mezcla.kit ? <GolpesChico valores={mezcla.kit} /> : mezcla.envio ? <DibujoEnvio {...mezcla.envio} chico /> : <EscenarioChico valores={mezcla} />
             ) : onda ? (
               <DibujoOnda valores={onda} color={acento ?? 'var(--color-produccion)'} chica receta />
             ) : curva ? (

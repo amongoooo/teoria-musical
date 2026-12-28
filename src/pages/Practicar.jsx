@@ -53,6 +53,8 @@ const TIPOS = [
       { id: 'timbre', nombre: 'Timbre', descripcion: '¿Qué onda suena: seno, cuadrada, sierra…?', acento: PRODUCCION, href: rutas.oido('timbre'), requiere: '13.1' },
       // Mezcla (Producción): qué se movió y a dónde. Se abre con la P4.1.
       { id: 'mezcla', nombre: 'Mezcla', descripcion: '¿Quién se movió? ¿De qué lado?', acento: PRODUCCION, href: rutas.oido('mezcla'), requiere: '15.1' },
+      // Forma (Producción): las partes de una canción. Se abre con la P5.1.
+      { id: 'forma', nombre: 'Forma', descripcion: '¿Volvió o es nueva? ¿Qué parte es?', acento: PRODUCCION, href: rutas.oido('forma'), requiere: '10.1' },
       { id: 'absoluto', nombre: 'Oído absoluto', descripcion: 'Adivina la nota sin ninguna referencia.', acento: MELODIA, href: rutas.oido('absoluto') },
     ],
   },
