@@ -1,4 +1,5 @@
 // Prueba rápida «¿Ya lo sabes?»: Producción 5 «De la teoría a la canción» (módulo 10). 3 preguntas por lección (ver FORMATO.md).
+import { capas } from '../../theory/arreglo.js'
 import { ARCOS, PARTES_ARCO, conPartes } from '../../theory/arco.js'
 import { tramo } from '../../theory/partes.js'
 
@@ -50,6 +51,31 @@ export default {
       opciones: ['Poca energía y mucha tensión', 'Mucha energía y poca tensión', 'Mucha de las dos', 'Nada de las dos'],
       correcta: 0,
       explicacion: 'La energía es **cuánto suena**; la tensión, **cuánto pide** que pase algo.',
+    },
+  ],
+  '10.3': [
+    {
+      pregunta: 'Verso y coro, y los dos suenan igual de llenos. **¿Qué haces primero para que el coro crezca?**',
+      sonidos: [capas([['V', 2, 'mabhd'], ['C', 2, 'mabhd']], {}, 'Escuchar')],
+      opciones: ['Callar algo en el verso', 'Subirle al coro', 'Poner otra melodía en el coro', 'Alargar el verso'],
+      correcta: 0,
+      mezcla: { capas: { quien: ['mbd', 'mabhd'] } },
+      explicacion: 'Si antes hay menos, el coro **tiene a dónde llegar**, sin agregarle nada.',
+    },
+    {
+      pregunta: 'Oye el piano junto a la melodía. **¿Qué trabajo hace?**',
+      sonidos: [capas([['C', 4, 'me']], {}, 'Escuchar')],
+      opciones: ['Contesta', 'Rellena en medio', 'Lleva el pulso', 'Sostiene abajo'],
+      correcta: 0,
+      explicacion: 'Solo aparece **cuando la melodía se calla**. Si tocara todo el tiempo, rellenaría.',
+    },
+    {
+      pregunta: 'Dos partes seguidas. En la segunda, **¿quién se fue?**',
+      sonidos: [capas([['V', 2, 'mabd'], ['V', 2, 'mad']], {}, 'Escuchar')],
+      opciones: ['El bajo', 'La batería', 'Los acordes', 'La melodía'],
+      correcta: 0,
+      mezcla: { capas: { quien: ['mabd', 'mad'], cambia: 'b' } },
+      explicacion: 'Se queda sin piso: sigue el bombo, pero ya **nadie sostiene abajo**.',
     },
   ],
 }

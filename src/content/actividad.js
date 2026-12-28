@@ -127,6 +127,8 @@ export const INTERACCIONES = {
   S61: ['practicar', 'Tu mapa'],
   S62: ['oido', 'El arco'],
   S63: ['oido', 'El salto'],
+  S64: ['oido', 'Las capas'],
+  S65: ['practicar', 'El hueco'],
   P10: ['oido', 'La nota del sample'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
@@ -316,6 +318,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'S62'
     case 'salto':
       return 'S63'
+    case 'arreglo':
+      return 'S64'
+    case 'hueco':
+      return 'S65'
     case 'notaDe':
       return 'P10'
     case 'teclado':
@@ -385,8 +391,9 @@ const FALLAN = {
   tuMapa: ['arreglar'],
   arco: ['oido', 'arreglar'],
   salto: ['oido'],
+  arreglo: ['oido', 'arreglar'],
 }
-const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia'])
+const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia', 'hueco'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA

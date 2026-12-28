@@ -35,6 +35,7 @@ function mezclar(n) {
  *   ['autentica', 'plagal', 'semi', 'rota'] (cadencias, 5.3: la fórmula en grande y su nombre; con 4 cajas, rejilla 2 × 2)
  * paso.ayuda: lo que dice la barra de abajo antes de empezar (por defecto, «Toca un acorde y luego su caja»)
  * paso.rondas: [{ pregunta, fichas: [{ nombre, detalle, sonido, caja: 'T' }], explicacion }]
+ *  - `cajas` en una ronda (P5.3) = las suyas, en lugar de las del paso.
  *  - `caja: ['bajos', 'bateria']` = vale en cualquiera de esas (P4.2); la respuesta enseña la primera.
  *  - Ficha sin `nombre` = de oído: se ve como A, B, C… con su botón de escuchar.
  *  - Tocar una ficha de abajo la elige (y suena); tocar una caja (o una ficha que ya está en ella) la manda ahí. Sin
@@ -48,11 +49,11 @@ function mezclar(n) {
 export default function Clasificar({ paso, leccionId, setAccion, siguiente, completar, fallo }) {
   const color = acentoLeccion(leccionId)
   // Cajas: ids de funciones o de cadencias, o cajas propias { id, nombre, detalle } (P2.1: Insert · Envío).
-  const listaCajas = (paso.cajas ?? ['T', 'S', 'D']).map((c) => (typeof c === 'string' ? { id: c } : c))
-  const cajas = listaCajas.map((c) => c.id)
-  const infoCaja = Object.fromEntries(listaCajas.map((c) => [c.id, c]))
   const rondas = paso.rondas
   const [r, setR] = useState(0)
+  const listaCajas = (rondas[r].cajas ?? paso.cajas ?? ['T', 'S', 'D']).map((c) => (typeof c === 'string' ? { id: c } : c))
+  const cajas = listaCajas.map((c) => c.id)
+  const infoCaja = Object.fromEntries(listaCajas.map((c) => [c.id, c]))
   useAvisarRonda(r) // la bandera del visor sabe en qué pregunta vas
   const [ordenes] = useState(() => rondas.map((ronda) => mezclar(ronda.fichas.length)))
   const ronda = rondas[r]

@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-28-capas',
+    fecha: '28 dic 2026',
+    titulo: 'De un loop a una canción',
+    cosas: [
+      {
+        texto: '**P5.3**: con los mismos seis sonidos armas la intro, el verso y el coro. Solo decides **quién toca**.',
+        donde: { etiqueta: 'Abrir la P5.3', href: '#/leccion/10.3' },
+      },
+      {
+        texto: 'Un nivel más en **Forma**: ¿quién entró o se fue? Se abre con la P5.3.',
+        donde: { etiqueta: 'Abrir Forma', href: '#/oido/forma' },
+      },
+    ],
+  },
+  {
     id: '2026-12-28-caja-fuerza',
     fecha: '28 dic 2026',
     titulo: 'Tu canción sube y baja',

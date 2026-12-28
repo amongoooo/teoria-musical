@@ -11,7 +11,7 @@ const P = COMPAS / 16
 /** Lo que sigue sonando después de la parte: se encima con la que entra (s). */
 export const COLA = 1
 
-const hz = (m) => 440 * 2 ** ((m - 69) / 12)
+export const hz = (m) => 440 * 2 ** ((m - 69) / 12)
 const dosVeces = (l) => [...l, ...l.map(([p, d, m]) => [p + 32, d, m])]
 
 /** Melodías: [paso, cuántos pasos, nota]. */
@@ -19,7 +19,7 @@ const GANCHO_A = [[0, 3, 76], [3, 3, 79], [6, 4, 81], [12, 4, 79], [16, 3, 76], 
 const GANCHO_B = [[0, 6, 79], [6, 2, 77], [8, 6, 75], [16, 6, 77], [22, 2, 75], [24, 7, 72]]
 const RAPEA = [0, 1, 2, 4, 6, 7, 8, 10, 12, 13]
 
-const VUELTA_A = [[57, 60, 64], [53, 57, 60], [55, 60, 64], [55, 59, 62]]
+export const VUELTA_A = [[57, 60, 64], [53, 57, 60], [55, 60, 64], [55, 59, 62]]
 const VUELTA_B = [[55, 60, 63], [56, 60, 63], [55, 58, 63], [53, 58, 62]]
 const BEAT_B = { acordes: VUELTA_B, bajo: [36, 32, 39, 34], bombo: [0, 7, 10], caja: [4, 12], hats: 1, pulsa: 1 }
 
@@ -107,7 +107,7 @@ const RUIDO = (() => {
 })()
 
 /** Un filtro de dos polos: lp | hp | bp. */
-function filtro(tipo, f, q = 0.9) {
+export function filtro(tipo, f, q = 0.9) {
   const w = (2 * Math.PI * Math.min(f, SR * 0.45)) / SR
   const [s, c] = [Math.sin(w), Math.cos(w)]
   const al = s / (2 * q)
@@ -127,7 +127,7 @@ function filtro(tipo, f, q = 0.9) {
 
 /** Escalón sin chillido digital (polyBLEP). */
 const blep = (p, dt) => (p < dt ? 2 * (p / dt) - (p / dt) ** 2 - 1 : p > 1 - dt ? ((p - 1) / dt) ** 2 + (2 * (p - 1)) / dt + 1 : 0)
-function sierra(f, fase = 0) {
+export function sierra(f, fase = 0) {
   const dt = f / SR
   let p = fase
   return () => {
@@ -158,7 +158,7 @@ const soplo = (f, tipo) => {
 }
 
 /** Suma a `d`, desde `t` (s), lo que da `fn` con su envolvente: sube, se queda hasta `dura` y baja sola. */
-function pon(d, t, { sube, pico, dura, baja, fn }) {
+export function pon(d, t, { sube, pico, dura, baja, fn }) {
   const i0 = Math.round(t * SR)
   const [n1, n2] = [sube * SR, Math.max(sube, dura) * SR]
   const cae = Math.exp(-1 / (baja * SR))
@@ -170,7 +170,7 @@ function pon(d, t, { sube, pico, dura, baja, fn }) {
   }
 }
 
-const bombo = (d, t, v) => {
+export const bombo = (d, t, v) => {
   let fase = 0
   pon(d, t, { sube: 0.003, pico: 0.8 * v, dura: 0.03, baja: 0.07, fn: (i) => Math.sin((fase += (2 * Math.PI * (48 + 110 * Math.exp(-i / (0.02 * SR)))) / SR)) })
 }
@@ -189,7 +189,8 @@ function canto(fuente, tapa, vocal) {
   }
 }
 
-function armar(x, letra) {
+/** Los compases de `x.acordes` con sus capas, y su cola. `toca` (P5.3) = notas sueltas con el sonido del arpegio. */
+export function armar(x, letra = 0) {
   const compases = x.acordes.length
   const N = Math.round(compases * COMPAS * SR)
   const d = new Float32Array(N + Math.round(COLA * SR))
@@ -242,6 +243,7 @@ function armar(x, letra) {
     const voz = sumar([cuadrada(hz(m)), sierra(hz(m) * 1.0035), ...(x.ancho && !x.oscuro ? [sierra(hz(m - 12))] : [])])
     pon(d, p * P, { sube: 0.012, pico: 0.17, dura: dura * P * 0.85, baja: 0.05, fn: canto(voz, x.tapa, dice[i % dice.length]) })
   })
+  for (const [p, , m] of x.toca ?? []) pon(d, p * P, { sube: 0.004, pico: 0.16, dura: 0.01, baja: 0.16, fn: triangulo(hz(m)) })
   // El velo (P5.2): todo pasa por un filtro, como cuando se cierra uno en la mezcla.
   if (x.velo) {
     const pasa = filtro('lp', x.velo)

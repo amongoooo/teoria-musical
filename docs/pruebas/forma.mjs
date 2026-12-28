@@ -85,7 +85,7 @@ async function datos() {
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('forma')
-  comprobar(r, 'Forma: seis niveles, con la 10.1 (los dos últimos, con la 10.2)', m.niveles === 6 && m.requiereNivel[5] === '10.2' && m.requiere === '10.1')
+  comprobar(r, 'Forma: seis niveles, con la 10.1 (los dos últimos, con la 10.2)', m.niveles === 7 && m.requiereNivel[5] === '10.2' && m.requiere === '10.1')
   for (let n = 1; n <= 4; n++) {
     const malos = []
     const salieron = new Set()
