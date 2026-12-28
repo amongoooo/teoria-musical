@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { FILAS_MAPA, SUYAS, cualDe, hechas } from '../theory/cancionCaja.js'
-import { NOMBRE } from '../theory/forma.js'
+import { useRef, useState } from 'react'
+import { FILAS_MAPA, HUECOS, LLENA, SUYAS, conFuerza, cualDe, hechas } from '../theory/cancionCaja.js'
+import { NOMBRE, antesDe } from '../theory/forma.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import EscaleraMapa, { ControlesMapa } from './EscaleraMapa.jsx'
+import { Segmentado } from './exercises/PuntoFiltro.jsx'
 
 /** LAS PARTES de tu canción (P5.1), arriba de los pasos: tocar una la enseña; una con «+» empieza como copia de la que se ve. */
 export function FilaPartes({ partes, onVer, onNueva }) {
@@ -30,11 +31,63 @@ export function FilaPartes({ partes, onVer, onNueva }) {
   )
 }
 
+const OPCIONES_HUECO = HUECOS.map((h) => [h, ['Sin hueco', '1 tiempo', '2 tiempos'][h], `hueco-${h}`])
+
+/** LA FUERZA de cada bloque (P5.2) sobre el mapa: pasar el dedo la dibuja, como el arco de la lección. En su orilla, el hueco. */
+function TiraFuerza({ mapa, ancho, onPoner }) {
+  const jala = useRef(false)
+  const pc = (x) => `${(100 * x) / ancho}%`
+  const dedo = (e) => {
+    const c = e.currentTarget.getBoundingClientRect()
+    const x = ((e.clientX - c.left) / c.width) * ancho
+    const i = mapa.findIndex(([, n], j) => x < antesDe(mapa, j) + n)
+    const alto = Math.max(1, Math.min(LLENA, Math.ceil(((c.bottom - e.clientY) / c.height) * LLENA)))
+    if (i >= 0 && x >= 0 && (mapa[i][2] ?? LLENA) !== alto) onPoner(i, alto)
+  }
+  const suelta = () => (jala.current = false)
+  return (
+    <div
+      className="relative h-20 cursor-pointer touch-none select-none rounded-md bg-zinc-100"
+      data-fuerza={mapa.map((x) => x[2] ?? LLENA).join('')}
+      onPointerDown={(e) => {
+        jala.current = true
+        e.currentTarget.setPointerCapture(e.pointerId)
+        dedo(e)
+      }}
+      onPointerMove={(e) => jala.current && dedo(e)}
+      onPointerUp={suelta}
+      onPointerCancel={suelta}
+    >
+      {mapa.map(([p, n, alto = LLENA, hueco = 0], i) => (
+        <span
+          key={i}
+          role="slider"
+          tabIndex={0}
+          aria-label={`Fuerza: ${NOMBRE[p].toLowerCase()}, ${i + 1} de ${mapa.length}`}
+          aria-valuemin={1}
+          aria-valuemax={LLENA}
+          aria-valuenow={alto}
+          onKeyDown={(e) => {
+            const va = alto + ({ ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key] ?? 0)
+            if (va === alto) return
+            e.preventDefault()
+            if (va >= 1 && va <= LLENA) onPoner(i, va)
+          }}
+          className="absolute bottom-0 ml-px rounded-t-[3px] border-t-4 border-produccion transition-[height,width] duration-150"
+          style={{ left: pc(antesDe(mapa, i)), width: `calc(${pc(n)} - ${2 + hueco * 4}px)`, height: pcAlto(alto), background: 'color-mix(in srgb, var(--color-produccion) 22%, transparent)' }}
+        />
+      ))}
+    </div>
+  )
+}
+const pcAlto = (alto) => `${(100 * alto) / LLENA}%`
+
 /**
  * TU CANCIÓN bajo los pasos: el orden de las partes, lo que dura cada una y play para toda.
  *  - partes · bpm · linea: ref de lo que suena · sonando (la canción) · onTocar(bloque) · onParar · onVer(p) · onMapa(mapa)
+ *  - fuerza: con la fuerza y el hueco de cada bloque (P5.2)
  */
-export function MapaCaja({ partes, bpm, linea, sonando, onTocar, onParar, onVer, onMapa }) {
+export function MapaCaja({ partes, bpm, linea, sonando, onTocar, onParar, onVer, onMapa, fuerza = false }) {
   const { mapa } = partes
   const [elegida, setCual] = useState(0)
   const cual = Math.min(elegida, mapa.length - 1)
@@ -48,6 +101,23 @@ export function MapaCaja({ partes, bpm, linea, sonando, onTocar, onParar, onVer,
         filas={filas}
         bpm={bpm}
         linea={linea}
+        arriba={
+          fuerza
+            ? {
+                nombre: 'Fuerza',
+                pinta: (ancho) => (
+                  <TiraFuerza
+                    mapa={mapa}
+                    ancho={ancho}
+                    onPoner={(i, alto) => {
+                      setCual(i)
+                      onMapa(conFuerza(mapa, i, { alto }))
+                    }}
+                  />
+                ),
+              }
+            : null
+        }
         onElegir={(i) => {
           setCual(i)
           if (sonando) onTocar(antes(i))
@@ -65,6 +135,7 @@ export function MapaCaja({ partes, bpm, linea, sonando, onTocar, onParar, onVer,
           onMapa(m)
         }}
       />
+      {fuerza && <Segmentado nombre="Se calla al final" opciones={OPCIONES_HUECO} columnas={3} elegido={mapa[cual][3] ?? 0} onElegir={(hueco) => onMapa(conFuerza(mapa, cual, { hueco }))} />}
     </section>
   )
 }

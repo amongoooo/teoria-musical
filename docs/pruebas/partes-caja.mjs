@@ -1,8 +1,9 @@
 // Prueba «Partes» en la Caja de ritmos (segunda entrega de la P5.1; propuesta: https://claude.ai/artifact/4soQ8FKdcUq5dB8msMxhL9), a 375 px:
 //  - datos: ver, agregar y borrar partes sin perder nada; el mapa que se arma solo y lo guardado que viene roto;
 //  - 1 = el ritmo guardado se vuelve Verso, partes nuevas, borrar y deshacer, se guarda · 2 = la canción suena, los pasos la siguen y se acaba; saltar y
-//    cambiar el tempo · 3 = exportar la canción completa: cada parte en su compás · 4 = cerrada sin la P5.1 y tu mapa de la lección.
-// Uso: npm run dev -- --port 5199   y   node docs/pruebas/partes-caja.mjs [carpeta-de-capturas]   (SOLO=datos  SOLO=claro1…oscuro4)
+//    cambiar el tempo · 3 = exportar la canción completa: cada parte en su compás · 4 = cerrada sin la P5.1 y tu mapa de la lección ·
+//    5 = la fuerza y los huecos de la P5.2: dibujarla, guardarla, y lo que sale en el WAV.
+// Uso: npm run dev -- --port 5199   y   node docs/pruebas/partes-caja.mjs [carpeta-de-capturas]   (SOLO=datos  SOLO=claro1…oscuro5)
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -17,6 +18,7 @@ const comprobar = (r, nombre, ok, detalle = '') => {
   if (!ok) fallos++
 }
 const C = await import('../../src/theory/cancionCaja.js')
+const F = await import('../../src/theory/forma.js')
 const W = await import('../../src/theory/wav.js')
 const { normalizar, FILAS_CAJA } = await import('../../src/theory/rack.js')
 const pat = (x) => normalizar(x, FILAS_CAJA)
@@ -44,6 +46,16 @@ async function datos() {
   }
   const ida = C.limpiarPartes(JSON.parse(JSON.stringify(mia.partes)))
   comprobar(r, 'ida y vuelta', JSON.stringify(ida) === JSON.stringify(mia.partes))
+  // La fuerza y el hueco (P5.2).
+  const f = { cual: 'V', otras: { C: dos }, mapa: C.conFuerza(C.conFuerza([['V', 2], ['C', 1], ['V', 1]], 0, { alto: 2, hueco: 1 }), 2, { alto: 4 }), mano: true }
+  comprobar(r, 'fuerza por bloque', JSON.stringify(f.mapa) === '[["V",2,2,1],["C",1],["V",1,4,0]]' && C.fuerzaEn(f, 0, 0) === 2 && C.fuerzaEn(f, 8, 3) === 5 && C.fuerzaEn(f, 12, 0) === 4 && C.fuerzaEn(f, 16, 0) === 5, JSON.stringify(f.mapa))
+  comprobar(r, 'el hueco, solo al final de la parte', C.fuerzaEn(f, 3, 15) === 2 && C.fuerzaEn(f, 7, 11) === 2 && C.fuerzaEn(f, 7, 12) === 0)
+  comprobar(r, 'en 5 y sin hueco, como siempre', JSON.stringify(C.conFuerza(f.mapa, 0, { alto: 5, hueco: 0 })[0]) === '["V",2]' && !C.tieneFuerza(mia.partes) && C.tieneFuerza(f))
+  comprobar(r, 'se guarda', JSON.stringify(C.limpiarPartes(JSON.parse(JSON.stringify(f)))) === JSON.stringify(f))
+  comprobar(r, 'guardada rota', JSON.stringify(C.limpiarPartes({ ...f, mapa: [['V', 1, 9, 7], ['C', 1, 'x', 2]] }).mapa) === '[["V",1],["C",1,5,2]]')
+  comprobar(r, 'mover y alargar no la pierden', JSON.stringify(F.MOVER.mas(f.mapa, 0).mapa[0]) === '["V",3,2,1]' && JSON.stringify(F.MOVER.quitar(f.mapa, 1).mapa) === '[["V",3,2,1]]', JSON.stringify(F.MOVER.quitar(f.mapa, 1).mapa))
+  const niveles = [1, 2, 3, 4].map((a) => C.FUERZAS[a])
+  comprobar(r, 'cada altura sube en fuerza y en brillo', niveles.every((x, i) => !i || (x.db > niveles[i - 1].db && x.agudos > niveles[i - 1].agudos)))
   comprobar(r, 'nombre del archivo', W.nombreWav({ bpm: 90, compases: 64, cancion: true }) === 'cancion-90bpm-64-compases.wav')
 }
 
@@ -81,6 +93,18 @@ async function pantallas(tema, parte) {
   const viendo = () => page.locator('[data-parte][aria-pressed="true"]').getAttribute('data-parte')
   /** Verso con bombo, coro sin bombo y con hats. */
   const DOS = (m) => ({ patron: { kick: [0, 8] }, bpm: 180, swing: 0, partes: { cual: 'V', otras: { C: { hat: [0, 4, 8, 12] } }, mapa: m, mano: true } })
+
+  /** El WAV que salió: su lado izquierdo. */
+  const leerWav = async () => {
+    const b = Buffer.from(await page.evaluate(async () => {
+      const u = new Uint8Array(await (await fetch(document.querySelector('audio').src)).arrayBuffer())
+      let t = ''
+      for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode(...u.subarray(i, i + 32768))
+      return btoa(t)
+    }), 'base64')
+    const sr = b.readUInt32LE(24)
+    return { sr, n: b.readUInt32LE(40) / 6, muestra: (i) => b.readIntLE(44 + i * 6, 3) / 8388607 }
+  }
 
   if (parte === 1) {
     await abrir({ patron: { kick: [0, 7, 10] }, bpm: 90, swing: 0 })
@@ -161,20 +185,13 @@ async function pantallas(tema, parte) {
     await foto('partes-exportada')
     const nombre = await page.locator('[data-archivo-exporta]').getAttribute('data-archivo-exporta')
     comprobar(r, `nombre (${nombre})`, nombre === 'cancion-180bpm-12-compases.wav')
-    const b = Buffer.from(await page.evaluate(async () => {
-      const u = new Uint8Array(await (await fetch(document.querySelector('audio').src)).arrayBuffer())
-      let t = ''
-      for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode(...u.subarray(i, i + 32768))
-      return btoa(t)
-    }), 'base64')
-    const sr = b.readUInt32LE(24)
-    const n = b.readUInt32LE(40) / 6
+    const { sr, n, muestra } = await leerWav()
     // Lo grave de cada compás: con bombo o sin él (un paso bajo muy sencillo).
     const uno = (240 / 180) * sr
     const grave = Array(12).fill(0)
     let y = 0
     for (let i = 0; i < Math.min(n, 12 * uno); i++) {
-      y += 0.02 * (b.readIntLE(44 + i * 6, 3) / 8388607 - y)
+      y += 0.02 * (muestra(i) - y)
       if (i % uno > 0.35 * uno) grave[Math.floor(i / uno)] += y * y
     }
     const hay = grave.map((g) => (g > Math.max(...grave) / 20 ? 'V' : 'C')).join('')
@@ -205,11 +222,78 @@ async function pantallas(tema, parte) {
     await espera(700)
     comprobar(r, 'un break no borra tu canción', (await mapa()) === 'VVVCVCC')
   }
+  if (parte === 5) {
+    const igual = { patron: { kick: [0, 8], hat: [4, 12] }, bpm: 180, swing: 0, partes: { cual: 'V', otras: { C: { hat: [0] } }, mapa: [['V', 1], ['C', 1], ['V', 1]], mano: true } }
+    await abrir(igual)
+    comprobar(r, 'sin la P5.2 no sale', (await page.locator('[data-fuerza]').count()) === 0)
+    await abrir(igual, ['12.1', '15.1', '15.8', '10.1', '10.2'])
+    const fuerza = () => page.locator('[data-fuerza]').getAttribute('data-fuerza')
+    comprobar(r, 'empieza en 5', (await fuerza()) === '555')
+    await page.locator('[data-fuerza]').scrollIntoViewIfNeeded()
+    const c = await page.locator('[data-fuerza]').boundingBox()
+    // Tres bloques de 16: el dedo pasa del primero al segundo.
+    const px = (b) => c.x + (c.width * (b + 0.5)) / 16
+    await page.mouse.move(px(0), c.y + c.height * 0.3)
+    await page.mouse.down()
+    await page.mouse.move(px(1), c.y + c.height * 0.5, { steps: 6 })
+    await page.mouse.up()
+    comprobar(r, 'pasar el dedo la dibuja', /^[34]35$/.test(await fuerza()), await fuerza())
+    const teclas = page.locator('[data-fuerza] [role="slider"]')
+    for (let i = 0; i < 2; i++) await teclas.nth(0).press('ArrowUp')
+    for (let i = 0; i < 2; i++) await teclas.nth(1).press('ArrowUp')
+    for (let i = 0; i < 4; i++) await teclas.nth(2).press('ArrowDown')
+    await page.locator('[data-ab="hueco-2"]').click()
+    await espera(300)
+    comprobar(r, 'con teclas y el hueco', (await fuerza()) === '551' && (await page.locator('[data-ab="hueco-2"]').getAttribute('aria-pressed')) === 'true', await fuerza())
+    comprobar(r, 'se guarda', JSON.stringify(await page.evaluate(() => JSON.parse(localStorage.getItem('teoria-musical:caja:v1')).partes.mapa)) === '[["V",1],["C",1],["V",1,1,2]]')
+    const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
+    comprobar(r, 'sin scroll de lado', ancho <= 376, String(ancho))
+    await foto('partes-fuerza')
+    // Lo que sale: el último verso, más suave y tapado, y callado en su último medio compás.
+    await page.locator('[data-abrir-exportar]').click()
+    await espera(400)
+    await page.locator('[data-ab="cancion"]').click()
+    await page.locator('[data-grabar-exporta]').click()
+    await page.waitForSelector('[data-exportar="listo"]', { timeout: 40000 })
+    const { sr, muestra } = await leerWav()
+    const paso = (15 / 180) * sr
+    /** La energía desde un paso y lo que dura (pasos), en dB. */
+    const db = (compas, p, cuanto = 3, x = muestra) => {
+      let e = 0
+      for (let i = Math.round((compas * 16 + p) * paso); i < (compas * 16 + p + cuanto) * paso; i++) e += x(i) ** 2
+      return 10 * Math.log10(e / (cuanto * paso) + 1e-12)
+    }
+    /** Solo lo agudo: bajo el hat sigue la cola del bombo. */
+    const agudo = (i) => muestra(i + 1) - 2 * muestra(i) + muestra(i - 1)
+    const [bombo, hat] = [db(8, 0) - db(0, 0), db(8, 4, 1, agudo) - db(0, 4, 1, agudo)]
+    comprobar(r, `más suave, sin quitar golpes (bombo ${bombo.toFixed(1)}, hat ${hat.toFixed(1)} dB)`, bombo < -7 && bombo > -11 && db(8, 0) > -45)
+    comprobar(r, 'y más tapado', hat < bombo - 8 && hat > -23, `${bombo} ${hat} (de ${db(0, 4)})`)
+    comprobar(r, `el hueco calla (${db(11, 9, 6).toFixed(0)} dB)`, db(11, 9, 6) < -90 && db(10, 8) > -45)
+    const lleno = db(0, 0)
+    // Después de la canción, repetir una parte suena llena; y en 5 el filtro no toca nada.
+    await page.locator('[data-ab="cuatro"]').click()
+    await page.locator('[data-grabar-exporta]').click()
+    await page.waitForSelector('[data-exportar="listo"]', { timeout: 20000 })
+    const solo = await leerWav()
+    let e = 0
+    for (let i = 0; i < 3 * paso; i++) e += solo.muestra(i) ** 2
+    comprobar(r, 'repetir una parte, llena', Math.abs(10 * Math.log10(e / (3 * paso)) - lleno) < 0.5, `${10 * Math.log10(e / (3 * paso))} ${lleno}`)
+    comprobar(r, 'en 5 el filtro no cambia nada', await page.evaluate(async () => {
+      const x = new OfflineAudioContext(1, 4800, 48000)
+      const b = x.createBuffer(1, 4800, 48000)
+      b.copyToChannel(Float32Array.from({ length: 4800 }, () => Math.random() - 0.5), 0)
+      const [s, f] = [new AudioBufferSourceNode(x, { buffer: b }), new BiquadFilterNode(x, { type: 'highshelf', gain: 0, frequency: 2500 })]
+      s.connect(f).connect(x.destination)
+      s.start()
+      const y = (await x.startRendering()).getChannelData(0)
+      return b.getChannelData(0).every((v, i) => Math.abs(v - y[i]) < 1e-5)
+    }))
+  }
   comprobar(r, 'sin errores de página', errores.length === 0, errores.join(' | '))
   await browser.close()
 }
 
-const partes = { datos, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map((p) => partes[p]().catch((e) => comprobar((resultados[p] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))

@@ -11,16 +11,23 @@ const BOTON = 'min-h-11 rounded-2xl border border-zinc-200 bg-white px-2 text-ba
 
 /**
  * TU MAPA (S61, P5.1): las partes como una escalera, cada una tan ancha como dura; en oro, el segundo en que llega el coro.
+ *  - arriba: { nombre, pinta(ancho en bloques) } = una fila más, sobre las partes y con sus mismos anchos (la fuerza en la Caja, P5.2)
  *  - filas: de arriba abajo · bpm: para los segundos (la Caja de ritmos)
  *  - mapa: [['I', 1], …] · cual: la elegida · estado: 'bien' | 'mal' | null · linea: ref de lo que suena · onElegir(i)
  */
-export default function EscaleraMapa({ mapa, cual, estado, linea, onElegir, filas = AGREGAR, bpm }) {
+export default function EscaleraMapa({ mapa, cual, estado, linea, onElegir, filas = AGREGAR, bpm, arriba = null }) {
   const W = Math.max(ANCHO, total(mapa))
   const coro = llegaCoro(mapa, bpm)
   const primero = mapa.findIndex(([p]) => p === 'C')
   const pc = (x) => `${(100 * x) / W}%`
   return (
     <div className="flex flex-col gap-2 rounded-3xl border border-zinc-200 bg-white p-3" data-tu-mapa={mapa.map(([p, n]) => p.repeat(n)).join('')}>
+      {arriba && (
+        <div className="flex gap-2">
+          <span className="flex w-13 shrink-0 items-center text-sm font-semibold text-zinc-600">{arriba.nombre}</span>
+          <div className="relative min-w-0 flex-1">{arriba.pinta(W)}</div>
+        </div>
+      )}
       <div className="flex gap-2">
         <div className="flex w-13 shrink-0 flex-col">
           {filas.map((p) => (

@@ -1457,3 +1457,15 @@ Propuesta aprobada: https://claude.ai/artifact/4y1J5dGkvHUtUxpcENVrAD (con lo re
 - **Forma** suma los niveles 5 «¿Qué arco es?» y 6 «¿Qué coro salta más?» (`requiereNivel` ← 10.2).
 - **Límite con la P5.3**: qué instrumento entra o sale en cada parte se queda para ella; aquí solo cuánta energía.
 - **Pruebas**: `docs/pruebas/arco.mjs` (cuentas, y 375 px claro y oscuro en 8 partes). No se comprobó de oído ni en un teléfono de verdad.
+
+## «Fuerza» y huecos en la Caja de ritmos (2026-12-28)
+
+Segunda y última entrega de la P5.2 (propuesta: https://claude.ai/artifact/4y1J5dGkvHUtUxpcENVrAD).
+
+- **Sobre tu mapa**, una tira donde se dibuja con el dedo la fuerza de cada bloque, del 1 al 5 (se abre con la P5.2). El mismo coro puede ir más bajo la primera vez y con todo la última.
+- **Abajo suena más suave y tapada, sin quitar ningún golpe** (en 1, −9 dB y lo agudo −12 dB más). Se probó con un pasa-bajos y los hats se perdían; por eso es un filtro que solo baja lo agudo.
+- **El hueco**: la batería se calla uno o dos tiempos al final de una parte. La reverb se queda sonando.
+- **Tu voz no baja ni se calla**: tiene su propio canal.
+- **Todo empieza en 5 y sin huecos**: lo guardado suena igual. El play del rack repite la parte llena; la fuerza es de la canción. «Exportar» la incluye.
+- **Por dentro**: un bloque del mapa puede traer dos números más (`['C', 2, 4, 1]`; `fuerzaEn`, `conFuerza` en `theory/cancionCaja.js`). `audio/fuerza.js` se pone a la entrada de los canales de la batería solo si algo no está en 5, y cada cambio va en el reloj del audio (evento `inst: 'fuerza'`). Dos partes iguales que quedan pegadas toman la fuerza de la primera.
+- **Pruebas**: `docs/pruebas/partes-caja.mjs`, parte 5 (abre el WAV y mide la fuerza, lo agudo y el hueco). No se probó de oído ni en un teléfono de verdad, ni un hueco con una voz grabada.
