@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-28-arco',
+    fecha: '28 dic 2026',
+    titulo: 'Que el coro se sienta grande',
+    cosas: [
+      {
+        texto: '**P5.2**: dibuja con el dedo cuánta energía lleva cada parte y oye crecer un coro **sin tocarlo**.',
+        donde: { etiqueta: 'Abrir la P5.2', href: '#/leccion/10.2' },
+      },
+      {
+        texto: 'Dos niveles nuevos en **Forma**: ¿qué arco es? y ¿qué coro salta más? Se abren con la P5.2.',
+        donde: { etiqueta: 'Abrir Forma', href: '#/oido/forma' },
+      },
+    ],
+  },
+  {
     id: '2026-12-28-caja-partes',
     fecha: '28 dic 2026',
     titulo: 'Tu ritmo ya es una canción',

@@ -1444,3 +1444,16 @@ Segunda y última entrega de la P5.1 (propuesta: https://claude.ai/artifact/4soQ
 - **«Exportar» suma «Canción»** (`cancion-90bpm-64-compases.wav`), siempre con su cola. Se graba mientras suena: una de tres minutos tarda tres minutos. La pantalla no se apaga donde el navegador lo permite y, si sales de la app, se detiene y lo dice (también con 4 y 8 compases). Cada pedazo se suelta al llegar, para que quepa en la memoria de un teléfono.
 - **Por dentro**: `theory/cancionCaja.js`; `patron` sigue siendo el de la parte que se ve y las demás van en `partes` de `teoria-musical:caja:v1`, así lo guardado antes abre igual. `patronEn` en el ChannelRack.
 - **Pruebas**: `docs/pruebas/partes-caja.mjs` (abre el WAV y revisa qué parte suena en cada compás). No se probó en un teléfono de verdad ni una grabación de varios minutos.
+
+## P5.2 «El arco emocional» y dos niveles de Forma (2026-12-28)
+
+Propuesta aprobada: https://claude.ai/artifact/4y1J5dGkvHUtUxpcENVrAD (con lo recomendado). Primera de dos entregas; la segunda pone «Fuerza» y huecos en las Partes de la Caja de ritmos.
+
+- **La lección** (`content/modulo-10/leccion-10-2.js`, 14 pasos y reto): el arco como una línea, con qué sube la energía, energía contra tensión, el salto, cuatro arcos y el tuyo.
+- **Cada parte, a cinco alturas** (`theory/partes.js`: `ALTURAS`): cambian los sonidos, las notas, el registro, el brillo y el volumen, no solo el volumen. Las cinco suben parejo en fuerza y en brillo. También hay una versión por cada cosa sola; las cuatro primeras suenan igual de fuerte que la base. `T` es un redoble bajito que pide.
+- **S62 «El arco»** (paso `arco`, `components/ElArco.jsx`): un punto por parte y se dibuja pasando el dedo. De oído perdona una altura; al arreglar vale cualquiera que cumpla.
+- **S63 «El salto»** (paso `salto`, `components/ElSalto.jsx`): el coro con candado, idéntico siempre; un punto baja lo de antes y lo separa. Dice cuántos dB más fuerte entra el coro.
+- **Tu arco** se dibuja sobre tu mapa de la P5.1 y se guarda junto a él en `teoria-musical:forma:v1` (`altos`, `final`). Cambiar el mapa borra el arco.
+- **Forma** suma los niveles 5 «¿Qué arco es?» y 6 «¿Qué coro salta más?» (`requiereNivel` ← 10.2).
+- **Límite con la P5.3**: qué instrumento entra o sale en cada parte se queda para ella; aquí solo cuánta energía.
+- **Pruebas**: `docs/pruebas/arco.mjs` (cuentas, y 375 px claro y oscuro en 8 partes). No se comprobó de oído ni en un teléfono de verdad.
