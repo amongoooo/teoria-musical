@@ -3,10 +3,12 @@ import { latenciaAudio, pararProgramado, tiempoAudio } from '../../audio/engine.
 import { tocarPedazo } from '../../audio/pedazos.js'
 import { acentoLeccion } from '../../content/index.js'
 import { CENTRO, COMPAS, GOLPE_CAJA, PARTES_CANCION, PASO, alGolpe, disco, duraDisco, fallaVuelta, pedazoEn, queInicio } from '../../theory/samples.js'
+import { fallaBorde } from '../../theory/archivo.js'
 import OndaSample from '../OndaSample.jsx'
 import CasillasZona from './CasillasZona.jsx'
 import { Instruccion, colorDe } from './PuntoFiltro.jsx'
 import { BotonBucle } from './SubidaEjercicio.jsx'
+import Rondas from './Rondas.jsx'
 import { useBufer } from './useBufer.js'
 import { useJuicio } from './useJuicio.js'
 import { useListo, useOidas } from './useZonas.js'
@@ -25,9 +27,11 @@ const MINIMO = 0.9
  *    que mida un compás. PUNTÚA.
  *  - { tipo: 'sostener', instruccion, zonas: [{ nombre, cruce: [de, a] }], … }: el centro de una nota se repite; se arrastra cuánto se
  *    funde el final con el principio. No puntúa.
+ *  - { tipo: 'bordes', rondas: [{ idea, disco, que: 'final' | 'inicio', desde, sol, avisos, bien, explicacion }] }: dónde empieza o acaba el
+ *    archivo que se exporta (P4.8, theory/archivo.js). PUNTÚA.
  */
 export default function SampleEjercicio(props) {
-  const Modo = { tocar: Tocar, inicio: Inicio, vuelta: Vuelta, sostener: Sostener }[props.paso.objetivo.tipo]
+  const Modo = { tocar: Tocar, inicio: Inicio, vuelta: Vuelta, sostener: Sostener, bordes: Bordes }[props.paso.objetivo.tipo]
   return <Modo {...props} />
 }
 
@@ -192,6 +196,61 @@ function Sostener({ paso, leccionId, setAccion, siguiente }) {
             if (s === null || s < 0) return null
             return s < a ? s : de + ((s - a) % (a - de))
           }}
+        />
+      </Caja>
+    </div>
+  )
+}
+
+function Bordes({ paso, leccionId, ...visor }) {
+  const { rondas } = paso.objetivo
+  const [t, setT] = useState(rondas[0].desde)
+  const [turno, setTurno] = useState(rondas[0])
+  const [oido, setOido] = useState(null)
+  const segundo = useRef(null)
+  const dura = duraDisco(turno.disco)
+  const final = turno.que === 'final'
+  const region = final ? [0, t] : [t, dura]
+  const { sonando, alternar, empezar } = useBufer({ id: 'disco', disco: turno.disco, de: region[0], a: region[1] }, (s) => {
+    segundo.current = s
+    if (s > 0.6 && oido !== turno.disco) setOido(turno.disco)
+  })
+  const { r, ronda, resultado, aviso, limpiar } = useJuicio({
+    ...visor,
+    rondas,
+    listo: oido === turno.disco,
+    ayuda: 'Escucha el archivo',
+    falla: (x) => fallaBorde(x.que, t),
+    aviso: (f, x) => ['Todavía no.', x.avisos[f]],
+    respuesta: (res, x) => [res === 'bien' ? x.bien : 'Hasta aquí.', x.explicacion],
+    resolver: (x) => setT(x.sol),
+    pasar: (x) => {
+      setTurno(x)
+      setT(x.desde)
+    },
+  })
+  return (
+    <div className="flex flex-col gap-4" data-bordes={resultado ?? (aviso ? 'aviso' : 'jugando')} data-ronda={r}>
+      <Rondas total={rondas.length} actual={r} hecha={Boolean(resultado)} />
+      <Instruccion texto={ronda.idea} />
+      <BotonBucle sonando={sonando} onClick={alternar} />
+      <Caja>
+        <OndaSample
+          key={turno.disco}
+          id={turno.disco}
+          region={region}
+          color={colorDe(resultado, acentoLeccion(leccionId))}
+          manijas={[{ id: turno.que, t, nombre: final ? 'Final' : 'Inicio', min: final ? 1.5 : 0, max: final ? dura : 3 }]}
+          onManija={
+            resultado
+              ? undefined
+              : (_, x) => {
+                  setT(x)
+                  limpiar()
+                  empezar()
+                }
+          }
+          donde={() => (segundo.current >= 0 ? region[0] + segundo.current : null)}
         />
       </Caja>
     </div>

@@ -1,5 +1,6 @@
 // Prueba rápida «¿Ya lo sabes?»: Producción 4 «Mezcla y máster» (módulo 15). 3 preguntas por lección (ver FORMATO.md).
 import { MEZCLA, conDano, oye } from '../../theory/master.js'
+import { elArchivo } from '../../theory/archivo.js'
 import { DIRECTO, EN_GRUPOS, loopMapa, mapa } from '../../theory/buses.js'
 import { BIEN, KIT, kit, loopKit } from '../../theory/kit.js'
 import { REF, conProblema, suena } from '../../theory/referencias.js'
@@ -168,6 +169,28 @@ export default {
       opciones: ['Bajo la caja en la mezcla', 'Le subo al empuje', 'Pongo otro limitador', 'Subo el techo a 0 dB'],
       correcta: 0,
       explicacion: 'Un solo sonido se come el espacio de todos. Eso se arregla **antes** del máster.',
+    },
+  ],
+  '15.8': [
+    {
+      pregunta: 'Tu máster y luego **el archivo que salió**. **¿Qué le pasó?**',
+      sonidos: [elArchivo('cortado', 2, 'Máster y archivo')],
+      opciones: ['Le cortaron el final', 'Lo comprimieron de más', 'Le falta un canal', 'Nada: salió bien'],
+      correcta: 0,
+      mezcla: { archivo: { que: 'cortado', dif: 2 } },
+      explicacion: 'El último golpe se calla de tajo. En FL Studio, deja la cola con **Tail**.',
+    },
+    {
+      pregunta: 'Solo tienes tu canción en un **MP3 de 128**. La conviertes a **WAV** y la subes. **¿Qué ganaste?**',
+      opciones: ['Nada: solo pesa más', 'Recuperó los agudos', 'Ahora es de 24 bits de verdad', 'La plataforma ya no la comprime'],
+      correcta: 0,
+      explicacion: 'Lo que el MP3 tiró **no regresa**. Hay que volver a exportarla desde el proyecto.',
+    },
+    {
+      pregunta: 'Grabas una canción que escribió **alguien más**. **¿De quién es cada cosa?**',
+      opciones: ['La grabación es tuya; la canción, no', 'Las dos son tuyas', 'Ninguna es tuya', 'La canción es tuya; la grabación, no'],
+      correcta: 0,
+      explicacion: 'La **canción** (letra y melodía) y la **grabación** son dos cosas, cada una con su dueño.',
     },
   ],
 }

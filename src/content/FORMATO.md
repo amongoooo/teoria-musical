@@ -1087,3 +1087,18 @@ También: `suena(x, etiqueta)` es un sonido para `elegir`, `siente` o `texto`; c
 ```
 
 También: `oye(x, etiqueta)` es un sonido; con una lista (`oye([MEZCLA, conDano('golpe')])`), un compás de cada uno. `mezcla: { master: [x, x] }` dibuja en la respuesta sus dos ondas con sus LUFS.
+
+## Exportar y publicar (P4.8)
+
+`theory/archivo.js`. Un archivo es `{ kbps, copias, desde }`: `{}` = el WAV; `copias: 5` = una copia de una copia de…; `desde: 64` = hecho desde otro de 64 kbps; `tiro: true` = solo lo que se tiró.
+
+```js
+{ tipo: 'copia', objetivo: { rondas: [{ que: 'baja' | 'sube' | 'otra', idea, desde: kbps, bien, explicacion }] } }   // S58: `baja` PUNTÚA (de 160 a 192 kbps); las otras, no
+{ tipo: 'sample', objetivo: { tipo: 'bordes', rondas: [{ idea, disco: 'cierre' | 'tarde', que: 'final' | 'inicio', desde, sol, avisos: { corto, largo } | { tarde, mocho }, bien, explicacion }] } } // S38: PUNTÚA
+{ tipo: 'ficha', objetivo: { tipo: 'frenar', rondas: [{ es: 'archivo' | 'hizo' | 'samples' | 'sale', ficha: { campo: texto }, queda, suena: { kbps }, pista, explicacion }] } } // S59: PUNTÚA
+{ tipo: 'ficha', objetivo: { tipo: 'libre', instruccion, tituloBien, mensaje } }   // se guarda en el dispositivo
+{ tipo: 'cadena', objetivo: { tipo: 'lanzar', rondas: [{ idea, desde: ['subir', 'exportar', …], bien, explicacion }] } }   // S50 con los pasos para publicar (theory/lanzar.js): PUNTÚA
+{ tipo: 'texto', escalones: true }   // L32: pocos bits, con dither y sin él
+```
+
+También: `archivo(x, etiqueta)` y `elArchivo('chico' | 'lado' | 'falta' | 'cortado' | 'bien', dif)` (el máster y luego su archivo) son sonidos; `mezcla: { archivo: { que, dif } }` dibuja en la respuesta lo que perdió; `dibujos: [{ portada: 'clara' | 'apretada' | 'palida' | 'pixeles' | 'acostada' }]`, portadas en chiquito.
