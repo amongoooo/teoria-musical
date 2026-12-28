@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-28-caja-partes',
+    fecha: '28 dic 2026',
+    titulo: 'Tu ritmo ya es una canción',
+    cosas: [
+      {
+        texto: 'La Caja de ritmos tiene **partes**: verso, coro, puente y final, cada una con sus pasos. Ponlas en orden, óyelas seguidas y exporta la canción completa. Se abre con la P5.1.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-28-forma',
     fecha: '28 dic 2026',
     titulo: 'De un loop a una canción',

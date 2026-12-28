@@ -1432,3 +1432,15 @@ Propuesta aprobada: https://claude.ai/artifact/4soQ8FKdcUq5dB8msMxhL9 (con lo re
 - **Práctica «Forma»** en Oído (`theory/oidoForma.js`, `requiere: '10.1'`): ¿volvió o es nueva?, ¿qué parte entró?, ¿cuánto duró? y ¿cuál es su mapa? La rueda es «Contraste»: cuánto se parecen las partes.
 - **Código de tu camino**: la versión iba en 31 de 32. Ahora **31 quiere decir «31 más los cinco bits que siguen»**: hay lugar para 32 versiones más y los códigos de antes abren igual.
 - **Pruebas**: `docs/pruebas/forma.mjs` (cuentas y 375 px claro y oscuro, en 9 partes) y `codigoCamino.test.mjs`. No se comprobó de oído.
+
+## «Partes» en la Caja de ritmos (2026-12-28)
+
+Segunda y última entrega de la P5.1 (propuesta: https://claude.ai/artifact/4soQ8FKdcUq5dB8msMxhL9). La Caja deja de ser un solo compás.
+
+- **Arriba de los pasos**, Verso · Coro · Puente · Final (se abre con la P5.1). El ritmo que ya estaba guardado es el **Verso**. Una con «+» empieza como copia de la que se ve; «Borrar» tiene «Deshacer».
+- **Debajo, tu canción** (la escalera de S61, con los segundos a tu tempo): empieza con el mapa que hiciste en la lección (su intro la toca el verso) o con uno de base; en cuanto la cambias, ya es la tuya y una parte nueva entra al final.
+- **Dos play**: el del rack repite la parte que se ve; el del mapa toca la canción desde la parte elegida y los pasos la van siguiendo. Se acaba sola. Cambiar el tempo la retoma donde iba; tocar el nombre de una parte se queda repitiendo esa.
+- **El swing, la mezcla, los golpes, la voz y el máster son de toda la canción.** Tu voz repite sus cuatro compases en todas las partes.
+- **«Exportar» suma «Canción»** (`cancion-90bpm-64-compases.wav`), siempre con su cola. Se graba mientras suena: una de tres minutos tarda tres minutos. La pantalla no se apaga donde el navegador lo permite y, si sales de la app, se detiene y lo dice (también con 4 y 8 compases). Cada pedazo se suelta al llegar, para que quepa en la memoria de un teléfono.
+- **Por dentro**: `theory/cancionCaja.js`; `patron` sigue siendo el de la parte que se ve y las demás van en `partes` de `teoria-musical:caja:v1`, así lo guardado antes abre igual. `patronEn` en el ChannelRack.
+- **Pruebas**: `docs/pruebas/partes-caja.mjs` (abre el WAV y revisa qué parte suena en cada compás). No se probó en un teléfono de verdad ni una grabación de varios minutos.

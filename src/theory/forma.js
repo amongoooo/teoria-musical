@@ -1,6 +1,6 @@
 // LA FORMA DE UNA CANCIÓN (P5.1): un mapa es una lista de [parte, bloques], cada bloque de cuatro compases. Las cuentas de «El mapa» (S60) y
 // «Tu mapa» (S61). El sonido de cada parte, en theory/partes.js. Sin dependencias del navegador.
-import { COMPAS, PARTE, compasDe } from './partes.js'
+import { BPM, COMPAS, PARTE, compasDe } from './partes.js'
 
 /** De arriba a abajo en el mapa: el coro va arriba. */
 export const PARTES = ['C', 'R', 'P', 'V', 'I', 'F']
@@ -21,11 +21,11 @@ export const total = (mapa) => mapa.reduce((s, [, n]) => s + n, 0)
 /** Bloques antes de la parte i. */
 export const antesDe = (mapa, i) => total(mapa.slice(0, i))
 /** Los segundos que tarda en llegar el coro (null = no hay). */
-export function llegaCoro(mapa) {
+export function llegaCoro(mapa, bpm = BPM) {
   const i = mapa.findIndex(([p]) => p === 'C')
-  return i < 0 ? null : antesDe(mapa, i) * BLOQUE
+  return i < 0 ? null : (antesDe(mapa, i) * PARTE * 240) / bpm
 }
-export const dura = (mapa) => total(mapa) * BLOQUE
+export const dura = (mapa, bpm = BPM) => (total(mapa) * PARTE * 240) / bpm
 /** Qué suena en el bloque b: { i, id, k } (k = cuál de los bloques de esa parte), o null al final. */
 export function enBloque(mapa, b) {
   let k = b

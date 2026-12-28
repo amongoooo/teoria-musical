@@ -51,7 +51,7 @@ export async function grabarSalida() {
   const { nodo: tuya, tarda } = await salidaTuya()
   const sr = ctx.sampleRate
   const copia = ctx.createAudioWorkletNode('teoria-exporta', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' })
-  const partes = []
+  let partes = []
   let alLlegar = () => {}
   copia.port.onmessage = ({ data }) => {
     partes.push(data)
@@ -78,20 +78,22 @@ export async function grabarSalida() {
     cancelar,
     async sacar(desde, dura, alAvanzar) {
       const [de, n] = [Math.round(desde * sr) + tarda, Math.round(dura * sr)]
+      const lados = [new Float32Array(n), new Float32Array(n)]
+      // Cada pedazo se acomoda al llegar y se suelta: así una canción completa cabe en la memoria de un teléfono.
       await new Promise((listo) => {
         alLlegar = () => {
-          const va = partes.length ? partes.at(-1).t + 4096 - de : 0
+          let va = 0
+          for (const { t, d } of partes) {
+            const en = t - de
+            va = en + 4096
+            if (va > 0 && en < n) lados.forEach((l, i) => l.set(d[i].subarray(Math.max(0, -en), Math.min(4096, n - en)), Math.max(0, en)))
+          }
+          partes = []
           alAvanzar?.(Math.max(0, Math.min(1, va / n)))
           if (va >= n) listo()
         }
       })
       cancelar()
-      const lados = [new Float32Array(n), new Float32Array(n)]
-      for (const { t, d } of partes) {
-        const en = t - de
-        if (en + 4096 <= 0 || en >= n) continue
-        lados.forEach((l, i) => l.set(d[i].subarray(Math.max(0, -en), Math.min(4096, n - en)), Math.max(0, en)))
-      }
       return lados
     },
   }
