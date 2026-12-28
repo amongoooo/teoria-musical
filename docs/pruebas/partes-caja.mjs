@@ -2,8 +2,9 @@
 //  - datos: ver, agregar y borrar partes sin perder nada; el mapa que se arma solo y lo guardado que viene roto;
 //  - 1 = el ritmo guardado se vuelve Verso, partes nuevas, borrar y deshacer, se guarda · 2 = la canción suena, los pasos la siguen y se acaba; saltar y
 //    cambiar el tempo · 3 = exportar la canción completa: cada parte en su compás · 4 = cerrada sin la P5.1 y tu mapa de la lección ·
-//    5 = la fuerza y los huecos de la P5.2: dibujarla, guardarla, y lo que sale en el WAV.
-// Uso: npm run dev -- --port 5199   y   node docs/pruebas/partes-caja.mjs [carpeta-de-capturas]   (SOLO=datos  SOLO=claro1…oscuro5)
+//    5 = la fuerza y los huecos de la P5.2: dibujarla, guardarla, y lo que sale en el WAV · 6 = quién toca en cada parte (P5.3): callar sin borrar, la luz
+//    de la fila, guardarlo, y lo que sale en el WAV, con una voz de mentira.
+// Uso: npm run dev -- --port 5199   y   node docs/pruebas/partes-caja.mjs [carpeta-de-capturas]   (SOLO=datos  SOLO=claro1…oscuro6)
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -56,6 +57,13 @@ async function datos() {
   comprobar(r, 'mover y alargar no la pierden', JSON.stringify(F.MOVER.mas(f.mapa, 0).mapa[0]) === '["V",3,2,1]' && JSON.stringify(F.MOVER.quitar(f.mapa, 1).mapa) === '[["V",3,2,1]]', JSON.stringify(F.MOVER.quitar(f.mapa, 1).mapa))
   const niveles = [1, 2, 3, 4].map((a) => C.FUERZAS[a])
   comprobar(r, 'cada altura sube en fuerza y en brillo', niveles.every((x, i) => !i || (x.db > niveles[i - 1].db && x.agudos > niveles[i - 1].agudos)))
+  // Quién toca (P5.3).
+  const q = { patron: pat({ kick: [0], hat: [2] }), bpm: 90, partes: { cual: 'V', otras: { C: pat({ kick: [0], hat: [2] }) }, mapa: [['V', 1], ['C', 1]], mano: true } }
+  const c = { ...q, partes: C.callar(C.callar(q.partes, 'V', 'hat'), 'V', 'voz') }
+  comprobar(r, 'callar: no suena ahí, y sus pasos siguen', !C.sonado(c).hat.length && C.sonado(c).kick.length === 1 && C.patronDe(c, 'V') === q.patron && C.suenaEn(c, 0).patron.hat.length === 0 && C.suenaEn(c, 4).patron.hat.length === 1 && C.callados(c.partes).join() === 'hat,voz')
+  comprobar(r, 'callar dos veces: vuelve, sin dejar rastro', !C.callar(C.callar(q.partes, 'V', 'hat'), 'V', 'hat').callan)
+  comprobar(r, 'callar: una parte nueva lo copia, borrarla lo quita y ver no lo mueve', C.callados(C.nueva(c, 'P').partes, 'P').join() === 'hat,voz' && !C.borrar(c).partes.callan && C.callados(C.ver(c, 'C').partes, 'V').length === 2)
+  comprobar(r, 'callar: se guarda, y roto no truena', JSON.stringify(C.limpiarPartes(JSON.parse(JSON.stringify(c.partes)))) === JSON.stringify(c.partes) && C.limpiarPartes({ ...q.partes, callan: { V: ['zzz'], C: 'x', F: ['hat'] } }).callan === undefined)
   comprobar(r, 'nombre del archivo', W.nombreWav({ bpm: 90, compases: 64, cancion: true }) === 'cancion-90bpm-64-compases.wav')
 }
 
@@ -289,11 +297,74 @@ async function pantallas(tema, parte) {
       return b.getChannelData(0).every((v, i) => Math.abs(v - y[i]) < 1e-5)
     }))
   }
+  if (parte === 6) {
+    const P53 = ['12.1', '15.1', '15.8', '10.1', '10.3']
+    const casilla = (x) => page.locator(`[data-quien-toca] [data-casilla="${x}"]`)
+    const callan = () => page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('teoria-musical:caja:v1')).partes.callan))
+    const caja = { patron: { kick: [0, 8], hat: [4, 12] }, bpm: 180, swing: 0, partes: { cual: 'V', otras: { C: { kick: [0, 8] } }, mapa: [['V', 1], ['C', 1]], mano: true } }
+    await abrir(caja)
+    comprobar(r, 'sin la P5.3 no sale', (await page.locator('[data-quien-toca]').count()) === 0)
+    await abrir(caja, P53)
+    comprobar(r, 'solo los sonidos que usas; lo que no tiene pasos no se toca', (await page.locator('[data-quien-toca] [data-fila]').count()) === 2 && (await casilla('1hat').isDisabled()))
+    await casilla('0hat').click()
+    comprobar(r, 'callar apaga su luz y no borra sus pasos', (await page.locator('[data-rack] [data-fila="hat"]').getAttribute('data-muda')) === 'true' && (await encendidos('hat')) === 2 && (await casilla('0hat').getAttribute('aria-pressed')) === 'false')
+    await page.locator('[data-luz="hat"]').click()
+    comprobar(r, 'prender su luz también lo regresa', (await casilla('0hat').getAttribute('aria-pressed')) === 'true' && (await callan()) === undefined, await callan())
+    await page.locator('[data-luz="hat"]').click()
+    await casilla('0hat').click()
+    await casilla('0hat').click()
+    comprobar(r, 'con su luz apagada, prenderlo aquí se oye', (await page.locator('[data-rack] [data-fila="hat"]').getAttribute('data-muda')) === null)
+    await page.locator('[data-quien-toca] [data-parte="1"]').click()
+    await espera(400)
+    comprobar(r, 'tocar el nombre de una parte la repite', (await rack()) === 'sonando' && (await viendo()) === 'C')
+    await page.locator('[data-quien-toca]').scrollIntoViewIfNeeded()
+    // Una voz de mentira: un tono parejo. En el coro se callan ella y el bombo.
+    await page.evaluate(async (base) => {
+      const { VOZ_CAJA, guardarAudio } = await import(base + 'src/progress/audios.js')
+      const { MARGEN_VOZ, vozNueva } = await import(base + 'src/theory/vozCaja.js')
+      const { SR } = await import(base + 'src/theory/cortes.js')
+      const d = Float32Array.from({ length: Math.round((16 * 60 / 180 + 2 * MARGEN_VOZ) * SR) }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 700 * i) / SR))
+      await guardarAudio(VOZ_CAJA, d)
+      const c = JSON.parse(localStorage.getItem('teoria-musical:caja:v1'))
+      c.partes.cual === 'C' && ([c.patron, c.partes.otras] = [c.partes.otras.V, { C: { kick: [0, 8] } }])
+      c.partes.cual = 'V'
+      localStorage.setItem('teoria-musical:caja:v1', JSON.stringify({ ...c, voz: { ...vozNueva(180), suena: true } }))
+    }, new URL(BASE).pathname)
+    await page.reload()
+    await espera(1500)
+    await casilla('1voz').click()
+    await casilla('1kick').click()
+    await foto('partes-quien-toca')
+    comprobar(r, 'se guarda', (await callan()) === '{"C":["voz","kick"]}', await callan())
+    comprobar(r, 'sin scroll de lado', (await page.evaluate(() => document.documentElement.scrollWidth)) <= 376)
+    await casilla('1kick').click()
+    await page.locator('[data-abrir-exportar]').click()
+    await espera(400)
+    await page.locator('[data-ab="cancion"]').click()
+    await page.locator('[data-grabar-exporta]').click()
+    await page.waitForSelector('[data-exportar="listo"]', { timeout: 40000 })
+    const { sr, muestra } = await leerWav()
+    const uno = (240 / 180) * sr
+    /** Lo que hay de un tono en un compás (sin sus primeros golpes). */
+    const voz = Array.from({ length: 8 }, (_, c) => {
+      let [a, b] = [0, 0]
+      const [i0, i1] = [Math.round((c + 0.3) * uno), Math.round((c + 0.48) * uno)]
+      for (let i = i0; i < i1; i++) [a, b] = [a + muestra(i) * Math.cos((2 * Math.PI * 700 * i) / sr), b + muestra(i) * Math.sin((2 * Math.PI * 700 * i) / sr)]
+      return (2 * Math.hypot(a, b)) / (i1 - i0)
+    })
+    comprobar(r, 'en el archivo, la voz solo en el verso', voz.slice(0, 4).every((x) => x > 0.01) && voz.slice(4).every((x) => x < 0.001), voz.map((x) => x.toFixed(4)).join())
+    const golpe = [0, 4].map((c) => {
+      let e = 0
+      for (let i = Math.round(c * uno); i < (c + 0.1) * uno; i++) e += muestra(i) ** 2
+      return e
+    })
+    comprobar(r, 'y el bombo sigue en los dos', golpe[1] > golpe[0] / 20, golpe.join())
+  }
   comprobar(r, 'sin errores de página', errores.length === 0, errores.join(' | '))
   await browser.close()
 }
 
-const partes = { datos, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5, 6].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map((p) => partes[p]().catch((e) => comprobar((resultados[p] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))

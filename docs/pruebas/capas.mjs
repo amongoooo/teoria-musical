@@ -35,7 +35,7 @@ async function datos() {
   comprobar(r, 'prueba rápida: 3 preguntas', PREGUNTAS['10.3']?.length === 3)
   const { codigoPaso, etiquetaPaso, puedeFallar } = await import('../../src/content/actividad.js')
   const codigos = pasos.map((p, i) => codigoPaso(p, i)).join(' ')
-  comprobar(r, 'códigos de los pasos', codigos === 'L5 S64 L2 O8 S65 O2 T1 S64 S64 L2 O6 L5 S64 L2 X1', codigos)
+  comprobar(r, 'códigos de los pasos', codigos === 'L5 S64 L2 O8 S65 O2 T1 S64 S64 L2 O6 L5 S64 L1 X1', codigos)
   comprobar(r, 'todos los que practican llevan etiqueta', pasos.every((p, i) => /^L/.test(codigoPaso(p, i)) || etiquetaPaso(p, i)))
   const puntuan = pasos.flatMap((p, i) => (puedeFallar(p) ? [i] : [])).join()
   comprobar(r, 'puntúan los que deben', puntuan === '3,4,5,7,8,10', puntuan)

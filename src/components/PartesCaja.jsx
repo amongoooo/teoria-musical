@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { FILAS_MAPA, HUECOS, LLENA, SUYAS, conFuerza, cualDe, hechas } from '../theory/cancionCaja.js'
+import { FILAS_MAPA, HUECOS, LLENA, SUYAS, callados, conFuerza, cualDe, hechas, patronDe } from '../theory/cancionCaja.js'
 import { NOMBRE, antesDe } from '../theory/forma.js'
 import Pulsable from '../ui/Pulsable.jsx'
+import LasCapas from './LasCapas.jsx'
 import EscaleraMapa, { ControlesMapa } from './EscaleraMapa.jsx'
 import { Segmentado } from './exercises/PuntoFiltro.jsx'
 
@@ -136,6 +137,32 @@ export function MapaCaja({ partes, bpm, linea, sonando, onTocar, onParar, onVer,
         }}
       />
       {fuerza && <Segmentado nombre="Se calla al final" opciones={OPCIONES_HUECO} columnas={3} elegido={mapa[cual][3] ?? 0} onElegir={(hueco) => onMapa(conFuerza(mapa, cual, { hueco }))} />}
+    </section>
+  )
+}
+
+/**
+ * QUIÉN TOCA (P5.3), bajo el mapa: tus sonidos y tu voz en cada parte. Callar a uno no borra sus pasos.
+ *  - datos: { patron, partes } de la Caja · filas: [{ id, nombre }] · va: la parte que suena, o null · onCambio(p, id) · onParte(p)
+ */
+export function QuienToca({ datos, filas, va, onCambio, onParte }) {
+  const { partes } = datos
+  const hay = hechas(partes)
+  const tiene = (p, id) => id === 'voz' || patronDe(datos, p)[id]?.length > 0
+  const suyas = filas.filter(({ id }) => hay.some((p) => tiene(p, id)))
+  if (!suyas.length) return null
+  return (
+    <section className="flex flex-col gap-2" aria-label="Quién toca" data-quien-toca>
+      <h2 className="font-titulo text-xl font-bold text-zinc-900">Quién toca</h2>
+      <LasCapas
+        partes={hay}
+        filas={suyas}
+        quien={hay.map((p) => suyas.map((f) => f.id).filter((id) => tiene(p, id) && !callados(partes, p).includes(id)))}
+        nada={(c, id) => !tiene(hay[c], id)}
+        va={va === null ? null : hay.indexOf(va)}
+        onParte={(c) => onParte(hay[c])}
+        onCasilla={(c, id) => onCambio(hay[c], id)}
+      />
     </section>
   )
 }

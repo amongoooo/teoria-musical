@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-28-caja-quien',
+    fecha: '28 dic 2026',
+    titulo: 'Quién toca en cada parte',
+    cosas: [
+      {
+        texto: 'En la **Caja de ritmos**, calla un sonido o tu voz solo en el verso o solo en el coro. **Sus pasos no se borran.** Se abre con la P5.3.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-28-capas',
     fecha: '28 dic 2026',
     titulo: 'De un loop a una canción',

@@ -15,9 +15,10 @@ const corto = (p, n) => (n > 5 && p !== 'C' ? { I: 'Intro', V: 'Verso', P: 'Pte.
  *  - partes: ['I', 'V', …] · quien: ['ah', 'mbd', …] · filas: [{ id, nombre }] · nombres: los de las partes, si no son los de siempre
  *  - onCasilla(c, id) (sin él, no se mueve) · onParte(c): oír desde ahí · onFila(id): oír solo ese sonido · dadas: columnas con candado
  *  - marcas: partes en oro · estado: 'bien' | 'rojo' · mias: lo que había puesto (en rojo, para ver qué faltó y qué sobró)
+ *  - nada(c, id): ahí no hay nada que prender (la Caja: esa parte no tiene pasos de ese sonido)
  *  - oidas: filas con ✓ · va: la parte que suena · linea: ref de la línea azul
  */
-export default function LasCapas({ partes, quien, filas = SEIS, nombres, onCasilla, onParte, onFila, dadas = [], marcas = [], estado = null, mias, oidas = [], va = null, linea }) {
+export default function LasCapas({ partes, quien, filas = SEIS, nombres, onCasilla, onParte, onFila, dadas = [], marcas = [], estado = null, mias, oidas = [], va = null, linea, nada }) {
   const n = partes.length
   const caja = useRef(null)
   // En una canción larga, la parte que suena se queda a la vista.
@@ -29,6 +30,7 @@ export default function LasCapas({ partes, quien, filas = SEIS, nombres, onCasil
   }, [va, n])
   const casilla = (c, id) => {
     const si = quien[c].includes(id)
+    if (nada?.(c, id)) return ['border-dashed border-zinc-200', null]
     if (dadas.includes(c)) return [si ? 'border-zinc-400 bg-zinc-400' : 'border-dashed border-zinc-200', null]
     if (estado === 'bien') return [si ? 'border-bien-relleno bg-bien-relleno text-blanco' : 'border-zinc-200 bg-zinc-100', si && <Check className="size-4" />]
     if (estado === 'rojo') {
@@ -85,7 +87,7 @@ export default function LasCapas({ partes, quien, filas = SEIS, nombres, onCasil
                 <button
                   key={c}
                   type="button"
-                  disabled={!onCasilla || dadas.includes(c)}
+                  disabled={!onCasilla || dadas.includes(c) || nada?.(c, f.id)}
                   onClick={() => onCasilla(c, f.id)}
                   data-casilla={`${c}${f.id}`}
                   aria-pressed={quien[c].includes(f.id)}

@@ -17,7 +17,8 @@ import Perilla from './Perilla.jsx'
  *  - filas: ['kick', 'clap', 'hat', 'tom'] (theory/rack.js → FILAS_RACK)
  *  - patron: { kick: [0, 7, 10], … } (controlado) · onCambio(patron): sin él, solo se escucha
  *  - fijas: filas que no se pueden cambiar (las que ya vienen dadas en un ejercicio)
- *  - mudas / onMudas: filas silenciadas (controlado; sin onMudas, la luz no se toca)
+ *  - mudas / onMudas: filas silenciadas (controlado; sin onMudas, la luz no se toca); onMudas(lista, fila)
+ *  - calladas: filas que esta parte no toca (P5.3): se ven con la luz apagada, y quien usa el rack las quita de lo que suena (`patronEn`)
  *  - bpm, color (el acento del área)
  *  - guia: patrón con contorno punteado (lo que hay que poner) · marcas: { 'kick:7': 'sobra' | 'mal' }
  *      'sobra' = paso de más (oro, tachado: primer error) · 'mal' = el que faltaba (contorno rojo grueso sobre rojo
@@ -38,7 +39,7 @@ import Perilla from './Perilla.jsx'
  *  - bajo808 / saturado808: la línea de 808 de un género (P1.4: reggaetón, phonk) que suena con el bucle; no tiene fila
  *      (el 808 se escribe en el Piano roll, como en FL Studio).
  */
-export default function ChannelRack({ filas, patron, onCambio, fijas = [], mudas = [], onMudas, bpm = 90, color = 'var(--color-produccion)', guia = null, marcas = null, alPaso, extra = null, api = null, swing = null, onSwing, pinceles = false, bajo808 = null, saturado808 = false, enLugar = null, formas = null, capa = null, patronEn = null, alParar }) {
+export default function ChannelRack({ filas, patron, onCambio, fijas = [], mudas = [], onMudas, calladas = [], bpm = 90, color = 'var(--color-produccion)', guia = null, marcas = null, alPaso, extra = null, api = null, swing = null, onSwing, pinceles = false, bajo808 = null, saturado808 = false, enLugar = null, formas = null, capa = null, patronEn = null, alParar }) {
   const [sonando, setSonando] = useState(false)
   const [pincel, setPincel] = useState(1)
   const pincelActivo = pinceles ? pincel : 1
@@ -158,8 +159,8 @@ export default function ChannelRack({ filas, patron, onCambio, fijas = [], mudas
   }
 
   const silenciar = (fila) => {
-    const muda = mudas.includes(fila)
-    onMudas(muda ? mudas.filter((f) => f !== fila) : [...mudas, fila])
+    const muda = mudas.includes(fila) || calladas.includes(fila)
+    onMudas(muda ? mudas.filter((f) => f !== fila) : [...mudas, fila], fila)
     if (muda && !sonando) golpeAhora(fila, velocidad(fila, 0))
   }
 
@@ -201,7 +202,7 @@ export default function ChannelRack({ filas, patron, onCambio, fijas = [], mudas
         </div>
 
         {filas.map((f) => {
-          const muda = mudas.includes(f)
+          const muda = mudas.includes(f) || calladas.includes(f)
           const info = FILAS_RACK[f]
           return (
             <div key={f} className="flex items-center gap-2" data-fila={f} data-muda={muda || undefined}>

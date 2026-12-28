@@ -1482,3 +1482,14 @@ Primera de dos entregas (propuesta aprobada con todo lo recomendado: https://cla
 - **`clasificar`** acepta `cajas` distintas en cada ronda.
 - **Fuentes**: los cinco trabajos, de «Texture in Pop Music» de Open Music Theory (viva.pressbooks.pub); los pasos de FL, de su manual.
 - **Pruebas**: `docs/pruebas/capas.mjs` (cuentas, audio en vivo, y 375 px claro y oscuro en 8 partes). No se comprobó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+## «Quién toca» en la Caja de ritmos (2026-12-28)
+
+Segunda y última entrega de la P5.3 (propuesta: https://claude.ai/artifact/9AVCXfP75TfhnqgKr1yWrF).
+
+- **Bajo tu mapa**, la cuadrícula de la lección con tus sonidos y tu voz en las filas y tus partes en las columnas (`QuienToca` de `components/PartesCaja.jsx`, sobre `LasCapas`). Sale con dos partes o más y la P5.3 hecha.
+- **Callar no borra**: los pasos siguen en el rack, pálidos. Donde una parte no tiene pasos de un sonido, la casilla va punteada y no se toca.
+- **La luz de cada fila dice lo mismo**: se apaga si esa parte lo calla, y prenderla lo regresa. Apagarla con el dedo sigue siendo para toda la canción y no se guarda, como antes.
+- **Es de la parte, no del bloque**: todos los versos callan a los mismos. Vale al repetir una parte, en la canción y en «Exportar».
+- **Por dentro**: `partes.callan = { V: ['hat', 'voz'] }`; `callar`, `callados` y `sonado` en `theory/cancionCaja.js`. Lo guardado antes suena igual.
+- **Pruebas**: `docs/pruebas/partes-caja.mjs`, parte 6 (abre el WAV: la voz solo suena en el verso). No se probó de oído ni en un teléfono de verdad.
