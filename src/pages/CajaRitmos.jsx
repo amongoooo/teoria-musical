@@ -10,6 +10,8 @@ import ExportarCaja, { BotonExportar } from '../components/ExportarCaja.jsx'
 import Escenario, { GLIFOS } from '../components/Escenario.jsx'
 import Golpes from '../components/Golpes.jsx'
 import Lugares from '../components/Lugares.jsx'
+import { FilaPartes, MapaCaja } from '../components/PartesCaja.jsx'
+import { ponerLinea } from '../components/Silueta.jsx'
 import MasterCaja, { useMasterCaja } from '../components/MasterCaja.jsx'
 import Perilla from '../components/Perilla.jsx'
 import ReferenciaCaja, { useReferencia } from '../components/ReferenciaCaja.jsx'
@@ -18,10 +20,13 @@ import { Segmentado } from '../components/exercises/PuntoFiltro.jsx'
 import { POR_ID, SAMPLE, colorDe, partesCancion } from '../content/historia.js'
 import { VOZ_CAJA, borrarAudio, guardarAudio } from '../progress/audios.js'
 import { guardarCaja, leerCaja } from '../progress/caja.js'
+import { leerMapa } from '../progress/forma.js'
 import { pedirSample } from '../progress/historia.js'
 import { usarGeneros, dominado } from '../progress/generos.js'
 import { useOpciones } from '../progress/opciones.js'
 import { useProgreso } from '../progress/progreso.js'
+import { VACIO, borrar, compases, hechas, nueva, patronDe, suenaEn, ver as verParte } from '../theory/cancionCaja.js'
+import { NOMBRE } from '../theory/forma.js'
 import { TRONCOS, estadoGenero, generoAbierto, nivelesDe } from '../theory/generos.js'
 import { BUS_CAJA } from '../theory/buses.js'
 import { COLAS_CAJA, GOLPES_CAJA, SEMIS_MAX, limpiarGolpes, textoGolpe } from '../theory/kit.js'
@@ -73,7 +78,7 @@ const Rombo = ({ id, className = 'size-2.5' }) => (
 
 /**
  * CAJA DE RITMOS (#/caja; herramienta del área Producción, se abre con la P1.1): el Channel rack libre. El patrón, el
- * tempo, la mezcla (P4.1: volumen y lado de cada sonido; P4.5: su ancho) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) tu voz (P4.4), tu referencia (P4.6) y tu máster (P4.7) se guardan en el dispositivo (progress/caja.js), y «Exportar» (P4.8) lo saca en un WAV. Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
+ * tempo, la mezcla (P4.1: volumen y lado de cada sonido; P4.5: su ancho) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) tu voz (P4.4), tu referencia (P4.6), tu máster (P4.7) y las partes de tu canción (P5.1) se guardan en el dispositivo (progress/caja.js), y «Exportar» (P4.8) lo saca en un WAV. Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
  * la ficha de un sample) empieza con ese break recreado, sonando, y la flechita ‹ vuelve a su ficha en la Historia.
  */
 export default function CajaRitmos({ breakId = null }) {
@@ -81,8 +86,8 @@ export default function CajaRitmos({ breakId = null }) {
   const [datos, setDatos] = useState(() => {
     if (!desdeBreak) return leerCaja()
     // El break suena solo; tu voz se queda, callada.
-    const { voz, referencia } = leerCaja()
-    return { ...datosBreak(BREAKS[desdeBreak]), voz: voz && { ...voz, suena: false }, referencia }
+    const { voz, referencia, partes } = leerCaja()
+    return { ...datosBreak(BREAKS[desdeBreak]), voz: voz && { ...voz, suena: false }, referencia, partes }
   })
   // El break que suena (la tarjeta de arriba); se va al elegir otro inicio.
   const [brk, setBrk] = useState(desdeBreak)
@@ -202,9 +207,60 @@ export default function CajaRitmos({ breakId = null }) {
       fallo(e)
     }
   }
+  // Tu canción por partes (P5.1): `cancion` dice desde qué compás suena; sin ella, se repite la parte que se ve.
+  const conPartes = Boolean(progreso?.lecciones?.['10.1']?.completada || datos.partes || admin)
+  const { partes } = datos
+  const cancion = useRef(null) // { desde }
+  const [enCancion, setEnCancion] = useState(false)
+  const linea = useRef(null)
+  const retoma = useRef(null) // el bloque en el que iba, al cambiar el tempo
+  const [borrada, setBorrada] = useState(null) // { antes, queda }: lo último que borraste
+  const compasEn = (n) => cancion.current.desde + Math.floor((n - salto.current) / 16)
+  const patronEn = (n) => (cancion.current ? (suenaEn(datos, compasEn(n))?.patron ?? VACIO) : null)
+  const tocarCancion = (bloque = 0) => {
+    startAudio()
+    api.current?.parar() // al parar se suelta la canción: primero esto
+    salto.current = 0
+    cancion.current = { desde: bloque * 4 }
+    setEnCancion(true)
+    referencia.setQuien('tuya')
+    return api.current?.reiniciar()
+  }
+  useEffect(() => {
+    if (retoma.current === null) return
+    tocarCancion(retoma.current)
+    retoma.current = null
+  }, [datos.bpm]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!enCancion) return
+    let r
+    const tic = () => {
+      const p = paso.current
+      if (p && cancion.current) ponerLinea(linea, Math.min(1, (cancion.current.desde + (p.n + ((performance.now() - p.t) / 60000) * datos.bpm * 4 - salto.current) / 16) / compases(partes)))
+      r = requestAnimationFrame(tic)
+    }
+    tic()
+    return () => {
+      cancelAnimationFrame(r)
+      ponerLinea(linea, null)
+    }
+  }, [enCancion, datos.bpm, partes])
+  /** Tocar el nombre de una parte: si sonaba la canción, se queda repitiendo esa. */
+  const irAParte = (cambio) => {
+    const sonaba = cancion.current
+    if (sonaba) api.current?.parar()
+    setDatos(cambio)
+    if (sonaba) requestAnimationFrame(() => api.current?.empezar())
+  }
   const alPaso = (s, _, n) => {
     paso.current = { s, n, t: performance.now() }
     referencia.alPaso()
+    if (cancion.current) {
+      const x = suenaEn(datos, compasEn(n))
+      if (!x) {
+        if (!sale.current) api.current?.parar()
+      } else if (x.id !== partes.cual) setDatos((y) => verParte(y, x.id)) // los pasos siguen a la canción
+    }
     if (!cinta.current) return
     if (n < CUENTA) setTiempo(Math.floor(n / 4))
     else if (n < CUENTA + PASOS_VOZ) setGraba('graba')
@@ -279,9 +335,17 @@ export default function CajaRitmos({ breakId = null }) {
     master.setComo(null)
     setExporta(true)
   }
+  const sinGolpes = hechas(partes).every((p) => !Object.keys(golpesCaja(patronDe(datos, p), mudas)).length) && !voz?.suena
   const vistas = [['pasos', 'Pasos', 'pasos'], ...(conMezcla ? [['mezcla', 'Mezcla', 'mezcla']] : []), ...(conGolpes ? [['golpes', 'Golpes', 'golpes']] : []), ...(conVoz ? [['voz', 'Voz', 'voz']] : []), ...(conMaster ? [['master', 'Máster', 'master']] : [])]
 
-  const tempo = (d) => setDatos((x) => ({ ...x, bpm: Math.min(BPM_MAX, Math.max(BPM_MIN, x.bpm + d)) }))
+  const tempo = (d) => {
+    if (cancion.current) {
+      const c = paso.current ? compasEn(paso.current.n) : cancion.current.desde
+      retoma.current = Math.floor(Math.min(c, compases(partes) - 1) / 4)
+      api.current?.parar()
+    }
+    setDatos((x) => ({ ...x, bpm: Math.min(BPM_MAX, Math.max(BPM_MIN, x.bpm + d)) }))
+  }
 
   return (
     <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-5 pt-4 pb-14 sm:pt-8" data-caja-ritmos>
@@ -306,6 +370,7 @@ export default function CajaRitmos({ breakId = null }) {
 
       <motion.div variants={itemLista} className="flex flex-col gap-3">
         {vistas.length > 1 && <Segmentado nombre="Qué se ve" opciones={vistas} columnas={vistas.length} elegido={vista} onElegir={ver} />}
+        {conPartes && vista === 'pasos' && <FilaPartes partes={partes} onVer={(p) => irAParte((x) => verParte(x, p))} onNueva={(p) => irAParte((x) => nueva(x, p, leerMapa()))} />}
         <ChannelRack
           api={api}
           filas={FILAS_CAJA}
@@ -321,9 +386,12 @@ export default function CajaRitmos({ breakId = null }) {
           formas={datos.golpes}
           alPaso={alPaso}
           capa={capa}
+          patronEn={patronEn}
           alParar={() => {
             cancelar()
             paso.current = null
+            cancion.current = null
+            setEnCancion(false)
             callo.current = performance.now()
             referencia.alParar()
           }}
@@ -493,18 +561,49 @@ export default function CajaRitmos({ breakId = null }) {
             </div>
           }
         />
+        {conPartes && vista === 'pasos' && hechas(partes).length > 1 && (
+          <MapaCaja
+            partes={partes}
+            bpm={datos.bpm}
+            linea={linea}
+            sonando={enCancion}
+            onTocar={tocarCancion}
+            onParar={() => api.current?.parar()}
+            onVer={(p) => setDatos((x) => verParte(x, p))}
+            onMapa={(mapa) => setDatos((x) => ({ ...x, partes: { ...x.partes, mapa, mano: true } }))}
+          />
+        )}
+        {conPartes && vista === 'pasos' && (hechas(partes).length > 1 || borrada?.queda === partes) && (
+          <Pulsable
+            onClick={() => {
+              if (borrada?.queda === partes) {
+                setDatos((x) => ({ ...x, ...borrada.antes }))
+                return setBorrada(null)
+              }
+              if (cancion.current) api.current?.parar()
+              const queda = borrar(datos, leerMapa())
+              setBorrada({ antes: { patron: datos.patron, partes }, queda: queda.partes })
+              setDatos(queda)
+            }}
+            data-borrar-parte={borrada?.queda === partes ? 'deshacer' : 'borrar'}
+            className="min-h-11 self-center rounded-full bg-zinc-100 px-4 text-base font-semibold text-zinc-700"
+          >
+            {borrada?.queda === partes ? 'Deshacer' : `Borrar ${NOMBRE[partes.cual].toLowerCase()}`}
+          </Pulsable>
+        )}
         {conExportar && (
           <>
             {/* Si tu voz va a salir, primero tiene que estar lista. */}
-            <BotonExportar onClick={abrirExportar} disabled={Boolean(graba) || !Object.keys(golpes).length || Boolean(voz?.suena && hecha?.bpm !== datos.bpm)} />
+            <BotonExportar onClick={abrirExportar} disabled={Boolean(graba) || sinGolpes || Boolean(voz?.suena && hecha?.bpm !== datos.bpm)} />
             <ExportarCaja
               abierta={exporta}
               onCerrar={() => setExporta(false)}
               bpm={datos.bpm}
+              cancion={hechas(partes).length > 1 ? compases(partes) : null}
               callo={() => callo.current}
               tocar={(plan) => {
                 sale.current = plan
-                return api.current.reiniciar()
+                return plan.cancion ? tocarCancion() : api.current.reiniciar()
               }}
               parar={() => {
                 sale.current = null
@@ -524,6 +623,7 @@ export default function CajaRitmos({ breakId = null }) {
               key={i.id}
               onClick={() => {
                 setBrk(null)
+                if (cancion.current) api.current?.parar()
                 setDatos((x) => ({ ...x, patron: normalizar(i.patron, FILAS_CAJA), bpm: i.bpm ?? x.bpm, swing: i.swing ?? x.swing ?? 0, mezcla: null, bus: null, golpes: null, master: null }))
               }}
               data-inicio={i.id}
@@ -543,6 +643,7 @@ export default function CajaRitmos({ breakId = null }) {
               key={b.id}
               onClick={() => {
                 setBrk(b.id)
+                if (cancion.current) api.current?.parar()
                 setDatos((x) => ({ ...x, ...datosBreak(b) }))
               }}
               data-break={b.id}

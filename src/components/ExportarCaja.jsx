@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { isAudioRunning, startAudio } from '../audio/engine.js'
 import { grabarSalida } from '../audio/exportar.js'
+import { reloj } from '../theory/forma.js'
 import { barras, cuantoTarda, escribirWav, nombreWav, planExporta, terminar } from '../theory/wav.js'
 import { Exportar, Reproducir } from '../ui/Iconos.jsx'
 import Hoja from '../ui/Hoja.jsx'
@@ -18,19 +19,22 @@ const FINAL = [
   [false, 'Con su cola', 'cola'],
   [true, 'En bucle', 'bucle'],
 ]
-const FALLAS = { nada: 'No se oyó nada. Prende algún paso.', no: 'Este navegador no puede grabarlo.' }
+const FALLAS = { nada: 'No se oyó nada. Prende algún paso.', salio: 'Se cortó al salir de la app. Grábalo otra vez, con esto a la vista.', no: 'Este navegador no puede grabarlo.' }
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
 /** En el celular se manda a otra app; en la computadora se descarga. */
 const seComparte = (archivo) => Boolean(matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [archivo] }))
-const segundos = (s) => `${Math.round(s)} s`
+const segundos = (s) => (s < 60 ? `${Math.round(s)} s` : reloj(s))
+/** Que la pantalla no se apague a media grabación (donde se puede). */
+const despierta = () => navigator.wakeLock?.request('screen').catch(() => null)
 
 /**
  * EXPORTAR tu ritmo (P4.8): lo graba mientras suena y sale un WAV con su mezcla, sus golpes, tu voz y tu máster.
+ *  - cancion: los compases de tu canción por partes (P5.1), o null
  *  - bpm · callo: cuándo dejó de sonar (ms, performance.now) · color
  *  - tocar(plan) → { inicio }: suena desde el principio lo que pide theory/wav.js → planExporta · parar()
  */
-export default function ExportarCaja({ abierta, onCerrar, bpm, callo, tocar, parar, color }) {
-  const [compases, setCompases] = useState(4)
+export default function ExportarCaja({ abierta, onCerrar, bpm, cancion = null, callo, tocar, parar, color }) {
+  const [cuanto, setCuanto] = useState(4) // compases, o 'cancion'
   const [bucle, setBucle] = useState(false)
   const [va, setVa] = useState(null) // null | 'prepara' | 0–1
   const [falla, setFalla] = useState(null)
@@ -39,7 +43,8 @@ export default function ExportarCaja({ abierta, onCerrar, bpm, callo, tocar, par
   const cinta = useRef(null)
   const turno = useRef(0) // sube al cancelar: lo que venía en camino ya no cuenta
   const audio = useRef(null)
-  const pide = { bpm, compases, bucle }
+  const entera = cuanto === 'cancion' && Boolean(cancion)
+  const pide = { bpm, compases: entera ? cancion : cuanto === 'cancion' ? 4 : cuanto, bucle: bucle && !entera, cancion: entera }
 
   const tirar = () => {
     turno.current++
@@ -58,6 +63,22 @@ export default function ExportarCaja({ abierta, onCerrar, bpm, callo, tocar, par
     turno.current++
     cinta.current?.cancelar()
   }, [])
+  // Con la app escondida el ritmo se atora: mejor decirlo que mandar un archivo con huecos.
+  const grabando = va !== null
+  useEffect(() => {
+    if (!grabando) return
+    const luz = despierta()
+    const alSalir = () => {
+      if (!document.hidden) return
+      tirar()
+      setFalla('salio')
+    }
+    document.addEventListener('visibilitychange', alSalir)
+    return () => {
+      document.removeEventListener('visibilitychange', alSalir)
+      luz?.then((x) => x?.release())
+    }
+  }, [grabando]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => (listo ? () => URL.revokeObjectURL(listo.url) : undefined), [listo])
 
   const grabar = async () => {
@@ -74,7 +95,7 @@ export default function ExportarCaja({ abierta, onCerrar, bpm, callo, tocar, par
       if (!sigue()) return c.cancelar()
       cinta.current = c
       const plan = planExporta(pide)
-      const { inicio } = tocar(plan)
+      const { inicio } = tocar({ ...plan, cancion: entera })
       setVa(0)
       const lados = await c.sacar(inicio + plan.desde, plan.dura, (x) => sigue() && setVa(x))
       if (!sigue()) return
@@ -116,15 +137,14 @@ export default function ExportarCaja({ abierta, onCerrar, bpm, callo, tocar, par
     Object.assign(a, { href: url, download: archivo.name })
     a.click()
   }
-  const grabando = va !== null
   const avance = typeof va === 'number' ? va : 0
 
   return (
     <Hoja abierta={abierta} onCerrar={onCerrar} etiqueta="Exportar tu ritmo">
       <div className="flex flex-col gap-4" data-exportar={grabando ? 'graba' : listo ? 'listo' : 'inicio'}>
-        <h2 className="font-titulo text-2xl font-bold tracking-tight">{grabando ? 'Grabando…' : listo ? 'Tu ritmo, listo' : 'Llévate tu ritmo'}</h2>
-        <Segmentado nombre="Cuánto" opciones={CUANTOS} elegido={compases} onElegir={elegir(setCompases)} disabled={grabando} />
-        <Segmentado nombre="Cómo termina" opciones={FINAL} elegido={bucle} onElegir={elegir(setBucle)} disabled={grabando} />
+        <h2 className="font-titulo text-2xl font-bold tracking-tight">{grabando ? 'Grabando…' : listo ? `Tu ${entera ? 'canción, lista' : 'ritmo, listo'}` : `Llévate tu ${cancion ? 'canción' : 'ritmo'}`}</h2>
+        <Segmentado nombre="Cuánto" opciones={cancion ? [...CUANTOS, ['cancion', 'Canción', 'cancion']] : CUANTOS} columnas={cancion ? 3 : 2} elegido={cuanto === 'cancion' && !cancion ? 4 : cuanto} onElegir={elegir(setCuanto)} disabled={grabando} />
+        {!entera && <Segmentado nombre="Cómo termina" opciones={FINAL} elegido={bucle} onElegir={elegir(setBucle)} disabled={grabando} />}
 
         <div className="flex h-20 items-center gap-[2px] rounded-2xl bg-zinc-100 px-3" aria-hidden data-onda-exporta>
           {Array.from({ length: BARRAS }, (_, i) => (
@@ -144,9 +164,9 @@ export default function ExportarCaja({ abierta, onCerrar, bpm, callo, tocar, par
             </Pulsable>
             <p className="min-w-0 text-right font-dato text-sm font-medium text-zinc-600" data-archivo-exporta={listo.archivo.name}>
               <span className="block">{listo.archivo.name}</span>
-              24 bits · {listo.dura.toFixed(1).replace('.', ',')} s
+              24 bits · {entera ? reloj(listo.dura) : `${listo.dura.toFixed(1).replace('.', ',')} s`}
             </p>
-            <audio ref={audio} src={listo.url} loop={bucle} onPlay={() => setSuena(true)} onPause={() => setSuena(false)} />
+            <audio ref={audio} src={listo.url} loop={pide.bucle} onPlay={() => setSuena(true)} onPause={() => setSuena(false)} />
           </div>
         )}
         {falla && (

@@ -43,7 +43,12 @@ export function terminar(lados, { sr, bpm, compases, bucle }) {
   const pico = picoDe(lados)
   const baja = pico > TOPE ? TOPE / pico : 1
   const orilla = bucle ? 0 : Math.min(n, Math.round(0.01 * sr))
-  return lados.map((d) => d.slice(0, n).map((x, i) => x * baja * (n - i <= orilla ? (n - 1 - i) / orilla : 1)))
+  // Una canción son decenas de megas: se copia una sola vez y se cambia ahí mismo.
+  return lados.map((lado) => {
+    const d = lado.slice(0, n)
+    for (let i = 0; i < n; i++) d[i] *= baja * (n - i <= orilla ? (n - 1 - i) / orilla : 1)
+    return d
+  })
 }
 
 /** `n` barras (0–1) para dibujarlo. */
@@ -81,4 +86,4 @@ export function escribirWav(lados, sr) {
   return b.buffer
 }
 
-export const nombreWav = ({ bpm, compases, bucle }) => `ritmo-${bpm}bpm-${compases}-compases${bucle ? '-bucle' : ''}.wav`
+export const nombreWav = ({ bpm, compases, bucle, cancion }) => `${cancion ? 'cancion' : 'ritmo'}-${bpm}bpm-${compases}-compases${bucle ? '-bucle' : ''}.wav`

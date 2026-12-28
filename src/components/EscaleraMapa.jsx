@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { AGREGAR, BLOQUE, MOVER, NOMBRE, agregar, antesDe, dura, llegaCoro, reloj, total } from '../theory/forma.js'
+import { AGREGAR, MOVER, NOMBRE, agregar, antesDe, dura, llegaCoro, reloj, total } from '../theory/forma.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { IconoPlay } from './BotonSonido.jsx'
 import { RESORTE } from '../ui/movimiento.js'
@@ -11,27 +11,29 @@ const BOTON = 'min-h-11 rounded-2xl border border-zinc-200 bg-white px-2 text-ba
 
 /**
  * TU MAPA (S61, P5.1): las partes como una escalera, cada una tan ancha como dura; en oro, el segundo en que llega el coro.
+ *  - filas: de arriba abajo · bpm: para los segundos (la Caja de ritmos)
  *  - mapa: [['I', 1], …] · cual: la elegida · estado: 'bien' | 'mal' | null · linea: ref de lo que suena · onElegir(i)
  */
-export default function EscaleraMapa({ mapa, cual, estado, linea, onElegir }) {
+export default function EscaleraMapa({ mapa, cual, estado, linea, onElegir, filas = AGREGAR, bpm }) {
   const W = Math.max(ANCHO, total(mapa))
-  const coro = llegaCoro(mapa)
+  const coro = llegaCoro(mapa, bpm)
+  const primero = mapa.findIndex(([p]) => p === 'C')
   const pc = (x) => `${(100 * x) / W}%`
   return (
     <div className="flex flex-col gap-2 rounded-3xl border border-zinc-200 bg-white p-3" data-tu-mapa={mapa.map(([p, n]) => p.repeat(n)).join('')}>
       <div className="flex gap-2">
         <div className="flex w-13 shrink-0 flex-col">
-          {AGREGAR.map((p) => (
+          {filas.map((p) => (
             <span key={p} className="flex h-7 items-center text-sm font-semibold text-zinc-600">
               {NOMBRE[p]}
             </span>
           ))}
         </div>
-        <div className="relative h-35 min-w-0 flex-1">
-          {AGREGAR.map((p, i) => (
+        <div className="relative min-w-0 flex-1" style={{ height: `${filas.length * 1.75}rem` }}>
+          {filas.map((p, i) => (
             <span key={p} className="absolute inset-x-0 h-6 rounded-md bg-zinc-100" style={{ top: `${i * 1.75 + 0.125}rem` }} />
           ))}
-          {coro !== null && <span className="pointer-events-none absolute inset-y-0 z-10 w-0 border-l-2 border-dashed border-fijate" style={{ left: pc(coro / BLOQUE) }} />}
+          {coro !== null && <span className="pointer-events-none absolute inset-y-0 z-10 w-0 border-l-2 border-dashed border-fijate" style={{ left: pc(antesDe(mapa, primero)) }} />}
           {mapa.map(([p, n], i) => {
             const elegida = i === cual
             return (
@@ -48,7 +50,7 @@ export default function EscaleraMapa({ mapa, cual, estado, linea, onElegir }) {
               >
                 <motion.span
                   initial={false}
-                  animate={{ y: `${AGREGAR.indexOf(p) * 1.75}rem` }}
+                  animate={{ y: `${filas.indexOf(p) * 1.75}rem` }}
                   transition={RESORTE.suave}
                   className={`absolute inset-x-px top-0.5 h-6 rounded-md ${elegida ? 'ring-2 ring-zinc-900 ring-offset-1 ring-offset-white' : ''}`}
                   style={{ background: RELLENO[estado] ?? (p === 'C' ? 'var(--color-produccion)' : 'color-mix(in srgb, var(--color-produccion) 45%, var(--color-zinc-200))') }}
@@ -73,7 +75,7 @@ export default function EscaleraMapa({ mapa, cual, estado, linea, onElegir }) {
         <span>
           Dura{' '}
           <span className="font-dato font-medium tabular-nums text-zinc-900" data-dura>
-            {reloj(dura(mapa))}
+            {reloj(dura(mapa, bpm))}
           </span>
         </span>
       </p>
@@ -82,7 +84,7 @@ export default function EscaleraMapa({ mapa, cual, estado, linea, onElegir }) {
 }
 
 /** Reproducir y lo que se le hace a la parte elegida. `onCambio(mapa, cual)`. Con `mapa: null`, solo reproducir. */
-export function ControlesMapa({ mapa, cual, onCambio, sonando, onPlay }) {
+export function ControlesMapa({ mapa, cual, onCambio, sonando, onPlay, filas = AGREGAR }) {
   const play = (
     <Pulsable data-panel-play aria-pressed={sonando} aria-label={sonando ? 'Parar' : 'Reproducir'} onClick={onPlay} className="grid size-11 place-items-center rounded-full">
       <IconoPlay sonando={sonando} />
@@ -113,8 +115,8 @@ export function ControlesMapa({ mapa, cual, onCambio, sonando, onPlay }) {
         {Mover({ que: 'despues', children: 'Después' })}
         {Mover({ que: 'quitar', children: 'Quitar' })}
       </div>
-      <div className="grid grid-cols-5 gap-1">
-        {AGREGAR.map((q) => {
+      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${filas.length}, minmax(0, 1fr))` }}>
+        {filas.map((q) => {
           const queda = agregar(mapa, cual, q)
           return (
             <Pulsable key={q} data-agregar={q} disabled={!queda} aria-label={`Agregar ${NOMBRE[q].toLowerCase()}`} onClick={() => onCambio(queda.mapa, queda.cual)} className="min-h-11 rounded-xl bg-zinc-100 text-sm font-semibold text-zinc-700 disabled:text-zinc-400">
