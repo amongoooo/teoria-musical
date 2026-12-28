@@ -12,6 +12,7 @@ const METAS = ORDEN.filter((k) => k.startsWith('meta:')).map((k) => k.slice(5))
 const RETOS = ORDEN.filter((k) => k.startsWith('reto:')).map((k) => k.slice(5))
 
 let fallos = 0
+const igual = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort())
 const ok = (nombre, cond, detalle = '') => {
   if (!cond) fallos++
   console.log(`${cond ? 'ok   ' : 'FALLA'} ${nombre}${cond ? '' : ' ' + detalle}`)
@@ -31,12 +32,18 @@ ok('la última versión tiene el largo de hoy', VERSIONES[VERSIONES.length - 1] 
 ok('las versiones solo crecen', VERSIONES.every((n, i) => !i || n >= VERSIONES[i - 1]))
 // La versión 0 no cambia nunca: estas 82 cosas, en este orden (sus primeras y últimas).
 ok('versión 0 intacta', VERSIONES[0] === 82 && ORDEN[0] === '1.1' && ORDEN[4] === 'meta:seguir:2:1' && ORDEN[81] === '14.2')
-ok('hay lugar para más versiones (5 bits)', VERSIONES.length <= 32)
+// Códigos escritos con la app de antes (versión en 5 bits): deben abrir lo mismo.
+for (const [codigo, lecciones, metas, retos] of [
+  ['YG1', ['1.1'], [], []],
+  ['YG90-0010-0000-0000-0G00-0008-6', ['1.1', '2.2', '14.1', '15.8'], ['eco:3:1'], ['ruta-ritmo']],
+]) {
+  const r = leerCodigoCamino(codigo)
+  ok(`código de antes ${codigo}`, igual(r.lecciones, lecciones) && igual(r.metas, metas) && igual(r.retos, retos), JSON.stringify(r))
+}
 
 // Ida y vuelta.
-const igual = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort())
 const nada = crearCodigoCamino({})
-ok('nada hecho: código de 2 caracteres', nada.replace(/-/g, '').length === 2, nada)
+ok('nada hecho: código de 3 caracteres', nada.replace(/-/g, '').length === 3, nada)
 const todo = { lecciones: LECCIONES, metas: METAS, retos: RETOS }
 const cTodo = crearCodigoCamino(todo)
 console.log('      todo hecho →', cTodo, `(${cTodo.replace(/-/g, '').length} caracteres)`)
@@ -53,7 +60,7 @@ for (let k = 0; k < 500; k++) {
 ok('500 al azar van y vuelven igual', vueltas)
 const quienEmpieza = crearCodigoCamino({ lecciones: ['1.1', '1.2', '2.1', 'L1'], metas: ['seguir:2:1'] })
 console.log('      quien empieza →', quienEmpieza)
-ok('quien empieza: código corto', quienEmpieza.replace(/-/g, '').length <= 3, quienEmpieza)
+ok('quien empieza: código corto', quienEmpieza.replace(/-/g, '').length <= 4, quienEmpieza)
 
 // Escrito como sea.
 const c = crearCodigoCamino({ lecciones: ['1.1', '3.4', '5.2'], metas: ['eco:3:1'], retos: ['ruta-ritmo'] })
@@ -90,13 +97,11 @@ for (let i = 0; i < plano.length - 1; i++) {
 }
 ok('dos cambiadas de lugar: casi siempre', vistas >= cambiadas * 0.9, `${vistas}/${cambiadas}`)
 ok('no es un código', err('hola!') === 'formato' && err('') === 'formato')
-ok('versión de una app más nueva', err(crearConVersion(31)) === 'version')
+ok('versión de una app más nueva', err(conVersion('ZZ5')) === 'version' && err(conVersion('Z')) === 'version')
 
-function crearConVersion(v) {
-  // 5 bits de versión y nada más, con su control.
-  const ALF = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-  for (const ch of ALF) if (err(ALF[v] + ch) !== 'revisa') return ALF[v] + ch
-  return ''
+function conVersion(datos) {
+  // Solo los bits de una versión que aún no existe, con su control.
+  return [...'0123456789ABCDEFGHJKMNPQRSTVWXYZ'].map((ch) => datos + ch).find((t) => err(t) !== 'revisa')
 }
 
 console.log(fallos ? `${fallos} FALLAS` : 'TODO BIEN')

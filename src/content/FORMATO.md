@@ -144,6 +144,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `pulso` | `components/exercises/Pulso.jsx` | Ritmo en bucle: tocar al pulso, tap tempo, explorar tempos |
 | `marcar` | `components/exercises/MarcaPalabras.jsx` | Tocar palabras o sílabas en unos versos (ruta de letras) |
 | `flow` | `components/exercises/FlowEjercicio.jsx` | Acomodar las sílabas de un verso para que las tónicas caigan en el pulso |
+| `partes` | `components/exercises/PartesEjercicio.jsx` | El mapa de una canción (S60): recorrerlo o llenarlo de oído |
+| `tuMapa` | `components/exercises/TuMapaEjercicio.jsx` | Ordenar y medir las partes de una canción (S61) |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1102,3 +1104,17 @@ También: `oye(x, etiqueta)` es un sonido; con una lista (`oye([MEZCLA, conDano(
 ```
 
 También: `archivo(x, etiqueta)` y `elArchivo('chico' | 'lado' | 'falta' | 'cortado' | 'bien', dif)` (el máster y luego su archivo) son sonidos; `mezcla: { archivo: { que, dif } }` dibuja en la respuesta lo que perdió; `dibujos: [{ portada: 'clara' | 'apretada' | 'palida' | 'pixeles' | 'acostada' }]`, portadas en chiquito.
+
+## Forma de canción (P5.1)
+
+Las partes se escriben con una letra: `I` intro, `V` verso, `R` precoro, `C` coro, `P` puente, `F` final (y `N`, coro sin batería, solo en `tramo`). Hay dos canciones: `'A'` (cada parte suena distinta) y `'B'` (avisa la melodía). Un mapa es `'IVCVCPCF'` (cuatro compases cada una) o, en `tuMapa`, `[['I', 1], ['V', 4], …]` en bloques de cuatro compases.
+
+```js
+{ tipo: 'partes', objetivo: { tipo: 'explorar', instruccion, cancion, es: 'IVCVCPCF', filas: 'CPVIF', tituloBien, mensaje } }   // S60: recorrerlo (`filas` = de arriba abajo)
+{ tipo: 'partes', objetivo: { tipo: 'oido', rondas: [{ idea, cancion, es, filas, dada: 0, pista, bien, explicacion }] } }        // S60: PUNTÚA (`dada` = el lugar que ya viene puesto)
+{ tipo: 'tuMapa', objetivo: { tipo: 'arreglar', rondas: [{ idea, pide: 'llega' | 'vuelve', desde: mapa, sol: mapa, bien, explicacion }] } } // S61: PUNTÚA (cualquier mapa que cumpla)
+{ tipo: 'tuMapa', objetivo: { tipo: 'libre', instruccion, desde, tituloBien, mensaje } }   // de 2 a 3 min; se guarda en el dispositivo
+{ tipo: 'texto', mapas: [{ nombre, texto, mapa: 'VCVCPC', cancion, compases: 2, igual }] }   // formas que suenan con su silueta
+```
+
+`tramo([['V', 4], ['C', 2]], { cancion, dif, igual, corta }, etiqueta)` es un sonido: partes con sus **compases** (`igual` = el verso no cambia de letra; `corta` = se corta de golpe). Un lado de `siente` acepta `mapa: { mapa: 'IVRC', cancion, igual }` en lugar de `sonido`; una pareja de `emparejar`, `silueta: 'VVCVVC'`; y una respuesta, `mezcla: { silueta }`.

@@ -518,7 +518,7 @@ export function loopVoz(voz, { despues, beat = true, mapa, despuesMapa, voces = 
 export const tomasDe = ({ groove }) => (Array.isArray(groove) ? [...new Set(groove.filter((e) => e.toma).map((e) => e.toma.voz))].filter((v) => typeof v !== 'function') : [])
 /** Prepara, a ratos, todas las tomas de los sonidos de un paso, para que el primer toque no espere. */
 export async function prepararPaso(paso, sigue) {
-  const sonidos = [...(paso.rondas ?? []).flatMap((r) => r.sonidos ?? []), ...(paso.lados ?? []).map((l) => l.sonido)]
+  const sonidos = [...(paso.rondas ?? []).flatMap((r) => r.sonidos ?? []), ...(paso.lados ?? []).flatMap((l) => l.sonido ?? [])]
   for (const v of sonidos.flatMap(tomasDe)) if (sigue()) await prepararToma(v, sigue)
 }
 

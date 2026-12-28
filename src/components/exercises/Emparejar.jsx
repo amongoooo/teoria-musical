@@ -6,6 +6,7 @@ import { Check, Repaso } from '../../ui/Iconos.jsx'
 import Pulsable from '../../ui/Pulsable.jsx'
 import { IconoPlay } from '../BotonSonido.jsx'
 import Rich from '../Rich.jsx'
+import Silueta from '../Silueta.jsx'
 import Rondas from './Rondas.jsx'
 import { useAvisarRonda } from './rondaActual.js'
 
@@ -24,7 +25,8 @@ function mezclar(n, activo = true) {
 /**
  * «Emparejar» (O6): varios sonidos y sus nombres a la vez.
  *
- * paso.rondas: [{ pregunta, parejas: [{ sonido, nombre, detalle }], explicacion, mezclar }]
+ * paso.rondas: [{ pregunta, parejas: [{ sonido, nombre, detalle, silueta }], explicacion, mezclar }]
+ *  - `silueta` (P5.1) = el nombre lleva la forma de su canción (Silueta).
  *  - Cada sonido es una fila (A, B, C…) con su botón de escuchar y un hueco para el nombre.
  *  - Abajo, los nombres (mezclados). Se toca un nombre y va al hueco activo (el primero vacío,
  *    o la fila que se acaba de escuchar o tocar). Tocar un hueco lleno devuelve el nombre.
@@ -214,6 +216,7 @@ export default function Emparejar({ paso, setAccion, siguiente, completar, fallo
                     ) : (
                       <motion.span layoutId={`emparejar-${r}-${puesto}`} transition={RESORTE.suave} className="text-lg font-semibold leading-snug">
                         {ronda.parejas[puesto].nombre}
+                        {ronda.parejas[puesto].silueta && <Silueta mapa={ronda.parejas[puesto].silueta} alto={30} />}
                       </motion.span>
                     )}
                     {estado === 'mal' && (
@@ -250,8 +253,9 @@ export default function Emparejar({ paso, setAccion, siguiente, completar, fallo
                     onClick={() => ponerNombre(p)}
                     className="grid min-h-12 place-items-center rounded-2xl border-2 border-zinc-200 bg-white px-3 py-1.5 text-center text-lg font-semibold text-zinc-900"
                   >
-                    <motion.span layoutId={`emparejar-${r}-${p}`} transition={RESORTE.suave}>
+                    <motion.span layoutId={`emparejar-${r}-${p}`} transition={RESORTE.suave} className={ronda.parejas[p].silueta ? 'w-full' : ''}>
                       {ronda.parejas[p].nombre}
+                      {ronda.parejas[p].silueta && <Silueta mapa={ronda.parejas[p].silueta} alto={36} />}
                     </motion.span>
                   </Pulsable>
                 )

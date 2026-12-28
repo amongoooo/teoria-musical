@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-28: (P5.1, propuesta https://claude.ai/artifact/4soQ8FKdcUq5dB8msMxhL9) **La forma se ve por alturas**: cada parte tiene su fila y lo que vuelve cae en la misma. Un solo color con dos fuerzas (coro pleno, lo demás apagado) en vez de un color por parte. Cuando hay muchas respuestas buenas, se revisa **lo que se pidió**, no un mapa exacto.
 - 2026-12-28: (P4.8, Exportar) **Una hoja que hace algo largo** dice antes cuánto tarda en su botón («Grabar · 14 s»), lo cambia por «Cancelar» mientras trabaja y termina con lo hecho a la vista. Cambiar una opción pide hacerlo otra vez.
 - 2026-12-28: (P4.8, propuesta https://claude.ai/artifact/MRmcTBwwkBuSgAhMgpHF3a) **Lo que se pierde se ve y se oye**: el oro del mapa es lo mismo que suena en «Tirado». En una ficha, **tocar lo que está mal** contesta de una vez, sin «Comprobar»: el botón solo sirve para seguir.
 - 2026-12-25: (P4.3, propuesta https://claude.ai/artifact/V5dY5qkyF4PobZXUH9u8Cq) **Un solo punto por sonido, sobre el compás completo**, no dos perillas: así se ve quién pisa a quién. Si varios fallan, se marcan **todos a la vez**. «Solo engaña» no deja contestar sin oír las dos versiones con todo el beat.

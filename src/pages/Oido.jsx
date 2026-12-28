@@ -14,6 +14,7 @@ import { areaDeAcento } from '../components/useXP.js'
 import { XP, factorTiempo } from '../progress/xp.js'
 import CabeceraEntrenador from '../components/CabeceraEntrenador.jsx'
 import PanelEntrenamiento, { nivelesAbiertos, textoAprobado } from '../components/PanelEntrenamiento.jsx'
+import Silueta from '../components/Silueta.jsx'
 import { metaGuiada } from '../progress/metaGuiada.js'
 import { avanceNivel, datosModo, elegirNivel, empezarSesion, registrarRespuesta, tiendaOido, useOido } from '../progress/oido.js'
 import { useOpciones } from '../progress/opciones.js'
@@ -395,7 +396,7 @@ function Entrenador({ modo }) {
     const modula = pregunta.modula ?? undefined
     // Timbre: la onda y su receta.
     const onda = pregunta.onda ?? undefined
-    // Mezcla: lo que se movió en el escenario.
+    // Mezcla: lo que se movió en el escenario. Forma: la silueta de lo que sonó.
     const mezcla = pregunta.mezcla ?? undefined
     accion = {
       label: 'Continuar',
@@ -560,6 +561,8 @@ function Entrenador({ modo }) {
                     }`}
                   >
                     {op.label}
+                    {/* Forma, nivel 4 (P5.1): la silueta de cada canción. */}
+                    {op.silueta && <Silueta mapa={op.silueta} alto={36} />}
                     {op.detalle && <span className="mt-0.5 block text-sm font-medium opacity-70">{op.detalle}</span>}
                   </Pulsable>
                 ))}

@@ -2,6 +2,7 @@ import { MotionContext, PresenceContext, motion, useInView, useReducedMotion } f
 import { useEffect, useRef, useState } from 'react'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import { Candado, Check, Oreja } from '../ui/Iconos.jsx'
+import Silueta from './Silueta.jsx'
 import { dibujoOnda } from '../theory/ondas.js'
 
 /**
@@ -809,6 +810,29 @@ function Mezcla({ activo, acento, n }) {
   )
 }
 
+/** Forma: una canción que avanza por sus partes; se elige qué volvió. */
+const SUENA_PREVIA = ['VCVP', 'VRC', 'VCPC', 'VCP']
+const PARTE_PREVIA = ['Verso', 'Precoro', 'Coro', 'Puente']
+const FORMA_BIEN = [3, 2, 2, 3]
+
+function Forma({ activo, acento, n }) {
+  const bien = cual(FORMA_BIEN, n)
+  const { retraso, falla, k } = useAzar(activo)
+  return (
+    <div className="flex h-full items-stretch gap-3">
+      <div className="relative grid flex-1 place-items-center overflow-hidden rounded-xl bg-white px-2">
+        <Silueta mapa={cual(SUENA_PREVIA, n)} color={acento} alto={64} />
+        <motion.span
+          className="absolute inset-y-1 left-2 w-0.5 rounded-full bg-sky-500"
+          animate={activo ? { left: ['4%', '94%', '94%'], opacity: [1, 1, 0] } : { left: '94%', opacity: 0 }}
+          transition={activo ? { duration: VUELTA, times: [0.05, 0.45, 0.5], repeat: Infinity, ease: 'linear' } : { duration: 0 }}
+        />
+      </div>
+      <Respuestas activo={activo} opciones={PARTE_PREVIA.filter((_, i) => i > 0)} bien={bien - 1} en={0.5 + retraso} titulo falla={falla} k={k} />
+    </div>
+  )
+}
+
 const ESCENAS = {
   intervalos: Intervalos,
   acordes: Acordes,
@@ -819,6 +843,7 @@ const ESCENAS = {
   espacio: Espacio,
   timbre: Timbre,
   mezcla: Mezcla,
+  forma: Forma,
   absoluto: Absoluto,
   seguir: Seguir,
   eco: Eco,

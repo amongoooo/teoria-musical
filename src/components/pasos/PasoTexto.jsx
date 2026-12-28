@@ -19,6 +19,7 @@ import Granos from '../Granos.jsx'
 import Relojes from '../Relojes.jsx'
 import EntrePuntos from '../EntrePuntos.jsx'
 import Escalones from '../Escalones.jsx'
+import { MapaSuena } from '../Silueta.jsx'
 import LoQueQuita from '../LoQueQuita.jsx'
 import NotaOForma from '../NotaOForma.jsx'
 import RecetasEncimadas from '../RecetasEncimadas.jsx'
@@ -26,7 +27,7 @@ import EscaleraArmonicos from '../EscaleraArmonicos.jsx'
 import PartesReverb from '../PartesReverb.jsx'
 import QuienEscucha from '../QuienEscucha.jsx'
 
-/** Paso de explicación: párrafos, una letra analizada (colores de rima, esquema, sílabas), Piano Roll de ejemplo, círculo de quintas, mapa de funciones (T · S · D), rejilla de compases (blues), mapa de bandas (P2.2), mapa de canales (P2.3), curvas de filtro que suenan (P2.2), curvas del compresor (P2.4), el golpe y la cola (P2.6), las partes de una reverb (P2.7), la escalera de armónicos (P2.9), quién escucha a quién en un sidechain (P2.10), la perilla que se gira sola (P2.11), los granos de un sample estirado (P3.12), los tres relojes de los LUFS y el pico real (P4.7), los escalones de guardar con pocos bits (P4.8), fichas que suenan y botones de sonido opcionales, y una nota al pie. */
+/** Paso de explicación: párrafos, una letra analizada (colores de rima, esquema, sílabas), Piano Roll de ejemplo, círculo de quintas, mapa de funciones (T · S · D), rejilla de compases (blues), mapa de bandas (P2.2), mapa de canales (P2.3), curvas de filtro que suenan (P2.2), curvas del compresor (P2.4), el golpe y la cola (P2.6), las partes de una reverb (P2.7), la escalera de armónicos (P2.9), quién escucha a quién en un sidechain (P2.10), la perilla que se gira sola (P2.11), los granos de un sample estirado (P3.12), los tres relojes de los LUFS y el pico real (P4.7), los escalones de guardar con pocos bits (P4.8), mapas de canciones que suenan (P5.1), fichas que suenan y botones de sonido opcionales, y una nota al pie. */
 export default function PasoTexto({ paso, leccionId }) {
   const [notasRoll] = useState(() => (paso.roll ? conIds(paso.roll.notas) : null))
   const color = acentoLeccion(leccionId)
@@ -69,6 +70,17 @@ export default function PasoTexto({ paso, leccionId }) {
       {paso.relojes && <Relojes color={color} />}
       {paso.puntos && <EntrePuntos color={color} />}
       {paso.escalones && <Escalones color={color} />}
+      {paso.mapas && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {paso.mapas.map(({ nombre, texto, ...mapa }) => (
+            <section key={nombre} className="flex flex-col gap-2 rounded-3xl border border-zinc-200 bg-white p-4">
+              <h3 className="font-titulo text-xl font-bold tracking-tight">{nombre}</h3>
+              <p className="text-base leading-snug text-zinc-600">{texto}</p>
+              <MapaSuena {...mapa} color={color} />
+            </section>
+          ))}
+        </div>
+      )}
       {paso.encimadas && <RecetasEncimadas color={color} />}
       {paso.llave && <QuienEscucha color={color} />}
 

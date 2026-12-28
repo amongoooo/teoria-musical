@@ -90,6 +90,8 @@ export const CATALOGO = {
   '15.6': l(['produccion'], 'intermedio', ['15.1', '14.2']),
   '15.7': l(['produccion'], 'intermedio', ['14.4', '15.6']),
   '15.8': l(['produccion'], 'intermedio', ['15.7']),
+  // Módulo 10: «De la teoría a la canción» (Producción 5)
+  '10.1': l(['produccion'], 'intermedio', ['2.2', '12.1']),
   // Ruta de letras
   L1: l(['letras'], 'principiante'),
   L2: l(['letras'], 'principiante', ['L1']),
