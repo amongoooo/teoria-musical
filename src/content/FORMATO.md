@@ -146,6 +146,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `flow` | `components/exercises/FlowEjercicio.jsx` | Acomodar las sílabas de un verso para que las tónicas caigan en el pulso |
 | `partes` | `components/exercises/PartesEjercicio.jsx` | El mapa de una canción (S60): recorrerlo o llenarlo de oído |
 | `tuMapa` | `components/exercises/TuMapaEjercicio.jsx` | Ordenar y medir las partes de una canción (S61) |
+| `arco` | `components/exercises/ArcoEjercicio.jsx` | La energía de cada parte en una línea (S62): dibujarla mientras suena, sacarla de oído, arreglarla o hacer la tuya |
+| `salto` | `components/exercises/SaltoEjercicio.jsx` | Lo de antes baja o se calla y el coro queda igual (S63) |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1118,3 +1120,21 @@ Las partes se escriben con una letra: `I` intro, `V` verso, `R` precoro, `C` cor
 ```
 
 `tramo([['V', 4], ['C', 2]], { cancion, dif, igual, corta }, etiqueta)` es un sonido: partes con sus **compases** (`igual` = el verso no cambia de letra; `corta` = se corta de golpe). Un lado de `siente` acepta `mapa: { mapa: 'IVRC', cancion, igual }` en lugar de `sonido`; una pareja de `emparejar`, `silueta: 'VVCVVC'`; y una respuesta, `mezcla: { silueta }`.
+
+## El arco emocional (P5.2)
+
+Una parte puede llevar **altura** (1–5, cuánta energía) y **hueco** (tiempos de silencio al final): en `tramo` y en los mapas de sonido, `[parte, compases, altura, hueco]`. En lugar de la altura puede ir una sola cosa cambiada: `'base'`, `'cosas'`, `'notas'`, `'agudo'`, `'brillo'` o `'fuerte'`. Una letra más: `T`, un redoble bajito.
+
+Un arco es una cifra por parte (`'13513515'`), sobre `Verso Pre Coro Verso Pre Coro Puente Coro` (`theory/arco.js`; los cuatro con nombre, en `ARCOS`).
+
+```js
+{ tipo: 'arco', objetivo: { tipo: 'explorar', instruccion, desde: '33333333', tituloBien, mensaje } }          // S62: dibujar mientras suena
+{ tipo: 'arco', objetivo: { tipo: 'oido', rondas: [{ idea, altos, bien, explicacion }] } }                     // S62: PUNTÚA (una altura de diferencia se perdona)
+{ tipo: 'arco', objetivo: { tipo: 'arreglar', rondas: [{ idea, desde, sol, bien, explicacion }] } }             // S62: PUNTÚA (vale cualquiera donde el último coro sea la única cima y llegue con salto)
+{ tipo: 'arco', objetivo: { tipo: 'libre', instruccion, desde: mapa, tituloBien, mensaje } }                    // sobre tu mapa de la P5.1; se guarda en el dispositivo
+{ tipo: 'salto', objetivo: { tipo: 'explorar', instruccion, tituloBien, mensaje } }                             // S63
+{ tipo: 'salto', objetivo: { tipo: 'oido', rondas: [{ idea, meta: { alto: 2, hueco: 2 }, bien, explicacion }] } } // S63: PUNTÚA
+{ tipo: 'texto', arcos: ['sube', 'olas', 'cima', 'baja'] }   // arcos que suenan con su línea
+```
+
+`tramo(…, { final: true })` toca cómo **termina** cada parte (sus últimos compases). Una pareja de `emparejar` acepta `arco: '123455'`; una opción del entrenador, `arco`; y una respuesta, `mezcla: { arco }`.

@@ -125,6 +125,8 @@ export const INTERACCIONES = {
   S59: ['practicar', 'La ficha'],
   S60: ['oido', 'El mapa'],
   S61: ['practicar', 'Tu mapa'],
+  S62: ['oido', 'El arco'],
+  S63: ['oido', 'El salto'],
   P10: ['oido', 'La nota del sample'],
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
@@ -154,7 +156,7 @@ export function codigoPaso(paso, indice = -1) {
       if (paso.relojes) return 'L30'
       if (paso.puntos) return 'L31'
       if (paso.escalones) return 'L32'
-      if (paso.mapas) return 'L2'
+      if (paso.mapas || paso.arcos) return 'L2'
       if (paso.quita) return 'L23'
       return paso.roll ? 'L3' : paso.sonidos?.length || paso.fichas?.filas?.length ? 'L2' : 'L1'
     case 'siente':
@@ -310,6 +312,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'S60'
     case 'tuMapa':
       return 'S61'
+    case 'arco':
+      return 'S62'
+    case 'salto':
+      return 'S63'
     case 'notaDe':
       return 'P10'
     case 'teclado':
@@ -377,6 +383,8 @@ const FALLAN = {
   ficha: ['frenar'],
   partes: ['oido'],
   tuMapa: ['arreglar'],
+  arco: ['oido', 'arreglar'],
+  salto: ['oido'],
 }
 const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia'])
 

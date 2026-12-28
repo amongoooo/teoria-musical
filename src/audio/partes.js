@@ -2,7 +2,7 @@
 // del momento: otro sonido la para.
 import * as Tone from 'tone'
 import { SR } from '../theory/cortes.js'
-import { COLA, COMPAS, PARTE, parteDe } from '../theory/partes.js'
+import { COLA, COMPAS, compasesDe, parteDe } from '../theory/partes.js'
 import { latenciaAudio, programar, tiempoAudio } from './engine.js'
 import { quitarCadenas } from './efectos.js'
 import { soloCanales } from './canales.js'
@@ -23,10 +23,11 @@ function aBufer(datos) {
   return b
 }
 
-const sigueDe = (a, b) => b && a.id === b.id && a.cancion === b.cancion && (a.letra ?? 0) === (b.letra ?? 0) && b.compas === a.compas + a.compases
+const sigueDe = (a, b) => b && a.id === b.id && a.cancion === b.cancion && (a.letra ?? 0) === (b.letra ?? 0) && a.alto === b.alto && !a.hueco && b.compas === a.compas + a.compases
 
 /**
- * Toca pedazos desde el número `desde`. `pide(i)` = { cancion, id, letra, compas, compases } (compás dentro de la parte) o null al final; se
+ * Toca pedazos desde el número `desde`. `pide(i)` = { cancion, id, letra, compas, compases, alto, hueco } (compás dentro de la parte; `hueco` =
+ * tiempos de silencio al final) o null al final; se
  * pregunta medio segundo antes, así que lo que se cambia mientras suena ya se oye. `alCuadro(i, x)` = por dónde va lo que se oye (x de 0 a 1).
  * Devuelve { parar }.
  */
@@ -72,7 +73,8 @@ export function tocarPartes({ desde = 0, pide, alCuadro, alParar }) {
       t = Math.max(t, Tone.immediate() + 0.02)
       const sigue = sigueDe(x, pide(i + 1))
       const dura = x.compases * COMPAS
-      const entera = x.compas + x.compases === PARTE
+      const suena = dura - ((x.hueco ?? 0) * COMPAS) / 4
+      const entera = !x.hueco && x.compas + x.compases === compasesDe(x)
       const g = new Tone.Gain(seguido ? VOLUMEN : 0).toDestination()
       const s = new Tone.ToneBufferSource({ url: new Tone.ToneAudioBuffer(aBufer(datos)) }).connect(g)
       if (!seguido) {
@@ -81,10 +83,10 @@ export function tocarPartes({ desde = 0, pide, alCuadro, alParar }) {
       }
       // La parte entera deja su cola encima de la que entra; la que se corta a medias se funde.
       if (!entera) {
-        g.gain.setValueAtTime(VOLUMEN, t + dura)
-        if (!sigue) g.gain.linearRampToValueAtTime(0, t + dura + CORTE)
+        g.gain.setValueAtTime(VOLUMEN, t + suena)
+        if (!sigue) g.gain.linearRampToValueAtTime(0, t + suena + CORTE)
       }
-      s.start(t, x.compas * COMPAS, dura + (entera ? COLA : sigue ? 0 : CORTE))
+      s.start(t, x.compas * COMPAS, suena + (entera ? COLA : sigue ? 0 : CORTE))
       const f = { s, g }
       fuentes.add(f)
       s.onended = () => {

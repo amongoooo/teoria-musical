@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-28: (P5.2, propuesta https://claude.ai/artifact/4y1J5dGkvHUtUxpcENVrAD) **La energía es una línea que se dibuja con el dedo**, no una perilla por parte. De oído se perdona una altura: lo que cuenta es el dibujo. Reproducir sube encima del dibujo, porque debajo lo tapaba la barra.
 - 2026-12-28: (P5.1, Partes en la Caja) **Mientras suena la canción, los pasos la siguen**: lo que se ve es lo que se oye. Tocar el nombre de una parte se queda en ella.
 - 2026-12-28: (P5.1, propuesta https://claude.ai/artifact/4soQ8FKdcUq5dB8msMxhL9) **La forma se ve por alturas**: cada parte tiene su fila y lo que vuelve cae en la misma. Un solo color con dos fuerzas (coro pleno, lo demás apagado) en vez de un color por parte. Cuando hay muchas respuestas buenas, se revisa **lo que se pidió**, no un mapa exacto.
 - 2026-12-28: (P4.8, Exportar) **Una hoja que hace algo largo** dice antes cuánto tarda en su botón («Grabar · 14 s»), lo cambia por «Cancelar» mientras trabaja y termina con lo hecho a la vista. Cambiar una opción pide hacerlo otra vez.

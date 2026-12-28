@@ -196,6 +196,8 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **L32** | Escalones o soplido | Una nota que se apaga con muy pocos bits, con dither y sin él (`texto` con `escalones`) | P4.8 |
 | **S60** | El mapa | Una canción como cuadrícula: una fila por parte, una columna por lugar. Recorrerla tocando dónde ir, o llenarla de oído (puntúa) | P5.1 |
 | **S61** | Tu mapa | Las partes de una canción con lo que dura cada una; se ve en qué segundo llega el coro. Arreglar uno (puntúa: vale cualquiera que cumpla) o armar el tuyo, que se guarda; en la Caja de ritmos, con tus propias partes | P5.1 |
+| **S62** | El arco | La energía de cada parte en una línea de cinco alturas que se dibuja con el dedo y suena. Explorar, sacarla de oído y arreglarla (puntúan; al arreglar vale cualquiera que cumpla) o hacer la tuya, que se guarda | P5.2 |
+| **S63** | El salto | Dos bloques: el coro con candado y lo de antes, que baja o se calla con un solo punto. Explorar, o sacar de oído cuánto bajó y cuánto calló (puntúa) | P5.2 |
 | **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 

@@ -8,7 +8,6 @@ export const BPM = 108
 export const COMPAS = 240 / BPM
 export const PARTE = 4
 const P = COMPAS / 16
-const N = Math.round(PARTE * COMPAS * SR)
 /** Lo que sigue sonando después de la parte: se encima con la que entra (s). */
 export const COLA = 1
 
@@ -28,7 +27,7 @@ const CORO_A = { acordes: [[57, 60, 65, 69], [55, 60, 64, 72], [55, 59, 62, 71],
 
 /**
  * Las canciones. En la A (La menor) cada parte suena a otra cosa; en la B el beat casi no cambia y lo que avisa es la melodía.
- * I = intro · V = verso · R = precoro · C = coro · P = puente · F = final · N = el coro sin batería.
+ * I = intro · V = verso · R = precoro · C = coro · P = puente · F = final · N = el coro sin batería · T = solo el redoble del precoro, bajito.
  */
 export const CANCIONES = {
   A: {
@@ -39,6 +38,7 @@ export const CANCIONES = {
     P: { acordes: [[53, 57, 62], [52, 57, 60], [53, 58, 62], [52, 56, 59]], ancho: 1, oscuro: 1, canta: [[0, 14, 69], [16, 14, 72], [32, 14, 74], [48, 14, 71]], tapa: 1800, fuerza: 0.06 },
     F: { acordes: [[53, 57, 60], [55, 60, 64], [55, 59, 62], [57, 60, 64]], arpa: 1, ancho: 1, oscuro: 1, canta: GANCHO_A.slice(0, 4), tapa: 2500, fuerza: 0.055 },
     N: { ...CORO_A, bajo: null, bombo: null, caja: null, hats: 0, platillo: 0, oscuro: 1, tapa: 3000, fuerza: 0.06 },
+    T: { acordes: [[57, 62, 65], [57, 62, 65], [57, 60, 65], [59, 62, 67]], sube: 1, fuerza: 0.027 },
   },
   B: {
     V: { ...BEAT_B, canta: [0, 1, 2, 3].flatMap((c) => RAPEA.map((p) => [c * 16 + p, 1, p > 11 ? 63 : 60])), tapa: 1300, fuerza: 0.09 },
@@ -60,6 +60,40 @@ function conContraste(x, c) {
   if (c <= 0.5 && !x.arpa) Object.assign(y, { hats: 2, caja: [4, 12], bombo: [0, 10], ...(x.bajo ? {} : { bajo: x.acordes.map((a) => a[0] - 12) }) })
   if (c <= 0.25) y.oscuro = 1
   return y
+}
+
+/** Con una altura, de cada parte suenan dos compases. */
+export const MITAD = 2
+/** Qué suena en cada altura del arco (P5.2), de casi nada a todo (`velo` = todo tapado desde esos Hz); y «Con qué sube»: la misma base con una sola cosa cambiada. */
+const SOLO_BASE = { bombo: [0, 10], caja: [4, 12], hats: 4, grave: 1, pulsa: 1, tapa: 2200, velo: 1500, fuerza: 0.075 }
+const ALTURAS = {
+  1: { ancho: 1, oscuro: 1, tapa: 900, velo: 1200, fuerza: 0.045 },
+  2: { arpa: 1, hats: 4, tapa: 1400, velo: 2000, fuerza: 0.06 },
+  3: { bombo: [0, 10], caja: [4, 12], hats: 2, pulsa: 1, grave: 1, tapa: 2200, velo: 3000, fuerza: 0.078 },
+  4: { bombo: [0, 6, 10], caja: [4, 12], hats: 2, pulsa: 1, grave: 1, arpa: 1, luz: 2600, tapa: 4200, fuerza: 0.096 },
+  5: { bombo: [0, 6, 8, 14], caja: [4, 12], hats: 1, ancho: 1, grave: 1, arpa: 1, platillo: 1, tapa: 5200, fuerza: 0.12 },
+  base: SOLO_BASE,
+  cosas: { ...SOLO_BASE, arpa: 1, ancho: 1 },
+  notas: { ...SOLO_BASE, hats: 1, bombo: [0, 3, 6, 10, 14], doble: 1 },
+  agudo: { ...SOLO_BASE, sube8: 1 },
+  brillo: { ...SOLO_BASE, tapa: 9000, luz: 5000, velo: 0 },
+  fuerte: { ...SOLO_BASE, fuerza: 0.15 },
+}
+export const NIVELES_ALTURA = 5
+/** Cuántos dB más fuerte suena la altura `b` que la `a`. */
+export const saltoDb = (a, b = NIVELES_ALTURA) => 20 * Math.log10(ALTURAS[b].fuerza / ALTURAS[a].fuerza)
+/** Los acordes y la melodía de una parte (dos compases; del precoro, los que avisan), con las capas de una altura. */
+function conAltura(x, alto, id) {
+  const de = id === 'R' ? PARTE - MITAD : 0
+  const dos = (l) => l.slice(de, de + MITAD)
+  const { grave, doble, sube8, ...capas } = ALTURAS[alto]
+  const canta = (x.canta ?? []).filter(([p]) => p >= de * 16 && p < (de + MITAD) * 16).map(([p, d, m]) => [p - de * 16, d, m + (sube8 ? 12 : 0)])
+  return {
+    acordes: dos(x.acordes),
+    ...(grave ? { bajo: dos(x.bajo ?? x.acordes.map((a) => a[0] - 12)) } : {}),
+    canta: doble ? canta.flatMap(([p, d, m]) => (d > 1 ? [[p, d / 2, m], [p + d / 2, d / 2, m]] : [[p, d, m]])) : canta,
+    ...capas,
+  }
 }
 
 // ---------- Los sonidos ----------
@@ -156,11 +190,13 @@ function canto(fuente, tapa, vocal) {
 }
 
 function armar(x, letra) {
+  const compases = x.acordes.length
+  const N = Math.round(compases * COMPAS * SR)
   const d = new Float32Array(N + Math.round(COLA * SR))
-  for (let k = 0; k < PARTE; k++) {
+  for (let k = 0; k < compases; k++) {
     const t = k * COMPAS
     const notas = x.acordes[k]
-    const ultimo = k === PARTE - 1
+    const ultimo = k === compases - 1
     for (const p of x.bombo ?? []) if (!(x.sube && ultimo && p === 12)) bombo(d, t + p * P, x.sube ? 0.6 + k * 0.1 : 1)
     for (const p of x.caja ?? []) caja(d, t + p * P)
     if (x.hats) for (let p = 0; p < 16; p += x.hats) pon(d, t + p * P, { sube: 0.002, pico: p % 4 ? 0.1 : 0.17, dura: 0.002, baja: 0.012, fn: soplo(7500, 'hp') })
@@ -173,7 +209,7 @@ function armar(x, letra) {
     if (x.arpa) for (let p = 0; p < 16; p += 2) pon(d, t + p * P, { sube: 0.004, pico: 0.16, dura: 0.01, baja: 0.16, fn: triangulo(hz(notas[[0, 1, 2, 1][(p / 2) % 4]] + 12)) })
     if (x.pulsa)
       for (const p of [0, 3, 6, 11]) {
-        const [voz, pasa] = [sumar(notas.map((m, i) => sierra(hz(m), i * 0.37))), filtro('lp', 1100)]
+        const [voz, pasa] = [sumar(notas.map((m, i) => sierra(hz(m), i * 0.37))), filtro('lp', x.luz ?? 1100)]
         pon(d, t + p * P, { sube: 0.005, pico: 0.055, dura: P * 1.4, baja: 0.05, fn: () => pasa(voz()) })
       }
     if (x.ancho || x.sube) {
@@ -206,7 +242,12 @@ function armar(x, letra) {
     const voz = sumar([cuadrada(hz(m)), sierra(hz(m) * 1.0035), ...(x.ancho && !x.oscuro ? [sierra(hz(m - 12))] : [])])
     pon(d, p * P, { sube: 0.012, pico: 0.17, dura: dura * P * 0.85, baja: 0.05, fn: canto(voz, x.tapa, dice[i % dice.length]) })
   })
-  // Cada parte a su volumen (el de sus cuatro compases), sin picos de más.
+  // El velo (P5.2): todo pasa por un filtro, como cuando se cierra uno en la mezcla.
+  if (x.velo) {
+    const pasa = filtro('lp', x.velo)
+    for (let i = 0; i < d.length; i++) d[i] = pasa(d[i])
+  }
+  // Cada parte a su volumen (el de sus compases), sin picos de más.
   let e = 0
   for (let i = 0; i < N; i++) e += d[i] * d[i]
   const g = x.fuerza / Math.sqrt(e / N)
@@ -218,16 +259,25 @@ function armar(x, letra) {
 }
 
 const hechas = new Map()
-/** Una parte: cuatro compases y su cola. `letra` = qué dice (0, 1…); `dif` = Contraste de la práctica (1–5). Se calcula una vez. */
-export function parteDe({ cancion = 'A', id, letra = 0, dif = 1 }) {
+/** Cuántas muestras se guardan: unos tres minutos y medio. */
+const CABEN = 210 * SR
+/** Cuántos compases trae una parte: con `alto`, dos. */
+export const compasesDe = ({ alto }) => (alto ? MITAD : PARTE)
+/** Una parte: cuatro compases y su cola. `letra` = qué dice (0, 1…); `dif` = Contraste de la práctica (1–5); `alto` = su energía (P5.2: 1–5, dos compases). Se calcula una vez. */
+export function parteDe({ cancion = 'A', id, letra = 0, dif = 1, alto }) {
   const x = CANCIONES[cancion][id]
-  const clave = [cancion, id, id === 'V' ? letra % LETRAS.length : 0, dif].join()
+  const clave = [cancion, id, id === 'V' ? letra % LETRAS.length : 0, dif, alto].join()
   let d = hechas.get(clave)
   // La que se acaba de usar pasa al final: solo se guardan las últimas.
   if (d) hechas.delete(clave)
   else {
-    d = armar(conContraste(x, CONTRASTE[dif - 1]), id === 'V' ? letra : 0)
-    if (hechas.size > 17) hechas.delete(hechas.keys().next().value)
+    d = armar(alto ? conAltura(x, alto, id) : conContraste(x, CONTRASTE[dif - 1]), id === 'V' ? letra : 0)
+    let van = d.length + [...hechas.values()].reduce((s, y) => s + y.length, 0)
+    for (const [k, y] of hechas) {
+      if (van <= CABEN) break
+      van -= y.length
+      hechas.delete(k)
+    }
   }
   hechas.set(clave, d)
   return d
@@ -238,23 +288,26 @@ export const compasDe = (id, van, n) => (id === 'R' && n < PARTE ? PARTE - n : v
 
 /**
  * Un pedazo de canción: { cancion, mapa: [[parte, compases], …], dif, corta }. Un verso de más de cuatro compases sigue con otra letra
- * (`igual: true` = siempre la misma). `corta` = se acaba de tajo, sin cola.
+ * (`igual: true` = siempre la misma). `corta` = se acaba de tajo, sin cola. `final` = de cada parte, sus últimos compases.
+ * Con energía (P5.2): [parte, compases, alto, hueco] — alto 1–5 y, al final, `hueco` tiempos de silencio.
  */
-function forma({ cancion = 'A', mapa, dif = 1, corta = false, igual = false }) {
+function forma({ cancion = 'A', mapa, dif = 1, corta = false, igual = false, final = false }) {
   const compas = Math.round(COMPAS * SR)
   const total = mapa.reduce((s, [, n]) => s + n, 0) * compas
   const cola = Math.round(COLA * SR)
   const d = new Float32Array(total + (corta ? 0 : cola))
   let i0 = 0
   let versos = 0
-  for (const [id, n] of mapa) {
-    for (let k = 0; k < n; k += PARTE) {
-      const suena = Math.min(PARTE, n - k)
-      const desde = compasDe(id, k, suena) * compas
-      const p = parteDe({ cancion, id, letra: igual || id !== 'V' ? 0 : versos++, dif })
-      // Si llega al final de la parte, deja su cola; una a medias se funde en 10 ms.
-      const entera = desde + suena * compas >= N - 4
-      const largo = entera ? p.length - desde : suena * compas
+  for (const [id, n, alto, hueco = 0] of mapa) {
+    const trae = compasesDe({ alto })
+    for (let k = 0; k < n; k += trae) {
+      const suena = Math.min(trae, n - k)
+      const desde = (final ? trae - suena : alto ? 0 : compasDe(id, k, suena)) * compas
+      const p = parteDe({ cancion, id, letra: igual || id !== 'V' ? 0 : versos++, dif, alto })
+      const calla = k + suena >= n ? Math.round((hueco * compas) / 4) : 0
+      // Si llega al final de la parte, deja su cola; una a medias (o con un hueco) se funde en 10 ms.
+      const entera = !calla && desde + suena * compas >= trae * COMPAS * SR - 4
+      const largo = entera ? p.length - desde : suena * compas - calla
       for (let i = 0; i < largo && i0 + i < d.length; i++) d[i0 + i] += p[desde + i] * (entera ? 1 : Math.min(1, (largo - i) / 441)) * (desde ? Math.min(1, i / 180) : 1)
       i0 += suena * compas
     }
