@@ -1469,3 +1469,16 @@ Segunda y última entrega de la P5.2 (propuesta: https://claude.ai/artifact/4y1J
 - **Todo empieza en 5 y sin huecos**: lo guardado suena igual. El play del rack repite la parte llena; la fuerza es de la canción. «Exportar» la incluye.
 - **Por dentro**: un bloque del mapa puede traer dos números más (`['C', 2, 4, 1]`; `fuerzaEn`, `conFuerza` en `theory/cancionCaja.js`). `audio/fuerza.js` se pone a la entrada de los canales de la batería solo si algo no está en 5, y cada cambio va en el reloj del audio (evento `inst: 'fuerza'`). Dos partes iguales que quedan pegadas toman la fuerza de la primera.
 - **Pruebas**: `docs/pruebas/partes-caja.mjs`, parte 5 (abre el WAV y mide la fuerza, lo agudo y el hueco). No se probó de oído ni en un teléfono de verdad, ni un hueco con una voz grabada.
+
+## P5.3 «Arreglo por capas» (2026-12-28)
+
+Primera de dos entregas (propuesta aprobada con todo lo recomendado: https://claude.ai/artifact/9AVCXfP75TfhnqgKr1yWrF).
+
+- **La lección** (`10.3`, 14 pasos y reto): los cinco trabajos de un arreglo (pulso, abajo, relleno, melodía, respuesta), que cada quien tenga su lugar, que el coro crezca callando antes, y tu arreglo sobre el mapa de la P5.1. No da por vista la P5.2: en la ruta de Beats va justo después de la P5.1.
+- **S64 «Las capas»** (`theory/arreglo.js`, `audio/capas.js`, `components/useCapas.js`, `components/LasCapas.jsx`, paso `arreglo`): los acordes, el bajo y la batería son iguales en toda la canción; todas las pistas giran a la vez y lo que cambia es cuáles se oyen, así que prender una no corta a las demás.
+- **S65 «El hueco»** (`theory/hueco.js`, `components/ElHueco.jsx`, paso `hueco`): dos notas se estorban si suenan a la vez a cuatro semitonos o menos. Es una regla nuestra para poder calificar; en la vida real también depende del timbre.
+- **«Dos sonidos menos»** antes del coro también es regla nuestra. Vale cualquier arreglo que cumpla, no una sola respuesta.
+- **Forma, nivel 7** «¿Quién entró o se fue?»: con más Contraste suenan más a la vez y el que cambia va más bajito. En todas las dificultades pueden salir los seis, porque para subir de nivel hay que acertar cada uno.
+- **`clasificar`** acepta `cajas` distintas en cada ronda.
+- **Fuentes**: los cinco trabajos, de «Texture in Pop Music» de Open Music Theory (viva.pressbooks.pub); los pasos de FL, de su manual.
+- **Pruebas**: `docs/pruebas/capas.mjs` (cuentas, audio en vivo, y 375 px claro y oscuro en 8 partes). No se comprobó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

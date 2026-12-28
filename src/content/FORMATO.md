@@ -148,6 +148,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `tuMapa` | `components/exercises/TuMapaEjercicio.jsx` | Ordenar y medir las partes de una canción (S61) |
 | `arco` | `components/exercises/ArcoEjercicio.jsx` | La energía de cada parte en una línea (S62): dibujarla mientras suena, sacarla de oído, arreglarla o hacer la tuya |
 | `salto` | `components/exercises/SaltoEjercicio.jsx` | Lo de antes baja o se calla y el coro queda igual (S63) |
+| `arreglo` | `components/exercises/ArregloEjercicio.jsx` | Quién toca en cada parte (S64): prender y apagar, sacarlo de oído, arreglarlo o hacer el tuyo |
+| `hueco` | `components/exercises/HuecoEjercicio.jsx` | Mover lo que estorba a donde quepa (S65) |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1138,3 +1140,17 @@ Un arco es una cifra por parte (`'13513515'`), sobre `Verso Pre Coro Verso Pre C
 ```
 
 `tramo(…, { final: true })` toca cómo **termina** cada parte (sus últimos compases). Una pareja de `emparejar` acepta `arco: '123455'`; una opción del entrenador, `arco`; y una respuesta, `mezcla: { arco }`.
+
+## Arreglo por capas (P5.3)
+
+Los sonidos se escriben con una letra (`theory/arreglo.js`): `k` contesta, `m` melodía, `a` acordes, `b` bajo, `h` hats, `d` batería (`TODOS` = los seis). Una parte es la lista de los que tocan: `'mbd'`. En los sonidos valen además `O` (la melodía doblada), `A` (acordes abiertos), `H` (hats al doble) y el mismo piano con dos trabajos: `r` y `s` rellenan, `c` y `e` contestan.
+
+```js
+{ tipo: 'arreglo', objetivo: { tipo: 'explorar', instruccion, tituloBien, mensaje } }                                              // S64: cada uno solo y todos juntos
+{ tipo: 'arreglo', objetivo: { tipo: 'oido', rondas: [{ idea, partes: 'IVCV', es: ['ah', 'mbd', TODOS, 'mabd'], dadas: [0, 2], pista, bien, explicacion }] } } // PUNTÚA
+{ tipo: 'arreglo', objetivo: { tipo: 'arreglar', rondas: [{ idea, partes, desde: [...], pide: 'coro' | 'otro', sol: [...], bien, explicacion }] } }            // PUNTÚA: el coro, con dos sonidos más que lo de antes; 'otro', además, dos versos distintos
+{ tipo: 'arreglo', objetivo: { tipo: 'libre', instruccion, desde: mapa, tituloBien, mensaje } }                                     // sobre tu mapa de la P5.1; se guarda en el dispositivo
+{ tipo: 'hueco', objetivo: { rondas: [{ idea, que: 'frase' | 'acordes', oct, mov, soloLado, sol: { oct, mov }, pista, bien, explicacion }] } }                  // S65: PUNTÚA
+```
+
+`capas([['V', 2, 'mbd'], ['C', 2, TODOS]], { parejo, bajito: { id, v } }, etiqueta)` es un sonido (`parejo` = todas las partes igual de fuertes) y `conHueco([{ que, oct, mov }], etiqueta)`, otro (`theory/hueco.js`). Una respuesta acepta `mezcla: { capas: { quien: ['mbd', 'mabd'], cambia: 'a' } }`, y una ronda de `clasificar`, sus propias `cajas`.

@@ -1,12 +1,13 @@
 // Práctica FORMA de Oído (Producción 5, se abre con la P5.1; propuesta aprobada: https://claude.ai/artifact/4soQ8FKdcUq5dB8msMxhL9).
 // Suena un pedazo de canción (theory/partes.js) y se pregunta por sus partes.
 //
-// Nivel = qué se pregunta: 1 ¿Volvió o es nueva? · 2 ¿Qué parte entró? · 3 ¿Cuánto duró? · 4 ¿Cuál es su mapa? · 5 ¿Qué arco es? · 6 ¿Cuál salta más?
-// (los dos últimos, con la P5.2: https://claude.ai/artifact/4y1J5dGkvHUtUxpcENVrAD).
+// Nivel = qué se pregunta: 1 ¿Volvió o es nueva? · 2 ¿Qué parte entró? · 3 ¿Cuánto duró? · 4 ¿Cuál es su mapa? · 5 ¿Qué arco es? · 6 ¿Cuál salta más? · 7 ¿Quién entró?
+// (el 5 y el 6, con la P5.2: https://claude.ai/artifact/4y1J5dGkvHUtUxpcENVrAD; el 7, con la P5.3: https://claude.ai/artifact/9AVCXfP75TfhnqgKr1yWrF).
 // Dificultad = Contraste: qué tan parecidas suenan las partes (CONTRASTE de theory/partes.js). Al final, solo cambian la melodía y los acordes.
-// En los arcos, qué tan lejos queda lo más lleno de lo más vacío (RANGOS, SALTOS).
+// En los arcos, qué tan lejos queda lo más lleno de lo más vacío (RANGOS, SALTOS). En el 7, cuántos acompañan y qué tan bajito suena el que cambia (DISCRETO).
 // Se importa vía oido.js.
 import { ARCOS, NIVELES_ALTURA, PARTES_ARCO, alturas, conPartes, saltoDb } from './arco.js'
+import { FILAS, capas } from './arreglo.js'
 import { NOMBRE } from './forma.js'
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 import { CONTRASTE, tramo } from './partes.js'
@@ -40,6 +41,24 @@ const SALTA = [
 /** La altura de antes de los dos coros en cada Contraste: la que salta más y la que salta menos. */
 const SALTOS = [[1, 4], [1, 3], [2, 4], [2, 3], [3, 4]]
 
+const ENTRO_QUIEN = FILAS.map((f) => ({ id: `capa-${f.id}`, label: f.nombre }))
+/** En cada Contraste: cuántos más suenan y a qué volumen va el que entra o se va. */
+const DISCRETO = [[2, 1], [2, 0.85], [3, 0.7], [4, 0.55], [5, 0.4]]
+const POR_QUE_CAPA = {
+  k: 'La **respuesta** solo suena en los huecos de la melodía.',
+  m: 'La **melodía** es la que se canta.',
+  a: 'Los **acordes** rellenan en medio: sin ellos se oye hueco.',
+  b: 'El **bajo** sostiene abajo: con él hay piso.',
+  h: 'Los **hats** son lo más agudo y lo más seguido.',
+  d: 'La **batería** es el bombo y la caja.',
+}
+/** `n` sonidos al azar, sin `menos`, en el orden de siempre. */
+const otros = (n, menos) => {
+  const quedan = FILAS.map((f) => f.id).filter((id) => id !== menos)
+  while (quedan.length > n) quedan.splice(Math.floor(Math.random() * quedan.length), 1)
+  return quedan
+}
+
 const NIVELES = [
   { nombre: '¿La última volvió o es nueva?', respuestas: VUELVE },
   { nombre: '¿Qué parte entró?', respuestas: ENTRO },
@@ -47,6 +66,7 @@ const NIVELES = [
   { nombre: '¿Cuál es su mapa?', respuestas: CUAL_MAPA },
   { nombre: '¿Qué arco es?', respuestas: CUAL_ARCO },
   { nombre: '¿Qué coro salta más?', respuestas: SALTA },
+  { nombre: '¿Quién entró o se fue?', respuestas: ENTRO_QUIEN },
 ]
 const nivelDe = (nivel) => NIVELES[Math.max(1, Math.min(NIVELES.length, nivel)) - 1]
 const ITEM = Object.fromEntries(NIVELES.flatMap((n) => n.respuestas).map((r) => [r.id, r.detalle ? `${r.label} ${r.detalle}` : r.label]))
@@ -96,6 +116,26 @@ function pregunta(nivel, dif) {
       porque: (id) => `El coro es **el mismo**. Antes ${id === 'salta-1' ? 'del primero' : 'del segundo'} hay menos: ahí sube **${db(mucho)}**; en el otro, ${db(poco)}.`,
     }
   }
+  if (nivel === 7) {
+    const [cuantos, v] = DISCRETO[dif - 1]
+    const entra = Math.random() < 0.5
+    const parte = azarDe(['V', 'C'])
+    const con = Object.fromEntries(FILAS.map((f) => [f.id, otros(cuantos, f.id)]))
+    const quienDe = (id) => {
+      const cambia = id.slice(5)
+      const sin = con[cambia].join('')
+      const todos = FILAS.map((f) => f.id).filter((x) => x === cambia || sin.includes(x)).join('')
+      return { quien: entra ? [sin, todos] : [todos, sin], cambia }
+    }
+    return {
+      capasDe: quienDe,
+      suena: (id) => {
+        const { quien, cambia } = quienDe(id)
+        return capas(quien.map((q) => [parte, 2, q]), { bajito: { id: cambia, v } })
+      },
+      porque: (id) => `${entra ? 'Entró' : 'Se fue'}. ${POR_QUE_CAPA[id.slice(5)]}`,
+    }
+  }
   return {
     mapaDe: (id) => {
       const { es, cancion } = MAPAS[id.slice(5)]
@@ -112,7 +152,7 @@ export const modoForma = {
   descripcion: '¿Volvió o es nueva? ¿Qué parte es?',
   info:
     'Suena un pedazo de canción. Primero, si la última parte **ya la habías oído**; luego **cuál entró**, **cuántos compases** duró y ' +
-    '**qué mapa** tiene toda la canción. Con la P5.2, además, **cómo va su energía** y **qué coro salta más**. La rueda **Contraste** hace que las partes se parezcan más: al final solo cambian la melodía y los acordes.',
+    '**qué mapa** tiene toda la canción. Con la P5.2, además, **cómo va su energía** y **qué coro salta más**; con la P5.3, **quién entró o se fue**. La rueda **Contraste** hace que las partes se parezcan más: al final solo cambian la melodía y los acordes, y el sonido que entra es muy discreto.',
   pregunta: '¿Volvió o es nueva?',
   requiere: '10.1',
   sinTeclado: true,
@@ -122,7 +162,7 @@ export const modoForma = {
   puntosDificultad: (d) => ({ encendidos: DIFICULTADES.map((_, i) => i < d), etiquetas: DIFICULTADES }),
   puntosNivel: (nivel) => ({ encendidos: NIVELES.map((_, i) => i < nivel), etiquetas: NIVELES.map((n) => n.nombre) }),
   niveles: NIVELES.length,
-  requiereNivel: { 5: '10.2', 6: '10.2' },
+  requiereNivel: { 5: '10.2', 6: '10.2', 7: '10.3' },
   nuevosEnNivel: (nivel) => [NIVELES[nivel - 1]?.nombre].filter(Boolean),
   elementosNuevos: (nivel) => (NIVELES[nivel - 1]?.respuestas ?? []).map((r) => r.id),
   preguntaNivel: (nivel) => nivelDe(nivel).nombre,
@@ -132,11 +172,12 @@ export const modoForma = {
     const n = Math.max(1, Math.min(NIVELES.length, nivel))
     const dif = Math.min(CONTRASTE.length, ajusteAbsoluto(ajustes, 'dificultad'))
     const item = elegirPesado(nivelDe(n).respuestas.map((r) => r.id), contexto)
-    const { mapaDe, porque, arcoDe } = pregunta(n, dif)
+    const { mapaDe, porque, arcoDe, capasDe, suena } = pregunta(n, dif)
     const sonidoDe = (id) => {
+      if (suena) return suena(id)
       const { mapa, ...resto } = mapaDe(id)
       return tramo(mapa, { ...resto, dif })
     }
-    return { item, sonido: sonidoDe(item), notas: [], sonidoDe, mezcla: arcoDe ? { arco: arcoDe(item) } : { silueta: mapaDe(item).mapa }, explicacion: porque(item) }
+    return { item, sonido: sonidoDe(item), notas: [], sonidoDe, mezcla: capasDe ? { capas: capasDe(item) } : arcoDe ? { arco: arcoDe(item) } : { silueta: mapaDe(item).mapa }, explicacion: porque(item) }
   },
 }
