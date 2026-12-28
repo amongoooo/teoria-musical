@@ -1408,3 +1408,14 @@ Propuesta aprobada: https://claude.ai/artifact/MRmcTBwwkBuSgAhMgpHF3a (con lo re
 - **Cambió de la propuesta**: en el nivel 12, «quedó en una bocina» es **«quedó de un lado»**. Pasarlo a mono ya es el nivel 9, y en el máster de la lección los dos lados son iguales.
 - **Código de tu camino**: la versión va en 31 de 32. **Antes de la próxima lección hay que darle más lugar** (`progress/codigoCamino.js`).
 - **Pruebas**: `docs/pruebas/exportar.mjs` (cuentas y 375 px claro y oscuro, en 11 partes). No se comprobó de oído ni en un teléfono de verdad.
+
+## «Exportar» en la Caja de ritmos (2026-12-28)
+
+Segunda y última entrega de la P4.8 (propuesta: https://claude.ai/artifact/MRmcTBwwkBuSgAhMgpHF3a). Es lo primero hecho en la app que sale de ella.
+
+- **Botón «Exportar»** bajo el rack (se abre con la P4.8): 4 u 8 compases, con su cola o en bucle. Sale un **WAV de 24 bits**, `ritmo-90bpm-4-compases.wav`, que se puede escuchar antes. En el celular se abre el menú de compartir; en la computadora se descarga.
+- **Se graba mientras suena** (`audio/exportar.js`, un AudioWorklet que copia muestra a muestra): 4 compases a 90 BPM tardan unos 14 s con su cola. Se copia **después del muro y antes de lo que es solo para oír**: «Una bocina», «Probar en», «Tu referencia», «Al parejo» y «En la plataforma» nunca salen (`salidaTuya` de `audio/salida.js`).
+- **En bucle**, antes suenan de callado uno o más compases: así el principio ya trae la cola del final y el archivo mide justo sus compases; la unión se funde en 5 ms, para que no truene. Con tu voz, esos compases son los últimos de ella.
+- **Con su cola**, espera 2 s de silencio antes de grabar (para que no entre lo que sonaba), deja sonar hasta 3 s después y corta lo que ya no se oye. Se descuenta lo que tarda el muro: el primer golpe cae al principio.
+- Sin máster, si algo pasa del techo se baja todo parejo, sin recortar.
+- **Pruebas**: `docs/pruebas/exportar-caja.mjs` abre el archivo que sale y lo mide (golpes a menos de 1 ms, largo exacto, techo, dos lados, la voz en su compás). No se probó en un teléfono de verdad ni en FL Studio.

@@ -6,6 +6,7 @@ import { grabarATiempo } from '../audio/grabar.js'
 import { ponerCaja } from '../audio/mixer.js'
 import { probarEn, quitarSalida, unaBocina } from '../audio/salida.js'
 import ChannelRack from '../components/ChannelRack.jsx'
+import ExportarCaja, { BotonExportar } from '../components/ExportarCaja.jsx'
 import Escenario, { GLIFOS } from '../components/Escenario.jsx'
 import Golpes from '../components/Golpes.jsx'
 import Lugares from '../components/Lugares.jsx'
@@ -72,7 +73,7 @@ const Rombo = ({ id, className = 'size-2.5' }) => (
 
 /**
  * CAJA DE RITMOS (#/caja; herramienta del área Producción, se abre con la P1.1): el Channel rack libre. El patrón, el
- * tempo, la mezcla (P4.1: volumen y lado de cada sonido; P4.5: su ancho) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) tu voz (P4.4), tu referencia (P4.6) y tu máster (P4.7) se guardan en el dispositivo (progress/caja.js). Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
+ * tempo, la mezcla (P4.1: volumen y lado de cada sonido; P4.5: su ancho) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) tu voz (P4.4), tu referencia (P4.6) y tu máster (P4.7) se guardan en el dispositivo (progress/caja.js), y «Exportar» (P4.8) lo saca en un WAV. Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
  * la ficha de un sample) empieza con ese break recreado, sonando, y la flechita ‹ vuelve a su ficha en la Historia.
  */
 export default function CajaRitmos({ breakId = null }) {
@@ -136,6 +137,7 @@ export default function CajaRitmos({ breakId = null }) {
   const [falla, setFalla] = useState(null)
   const cinta = useRef(null) // { c, inicio, paso } mientras se graba
   const salto = useRef(0) // los pasos de la cuenta, que no son de la voz
+  const sale = useRef(null) // { antes, total } mientras se exporta (P4.8)
   const suya = useRef(null)
   suya.current = voz?.suena && !graba ? hecha : null
   const vivo = useRef(true)
@@ -148,11 +150,14 @@ export default function CajaRitmos({ breakId = null }) {
     }
   }, [])
   const capa = (golpes, n, dura) => {
-    if (!n) salto.current = cinta.current ? CUENTA : 0
-    if (n < salto.current) return n % 4 ? [] : [{ nota: 'click', velocity: n ? 0.6 : 0.9, recto: true }]
+    const x = sale.current
+    if (!n) salto.current = cinta.current ? CUENTA : (x?.antes ?? 0)
+    if (x) {
+      if (n >= x.total) return []
+    } else if (n < salto.current) return n % 4 ? [] : [{ nota: 'click', velocity: n ? 0.6 : 0.9, recto: true }]
     const l = suya.current
     if (l?.bpm !== datos.bpm) return golpes
-    return [...golpes, { nota: 'voz', inst: 'toma', recto: true, duracion: dura, velocity: FUERZA, toma: { voz: () => suya.current?.d, paso: (n - salto.current) % PASOS_VOZ, canal: 'voz', dura } }]
+    return [...golpes, { nota: 'voz', inst: 'toma', recto: true, duracion: dura, velocity: FUERZA, toma: { voz: () => suya.current?.d, paso: (n - salto.current + PASOS_VOZ) % PASOS_VOZ, canal: 'voz', dura } }]
   }
   const cancelar = () => {
     if (!cinta.current) return
@@ -261,6 +266,19 @@ export default function CajaRitmos({ breakId = null }) {
     setDatos((x) => ({ ...x, golpes: limpiarGolpes({ ...x.golpes, [f]: forma }) }))
     api.current?.empezar()
   }
+  // Exportar (P4.8): sale tal como suena, con su máster y sin lo que es solo para oír.
+  const conExportar = Boolean(progreso?.lecciones?.['15.8']?.completada || admin)
+  const [exporta, setExporta] = useState(false)
+  const callo = useRef(0) // cuándo dejó de sonar
+  const abrirExportar = () => {
+    api.current?.parar()
+    setUna(false)
+    setLugar('audifonos')
+    referencia.setQuien('tuya')
+    master.setMaster(true)
+    master.setComo(null)
+    setExporta(true)
+  }
   const vistas = [['pasos', 'Pasos', 'pasos'], ...(conMezcla ? [['mezcla', 'Mezcla', 'mezcla']] : []), ...(conGolpes ? [['golpes', 'Golpes', 'golpes']] : []), ...(conVoz ? [['voz', 'Voz', 'voz']] : []), ...(conMaster ? [['master', 'Máster', 'master']] : [])]
 
   const tempo = (d) => setDatos((x) => ({ ...x, bpm: Math.min(BPM_MAX, Math.max(BPM_MIN, x.bpm + d)) }))
@@ -306,6 +324,7 @@ export default function CajaRitmos({ breakId = null }) {
           alParar={() => {
             cancelar()
             paso.current = null
+            callo.current = performance.now()
             referencia.alParar()
           }}
           enLugar={
@@ -474,6 +493,27 @@ export default function CajaRitmos({ breakId = null }) {
             </div>
           }
         />
+        {conExportar && (
+          <>
+            {/* Si tu voz va a salir, primero tiene que estar lista. */}
+            <BotonExportar onClick={abrirExportar} disabled={Boolean(graba) || !Object.keys(golpes).length || Boolean(voz?.suena && hecha?.bpm !== datos.bpm)} />
+            <ExportarCaja
+              abierta={exporta}
+              onCerrar={() => setExporta(false)}
+              bpm={datos.bpm}
+              callo={() => callo.current}
+              tocar={(plan) => {
+                sale.current = plan
+                return api.current.reiniciar()
+              }}
+              parar={() => {
+                sale.current = null
+                api.current?.parar()
+              }}
+              color={ACENTO}
+            />
+          </>
+        )}
       </motion.div>
 
       <motion.section variants={itemLista} className="flex flex-col gap-3" aria-label="Empezar con">

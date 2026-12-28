@@ -4,7 +4,7 @@
 //   la referencia ────────────────────────────┴ dos bocinas o una ─ el lugar ─ las bocinas
 import * as Tone from 'tone'
 import { LUGARES } from '../theory/referencias.js'
-import { cargarMuro, crearMuro } from './muro.js'
+import { cargarMuro, crearMuro, tardaMuro } from './muro.js'
 
 const SUAVE = 0.02
 const ORILLA = 441 // 10 ms: para que la referencia dé la vuelta sin tronar
@@ -78,6 +78,13 @@ export function quitarMuro() {
   m.nodo.port.postMessage({ fin: true })
   m.nodo.port.onmessage = null
   m.nodo.disconnect()
+}
+
+/** De dónde se graba lo tuyo (audio/exportar.js): tras el muro, si hay, y antes de lo que es solo para oír. { nodo, tarda (muestras) } */
+export async function salidaTuya() {
+  if (puesta?.muro) await cargarMuro()
+  const nodo = puesta?.muro?.nodo
+  return nodo ? { nodo, tarda: tardaMuro(Tone.getContext().sampleRate) } : { nodo: Tone.getDestination().input, tarda: 0 }
 }
 
 /** Junta los dos lados, como en la bocina de un celular (o los vuelve a separar), sin cortes. */

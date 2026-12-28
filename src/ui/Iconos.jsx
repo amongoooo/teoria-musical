@@ -387,6 +387,15 @@ export function Carpeta(props) {
   )
 }
 
+/** Exportar: sale de la caja, hacia arriba. */
+export function Exportar(props) {
+  return (
+    <Icono {...props}>
+      <path d="M12 15V3.500M7.500 8 12 3.500 16.500 8M5 12.500V19a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 19v-6.500" />
+    </Icono>
+  )
+}
+
 /** Tijeras: recortar. */
 export function Tijeras(props) {
   return (

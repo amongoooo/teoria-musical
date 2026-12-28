@@ -121,6 +121,9 @@ export function definirMuro(registrar, Base, sr) {
   return Muro
 }
 
+/** Lo que tarda en salir lo que entra al muro (muestras): lo que mira adelante y media ventana del pico real. */
+export const tardaMuro = (sr) => Math.round(0.002 * sr) + ENTRE[0].length / 2
+
 const cargas = new WeakMap()
 /** Lo carga una vez por contexto; false si el navegador no puede. */
 export function cargarMuro(contexto = Tone.getContext()) {
