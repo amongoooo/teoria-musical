@@ -7,6 +7,7 @@ import { ANTES_AHORA, Controles, marcar, sinNegritas } from './EscenarioEjercici
 import { Instruccion } from './PuntoFiltro.jsx'
 import Rondas from './Rondas.jsx'
 import { BotonBucle } from './SubidaEjercicio.jsx'
+import OrdenLanzar from './OrdenLanzar.jsx'
 import OrdenMaster from './OrdenMaster.jsx'
 import { useJuicio } from './useJuicio.js'
 import { useListo, useOidas } from './useZonas.js'
@@ -26,10 +27,11 @@ const SOLA_BEAT = [
  *  - { tipo: 'ordenar', rondas: [{ idea, que, desde: [ids], bien, explicacion }] }: «Antes · Ahora» al mismo volumen. PUNTÚA, y vale
  *    cualquier orden en el que ya no se oiga ningún problema (se mide lo que suena: `fallaCadena`). `que` = 'soplo' | 'eses' | 'pausa'.
  *  - { tipo: 'master', rondas: [{ idea, desde, bien, explicacion }] }: la cadena del máster (P4.7, OrdenMaster.jsx). PUNTÚA.
+ *  - { tipo: 'lanzar', rondas: [{ idea, desde, bien, explicacion }] }: los pasos para publicar, en orden (P4.8, OrdenLanzar.jsx). PUNTÚA.
  *  - { tipo: 'libre', instruccion, orden, tituloBien, mensaje }: con su beat y cuánto de cada uno; lo que falla, en oro, sin detenerte.
  */
 export default function CadenaEjercicio(props) {
-  const Modo = { prender: Prender, ordenar: Ordenar, libre: Libre, master: OrdenMaster }[props.paso.objetivo.tipo]
+  const Modo = { prender: Prender, ordenar: Ordenar, libre: Libre, master: OrdenMaster, lanzar: OrdenLanzar }[props.paso.objetivo.tipo]
   return <Modo {...props} />
 }
 

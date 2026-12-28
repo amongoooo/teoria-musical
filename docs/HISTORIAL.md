@@ -1393,3 +1393,18 @@ Propuesta aprobada: https://claude.ai/artifact/SWUsVAMCbcfPUVo5FG68Nn («como re
 - **Audio** (`audio/muro.js`): el mismo limitador de la lección, en un AudioWorklet con los dos lados amarrados; va en `audio/salida.js`, sobre lo tuyo y no sobre la referencia. Si el navegador no puede, suena sin muro.
 - **Cambió de la propuesta**: el medidor de la Caja no pinta la zona de −12 a −9. Un beat solo tiene silencios y, medido, uno sencillo se queda en −16 LUFS aun aplastando 14 dB: la zona invitaría a destrozarlo.
 - **Pruebas**: `docs/pruebas/master.mjs`, partes `caja` (el worklet contra el cálculo) y 6 (lo que sale de las bocinas). No se comprobó de oído ni en un teléfono de verdad.
+
+## P4.8 «Exportar y publicar» y el nivel 12 de Mezcla (2026-12-28)
+
+Propuesta aprobada: https://claude.ai/artifact/MRmcTBwwkBuSgAhMgpHF3a (con lo recomendado). Primera de dos entregas; la segunda pone «Exportar» en la Caja de ritmos. Con esta lección, **Producción 4 queda completa (8 de 8)**.
+
+- **La lección** (`content/modulo-15/leccion-15-8.js`, 14 pasos y reto): siete pasos sobre el archivo y seis sobre publicarlo, sin recomendar una distribuidora ni decir precios.
+- **S58 «Copia de la copia»** (paso `copia`, `components/MapaArchivo.jsx`): lo que se quedó en coral, lo que se tiró en oro, y «Tirado» suena solo. Vale de 160 a 192 kbps; las otras dos rondas son para descubrir y no cuentan en los aciertos.
+- **S59 «La ficha»** (paso `ficha`): tocar lo que la va a frenar, y la tuya, con porcentajes que deben sumar 100 y las fechas contadas hacia atrás (subirla cuatro semanas antes, proponerla siete días antes). Se guarda en `teoria-musical:ficha:v1`, solo en el dispositivo.
+- **L32 «Escalones o soplido»** (`components/Escalones.jsx`): exagerado a propósito, y lo dice.
+- **Principio y fin (S38)** suma `bordes`; **la fila que se arrastra (S50)**, los pasos para publicar (`theory/lanzar.js`); y `elegir`, dibujos de portadas (`components/Portadas.jsx`).
+- **Las cuentas** (`theory/archivo.js`): un compresor de la misma familia que un MP3 (MDCT, bandas del oído y lo que un sonido tapa de otro). No es un MP3: contra FFmpeg, de 96 kbps en adelante lo que tira se parece a menos de 1 dB, y en 32 y 64 tira un poco más.
+- **Mezcla, nivel 12** «¿Qué le pasó al archivo?»: lo hicieron muy chico, quedó de un lado, le falta un canal, le cortaron el final o salió bien. Suena un final con su cola, para que se oiga si la cortaron.
+- **Cambió de la propuesta**: en el nivel 12, «quedó en una bocina» es **«quedó de un lado»**. Pasarlo a mono ya es el nivel 9, y en el máster de la lección los dos lados son iguales.
+- **Código de tu camino**: la versión va en 31 de 32. **Antes de la próxima lección hay que darle más lugar** (`progress/codigoCamino.js`).
+- **Pruebas**: `docs/pruebas/exportar.mjs` (cuentas y 375 px claro y oscuro, en 11 partes). No se comprobó de oído ni en un teléfono de verdad.

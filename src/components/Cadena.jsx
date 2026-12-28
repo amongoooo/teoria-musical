@@ -22,9 +22,9 @@ const TRAZOS = {
  * LA CADENA (S50, P4.4): los cinco efectos en fila; la voz entra por la izquierda. Arrastrar uno lo cambia de lugar.
  *  - orden: ['corte', …] · onOrden(orden) al soltar, si cambió (sin él, no se mueven) · onTocar(id): sin arrastrar
  *  - prende: tocar es prender o apagar (la Caja de ritmos) · elegido · apagados: en gris · oidos: con ✓ · marcas { id: 'oro' | 'bien' | 'mal' }
- *  - piezas: { id: { nombre, trazo } }, si no es la de la voz (la del máster, P4.7)
+ *  - piezas: { id: { nombre, trazo } }, si no es la de la voz (la del máster, P4.7; los pasos para publicar, P4.8) · nombre: qué fila es
  */
-export default function Cadena({ orden, onOrden, onTocar, elegido, apagados = [], oidos = [], marcas = {}, prende = false, color = 'var(--color-produccion)', piezas = EFECTOS_VOZ }) {
+export default function Cadena({ orden, onOrden, onTocar, elegido, apagados = [], oidos = [], marcas = {}, prende = false, color = 'var(--color-produccion)', piezas = EFECTOS_VOZ, nombre = 'La cadena, de izquierda a derecha' }) {
   const caja = useRef(null)
   const jala = useRef(null)
   const alSoltar = useRef(null)
@@ -75,7 +75,7 @@ export default function Cadena({ orden, onOrden, onTocar, elegido, apagados = []
   return (
     <div className="relative -mx-0.5">
       <span aria-hidden className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-zinc-200" />
-      <div ref={caja} className="relative h-23 select-none" style={{ touchAction: onOrden ? 'none' : undefined }} role="group" aria-label="La cadena, de izquierda a derecha" data-cadena={orden.join()} onPointerDown={bajar} onPointerMove={arrastrar} onPointerUp={soltar} onPointerCancel={soltar} onPointerLeave={() => !jala.current?.va && (jala.current = null)}>
+      <div ref={caja} className="relative h-23 select-none" style={{ touchAction: onOrden ? 'none' : undefined }} role="group" aria-label={nombre} data-cadena={orden.join()} onPointerDown={bajar} onPointerMove={arrastrar} onPointerUp={soltar} onPointerCancel={soltar} onPointerLeave={() => !jala.current?.va && (jala.current = null)}>
         {Object.keys(piezas).filter((id) => orden.includes(id)).map((id) => {
           const apagado = apagados.includes(id)
           const oido = oidos.includes(id)

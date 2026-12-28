@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-28-exportar',
+    fecha: '28 dic 2026',
+    titulo: 'Exportar y publicar',
+    cosas: [
+      {
+        texto: '**P4.8**: oye qué tira un MP3, saca tu canción completa y arma su ficha para subirla. Con esta se cierra Mezcla y máster.',
+        donde: { etiqueta: 'Abrir la P4.8', href: '#/leccion/15.8' },
+      },
+      {
+        texto: 'La práctica **Mezcla** tiene un nivel más: ¿qué le pasó al archivo? Se abre con la P4.8.',
+        donde: { etiqueta: 'Abrir Mezcla', href: '#/oido/mezcla' },
+      },
+    ],
+  },
+  {
     id: '2026-12-27-caja-master',
     fecha: '27 dic 2026',
     titulo: 'Tu máster en la Caja de ritmos',
