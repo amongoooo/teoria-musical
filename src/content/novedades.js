@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-28-caja-fuerza',
+    fecha: '28 dic 2026',
+    titulo: 'Tu canción sube y baja',
+    cosas: [
+      {
+        texto: 'En las partes de la Caja de ritmos, dibuja la **fuerza** de cada una y calla la batería un momento antes del coro. Se abre con la P5.2.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-28-arco',
     fecha: '28 dic 2026',
     titulo: 'Que el coro se sienta grande',

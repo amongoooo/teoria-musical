@@ -49,21 +49,22 @@ export function pedazo(mapa, b, { cancion = 'A', compases = PARTE, igual = false
 /** 'IVCC' → [['I', 1], ['V', 1], ['C', 2]]: lo mismo dos veces seguidas es una parte más larga. */
 export const aMapa = (letras) => pegar([...letras].map((p) => [p, 1]), 0).mapa
 
-/** Dos iguales pegadas son una sola parte más larga. Devuelve { mapa, cual }, con `cual` siguiendo a la elegida. */
+/** Dos iguales pegadas son una sola parte más larga (con la fuerza de la primera y el hueco de la última: la Caja de ritmos, P5.2). Devuelve { mapa, cual }, con `cual` siguiendo a la elegida. */
 export function pegar(mapa, cual) {
   const junto = []
   let nuevo = cual
-  mapa.forEach(([p, n], i) => {
+  mapa.forEach(([p, n, ...resto], i) => {
     const ultima = junto.at(-1)
     if (ultima?.[0] === p) {
       ultima[1] += n
+      if (resto[1]) ultima.splice(2, 2, ultima[2] ?? 5, resto[1])
       if (cual >= i) nuevo--
-    } else junto.push([p, n])
+    } else junto.push([p, n, ...resto])
   })
   return { mapa: junto, cual: nuevo }
 }
 
-const con = (m, i, n) => m.map((x, j) => (j === i ? [x[0], n] : x))
+const con = (m, i, n) => m.map((x, j) => (j === i ? [x[0], n, ...x.slice(2)] : x))
 const sin = (m, i) => m.filter((_, j) => j !== i)
 const metida = (m, i, x) => [...m.slice(0, i), x, ...m.slice(i)]
 /** Lo que se le puede hacer a la parte elegida: el mapa que queda, o null si no se puede. */

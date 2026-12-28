@@ -1,9 +1,16 @@
 // «PARTES» EN LA CAJA DE RITMOS (P5.1): hasta cuatro patrones con nombre y el orden en que suenan. En la Caja, `patron` es siempre el de la parte que se
 // ve; las demás esperan en `partes = { cual, otras: { C: patron }, mapa: [['V', 2], …], mano }`, o null si solo hay un ritmo. Un bloque del mapa son
-// cuatro compases, como en theory/forma.js. Sin dependencias del navegador.
+// cuatro compases, como en theory/forma.js; puede traer su fuerza y su hueco (P5.2): ['C', 2, 4, 1]. Sin dependencias del navegador.
 import { MAX, agregar, enBloque, pegar, total } from './forma.js'
 import { PARTE } from './partes.js'
 import { FILAS_CAJA, normalizar } from './rack.js'
+
+/** La FUERZA de un bloque (P5.2), de 1 a 5: más abajo, más suave y tapada, sin quitar ningún golpe (`agudos` = lo que baja además
+ * lo agudo; con un pasa-bajos los hats se perdían). En 5 suena como siempre. */
+export const LLENA = 5
+export const FUERZAS = { 1: { db: -9, agudos: -12 }, 2: { db: -6.5, agudos: -9 }, 3: { db: -4, agudos: -6 }, 4: { db: -2, agudos: -3 } }
+/** Los tiempos que se puede callar un bloque al final. */
+export const HUECOS = [0, 1, 2]
 
 /** Como se ven de izquierda a derecha, y de arriba abajo en el mapa. */
 export const SUYAS = ['V', 'C', 'P', 'F']
@@ -22,6 +29,19 @@ export function suenaEn({ patron, partes }, compas) {
   const x = partes && enBloque(partes.mapa, Math.floor(compas / PARTE))
   return x ? { ...x, patron: patronDe({ patron, partes }, x.id) } : null
 }
+/** La fuerza de un paso de la canción (0 = va en un hueco). `paso`: 0–15 dentro del compás. */
+export function fuerzaEn(partes, compas, paso) {
+  const x = enBloque(partes.mapa, Math.floor(compas / PARTE))
+  if (!x) return LLENA
+  const [, n, alto = LLENA, hueco = 0] = partes.mapa[x.i]
+  const ultimo = x.k === n - 1 && compas % PARTE === PARTE - 1
+  return ultimo && paso >= 16 - 4 * hueco ? 0 : alto
+}
+/** El mapa con la fuerza o el hueco de un bloque cambiados. */
+export const conFuerza = (mapa, i, { alto = mapa[i][2] ?? LLENA, hueco = mapa[i][3] ?? 0 }) => mapa.map((x, j) => (j === i ? bloque(x[0], x[1], alto, hueco) : x))
+/** Uno lleno y sin hueco se escribe como siempre. */
+const bloque = (p, n, alto, hueco) => (alto === LLENA && !hueco ? [p, n] : [p, n, alto, hueco])
+export const tieneFuerza = (partes) => Boolean(partes?.mapa.some((x) => x.length > 2))
 export const compases = (partes) => total(partes.mapa) * PARTE
 
 /** Un mapa con solo estas partes: el de tu lección (su intro, con el verso) o el de base. Lo que le falte va al final. */
@@ -63,7 +83,7 @@ export function limpiarPartes(x) {
   if (!x || !SUYAS.includes(x.cual)) return null
   const otras = Object.fromEntries(SUYAS.filter((p) => p !== x.cual && x.otras?.[p] && typeof x.otras[p] === 'object').map((p) => [p, normalizar(x.otras[p], FILAS_CAJA)]))
   const ids = hechas({ cual: x.cual, otras })
-  const mapa = (Array.isArray(x.mapa) ? x.mapa : []).filter((y) => Array.isArray(y) && ids.includes(y[0]) && Number.isInteger(y[1]) && y[1] > 0).map(([p, n]) => [p, n])
+  const mapa = (Array.isArray(x.mapa) ? x.mapa : []).filter((y) => Array.isArray(y) && ids.includes(y[0]) && Number.isInteger(y[1]) && y[1] > 0).map(([p, n, alto, hueco]) => bloque(p, n, FUERZAS[alto] ? alto : LLENA, HUECOS.includes(hueco) ? hueco : 0))
   const sirve = mapa.length > 0 && total(mapa) <= MAX
   return { cual: x.cual, otras, mapa: sirve ? pegar(mapa, 0).mapa : mapaPara(ids), mano: sirve && Boolean(x.mano) }
 }

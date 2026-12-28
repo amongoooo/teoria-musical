@@ -13,6 +13,7 @@ import { fijarOrigenLfo } from './lfo.js'
 import { callarOndas, notaOndaEn } from './ondas.js'
 import { callarGolpes, cerrarAbierto, golpeCaja, golpeMoldeado } from './golpes.js'
 import { callarTomas, tocarToma } from './toma.js'
+import { tocarFuerza } from './fuerza.js'
 
 /** Estado: 'loading' | 'ready' | 'fallback' */
 let status = 'loading'
@@ -149,6 +150,8 @@ function sonar(inst, nota, duracion, t, velocidad, evento) {
   // La batería que se moldea (P4.3): golpe, cola y tono.
   if (evento?.inst === 'golpe') return golpeMoldeado(nota, t, velocidad, evento.forma)
   if (evento?.inst === 'golpeCaja') return golpeCaja(nota, t, velocidad, evento.forma)
+  // La fuerza de la batería desde aquí (P5.2, la Caja de ritmos).
+  if (evento?.inst === 'fuerza') return tocarFuerza(evento.alto, t)
   // Una rebanada de una toma de voz (P4.4).
   if (evento?.inst === 'toma') return tocarToma(evento.toma, t, velocidad)
   // La voz sintética y el soplido de fondo (P2.6).

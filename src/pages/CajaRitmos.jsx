@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { prepararGolpes } from '../audio/golpes.js'
 import { isAudioRunning, startAudio } from '../audio/engine.js'
+import { quitarFuerza, soltarFuerza } from '../audio/fuerza.js'
 import { grabarATiempo } from '../audio/grabar.js'
 import { ponerCaja } from '../audio/mixer.js'
 import { probarEn, quitarSalida, unaBocina } from '../audio/salida.js'
@@ -25,7 +26,7 @@ import { pedirSample } from '../progress/historia.js'
 import { usarGeneros, dominado } from '../progress/generos.js'
 import { useOpciones } from '../progress/opciones.js'
 import { useProgreso } from '../progress/progreso.js'
-import { VACIO, borrar, compases, hechas, nueva, patronDe, suenaEn, ver as verParte } from '../theory/cancionCaja.js'
+import { VACIO, LLENA, borrar, compases, fuerzaEn, hechas, nueva, patronDe, suenaEn, tieneFuerza, ver as verParte } from '../theory/cancionCaja.js'
 import { NOMBRE } from '../theory/forma.js'
 import { TRONCOS, estadoGenero, generoAbierto, nivelesDe } from '../theory/generos.js'
 import { BUS_CAJA } from '../theory/buses.js'
@@ -160,9 +161,12 @@ export default function CajaRitmos({ breakId = null }) {
     if (x) {
       if (n >= x.total) return []
     } else if (n < salto.current) return n % 4 ? [] : [{ nota: 'click', velocity: n ? 0.6 : 0.9, recto: true }]
+    // La canción lleva la fuerza de cada parte (P5.2); en un hueco se calla la batería. Tu voz no baja.
+    const alto = cancion.current ? fuerzaEn(partes, compasEn(n), (n - salto.current) % 16) : LLENA
+    const bateria = [{ nota: 'fuerza', inst: 'fuerza', alto, recto: true }, ...(alto ? golpes : [])]
     const l = suya.current
-    if (l?.bpm !== datos.bpm) return golpes
-    return [...golpes, { nota: 'voz', inst: 'toma', recto: true, duracion: dura, velocity: FUERZA, toma: { voz: () => suya.current?.d, paso: (n - salto.current + PASOS_VOZ) % PASOS_VOZ, canal: 'voz', dura } }]
+    if (l?.bpm !== datos.bpm) return bateria
+    return [...bateria, { nota: 'voz', inst: 'toma', recto: true, duracion: dura, velocity: FUERZA, toma: { voz: () => suya.current?.d, paso: (n - salto.current + PASOS_VOZ) % PASOS_VOZ, canal: 'voz', dura } }]
   }
   const cancelar = () => {
     if (!cinta.current) return
@@ -210,6 +214,8 @@ export default function CajaRitmos({ breakId = null }) {
   // Tu canción por partes (P5.1): `cancion` dice desde qué compás suena; sin ella, se repite la parte que se ve.
   const conPartes = Boolean(progreso?.lecciones?.['10.1']?.completada || datos.partes || admin)
   const { partes } = datos
+  const conFuerza = Boolean(progreso?.lecciones?.['10.2']?.completada || tieneFuerza(partes) || admin)
+  useEffect(() => quitarFuerza, [])
   const cancion = useRef(null) // { desde }
   const [enCancion, setEnCancion] = useState(false)
   const linea = useRef(null)
@@ -392,6 +398,7 @@ export default function CajaRitmos({ breakId = null }) {
             paso.current = null
             cancion.current = null
             setEnCancion(false)
+            soltarFuerza()
             callo.current = performance.now()
             referencia.alParar()
           }}
@@ -567,6 +574,7 @@ export default function CajaRitmos({ breakId = null }) {
             bpm={datos.bpm}
             linea={linea}
             sonando={enCancion}
+            fuerza={conFuerza}
             onTocar={tocarCancion}
             onParar={() => api.current?.parar()}
             onVer={(p) => setDatos((x) => verParte(x, p))}
