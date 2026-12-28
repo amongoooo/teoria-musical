@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-28-caja-exportar',
+    fecha: '28 dic 2026',
+    titulo: 'Llévate tu ritmo',
+    cosas: [
+      {
+        texto: 'La Caja de ritmos tiene **Exportar**: un WAV de tu ritmo con su mezcla, tu voz y tu máster, de 4 u 8 compases, con su cola o en bucle. Se abre con la P4.8.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-28-exportar',
     fecha: '28 dic 2026',
     titulo: 'Exportar y publicar',
