@@ -17,6 +17,10 @@ export const NOVEDADES = [
         texto: 'En **Forma**, el nivel 8: **¿qué le cambiaron?** Tempo, modo, altura, brillo, toque o fuerza.',
         donde: { etiqueta: 'Ir a Forma', href: '#/oido/forma' },
       },
+      {
+        texto: 'En la **Caja de ritmos**, dentro de Golpes: arrastra el punto y tu ritmo se agita, se aquieta, se oscurece o se aclara. **Tus pasos y tu tempo no cambian.** Se abre con la P5.4.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
     ],
   },
   {

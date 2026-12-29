@@ -11,13 +11,15 @@ const PUNTO = { oro: 'bg-fijate', bien: 'bg-bien-relleno', rojo: 'bg-zinc-400' }
  * EL CLIMA (S66, P5.4): un punto en un plano; de lado, oscura o clara; hacia arriba, quieta o agitada.
  *  - pos [x, y] de −1 a 1 · onMover(pos) (sin él, quieto) · estado: 'oro' | 'bien' | 'rojo' · respuesta [x, y]: dónde estaba (en rojo)
  *  - vistas: esquinas ya visitadas · latido = ref del punto
+ *  - caja: el de «Carácter» en la Caja de ritmos: más bajito, sin emociones en las esquinas y con su propio imán (en medio, como estaba)
  */
-export default function ElClima({ pos, onMover, estado, respuesta, vistas = [], latido }) {
+export default function ElClima({ pos, onMover, estado, respuesta, vistas = [], latido, caja: deCaja }) {
   const caja = useRef(null)
+  const mover = (p) => onMover(deCaja ? p : enPlano(p))
   const agarra = useRef(false)
   const desde = (e) => {
     const c = caja.current.getBoundingClientRect()
-    onMover(enPlano([((e.clientX - c.left - MARGEN) / (c.width - 2 * MARGEN)) * 2 - 1, 1 - ((e.clientY - c.top - MARGEN) / (c.height - 2 * MARGEN)) * 2]))
+    mover([((e.clientX - c.left - MARGEN) / (c.width - 2 * MARGEN)) * 2 - 1, 1 - ((e.clientY - c.top - MARGEN) / (c.height - 2 * MARGEN)) * 2])
   }
   const teclas = (e) => {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]
@@ -25,8 +27,8 @@ export default function ElClima({ pos, onMover, estado, respuesta, vistas = [], 
     e.preventDefault()
     let x = pos[0] + d[0] * 0.15
     // Cruzar de menor a mayor es un paso entero.
-    if (d[0] && x * pos[0] < 0.006) x = d[0] * 0.1
-    onMover(enPlano([x, pos[1] + d[1] * 0.15]))
+    if (!deCaja && d[0] && x * pos[0] < 0.006) x = d[0] * 0.1
+    mover([x, pos[1] + d[1] * 0.15])
   }
   const eje = 'absolute rounded-lg bg-white px-1.5 text-sm font-semibold text-zinc-500'
   return (
@@ -34,14 +36,14 @@ export default function ElClima({ pos, onMover, estado, respuesta, vistas = [], 
       ref={caja}
       role="slider"
       tabIndex={onMover ? 0 : -1}
-      aria-label="El clima: flechas para mover el punto"
+      aria-label={`${deCaja ? 'Carácter' : 'El clima'}: flechas para mover el punto`}
       aria-valuemin={-100}
       aria-valuemax={100}
       aria-valuenow={Math.round(pos[0] * 100)}
       aria-valuetext={textoLugar(pos)}
       aria-disabled={!onMover || undefined}
       data-clima={pos.map((v) => v.toFixed(2)).join()}
-      className="relative h-60 w-full touch-none select-none overflow-hidden rounded-3xl border border-zinc-200 bg-white"
+      className={`relative ${deCaja ? 'h-40' : 'h-60'} w-full touch-none select-none overflow-hidden rounded-3xl border border-zinc-200 bg-white`}
       onKeyDown={teclas}
       onPointerDown={(e) => {
         if (!onMover) return
@@ -56,7 +58,7 @@ export default function ElClima({ pos, onMover, estado, respuesta, vistas = [], 
       <span className="pointer-events-none absolute inset-0" aria-hidden="true">
         <span className="absolute inset-y-0 left-1/2 border-l border-dashed border-zinc-300" />
         <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-zinc-300" />
-        {ESQUINAS.map((e, i) => (
+        {!deCaja && ESQUINAS.map((e, i) => (
           <span
             key={e.id}
             data-esquina={e.id}
