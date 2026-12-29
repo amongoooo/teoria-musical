@@ -61,6 +61,8 @@ export const INTERACCIONES = {
   R4: ['practicar', 'La melodía sobre el acorde'],
   R5: ['practicar', 'La línea'],
   R6: ['practicar', 'El elástico'],
+  R7: ['practicar', 'Cuatro veces'],
+  R8: ['oido', 'Encuéntralo'],
   T2: ['practicar', 'Tap tempo'],
   T3: ['practicar', 'Explorar tempos'],
   T4: ['practicar', 'Comparar versiones'],
@@ -166,7 +168,7 @@ export function codigoPaso(paso, indice = -1) {
       if (paso.relojes) return 'L30'
       if (paso.puntos) return 'L31'
       if (paso.escalones) return 'L32'
-      if (paso.mapas || paso.arcos || paso.lineas) return 'L2'
+      if (paso.mapas || paso.arcos || paso.lineas || paso.motivos) return 'L2'
       if (paso.quita) return 'L23'
       return paso.roll || paso.sobre ? 'L3' : paso.sonidos?.length || paso.fichas?.filas?.length ? 'L2' : 'L1'
     case 'siente':
@@ -203,6 +205,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'R5'
     case 'elastico':
       return 'R6'
+    case 'veces':
+      return 'R7'
+    case 'encuentra':
+      return 'R8'
     case 'pulso':
       // `explorar` con opciones con nombre (p. ej. cuánto swing) compara versiones, no tempos.
       if (paso.objetivo?.tipo === 'explorar' && paso.objetivo.tempos?.some((t) => t.titulo)) return 'T4'
@@ -373,6 +379,7 @@ const FALLAN = {
   sobre: ['arreglar'],
   linea: ['oido', 'arreglar'],
   elastico: ['igualar'],
+  veces: ['oido', 'arreglar'],
   pianoroll: ['copiar', 'velocity'],
   rack: ['copiar'],
   efecto: ['igualar'],
@@ -420,7 +427,7 @@ const FALLAN = {
   clima: ['oido'],
   seis: ['llegar'],
 }
-const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia', 'hueco', 'notas'])
+const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia', 'hueco', 'notas', 'encuentra'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA

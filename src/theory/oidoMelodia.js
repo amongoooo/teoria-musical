@@ -3,13 +3,14 @@
 //
 // Nivel = qué se pregunta: 1 ¿Descansa o pide moverse? · 2 ¿Sube o baja? · 3 ¿De paso o apoyada? · 4 ¿Qué nota del acorde canta?
 // · 5 ¿Qué forma tiene? · 6 ¿Dónde está la cima? (los dos con la M3.2: una frase de ocho notas en los dos últimos compases)
-// (La M3.3 suma el 7: una entrada en NIVELES, su parte en `pregunta` y `requiereNivel`.)
+// · 7 ¿Qué le cambió? (con la M3.3: una idea en un compás y luego su cambio; con más dificultad, el cambio se nota menos)
 // Dificultad = Compañía: del acorde solo, en Do, a un loop de cuatro acordes con bajo y batería en cualquier tonalidad. La pregunta es siempre por el
 // ÚLTIMO acorde, y la melodía solo suena ahí.
 // Se importa vía oido.js.
 import { GROOVES } from './bateria.js'
 import { FORMAS, cimas, fraseDe } from './contorno.js'
 import { CIRCULO } from './escalas.js'
+import { acortar, estirar, mover, otroFinal, voltear } from './motivo.js'
 import { midi, nombre, notaDesdeMidi } from './notas.js'
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 import { CASILLAS, enTono } from './sobreAcorde.js'
@@ -73,6 +74,16 @@ const NIVELES = [
       { id: 'cima-2', label: 'Al final' },
     ],
   },
+  {
+    nombre: '¿Qué le cambió?',
+    respuestas: [
+      { id: 'cambio-mueve', label: 'Se movió' },
+      { id: 'cambio-voltea', label: 'Se volteó' },
+      { id: 'cambio-final', label: 'Otro final' },
+      { id: 'cambio-corta', label: 'Se acortó' },
+      { id: 'cambio-estira', label: 'Se estiró' },
+    ],
+  },
 ]
 const nivelDe = (nivel) => NIVELES[Math.max(1, Math.min(NIVELES.length, nivel)) - 1]
 const ITEM = Object.fromEntries(NIVELES.flatMap((n) => n.respuestas).map((r) => [r.id, r.label]))
@@ -127,6 +138,32 @@ function dibujo(nivel) {
     porque: (id) => (nivel === 5 ? FORMAS[id.slice(6)].texto : ['Llega luego luego y **lo demás es bajada**.', 'Va, llega **a la mitad** y regresa.', 'Da vueltas y **se guarda** la más alta.'][Number(id.slice(5))]),
     marcas: (id) => (nivel === 6 ? cimas(gs[id]) : []),
   }
+}
+
+/** Ideas del nivel 7: su ritmo, en semicorcheas. */
+const RITMOS = [[[0, 2], [2, 2], [4, 4], [8, 6]], [[0, 4], [4, 2], [6, 2], [8, 6]], [[0, 2], [2, 4], [6, 2], [8, 6]]]
+/** Una idea al azar y su cambio para cada respuesta. `dif` 1–5: lo que se mueve va de cuatro escalones a uno. */
+function motivo(dif) {
+  const pasos = Math.max(1, 5 - dif)
+  const ritmo = azarDe(RITMOS)
+  const en = (l) => l.every(([, , g]) => g >= 0 && g <= 8)
+  for (;;) {
+    const gs = [entero(2, 6)]
+    // Con más dificultad, la idea también se mueve menos: voltearla se nota menos.
+    while (gs.length < 4) gs.push(gs.at(-1) + azarDe(dif < 3 ? [2, -2, 1, -1, 3, -3] : [1, -1, 2, -2]))
+    const idea = ritmo.map(([p, d], i) => [p, d, gs[i]])
+    const s = azarDe([1, -1])
+    const cambio = { 'cambio-mueve': mover(idea, s * pasos), 'cambio-voltea': voltear(idea), 'cambio-final': otroFinal(idea, azarDe([1, -1]) * pasos), 'cambio-corta': acortar(idea), 'cambio-estira': estirar(idea) }
+    // Dos notas iguales al final no se distinguen de una sola: la idea termina en otra nota, antes y después.
+    if (en(idea) && Object.values(cambio).every(en) && cambio['cambio-final'][3][2] !== gs[2]) return { idea, cambio, pasos }
+  }
+}
+const PORQUE_CAMBIO = {
+  'cambio-mueve': (n) => `El mismo dibujo, **${n === 1 ? 'un escalón' : `${n} escalones`}** más arriba o más abajo.`,
+  'cambio-voltea': () => 'Lo que subía **ahora baja**, con el mismo ritmo.',
+  'cambio-final': () => 'Todo igual, menos **la última nota**.',
+  'cambio-corta': () => 'Se quedó con **el principio** nada más.',
+  'cambio-estira': () => 'Las mismas notas, **el doble de largas**.',
 }
 
 /** Lo que suena para cada respuesta: { rn, notas: [[p, d, g]] } sobre el último acorde, y su porqué. */
@@ -207,7 +244,7 @@ export const modoMelodia = {
   descripcion: '¿Esa nota descansa o pide moverse?',
   info:
     'Suena un acorde y una nota encima. Primero, si **descansa o pide moverse**; luego, **hacia dónde** quiere ir, si pasa **de largo o se apoya**, y ' +
-    '**qué nota del acorde** está cantando. Pregunta siempre por el **último acorde**. Con la M3.2, además, **qué forma** dibuja una frase y **dónde está su cima**. La rueda **Compañía** suma bajo, otras tonalidades, batería y, al final, un loop entero.',
+    '**qué nota del acorde** está cantando. Pregunta siempre por el **último acorde**. Con la M3.2, además, **qué forma** dibuja una frase y **dónde está su cima**; con la M3.3, **qué le cambió** a una idea al volver. La rueda **Compañía** suma bajo, otras tonalidades, batería y, al final, un loop entero.',
   pregunta: '¿Descansa o pide moverse?',
   requiere: '6.1',
   sinTeclado: true,
@@ -217,7 +254,7 @@ export const modoMelodia = {
   puntosDificultad: (d) => ({ encendidos: DIFICULTADES.map((_, i) => i < d), etiquetas: DIFICULTADES }),
   puntosNivel: (nivel) => ({ encendidos: NIVELES.map((_, i) => i < nivel), etiquetas: NIVELES.map((n) => n.nombre) }),
   niveles: NIVELES.length,
-  requiereNivel: { 5: '6.2', 6: '6.2' },
+  requiereNivel: { 5: '6.2', 6: '6.2', 7: '6.3' },
   nuevosEnNivel: (nivel) => [NIVELES[nivel - 1]?.nombre].filter(Boolean),
   elementosNuevos: (nivel) => (NIVELES[nivel - 1]?.respuestas ?? []).map((r) => r.id),
   preguntaNivel: (nivel) => nivelDe(nivel).nombre,
@@ -229,6 +266,13 @@ export const modoMelodia = {
     const item = elegirPesado(nivelDe(n).respuestas.map((r) => r.id), contexto)
     const tonica = tonicaDe(dif < 3 ? 'C' : azarDe(CIRCULO))
     const nom = (g) => nombre(enTono(tonica, g), { octava: false })
+    if (n > 6) {
+      const { idea, cambio, pasos } = motivo(dif)
+      const debajo = [...(dif < 5 ? [] : ['I']), 'I', ...(dif < 2 ? ['I', 'I'] : [azarDe(['IV', 'V', 'vi']), 'I'])]
+      // La idea va dos compases antes del último; el cambio, en los dos que siguen.
+      const sonidoDe = (id) => sonidoMelodia(tonica, debajo, [...idea.map(([p, d, g]) => [p / 2 - 2 * CASILLAS, d / 2, g]), ...cambio[id].map(([p, d, g]) => [p / 2 - CASILLAS, d / 2, g])], dif)
+      return { item, sonido: sonidoDe(item), notas: [], sonidoDe, mezcla: { motivo: { antes: idea, ahora: cambio[item] } }, explicacion: PORQUE_CAMBIO[item](pasos) }
+    }
     if (n > 4) {
       const { gs, porque, marcas } = dibujo(n)
       const debajo = debajoDe(dif)
