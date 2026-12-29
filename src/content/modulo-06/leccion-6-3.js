@@ -268,7 +268,7 @@ export default {
         tipo: 'libre',
         instruccion: 'Tu idea sobre **cuatro acordes**. En oro, la nota que **pide moverse**.',
         tituloBien: 'Cuatro compases con una sola idea.',
-        mensaje: 'Se quedan en tu dispositivo. Si una nota en oro te gusta tensa, **déjala**.',
+        mensaje: 'Se quedan en tu dispositivo, y el **Sintetizador** los toca con tus sonidos. Si una nota en oro te gusta tensa, **déjala**.',
       },
     },
 

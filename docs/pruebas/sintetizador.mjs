@@ -66,6 +66,21 @@ async function datos() {
   const c0 = S.SONIDO.vacio.capas[0]
   const nivelCon = (pos, cant = 0) => todasLasVoces(S.ondaSinte({ ...S.SONIDO.vacio, capas: [c0, { ...c0, tabla: 'basica', pos }, S.SONIDO.vacio.capas[2]], pasa: { ...pasa, cant } }))[0].nivel
   comprobar(r, 'tabla y sierra juntas: el volumen lo manda donde más suman', Math.abs(nivelCon(1) - 0.5) < 0.01 && nivelCon(0) > nivelCon(1) && Math.abs(nivelCon(0, 1) - nivelCon(1)) < 0.01, [nivelCon(0), nivelCon(1), nivelCon(0, 1)].join())
+  const M = await import('../../src/theory/motivo.js')
+  const veces = M.versiones([['igual', 0], ['volteada', 0], ['final', 2], ['corta', -1]])
+  const tuyo = S.fraseMotivo({ idea: M.IDEA, veces })
+  const conTuyo = (id, extra = {}, fondo = null) => S.fraseSinte({ ...S.SONIDO[id], frase: 'motivo', ...extra }, {}, fondo, tuyo)
+  const escritas = M.suena({ compases: veces.map((v) => M.puesta(M.IDEA, v)) }).groove
+  const { midi } = await import('../../src/theory/notas.js')
+  const mio = conTuyo('pluck', { octava: 4 })
+  comprobar(r, 'tu motivo (M3.3): las mismas notas y a la misma hora que en la lección', mio.tiempos === 16 && mio.bpm === M.BPM_MOTIVO && mio.groove.map((e) => `${midi(e.nota)} ${e.inicio}`).join() === escritas.map((e) => `${midi(e.nota)} ${e.inicio}`).join())
+  comprobar(r, 'tu motivo con cada sonido y cada acompañante: cabe en sus cuatro compases, y los acordes caen en su compás', S.SONIDOS.every(({ id }) => [null, S.SONIDO.nube, S.SONIDO['808sucio']].every((f) => {
+    const { groove, tiempos } = conTuyo(id, {}, f)
+    const el = groove.filter((e) => e.fondo)
+    return tiempos === 16 && Math.max(...groove.map((e) => e.inicio + e.duracion)) <= 64 && groove.every((e) => !e.liga || e.liga.every(([n, t]) => midi(n) > 0 && t > 0)) && (!f || el[0].inicio === 0) && (f !== S.SONIDO.nube || el.map((e) => e.inicio).join() === '0,16,32,48')
+  })))
+  comprobar(r, 'con glide, tu motivo se desliza: una nota por compás', conTuyo('808sucio').groove.length === 4 && conTuyo('808sucio').groove[0].liga.length === 3)
+  comprobar(r, 'sin motivo guardado, toca la melodía', ['pluck', '808sucio', 'wobble'].every((id) => JSON.stringify(S.fraseSinte({ ...S.SONIDO[id], frase: 'motivo' }, {})) === JSON.stringify(S.fraseSinte({ ...S.SONIDO[id], frase: 'melodia' }, {}))) && S.limpiarSonido({ ...S.SONIDO.pluck, frase: 'motivo' }).frase === 'motivo')
   comprobar(r, 'la frase va en su octava', S.fraseSinte({ ...S.SONIDO.pluck, frase: 'melodia', octava: 2 }, {}).groove[0].nota === 'A2' && S.fraseSinte({ ...S.SONIDO.pluck, frase: 'acordes', octava: 4 }, {}).groove[0].nota.join() === 'A4,C5,E5')
   const organo = S.armonicosSuma(S.SONIDO.organo.capas)
   comprobar(r, 'armónicos del órgano: 1, 2 y 4', [0, 1, 3].every((i) => organo.barras[i] > 0.1) && organo.barras[2] === 0 && organo.hz === 220)
@@ -1338,11 +1353,52 @@ async function pantallas(tema, parte) {
     comprobar(r, 'al terminar la lección: «Abrir el Sintetizador»', (await page.locator('[data-abrir-sinte]').count()) === 1)
     await foto('sinte-final')
   }
+  if (parte === 10) {
+    const TODO = { lecciones: Object.fromEntries(['13.4', '13.10'].map((id) => [id, { completada: true }])), retos: {} }
+    const motivo = { idea: [[0, 4, 0], [4, 4, 2], [8, 8, 4]], veces: [['igual', 0], ['volteada', 0], ['igual', 1], ['corta', 0]].map(([f, p]) => ({ f, p })) }
+    const conMotivo = async (hechas) => {
+      await abrir(null, hechas)
+      await page.evaluate((m) => localStorage.setItem('teoria-musical:melodia:v1', JSON.stringify({ motivo: m })), motivo)
+      await page.reload()
+      await page.waitForSelector('[data-teclado]')
+      await espera(500)
+    }
+    const toca = () => page.locator('[data-frase]').getAttribute('data-frase')
+    await conMotivo(HECHA)
+    comprobar(r, 'con tu motivo, un solo botón', (await page.locator('[data-frase]').count()) === 1)
+    await conMotivo(TODO)
+    const pasa = []
+    for (let i = 0; i < 4; i++) {
+      pasa.push(await toca())
+      await page.locator('[data-frase]').click()
+    }
+    comprobar(r, 'el botón pasa por los tres y vuelve', new Set(pasa.slice(0, 3)).size === 3 && pasa[3] === pasa[0], pasa.join())
+    while ((await toca()) !== 'motivo') await page.locator('[data-frase]').click()
+    await cabe('con tu motivo')
+    await page.locator('[data-panel-play]').click()
+    await page.waitForFunction(() => document.querySelector('[data-tecla][data-on]'))
+    comprobar(r, 'tu motivo suena y enciende sus teclas', true)
+    await foto('sinte-motivo')
+    await page.locator('[data-sonido="lead"]').click()
+    await espera(400)
+    comprobar(r, 'al probar otro sonido, sigue tu motivo', (await toca()) === 'motivo' && (await guardado()).actual.frase === 'motivo', await toca())
+    await page.locator('[data-acompana]').click()
+    await page.locator('[data-fondo="pad"]').click()
+    await espera(600)
+    comprobar(r, 'con alguien acompañando, sigue', (await toca()) === 'motivo' && (await page.locator('[data-panel-play]').getAttribute('aria-pressed')) === 'true')
+    await page.reload()
+    await espera(700)
+    comprobar(r, 'y se queda al volver', (await toca()) === 'motivo')
+    await page.evaluate(() => localStorage.removeItem('teoria-musical:melodia:v1'))
+    await page.reload()
+    await espera(700)
+    comprobar(r, 'sin motivo, vuelve a la melodía', (await toca()) === 'melodia')
+  }
   comprobar(r, 'sin errores de página', errores.length === 0, errores.join(' | '))
   await browser.close()
 }
 
-const partes = { datos, audio, tablas, fm, toque, duo, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((p) => [t + p, () => pantallas(t, p)]))) }
+const partes = { datos, audio, tablas, fm, toque, duo, ...Object.fromEntries(['claro', 'oscuro'].flatMap((t) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((p) => [t + p, () => pantallas(t, p)]))) }
 const solo = process.env.SOLO?.split(',') ?? Object.keys(partes)
 await Promise.all(solo.map((p) => partes[p]().catch((e) => comprobar((resultados[p] ??= {}), 'llegó al final', false, String(e).slice(0, 300)))))
 console.log(JSON.stringify(resultados, null, 2))

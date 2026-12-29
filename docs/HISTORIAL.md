@@ -1601,7 +1601,7 @@ Segunda y última entrega de la M3.2 (propuesta: https://claude.ai/artifact/C72S
 
 ## M3.3 «Motivos y variación» (2026-12-29)
 
-Aprobada con lo recomendado: https://claude.ai/artifact/WwTMY7YQMPg8XWfkeD8oMC. Primera entrega de dos; falta «Tu motivo» en el Sintetizador.
+Aprobada con lo recomendado: https://claude.ai/artifact/WwTMY7YQMPg8XWfkeD8oMC. Primera entrega de dos.
 
 - **Las cuentas** (`theory/motivo.js`): una idea en semicorcheas y escalones. Todo se mueve por escalones, así nunca se sale de la tonalidad. Al voltear una idea que se saldría del dibujo, pasa a otra octava.
 - **Cuatro veces (R7)** (`components/Motivo.jsx`, `exercises/VecesEjercicio.jsx`, paso `veces`): un compás por acorde; el primero es la idea y no se toca. Si el bucle no gira, cambiar un compás lo hace sonar solo. De oído cuenta la forma, no la altura. Al arreglar vale cualquiera que cumpla.
@@ -1610,3 +1610,12 @@ Aprobada con lo recomendado: https://claude.ai/artifact/WwTMY7YQMPg8XWfkeD8oMC. 
 - **Melodía en Oído, nivel 7** «¿Qué le cambió?»: con más dificultad se mueve menos (de cuatro escalones a uno).
 - **Qué es de libro y qué es nuestro**: mover, voltear, alargar y acortar salen de Open Music Theory. «Otro final» es nombre nuestro, y también la regla de que la idea se reconozca en dos compases.
 - **Pruebas**: `docs/pruebas/motivos.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los atajos en FL Studio.
+
+## M3.3: «Tu motivo» en el Sintetizador (2026-12-29)
+
+Segunda y última entrega de la M3.3.
+
+- **Una opción más en el botón de qué toca**: Melodía · Acordes · Tu motivo. Sale cuando ya hay un motivo guardado, y entonces siempre es un solo botón que pasa al siguiente.
+- **La frase** (`fraseMotivo` de `theory/sinte.js`): los cuatro compases de la lección, a su tempo. Si alguien acompaña, un acorde por compás, los mismos cuatro. Con glide, cada compás es una nota que se desliza.
+- **Sigue puesto al cambiar de sonido**, para comparar con lo tuyo. Sin motivo guardado, un sonido que lo pedía toca la melodía.
+- **Pruebas**: `docs/pruebas/sintetizador.mjs`, partes `datos` y `claro10` / `oscuro10`. No se probó de oído.

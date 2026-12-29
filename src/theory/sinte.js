@@ -10,7 +10,9 @@
 // pasa: { a, d, s, r, cant } (la envolvente que pasa las hojas; cant −1…1 de la tabla),
 // fm: { a, d, s, r, cant } (la que mueve la cantidad de todas las parejas; cant −1…1),
 // toque: { semis, t, sucio, glide, dedo } (golpe, lo que tarda, suciedad, glide y cuánto obedece a la altura del dedo; en 0 no hacen nada. La cola es el decay de `env`),
-// lfo: { forma, hz, filtro, altura, volumen, tabla, entra, aTempo, porNota } (las cuatro cantidades en 0 = no mueve nada), macro y espacio (P3.13; theory/macro.js), frase: 'melodia' | 'acordes', octava }
+// lfo: { forma, hz, filtro, altura, volumen, tabla, entra, aTempo, porNota } (las cuatro cantidades en 0 = no mueve nada), macro y espacio (P3.13; theory/macro.js), frase: 'melodia' | 'acordes' | 'motivo' (el tuyo, M3.3; sin él, la melodía), octava }
+import { BPM_MOTIVO, COMPAS, VECES, puesta } from './motivo.js'
+import { enTono } from './sobreAcorde.js'
 import { CUANTAS } from './capas.js'
 import { RANGO_ENV } from './envolvente.js'
 import { RANGO_CORTE, TIPOS_FILTRO } from './filtro.js'
@@ -154,7 +156,16 @@ const JUNTAS = {
 const alDoble = ({ bpm, notas }) => ({ bpm: bpm * 2, tiempos: 8, notas: notas.map(([n, i, d, liga]) => [n, i * 2, d * 2, ...(liga ? [liga.map(([m, k]) => [m, k * 2])] : [])]) })
 const ACORDES_JUNTOS = [alDoble(FRASES.acordes), alDoble(LIGADAS.acordes)]
 /** La que le toca a un sonido: cambia al prender su glide, su golpe o su LFO. `juntos`: cuando otro lo acompaña. */
-export const queFrase = (s, juntos = false) => (juntos ? queJunta(s) : s.toque.glide ? LIGADAS[s.frase] : s.frase === 'acordes' ? FRASES.acordes : conVueltas(s) ? LARGA : s.toque.semis ? GOLPES : FRASES.melodia)
+export const queFrase = (s, juntos = false, tuyo = null) => (s.frase === 'motivo' && tuyo ? tuyo[s.toque.glide ? 'ligada' : 'suelta'] : juntos ? queJunta(s) : s.toque.glide ? LIGADAS[s.frase === 'acordes' ? 'acordes' : 'melodia'] : s.frase === 'acordes' ? FRASES.acordes : conVueltas(s) ? LARGA : s.toque.semis ? GOLPES : FRASES.melodia)
+/** Tu motivo de la M3.3 ({ idea, veces }) como frase: cuatro compases, sobre los mismos acordes. Con glide, cada compás es una sola nota que se desliza. */
+export function fraseMotivo({ idea, veces }) {
+  const todos = (veces ?? VECES).map((v, c) => puesta(idea, v).map(([p, d, e]) => [enTono('C3', e), c * COMPAS + p, d * 0.92]))
+  const una = (l) => [l[0][0], l[0][1], l.at(-1)[1] + l.at(-1)[2] - l[0][1], ...(l.length > 1 ? [l.slice(1).map(([n, p]) => [n, p])] : [])]
+  const frase = (notas) => ({ bpm: BPM_MOTIVO, tiempos: 4 * todos.length, notas })
+  return { suelta: frase(todos.flat()), ligada: frase(todos.map(una)) }
+}
+/** Un acorde por compás, para acompañarlo. */
+const ACORDES_MOTIVO = Object.fromEntries([['suelta', FRASES.acordes], ['ligada', LIGADAS.acordes]].map(([id, { notas }]) => [id, { bpm: BPM_MOTIVO, notas: notas.map(([n, i, d, liga]) => [n, i * 4, d * 4, ...(liga ? [liga.map(([m, k]) => [m, k * 4])] : [])]) }]))
 const queJunta = (s) => (s.frase === 'acordes' ? ACORDES_JUNTOS[s.toque.glide ? 1 : 0] : s.toque.glide ? JUNTAS.ligada : conVueltas(s) ? JUNTAS.larga : s.toque.semis ? JUNTAS.golpes : JUNTAS.melodia)
 const subir = (nota, n) => nota.replace(/-?\d+$/, (o) => Number(o) + n)
 /** Las notas de un sonido, en su octava. */
@@ -163,12 +174,13 @@ function notasDe({ octava }, { bpm, notas }, onda, velocity = 0.6) {
   const sube = (n) => subir(n, octava - 3)
   return notas.map(([nota, inicio, duracion, liga]) => ({ nota: Array.isArray(nota) ? nota.map(sube) : sube(nota), inicio, duracion, velocity, inst: 'onda', onda, ...(liga ? { liga: liga.map(([n, k]) => [sube(n), (k - inicio) * paso]) } : {}) }))
 }
-/** La frase de un sonido. `fondo` (P3.10) = otro sonido que lo acompaña: si uno toca la melodía, el otro los acordes. */
-export function fraseSinte(s, onda, fondo = null) {
-  const { bpm, notas, tiempos = 4 } = queFrase(s, Boolean(fondo))
+/** La frase de un sonido. `fondo` (P3.10) = otro sonido que lo acompaña: si uno toca la melodía, el otro los acordes. `tuyo` = la de `fraseMotivo`, si toca tu motivo. */
+export function fraseSinte(s, onda, fondo = null, tuyo = null) {
+  const { bpm, notas, tiempos = 4 } = queFrase(s, Boolean(fondo), tuyo)
+  const conTuyo = s.frase === 'motivo' && tuyo
   const detras = fondo && { ...fondo, frase: s.frase === 'acordes' ? 'melodia' : 'acordes' }
   return {
-    groove: [...notasDe(s, { bpm, notas }, onda), ...(detras ? notasDe(detras, queFrase(detras, true), { ...ondaSinte(detras), canal: 'acordes' }, 0.42).map((e) => ({ ...e, fondo: true })) : [])],
+    groove: [...notasDe(s, { bpm, notas }, onda), ...(detras ? notasDe(detras, conTuyo ? ACORDES_MOTIVO[detras.toque.glide ? 'ligada' : 'suelta'] : queFrase(detras, true), { ...ondaSinte(detras), canal: 'acordes' }, 0.42).map((e) => ({ ...e, fondo: true })) : [])],
     tiempos,
     porTiempo: 4,
     bpm,
@@ -279,7 +291,7 @@ export function limpiarSonido(s) {
     // Ni antes de la P3.13 estas: seco y sin macro.
     macro: limpiarMacro(s.macro),
     espacio: limpiarEspacio(s.espacio),
-    frase: deLista(s.frase, Object.keys(FRASES), 'melodia'),
+    frase: deLista(s.frase, [...Object.keys(FRASES), 'motivo'], 'melodia'),
     octava: Math.round(entre(s.octava, ...OCTAVAS, 3)),
   }
 }

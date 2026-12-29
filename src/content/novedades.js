@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-29-tu-motivo',
+    fecha: '29 dic 2026',
+    titulo: 'Tu motivo, en el Sintetizador',
+    cosas: [
+      {
+        texto: 'Los cuatro compases que hiciste en la M3.3 ahora los toca el **Sintetizador**, con cualquiera de tus sonidos y con otro que acompañe. Toca el botón **Melodía** hasta llegar a **Tu motivo**.',
+        donde: { etiqueta: 'Abrir el Sintetizador', href: '#/sintetizador' },
+      },
+    ],
+  },
+  {
     id: '2026-12-29-motivos',
     fecha: '29 dic 2026',
     titulo: 'M3.3: Motivos y variación',
