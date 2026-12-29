@@ -1,21 +1,22 @@
 import { motion } from 'motion/react'
 import AvisoInstalar from '../components/AvisoInstalar.jsx'
 import BotonNovedades from '../components/Novedades.jsx'
-import { BotonCurso, TarjetaHoy } from '../components/Tarjetas.jsx'
+import TarjetaSigue from '../components/TarjetaSigue.jsx'
+import { BotonCamino, TarjetaHoy } from '../components/Tarjetas.jsx'
 import { InsigniaNivel } from '../components/XP.jsx'
-import { useCurso } from '../components/cursoModulo.js'
+import { useCaminoActual } from '../components/caminoActual.js'
 import { rutas } from '../router.js'
 import { itemLista, lista } from '../ui/movimiento.js'
-import { SigueAqui } from './Curso.jsx'
 
 /**
  * INICIO más corto (fase 3 del rediseño; maqueta aprobada: https://claude.ai/artifact/6EWwNQ4puh3mtiT1T8Pfne):
- * logo y nombre en una línea, «Sigue aquí» (el siguiente paso del Curso completo, un solo botón grande), «Hoy» (racha
- * y minutos de las prácticas; lleva a Practicar) y el Curso completo. Rutas y módulos viven en Aprender, las prácticas en
+ * logo y nombre en una línea, «Sigue aquí» (el siguiente paso de TU camino —el último módulo, ruta o Curso completo en el
+ * que hiciste algo; al terminarlo, el que sigue: components/caminoActual.js—, un solo botón grande), «Hoy» (racha y
+ * minutos de las prácticas; lleva a Practicar) y ese camino con su avance. Rutas y módulos viven en Aprender, las prácticas en
  * Practicar y las herramientas en Herramientas (la barra de pestañas de abajo: components/BarraPestanas.jsx).
  */
 export default function Inicio() {
-  const curso = useCurso()
+  const camino = useCaminoActual()
   return (
     <motion.main
       variants={lista}
@@ -50,13 +51,13 @@ export default function Inicio() {
         <AvisoInstalar />
       </motion.div>
       <motion.div variants={itemLista}>
-        <SigueAqui curso={curso} />
+        <TarjetaSigue sigue={camino.sigue} termino={camino.termino} titulo="Terminaste todas las lecciones que hay. Llegan más pronto." href={camino.href} />
       </motion.div>
       <motion.div variants={itemLista}>
         <TarjetaHoy href={rutas.practicar()} />
       </motion.div>
       <motion.div variants={itemLista}>
-        <BotonCurso />
+        <BotonCamino camino={camino} />
       </motion.div>
     </motion.main>
   )

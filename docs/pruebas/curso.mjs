@@ -1,6 +1,6 @@
 // Prueba el CURSO COMPLETO (content/curso.js, pages/Curso.jsx) a 375 px en claro y oscuro:
 //  - Inicio: el botón «Curso completo» (anillo en los colores de las áreas, «x de 70 · Etapa N de 5») en lugar de la tarjeta de «Continuar».
-//  - #/curso: tarjeta de avance (%, barra y filas por bloque), «Sigue aquí», carrusel de bloques (abre centrado en el bloque
+//  - Aprender › Curso: tarjeta de avance (%, barra y filas por bloque), «Sigue aquí», carrusel de bloques (abre centrado en el bloque
 //    actual, se desliza con el dedo, puntitos para saltar, «Próximamente» al final) y «Tus rutas»; sin «Cuando quieras».
 //  - #/curso/bloque/2: camino de islas (insignia + 12 pasos + la 3.6 opcional), cada puntito del color de su ruta,
 //    la opcional punteada con «Opcional»; lineal (la 3.1 hecha sale bloqueada si falta el bloque 1); la opcional no
@@ -68,20 +68,19 @@ for (const tema of ['claro', 'oscuro']) {
 
   // 1. Inicio sin nada hecho: el botón del curso y ya no la tarjeta de «Continuar».
   await preparar()
-  comprobar(r, 'inicio: botón «Curso completo»', (await page.locator('[data-boton-curso]').count()) === 1)
+  comprobar(r, 'inicio: botón «Curso completo»', (await page.locator('[data-boton-camino]').count()) === 1)
   comprobar(r, 'inicio: sin la tarjeta de «Continuar»', (await page.locator('[data-siguiente]').count()) === 0)
-  comprobar(r, 'inicio: «0 de 70 · Etapa 1 de 5»', /0 de 70 · Etapa 1 de 5/.test(await page.locator('[data-boton-curso]').textContent()))
+  comprobar(r, 'inicio: «0 de 70 · Etapa 1 de 5»', /0 de 70 · Etapa 1 de 5/.test(await page.locator('[data-boton-camino]').textContent()))
   comprobar(r, 'inicio: anillo con 5 arcos (cuatro áreas + todo junto)', (await page.locator('[data-arco-curso]').count()) === 5)
   await foto('inicio')
 
   // 2. Con 1.1, 2.1, L1 y la 3.1 hecha (fuera de orden).
   await preparar({ lecciones: lecciones('1.1', '2.1', 'L1', '3.1') })
-  comprobar(r, 'inicio: «3 de 70» (la 3.1 aún no cuenta: lineal)', /3 de 70/.test(await page.locator('[data-boton-curso]').textContent()))
-  await page.locator('[data-boton-curso]').click()
+  comprobar(r, 'inicio: «3 de 70» (la 3.1 aún no cuenta: lineal)', /3 de 70/.test(await page.locator('[data-boton-camino]').textContent()))
+  await page.locator('[data-boton-camino]').click()
   await espera(1500)
-  comprobar(r, 'el botón abre #/curso', page.url().endsWith('#/curso'), page.url())
+  comprobar(r, 'el botón abre Aprender › Curso', page.url().endsWith('#/aprender'), page.url())
   comprobar(r, 'curso: 4 %', (await page.locator('[data-porcentaje]').textContent()) === '4%', await page.locator('[data-porcentaje]').textContent())
-  comprobar(r, 'curso: barra de la cabecera', (await page.locator('[data-barra-curso]').count()) === 1)
   comprobar(r, 'curso: una fila por bloque', (await page.locator('[data-fila-bloque]').count()) === 5)
   comprobar(r, 'curso: barra por bloques', (await page.locator('[data-avance-curso] [data-segmento-bloque]').count()) === 5)
   comprobar(r, 'curso: Bloque 1 x/11', /\/11/.test(await page.locator('[data-fila-bloque="1"]').textContent()))
@@ -105,7 +104,7 @@ for (const tema of ['claro', 'oscuro']) {
   comprobar(r, 'tocar la de al lado: entra al bloque 2', page.url().endsWith('#/curso/bloque/2'), page.url())
   await page.locator('[data-volver-curso]').click()
   await espera(1500)
-  comprobar(r, 'la flechita ‹ vuelve al curso', page.url().endsWith('#/curso'), page.url())
+  comprobar(r, 'la flechita ‹ vuelve al curso', page.url().endsWith('#/aprender'), page.url())
   await page.locator('[data-punto-bloque="0"]').click()
   await espera(900)
   await foto('pagina', true)
@@ -161,7 +160,7 @@ for (const tema of ['claro', 'oscuro']) {
   await espera(2200)
   comprobar(r, 'tocar la tarjeta del centro abre el bloque 2', page.url().endsWith('#/curso/bloque/2'), page.url())
   // En el bloque, la flechita ‹ (en lugar de la casita) vuelve al Curso completo.
-  comprobar(r, 'bloque: flechita en lugar de la casita', (await page.locator('[data-volver-curso]').count()) === 1 && (await page.getAttribute('[data-volver-curso]', 'href')) === '#/curso' && (await page.locator('a[aria-label="Inicio"]').count()) === 0)
+  comprobar(r, 'bloque: flechita en lugar de la casita', (await page.locator('[data-volver-curso]').count()) === 1 && (await page.getAttribute('[data-volver-curso]', 'href')) === '#/aprender' && (await page.locator('a[aria-label="Inicio"]').count()) === 0)
   comprobar(r, 'bloque 2: «Etapa 1 · Bloque 2 · 0/12»', /Etapa 1 · Bloque 2 · 0\/12/.test(await page.locator('[data-pagina-bloque] header').textContent()))
   comprobar(r, 'puntito de la 3.1: color de Melodía', /melodia/.test(await color(1)), await color(1))
   comprobar(r, 'puntito de la 2.3: gris (bloqueada)', /zinc-300/.test(await color(2)), await color(2))
