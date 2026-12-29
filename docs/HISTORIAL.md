@@ -1519,3 +1519,13 @@ Primera de dos entregas (propuesta: https://claude.ai/artifact/JSgekVk5isu5rQ3Dz
 - **Forma, nivel 8** «¿Qué le cambiaron?»: cada dificultad achica el cambio (de 71–134 BPM a 92–104). El modo solo tiene dos lados y no se achica. La altura mueve también el bajo.
 - **Fuentes**: Eerola, Friberg y Bresin (2013) y un estudio de lo que suena contra lo que se siente, los dos solo por el resumen del buscador; los pasos de FL, de su manual.
 - **Pruebas**: `docs/pruebas/clima.mjs` (cuentas, audio medido y 375 px claro y oscuro en 8 partes). No se comprobó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+## «Carácter» en la Caja de ritmos (2026-12-29)
+
+Segunda y última entrega de la P5.4 (propuesta: https://claude.ai/artifact/JSgekVk5isu5rQ3DzjPptN).
+
+- **Dentro de Golpes**, arriba de las filas: el plano de «El clima» más bajito y sin emociones en las esquinas (la Caja solo tiene batería y tu voz: ahí no hay mayor ni menor). Sale con la P5.4 hecha.
+- **Mueve perillas que ya existían** (`theory/caracter.js`): el golpe, la cola y el tono de todas las filas, el Cuarto y la Suciedad. Por eso Cuarto y Suciedad salen también aquí, junto al Tono, y se ven girar. No toca los pasos, el tempo, el pegamento ni tu voz.
+- **Parte siempre de cómo estaba**: `caja.caracter = { pos, antes: { golpes, bus } }`. En medio no cambia nada. «Regresar» devuelve el antes; al mover otra vez el punto se pierde lo corregido a mano.
+- **El clap sube menos**: con el golpe a tope quedaba 12 dB arriba y tapaba a los demás.
+- **Pruebas**: `docs/pruebas/caracter-caja.mjs` (cuentas, los siete golpes en las cuatro esquinas, 375 px claro y oscuro). No se probó de oído ni en un teléfono de verdad.
