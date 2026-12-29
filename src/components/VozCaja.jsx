@@ -26,7 +26,7 @@ export function useVozCaja(voz, bpm, onPerdido) {
   useEffect(() => {
     if (!hay || audio) return
     let vivo = true
-    leerAudio(VOZ_CAJA).then((d) => vivo && (d ? setAudio(d) : onPerdido()))
+    leerAudio(voz.audio ?? VOZ_CAJA).then((d) => vivo && (d ? setAudio(d) : onPerdido()))
     return () => {
       vivo = false
     }

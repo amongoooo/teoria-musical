@@ -45,11 +45,13 @@ export async function leerAudio(id) {
 export const VOZ_CAJA = 'caja-voz'
 /** Y tu referencia (P4.6). */
 export const CAJA_REF = 'caja-referencia'
-/** Borra los que ya no usa ningún corte (los de la Caja no son de la Cortadora). */
-export async function limpiarAudios(usados) {
+/** Uno nuevo de la Caja: cada toma y cada referencia lleva el suyo, para que cada canción tenga las suyas (P5.5). */
+export const nuevoAudio = (que) => `${que}-${Date.now().toString(36)}`
+/** Borra los que ya no usa ningún corte o, con `deCaja`, ninguna canción de la Caja. */
+export async function limpiarAudios(usados, deCaja = false) {
   try {
     const todos = await hacer('readonly', (c) => c.getAllKeys())
-    const sobran = todos.filter((id) => id !== VOZ_CAJA && id !== CAJA_REF && !usados.includes(id))
+    const sobran = todos.filter((id) => id.startsWith('caja-') === deCaja && !usados.includes(id))
     if (sobran.length) await hacer('readwrite', (c) => sobran.map((id) => c.delete(id))[0])
   } catch {
     // Sin almacenamiento no hay nada que limpiar.

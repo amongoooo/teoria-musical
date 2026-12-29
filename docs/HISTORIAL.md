@@ -1542,3 +1542,14 @@ Aprobada con lo recomendado: https://claude.ai/artifact/TP8ZcXXjx9aMAKFAGncHzb. 
 - **Reglas nuestras**, no de un estudio: las cuatro causas, las tolerancias y el orden de los arreglos.
 - **Fuentes**: Madison y Schiölde (2017) y Szpunar sobre oír muchas veces lo mismo, y un estudio de pedir consejo en vez de opinión; los tres leídos solo en resumen. Los atajos de FL, de su manual.
 - **Pruebas**: `docs/pruebas/proyecto.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los atajos en FL Studio.
+
+## «Tus canciones» y notas en la Caja de ritmos (2026-12-29)
+
+Segunda y última entrega de la P5.5 (propuesta: https://claude.ai/artifact/TP8ZcXXjx9aMAKFAGncHzb).
+
+- **Tus canciones** (`theory/cancionesCaja.js`, `components/CancionesCaja.jsx`): hasta seis con nombre, cada una con todo lo suyo (pasos, tempo, partes, mezcla, golpes, voz, referencia, máster, carácter y notas). La de ahora sigue en `teoria-musical:caja:v1`, con `id` y `nombre`; las guardadas, en `teoria-musical:canciones:v1`. Sale con la P5.5 hecha.
+- **Se guarda sola**: lo que cambias en una guardada queda al momento. Una sin nombre se guarda sola al pasar a otra, si cabe; con seis guardadas, pide un segundo toque. «Hacer copia» sirve para guardar una versión antes de cambiar algo.
+- **Los audios**: cada toma y cada referencia lleva su propio id en IndexedDB (`nuevoAudio`); las copias usan el mismo y se borra cuando ninguna canción lo usa. Los de antes (`caja-voz`, `caja-referencia`) siguen sirviendo.
+- **Un break de la Historia ya no pisa tu canción**: empieza aparte y la tuya queda guardada.
+- **Notas «Aquí»** (`components/NotasCaja.jsx`): junto al play del mapa, marca el compás que suena. Luego se elige qué pasó (las cuatro causas de la lección) o se escribe, se oye desde un compás antes y se tacha al arreglarla. Se guardan en compases: con otro tempo siguen en su lugar. Hasta 12 por canción.
+- **Pruebas**: `docs/pruebas/canciones-caja.mjs` (cuentas y 375 px claro y oscuro). No se probó de oído ni en un teléfono de verdad.

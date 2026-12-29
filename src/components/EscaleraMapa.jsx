@@ -12,10 +12,11 @@ const BOTON = 'min-h-11 rounded-2xl border border-zinc-200 bg-white px-2 text-ba
 /**
  * TU MAPA (S61, P5.1): las partes como una escalera, cada una tan ancha como dura; en oro, el segundo en que llega el coro.
  *  - arriba: { nombre, pinta(ancho en bloques) } = una fila más, sobre las partes y con sus mismos anchos (la fuerza en la Caja, P5.2)
+ *  - notas: [{ x: bloques, lista }] = sus números sobre las partes (tus notas en la Caja, P5.5)
  *  - filas: de arriba abajo · bpm: para los segundos (la Caja de ritmos)
  *  - mapa: [['I', 1], …] · cual: la elegida · estado: 'bien' | 'mal' | null · linea: ref de lo que suena · onElegir(i)
  */
-export default function EscaleraMapa({ mapa, cual, estado, linea, onElegir, filas = AGREGAR, bpm, arriba = null }) {
+export default function EscaleraMapa({ mapa, cual, estado, linea, onElegir, filas = AGREGAR, bpm, arriba = null, notas = null }) {
   const W = Math.max(ANCHO, total(mapa))
   const coro = llegaCoro(mapa, bpm)
   const primero = mapa.findIndex(([p]) => p === 'C')
@@ -26,6 +27,23 @@ export default function EscaleraMapa({ mapa, cual, estado, linea, onElegir, fila
         <div className="flex gap-2">
           <span className="flex w-13 shrink-0 items-center text-sm font-semibold text-zinc-600">{arriba.nombre}</span>
           <div className="relative min-w-0 flex-1">{arriba.pinta(W)}</div>
+        </div>
+      )}
+      {notas && (
+        <div className="flex gap-2" aria-hidden="true">
+          <span className="flex w-13 shrink-0 items-center text-sm font-semibold text-zinc-600">Notas</span>
+          <div className="relative h-6 min-w-0 flex-1">
+            {notas.map(({ x, lista }, i) => (
+              <span
+                key={i}
+                data-pin={lista ? 'lista' : 'pendiente'}
+                className={`absolute top-0 grid size-6 -translate-x-1/2 place-items-center rounded-full border-2 font-dato text-sm font-semibold ${lista ? 'border-zinc-300 bg-white text-zinc-500' : 'border-zinc-900 bg-zinc-900 text-white'}`}
+                style={{ left: `clamp(12px, ${pc(x)}, calc(100% - 12px))`, zIndex: lista ? 1 : 2 }}
+              >
+                {i + 1}
+              </span>
+            ))}
+          </div>
         </div>
       )}
       <div className="flex gap-2">
@@ -90,8 +108,8 @@ export default function EscaleraMapa({ mapa, cual, estado, linea, onElegir, fila
   )
 }
 
-/** Reproducir y lo que se le hace a la parte elegida. `onCambio(mapa, cual)`. Con `mapa: null`, solo reproducir. */
-export function ControlesMapa({ mapa, cual, onCambio, sonando, onPlay, filas = AGREGAR }) {
+/** Reproducir y lo que se le hace a la parte elegida. `onCambio(mapa, cual)`. Con `mapa: null`, solo reproducir. `junto`: lo que va al lado de reproducir, en su propio renglón (la Caja, P5.5). */
+export function ControlesMapa({ mapa, cual, onCambio, sonando, onPlay, filas = AGREGAR, junto = null }) {
   const play = (
     <Pulsable data-panel-play aria-pressed={sonando} aria-label={sonando ? 'Parar' : 'Reproducir'} onClick={onPlay} className="grid size-11 place-items-center rounded-full">
       <IconoPlay sonando={sonando} />
@@ -109,8 +127,14 @@ export function ControlesMapa({ mapa, cual, onCambio, sonando, onPlay, filas = A
   }
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-[2.75rem_3rem_1fr_3rem] items-center gap-2">
-        {play}
+      {junto && (
+        <div className="grid grid-cols-[2.75rem_1fr] items-start gap-2">
+          {play}
+          {junto}
+        </div>
+      )}
+      <div className={`grid items-center gap-2 ${junto ? 'grid-cols-[3rem_1fr_3rem]' : 'grid-cols-[2.75rem_3rem_1fr_3rem]'}`}>
+        {!junto && play}
         {Mover({ que: 'menos', nombre: 'Más corta', children: '−' })}
         <p className="text-center text-base text-zinc-600" aria-live="polite" data-elegida={p}>
           <b className="text-zinc-900">{NOMBRE[p]}</b> · <span className="font-dato tabular-nums">{n * 4}</span> compases

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { escucharSalida, pararReferencia, rodarReferencia, turno } from '../audio/salida.js'
-import { CAJA_REF, borrarAudio, guardarAudio, leerAudio } from '../progress/audios.js'
+import { CAJA_REF, guardarAudio, leerAudio, nuevoAudio } from '../progress/audios.js'
 import { SR } from '../theory/cortes.js'
 import { fuerte, igualada, medir, nuevaCuenta, sumarVentana, VENTANA } from '../theory/referencias.js'
 import { Carpeta, Cerrar } from '../ui/Iconos.jsx'
@@ -17,10 +17,10 @@ const [TECHO, SIN_OIR] = [0.95, 0.35]
 
 /**
  * TU REFERENCIA en la Caja de ritmos (P4.6): una canción de tu dispositivo, tan fuerte como tu ritmo; un toque cambia entre las dos.
- *  - nombre: el de la guardada (null = no hay) · activa: la vista «Mezcla» está abierta · suena(): ¿va el ritmo?
+ *  - nombre: el de la guardada (null = no hay) · audio: su id · activa: la vista «Mezcla» está abierta · suena(): ¿va el ritmo?
  * El ritmo sigue corriendo, callado, mientras suena la referencia (audio/salida.js).
  */
-export function useReferencia({ nombre, activa, suena, onPerdida }) {
+export function useReferencia({ nombre, audio, activa, suena, onPerdida }) {
   const [quien, setQuien] = useState('tuya')
   const [ella, setElla] = useState(null) // { d, barras, pico }
   const [mia, setMia] = useState(null) // las 30 barras de tu ritmo
@@ -36,7 +36,7 @@ export function useReferencia({ nombre, activa, suena, onPerdida }) {
   useEffect(() => {
     if (!nombre || ella) return
     let vive = true
-    leerAudio(CAJA_REF).then((d) => vive && (d ? poner(d) : perdida.current()))
+    leerAudio(audio ?? CAJA_REF).then((d) => vive && (d ? poner(d) : perdida.current()))
     return () => {
       vive = false
     }
@@ -86,13 +86,15 @@ export function useReferencia({ nombre, activa, suena, onPerdida }) {
       pararReferencia()
       rueda.current = false
     },
+    /** La guarda y dice con qué id. */
     guardar: (d) => {
-      guardarAudio(CAJA_REF, d)
+      const id = nuevoAudio(CAJA_REF)
+      guardarAudio(id, d)
       poner(d)
       setQuien('tuya')
+      return id
     },
     quitar: () => {
-      borrarAudio(CAJA_REF)
       poner(null)
       setQuien('tuya')
     },
@@ -155,8 +157,7 @@ export default function ReferenciaCaja({ referencia, nombre, onNombre, lugar, co
         soloAbrir
         color={color}
         onListo={(d, como) => {
-          guardar(d)
-          onNombre(como)
+          onNombre(como, guardar(d))
           setAbierta(false)
           empezar()
         }}
