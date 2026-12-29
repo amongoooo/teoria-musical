@@ -181,7 +181,7 @@ export default function Clasificar({ paso, leccionId, setAccion, siguiente, comp
         >
           {deOido && <IconoPlay sonando={sonando === i} />}
           <span className="flex flex-col items-center leading-tight">
-            <span className={`font-titulo font-bold ${!enCaja ? 'text-xl' : cajas.length === 3 && f.nombre?.length > 7 ? 'text-sm tracking-tighter' : 'text-lg'}`}>{etiqueta(i)}</span>
+            <span className={`font-titulo font-bold ${f.nombre?.length > 20 ? (enCaja ? 'text-sm' : 'text-base') : f.nombre?.length > 12 && enCaja ? 'text-base' : !enCaja ? 'text-xl' : cajas.length === 3 && f.nombre?.length > 7 ? 'text-sm tracking-tighter' : 'text-lg'}`}>{etiqueta(i)}</span>
             {f.detalle && !enCaja && <span className="font-dato text-sm font-medium opacity-70">{f.detalle}</span>}
           </span>
           {estado === 'bien' && <Check className="size-4 shrink-0" />}

@@ -152,6 +152,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `hueco` | `components/exercises/HuecoEjercicio.jsx` | Mover lo que estorba a donde quepa (S65) |
 | `clima` | `components/exercises/ClimaEjercicio.jsx` | Un punto que agita, aquieta, aclara u oscurece una melodía (S66): recorrerlo, encontrarlo de oído o ponerle palabras |
 | `seis` | `components/exercises/SeisEjercicio.jsx` | Seis ajustes de una misma melodía (S67): llegar a una emoción con pocos cambios o buscar la tuya |
+| `notas` | `components/exercises/NotasEjercicio.jsx` | Una canción que suena entera (S68): marcar en qué momento te saca y decir qué pasó |
+| `hoja` | `components/exercises/HojaEjercicio.jsx` | Una canción en una pantalla (S69): cuatro decisiones que suenan, o la tuya con lo que ya guardaste |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1170,3 +1172,17 @@ Una frase (`theory/clima.js`) y seis cosas: `ajuste(tempo, modo, altura, brillo,
 ```
 
 Una respuesta acepta `mezcla: { clima: enRaya('brillo', versiones) }`.
+
+## Proyecto final (P5.5)
+
+Canciones cortas y completas (`theory/proyecto.js`): `arma('IVCWCPCF')`, dos compases por letra ('V4' = cuatro). I intro · V verso casi solo · W con acordes · X con otra melodía que estorba · L ya con todo · C coro · K el coro que no agrega nada · P puente · F su último acorde. `arma('VK', 0.62)` se corta ahí de su última parte. `oir(cancion, { fuerza, sube }, etiqueta)` es un sonido; `fuerza` pone dos versiones igual de fuertes.
+
+```js
+{ tipo: 'notas', objetivo: { rondas: [{ idea, cancion, sana, desde: parte, fallas: [{ causa: 'tarda' | 'crece' | 'estorba' | 'termina', en: [partes donde vale], pin }], pista, bien, explicacion }] } }  // S68: PUNTÚA
+{ tipo: 'hoja', objetivo: { tipo: 'explorar', frases: [...], tituloBien, mensaje } }                                   // S69: acaba al probar las cuatro
+{ tipo: 'hoja', objetivo: { tipo: 'libre', instruccion, desde: mapa, ajuste, tituloBien, mensaje } }                   // la tuya; hacen falta tu frase y tu mapa
+{ tipo: 'cadena', objetivo: { tipo: 'arreglos', rondas: [{ idea, desde: ['master', …], bien, explicacion }] } }        // S50 con qué se arregla primero: PUNTÚA
+{ tipo: 'reto', minutos: 40, sesiones: [{ titulo, texto }], … }                                                        // un proyecto: cada sesión con su ✓; hecho al marcar todas
+```
+
+Un paso `siente` acepta `frase` (de qué trata, arriba) y una respuesta, `mezcla: { cancion: { cancion, marca: [partes en oro] } }`.

@@ -7,11 +7,12 @@ import Pulsable from '../../ui/Pulsable.jsx'
 import { MapaSuena } from '../Silueta.jsx'
 import Nota from './Nota.jsx'
 
-/** Tarjeta "¿Qué se siente?": conecta el concepto con la emoción que produce. Un lado con `mapa` (P5.1) suena por partes, con su silueta. `historia: { genero, texto }` (P3.12): botón a la ficha de ese género. */
+/** Tarjeta "¿Qué se siente?": conecta el concepto con la emoción que produce. Un lado con `mapa` (P5.1) suena por partes, con su silueta. `frase` (P5.5): de qué trata lo que suena, arriba. `historia: { genero, texto }` (P3.12): botón a la ficha de ese género. */
 export default function PasoSiente({ paso, leccionId }) {
   const color = acentoLeccion(leccionId)
   return (
     <div className="flex flex-col gap-6">
+      {paso.frase && <p className="text-2xl font-bold leading-snug">{paso.frase}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         {paso.lados.map((lado) => (
           <section key={lado.etiqueta} className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-5">

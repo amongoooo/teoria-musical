@@ -1,4 +1,5 @@
 // Prueba rápida «¿Ya lo sabes?»: Producción 5 «De la teoría a la canción» (módulo 10). 3 preguntas por lección (ver FORMATO.md).
+import { arma, oir } from '../../theory/proyecto.js'
 import { capas } from '../../theory/arreglo.js'
 import { ARCOS, PARTES_ARCO, conPartes } from '../../theory/arco.js'
 import { ajuste, cambiaUna, conClima, enRaya } from '../../theory/clima.js'
@@ -101,6 +102,28 @@ export default {
       opciones: ['Va rápida, pero en menor', 'Va lenta, pero en mayor', 'Va rápida y muy aguda', 'Va lenta y muy fuerte'],
       correcta: 0,
       explicacion: 'El tempo **agita** y el modo **oscurece**: dos emociones a la vez.',
+    },
+  ],
+  '10.5': [
+    {
+      pregunta: 'Oye este pedazo completo. **¿Qué le pasa?**',
+      sonidos: [oir(arma('I1L2K2L2K2F2'), {}, 'Escuchar')],
+      opciones: ['El coro no crece', 'Tarda en llegar', 'No termina', 'Algo se estorba'],
+      correcta: 0,
+      mezcla: { cancion: { cancion: arma('I1L2K2L2K2F2'), marca: [2, 4] } },
+      explicacion: 'El verso ya lo tenía todo: el coro no tiene **nada que agregar**.',
+    },
+    {
+      pregunta: 'Tienes notas sobre el volumen de la voz y sobre un verso que sobra. **¿Qué arreglas primero?**',
+      opciones: ['El verso que sobra', 'El volumen de la voz', 'El máster', 'Da lo mismo'],
+      correcta: 0,
+      explicacion: 'Primero **la forma**. Si no, mezclas algo que vas a quitar.',
+    },
+    {
+      pregunta: 'Se la vas a mandar a alguien. **¿Qué le preguntas?**',
+      opciones: ['¿Qué le cambiarías?', '¿Te gusta?', '¿Verdad que quedó bien?', '¿Ya la subo?'],
+      correcta: 0,
+      explicacion: 'Las otras se contestan con sí o no. Esta te da **algo que hacer**.',
     },
   ],
 }
