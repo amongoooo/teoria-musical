@@ -8,6 +8,9 @@ import { Bombilla } from '../ui/Iconos.jsx'
 import { RESORTE, SUBE } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { IconoPlay } from './BotonSonido.jsx'
+import { useOpciones } from '../progress/opciones.js'
+import { useProgreso } from '../progress/progreso.js'
+import TocarEncima, { IconoTeclas } from './TocarEncima.jsx'
 import HojaAcorde from './HojaAcorde.jsx'
 import { fondoFuncion } from './MapaFunciones.jsx'
 
@@ -21,6 +24,7 @@ const vacia = () => Array(16).fill('')
  * 4, 8 o 16 compases, un acorde por compás (vacío = silencio). Debajo de cada acorde, su número romano y su función
  * EN LA TONALIDAD ELEGIDA EN EL CÍRCULO (fuera de ella, en oro con bombilla); abajo, la progresión entera.
  * Suena en bucle con un cabezal; lo que cambias se oye en el compás siguiente. Plantillas de un toque y tempo.
+ * «Tocar encima» (con la M3.1): un teclado sube desde abajo mientras la progresión da vueltas (TocarEncima.jsx).
  * No se guarda: es para escuchar ideas en el momento (pedido del usuario).
  *  - t: la tonalidad del círculo (`tonalidad(id)` de CirculoNodos)
  *  - onSuena(cromas, ms): prender esas notas en el círculo y el teclado
@@ -34,12 +38,17 @@ export default function BarraAcordes({ t, color, onSuena }) {
   const [cabezal, setCabezal] = useState(null)
   // Tonalidad en la que se escribieron los acordes, si después se eligió otra (para ofrecer «Llevar a…»).
   const [origen, setOrigen] = useState(null)
+  const [encima, setEncima] = useState(false)
+  const mesa = useRef(null)
+  const { admin } = useOpciones()
+  const progreso = useProgreso()
+  const conEncima = Boolean(progreso?.lecciones?.['6.1']?.completada || admin)
   const tonalidad = { tonica: t.tonica, menor: t.menor }
 
   const bucle = useRef(null)
   const reloj = useRef(0)
-  const actual = useRef({ acordes, n, onSuena })
-  actual.current = { acordes, n, onSuena }
+  const actual = useRef(null)
+  actual.current = { acordes, n, onSuena, encima }
 
   // Al elegir otra tonalidad en el círculo, los acordes se quedan (cambian sus números); si sus notas son otras,
   // aparece «Llevar a…» (desde la tonalidad en la que se escribieron).
@@ -66,9 +75,9 @@ export default function BarraAcordes({ t, color, onSuena }) {
     const compas = (60 / bpm) * 4
     const b = bucleCompases(
       (k) => {
-        const { acordes: a, n: m } = actual.current
+        const { acordes: a, n: m, encima: debajo } = actual.current
         const c = notasDeCifrado(a[k % m])
-        return c ? [{ nota: [c.bajo, ...c.notas], t: 0, duracion: compas * 0.95, velocity: 0.7 }] : []
+        return c ? [{ nota: [c.bajo, ...c.notas], t: 0, duracion: compas * 0.95, velocity: debajo ? 0.35 : 0.7 }] : []
       },
       {
         bpm,
@@ -115,6 +124,14 @@ export default function BarraAcordes({ t, color, onSuena }) {
     })
     setOrigen(null)
   }
+  /** El teclado sube y la progresión suena; con la barra vacía, la primera plantilla. */
+  const abrirEncima = () => {
+    if (!visibles.some(Boolean)) plantilla(PLANTILLAS[t.menor ? 'menor' : 'mayor'][0])
+    setEncima(true)
+    if (!bucle.current) empezar()
+    // La barra queda arriba y el teclado abajo: las dos a la vista.
+    requestAnimationFrame(() => mesa.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+  }
   const vaciar = () => {
     setAcordes(vacia())
     setOrigen(null)
@@ -135,7 +152,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
         <Segmentado opciones={COMPASES} actual={n} onCambiar={setN} />
       </div>
 
-      <div className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-3">
+      <div ref={mesa} className="flex scroll-mt-4 flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-3">
         <div className="flex items-center justify-between gap-2">
           <Pulsable
             onClick={() => (sonando ? parar() : empezar())}
@@ -171,6 +188,17 @@ export default function BarraAcordes({ t, color, onSuena }) {
         </motion.div>
 
         <Linea numeros={numeros} />
+
+        {conEncima && !encima && (
+          <Pulsable
+            onClick={abrirEncima}
+            data-tocar-encima
+            className="flex min-h-12 items-center justify-center gap-2.5 rounded-2xl bg-melodia-suave px-4 text-base font-bold text-melodia-tinta"
+          >
+            <IconoTeclas className="size-6" />
+            Tocar encima
+          </Pulsable>
+        )}
       </div>
 
       <AnimatePresence>
@@ -205,6 +233,17 @@ export default function BarraAcordes({ t, color, onSuena }) {
           </Pulsable>
         )}
       </div>
+
+      {/* Lugar para que lo de abajo no quede detrás del teclado. */}
+      {encima && <div className="h-72" aria-hidden />}
+      <TocarEncima
+        abierto={encima}
+        acorde={cabezal == null ? '' : acordes[cabezal]}
+        sigue={cabezal == null ? '' : acordes[(cabezal + 1) % n]}
+        sonando={sonando}
+        onPlay={() => (sonando ? parar() : empezar())}
+        onCerrar={() => setEncima(false)}
+      />
 
       <HojaAcorde
         indice={editando}

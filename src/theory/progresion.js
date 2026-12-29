@@ -109,6 +109,12 @@ export function mostrarCifrado(norm) {
 /** El acorde normalizado para tocarlo: { bajo, notas } (voicing de leerAcorde) o null. */
 export const notasDeCifrado = (norm) => (norm ? leerAcorde(norm) : null)
 
+/** ¿Esa nota (en cualquier octava) es del acorde, bajo incluido? Sin acorde (silencio), nada está fuera. */
+export function enAcorde(norm, nota) {
+  const c = notasDeCifrado(norm)
+  return !c || [c.bajo, ...c.notas].some((n) => Note.chroma(n) === Note.chroma(nota))
+}
+
 // Mayúscula o minúscula y lo que va pegado al número, según el tipo de acorde de Tonal.
 const SUFIJOS = {
   major: ['M', ''],
