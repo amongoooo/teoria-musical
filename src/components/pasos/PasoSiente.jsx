@@ -5,10 +5,11 @@ import { rutas } from '../../router.js'
 import { tinta } from '../../ui/color.js'
 import Pulsable from '../../ui/Pulsable.jsx'
 import { LineaSuena } from '../LaLinea.jsx'
+import { MotivoSuena } from '../Motivo.jsx'
 import { MapaSuena } from '../Silueta.jsx'
 import Nota from './Nota.jsx'
 
-/** Tarjeta "¿Qué se siente?": conecta el concepto con la emoción que produce. Un lado con `mapa` (P5.1) suena por partes, con su silueta; con `linea` (M3.2), con el dibujo de su melodía. `frase` (P5.5): de qué trata lo que suena, arriba. `historia: { genero, texto }` (P3.12): botón a la ficha de ese género. */
+/** Tarjeta "¿Qué se siente?": conecta el concepto con la emoción que produce. Un lado con `mapa` (P5.1) suena por partes, con su silueta; con `linea` (M3.2), con el dibujo de su melodía; con `motivo` (M3.3), sus compases. `frase` (P5.5): de qué trata lo que suena, arriba. `historia: { genero, texto }` (P3.12): botón a la ficha de ese género. */
 export default function PasoSiente({ paso, leccionId }) {
   const color = acentoLeccion(leccionId)
   return (
@@ -23,6 +24,7 @@ export default function PasoSiente({ paso, leccionId }) {
             {lado.sonido && <BotonSonido sonido={lado.sonido} ver color={color} className="-mx-2 mt-1" />}
             {lado.mapa && <MapaSuena {...lado.mapa} color={color} />}
             {lado.linea && <LineaSuena {...lado.linea} />}
+            {lado.motivo && <MotivoSuena {...lado.motivo} />}
           </section>
         ))}
       </div>

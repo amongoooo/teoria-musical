@@ -1,6 +1,7 @@
 // «La tuya» de la M3.1 (R4) y «Tu línea» de la M3.2 (R5): cuatro acordes y tu melodía encima. SOLO en este dispositivo (localStorage).
-// La de la M3.2 va aparte (`linea`): seguirla no borra la de antes.
+// La de la M3.2 va aparte (`linea`): seguirla no borra la de antes. «Tu motivo» de la M3.3 (`motivo`), también.
 import { N_FILAS } from '../theory/contorno.js'
+import { limpiarMotivo } from '../theory/motivo.js'
 import { limpiarMelodia } from '../theory/sobreAcorde.js'
 
 const CLAVE = 'teoria-musical:melodia:v1'
@@ -27,3 +28,8 @@ export const guardarMelodia = (x) => guardar(sola(x))
 
 export const leerLinea = () => limpiarMelodia(leer().linea, N_FILAS)
 export const guardarLinea = (x) => guardar({ linea: sola(x) })
+
+/** { idea: [[p, d, e]], veces: [{ f, p }] | null } o null si no hay (theory/motivo.js). */
+export const leerMotivo = () => limpiarMotivo(leer().motivo)
+/** Otra idea se queda con las mismas cuatro veces si caben (`limpiarMotivo`). */
+export const guardarMotivo = (x) => guardar({ motivo: { ...leer().motivo, ...x } })

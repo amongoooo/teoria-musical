@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-29-motivos',
+    fecha: '29 dic 2026',
+    titulo: 'M3.3: Motivos y variación',
+    cosas: [
+      {
+        texto: 'Una idea de cuatro notas que **vuelve cuatro veces**: muévela, voltéala, cámbiale el final. También la buscas de oído en una melodía, y al final escribes la tuya.',
+        donde: { etiqueta: 'Abrir la M3.3', href: '#/leccion/6.3' },
+      },
+      {
+        texto: 'Un nivel nuevo de **Melodía** en Oído: **qué le cambió** a una idea al volver. Se abre con la M3.3.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-29-melodia-circulo',
     fecha: '29 dic 2026',
     titulo: 'Círculo de quintas: tu melodía',

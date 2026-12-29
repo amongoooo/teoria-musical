@@ -114,9 +114,9 @@ export function limpiarMelodia(x, filas = FILAS.length) {
   return { acordes, notas: notas.map(({ p, d, g, callada }) => ({ p, d, g, mia: true, ...(callada ? { callada: true } : {}) })) }
 }
 
-/** La nota del escalón `g` en cualquier tonalidad mayor, bien escrita: enTono('D4', 2) → 'F#4'. */
+/** La nota del escalón `g` en cualquier tonalidad mayor, bien escrita: enTono('D4', 2) → 'F#4'; hacia abajo de la tónica, `g` negativo. */
 export function enTono(tonica, g) {
   const e = escalaMayor(tonica)
   const sube = Math.floor(g / 7)
-  return e[g % 7].replace(/\d+$/, (o) => Number(o) + sube)
+  return e[((g % 7) + 7) % 7].replace(/\d+$/, (o) => Number(o) + sube)
 }

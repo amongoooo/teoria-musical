@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { acentoLeccion } from '../../content/index.js'
 import { PERCUSION, claveNota, esPercusion } from '../../theory/bateria.js'
 import { nombre } from '../../theory/notas.js'
+import { guardarMotivo, leerMotivo } from '../../progress/melodia.js'
+import { aRoll, deRoll } from '../../theory/motivo.js'
 import PianoRoll, { conIds, nombreFL } from '../PianoRoll.jsx'
 import BotonSonido from '../BotonSonido.jsx'
 import Rich from '../Rich.jsx'
@@ -12,6 +14,7 @@ import Rich from '../Rich.jsx'
  * paso.roll: configuración del roll (ver FORMATO.md) + `notas` iniciales.
  * paso.objetivo:
  *  - { tipo: 'libre', cantidad: 4, mensaje }           → dibujar N notas (`slides: 1` = y al menos un slide: el 808, P1.4)
+ *        `maximo: 5` = no más de tantas; `guarda: 'motivo'` = es la idea de la M3.3: se guarda (progress/melodia.js) y vuelve a salir
  *  - { tipo: 'copiar', notas, fantasma: true, pista }  → dibujar exactamente esas notas
  *        `escuchar`: un sonido (el original) para sacarlo de oído: botón «Escuchar el original» encima del roll (dictado, 5.7)
  *  - { tipo: 'velocity', fuertes: [0, 4] }             → subir la velocity de las notas
@@ -19,7 +22,7 @@ import Rich from '../Rich.jsx'
  */
 export default function PianoRollEjercicio({ paso, leccionId, setAccion, siguiente, completar, fallo }) {
   const { objetivo, roll = {} } = paso
-  const [notas, setNotas] = useState(() => conIds(roll.notas))
+  const [notas, setNotas] = useState(() => conIds((objetivo.guarda === 'motivo' && leerMotivo() && aRoll(leerMotivo().idea)) || roll.notas))
   const [resultado, setResultado] = useState(null) // null | { ok, texto }
   const [intentos, setIntentos] = useState(0)
   const [solucion, setSolucion] = useState(false)
@@ -38,20 +41,28 @@ export default function PianoRollEjercicio({ paso, leccionId, setAccion, siguien
   useEffect(() => {
     if (objetivo.tipo === 'libre') {
       const cantidad = objetivo.cantidad ?? 3
+      // Una idea se canta: dos notas que empiezan juntas cuentan como una.
+      const cuantas = objetivo.guarda ? deRoll(notas).length : notas.length
+      const sobran = cuantas - (objetivo.maximo ?? Infinity)
       const slides = objetivo.slides ?? 0
       const hechos = notas.filter((n) => n.slide).length
-      const listo = notas.length >= cantidad && hechos >= slides
+      const listo = cuantas >= cantidad && sobran <= 0 && hechos >= slides
       setAccion({
         label: 'Continuar',
         avanza: true,
         disabled: !listo,
         ayuda: listo
           ? null
-          : notas.length < cantidad
-            ? `Dibuja ${cantidad} notas (${notas.length}/${cantidad})`
+          : cuantas < cantidad
+            ? `Dibuja ${cantidad} notas (${cuantas}/${cantidad})`
+            : sobran > 0
+            ? `Quítale ${sobran}: con ${objetivo.maximo} basta`
             : `Marca ${slides === 1 ? 'una nota' : `${slides} notas`} con el pincel Slide (${hechos}/${slides})`,
-        feedback: listo ? { tipo: 'bien', titulo: '¡Así se escribe música!', texto: objetivo.mensaje } : null,
-        onClick: siguiente,
+        feedback: listo ? { tipo: 'bien', titulo: objetivo.tituloBien ?? '¡Así se escribe música!', texto: objetivo.mensaje } : null,
+        onClick: () => {
+          if (objetivo.guarda === 'motivo') guardarMotivo({ idea: deRoll(notas) })
+          siguiente()
+        },
       })
       return
     }

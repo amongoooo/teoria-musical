@@ -157,6 +157,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `sobre` | `components/exercises/SobreEjercicio.jsx` | La melodía sobre el acorde (R4): notas que se arrastran sobre las franjas de cada acorde; buscar, arreglar, unir o hacer la tuya |
 | `linea` | `components/exercises/LineaEjercicio.jsx` | La línea (R5): una melodía de ocho notas que se dibuja con el dedo; explorar, sacarla de oído, arreglarla o hacer la tuya |
 | `elastico` | `components/exercises/ElasticoEjercicio.jsx` | El elástico (R6): la misma forma, de una sola nota a puro salto |
+| `veces` | `components/exercises/VecesEjercicio.jsx` | Cuatro veces (R7): la misma idea sobre cuatro acordes, cambiada cada vez; explorar, sacarla de oído, arreglarla o hacer la tuya |
+| `encuentra` | `components/exercises/EncuentraEjercicio.jsx` | Encuéntralo (R8): en qué compases vuelve la idea del primero |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -474,6 +476,7 @@ línea como notas del roll. Un género con `bajo808` (reggaetón, phonk) suena c
 Objetivos del paso `pianoroll`:
 
 ```js
+// `maximo: 5` = no más de tantas; `guarda: 'motivo'` = es tu idea de la M3.3 y se guarda (progress/melodia.js)
 objetivo: { tipo: 'libre', cantidad: 4, mensaje: '…' }   // dibujar N notas (`slides: 1` = y al menos una nota slide, 808)
 objetivo: { tipo: 'copiar', notas: [...], fantasma: true, instruccion: '…', pista: '…', explicacion: '…' }
   // dibujar exactamente esas notas (fantasma: contornos punteados de guía).
@@ -1219,3 +1222,18 @@ Un paso `siente` acepta `frase` (de qué trata, arriba) y una respuesta, `mezcla
 ```
 
 `avisos` = un texto por falla: `cima` (`varias`, `final`, `lugar` con `entre`), `salta` (`falta`, `regresa`, `rumbo`), `palabra` (`varias`, `otra`, `acento`: un texto, o uno por sílaba). `linea` sirve en un lado de `siente` (`{ gs, marcas }`), en una pareja de `emparejar` (la lista) y en `mezcla: { linea: { gs, marcas } }` de una respuesta.
+
+## Los motivos (M3.3)
+
+`theory/motivo.js`: una idea = `[[p, d, e]]`: dónde empieza y cuánto dura (semicorcheas; un compás = 16) y su escalón de la escala mayor (0 = Do4; puede ser negativo). Se cambia por escalones: `mover`, `voltear`, `otroFinal`, `acortar`, `estirar`. `versiones([['igual', 0], ['volteada', 1]])` = la idea con una forma (`igual`, `volteada`, `final`, `corta`) y cuánto se movió.
+
+```js
+{ tipo: 'veces', objetivo: { tipo: 'explorar', instruccion, desde, tituloBien, mensaje } }                     // R7: acaba al oír los cuatro cambios
+{ tipo: 'veces', objetivo: { tipo: 'oido', rondas: [{ idea, es, desde, bien, explicacion }] } }                 // PUNTÚA: cuenta la forma de cada compás
+{ tipo: 'veces', objetivo: { tipo: 'arreglar', rondas: [{ idea, pide: 'descansa' | 'idea', acordes, desde, sol, bien, explicacion }] } }  // PUNTÚA: vale cualquiera que cumpla
+{ tipo: 'veces', objetivo: { tipo: 'libre', instruccion, tituloBien, mensaje } }                                // la tuya: `leerMotivo`
+{ tipo: 'encuentra', objetivo: { acordes, bpm, rondas: [{ idea, compases, es: [2, 4, 7], pista, bien, explicacion }] } }  // R8. PUNTÚA; `es` cuenta desde 0
+{ tipo: 'texto', motivos: [{ nombre, texto, compases, acordes, bpm, tonica, bateria, gris }] }                  // dibujos que suenan
+```
+
+`suena({ compases, acordes })` = un sonido para preguntas. `motivo: { compases, … }` sirve en un lado de `siente`, y `mezcla: { motivo: { antes, ahora } }` enseña la idea y su cambio en la respuesta.

@@ -1,6 +1,7 @@
 // Banco de «¿Ya lo sabes?» del módulo 6 (se ve como Melodía 3): 3 preguntas por lección.
 import { linea } from '../../theory/contorno.js'
 import { frase, larga } from '../../theory/sobreAcorde.js'
+import { IDEA, mover, suena, voltear } from '../../theory/motivo.js'
 
 export default {
   '6.1': [
@@ -49,6 +50,28 @@ export default {
       correcta: 0,
       mezcla: { linea: { gs: [0, 1, 2, 2, 3, 4, 5, 6], marcas: [7] } },
       explicacion: 'Llega a lo más alto **y se corta ahí**.',
+    },
+  ],
+  '6.3': [
+    {
+      pregunta: 'Primero la idea, luego su cambio. **¿Qué le hicieron?**',
+      sonidos: [suena({ compases: [IDEA, mover(voltear(IDEA), 1)], acordes: ['Am', 'C'] })],
+      opciones: ['La voltearon', 'Solo la movieron', 'Le cambiaron el final', 'La estiraron'],
+      correcta: 0,
+      mezcla: { motivo: { antes: IDEA, ahora: mover(voltear(IDEA), 1) } },
+      explicacion: 'Lo que subía **ahora baja**. Al moverla, el dibujo sería el mismo.',
+    },
+    {
+      pregunta: 'Quieres que un motivo se reconozca aunque lo cambies. ¿Qué te conviene **dejar igual**?',
+      opciones: ['Su ritmo', 'Su nota más alta', 'El instrumento', 'El acorde de abajo'],
+      correcta: 0,
+      explicacion: 'Suele bastar con **el ritmo**: con otras notas todavía suena a él.',
+    },
+    {
+      pregunta: 'La idea termina en **Do**. Ahora el acorde es **G** y esa nota no descansa. ¿Qué haces?',
+      opciones: ['La muevo un escalón, completa', 'Escribo otra idea', 'La toco más fuerte', 'La hago más rápida'],
+      correcta: 0,
+      explicacion: 'Un escalón abajo, Do se vuelve **Si**, que sí es de G. Y sigue siendo la misma idea.',
     },
   ],
 }
