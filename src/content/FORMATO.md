@@ -150,6 +150,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `salto` | `components/exercises/SaltoEjercicio.jsx` | Lo de antes baja o se calla y el coro queda igual (S63) |
 | `arreglo` | `components/exercises/ArregloEjercicio.jsx` | Quién toca en cada parte (S64): prender y apagar, sacarlo de oído, arreglarlo o hacer el tuyo |
 | `hueco` | `components/exercises/HuecoEjercicio.jsx` | Mover lo que estorba a donde quepa (S65) |
+| `clima` | `components/exercises/ClimaEjercicio.jsx` | Un punto que agita, aquieta, aclara u oscurece una melodía (S66): recorrerlo, encontrarlo de oído o ponerle palabras |
+| `seis` | `components/exercises/SeisEjercicio.jsx` | Seis ajustes de una misma melodía (S67): llegar a una emoción con pocos cambios o buscar la tuya |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1154,3 +1156,17 @@ Los sonidos se escriben con una letra (`theory/arreglo.js`): `k` contesta, `m` m
 ```
 
 `capas([['V', 2, 'mbd'], ['C', 2, TODOS]], { parejo, bajito: { id, v } }, etiqueta)` es un sonido (`parejo` = todas las partes igual de fuertes) y `conHueco([{ que, oct, mov }], etiqueta)`, otro (`theory/hueco.js`). Una respuesta acepta `mezcla: { capas: { quien: ['mbd', 'mabd'], cambia: 'a' } }`, y una ronda de `clasificar`, sus propias `cajas`.
+
+## Sonido y emoción (P5.4)
+
+Una frase (`theory/clima.js`) y seis cosas: `ajuste(tempo, modo, altura, brillo, toque, fuerza)`, cada una −1, 0 o 1 (`modo`: −1 menor, 1 mayor; `toque`: 1 = corto). `conClima(ajuste | [ajustes], { pasos, etiqueta })` es un sonido: la frase con cada ajuste, uno tras otro (`pasos` = corcheas de cada uno; 16 = dos compases). `cambiaUna('brillo', 1, { sube, modo })` da el antes y el después con una sola cosa distinta.
+
+```js
+{ tipo: 'clima', objetivo: { tipo: 'explorar', instruccion, dice: [una frase por esquina], tituloBien, mensaje } }     // S66: las cuatro esquinas (amenaza, fiesta, tristeza, ternura)
+{ tipo: 'clima', objetivo: { tipo: 'oido', rondas: [{ idea, es: [x, y], bien, explicacion }] } }                       // S66: PUNTÚA (x = oscura o clara, y = quieta o agitada, de −1 a 1)
+{ tipo: 'clima', objetivo: { tipo: 'palabra', instruccion, sonido, opciones, mensaje } }                               // lo que suena y lo que sientes; sin respuesta correcta
+{ tipo: 'seis', objetivo: { tipo: 'llegar', rondas: [{ idea, reto: 'nostalgia', bien, explicacion }] } }              // S67: PUNTÚA (los retos, en RETOS; vale cualquiera que llegue)
+{ tipo: 'seis', objetivo: { tipo: 'libre', instruccion, desde: ajuste(…), tituloBien, mensaje } }                      // tu palabra y tus seis; se guardan en el dispositivo
+```
+
+Una respuesta acepta `mezcla: { clima: enRaya('brillo', versiones) }`.

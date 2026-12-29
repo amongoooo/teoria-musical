@@ -23,8 +23,10 @@
 // Con `mixer` (P4.2, theory/buses.js → `aMixer`), además los buses y los envíos; con `mixerDespues` y `cambio`, pasa al otro.
 // Un golpe con `inst: 'golpe'` y `forma: { golpe, cola, semis, cuerpo }` (P4.3, theory/kit.js) se moldea.
 // Una rebanada de voz con `inst: 'toma'` y `toma: { voz, paso, canal }` (P4.4, theory/voz.js → `loopVoz`).
+// { clima: [ajuste, …], pasos: 16 } (P5.4, theory/clima.js → `conClima`): la misma frase con cada ajuste, una tras otra.
 // Con `bus: { efecto, envios: { caja: 0.5 } }` (P2.7), una reverb POR ENVÍO que comparten esos canales.
 import { formaGroove } from '../theory/bateria.js'
+import { eventosClima } from '../theory/clima.js'
 import { muestrasToma, tomasDe } from '../theory/voz.js'
 import { tocarBufer } from './bufer.js'
 import { ponerMezcla, soloCanales } from './canales.js'
@@ -54,6 +56,7 @@ export function eventosSonido(sonido, { retraso = 0 } = {}) {
       })),
     ).flat()
   }
+  if (sonido.clima) return eventosClima(sonido, retraso)
   if (!sonido.notas) return []
   const { velocidad = 0.8, duracion = 0.9, intervalo = 0.45 } = sonido
   const lista = sonido.notas.map((n) => (Array.isArray(n) ? n : [n]))

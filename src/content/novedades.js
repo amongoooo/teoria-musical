@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-29-emocion',
+    fecha: '29 dic 2026',
+    titulo: 'P5.4: Sonido y emoción',
+    cosas: [
+      {
+        texto: 'La misma melodía puede ser **una fiesta o una despedida**: mueve un solo punto y óyela cambiar.',
+        donde: { etiqueta: 'Abrir la P5.4', href: '#/leccion/10.4' },
+      },
+      {
+        texto: 'En **Forma**, el nivel 8: **¿qué le cambiaron?** Tempo, modo, altura, brillo, toque o fuerza.',
+        donde: { etiqueta: 'Ir a Forma', href: '#/oido/forma' },
+      },
+    ],
+  },
+  {
     id: '2026-12-29-inicio-camino',
     fecha: '29 dic 2026',
     titulo: 'Inicio sigue por donde vas',

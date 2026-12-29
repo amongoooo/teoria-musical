@@ -14,6 +14,7 @@ import { callarOndas, notaOndaEn } from './ondas.js'
 import { callarGolpes, cerrarAbierto, golpeCaja, golpeMoldeado } from './golpes.js'
 import { callarTomas, tocarToma } from './toma.js'
 import { tocarFuerza } from './fuerza.js'
+import { callarClima, tocarPaso } from './clima.js'
 
 /** Estado: 'loading' | 'ready' | 'fallback' */
 let status = 'loading'
@@ -154,6 +155,8 @@ function sonar(inst, nota, duracion, t, velocidad, evento) {
   if (evento?.inst === 'fuerza') return tocarFuerza(evento.alto, t)
   // Una rebanada de una toma de voz (P4.4).
   if (evento?.inst === 'toma') return tocarToma(evento.toma, t, velocidad)
+  // Una corchea de la frase que cambia de clima (P5.4).
+  if (evento?.inst === 'clima') return tocarPaso(evento.clima, t)
   // La voz sintética y el soplido de fondo (P2.6).
   if (evento?.inst === 'voz') return silabaVoz(evento.silaba ?? 'a', nota, t, duracion, velocidad)
   if (evento?.inst === 'soplido') return soplido(t, duracion, velocidad)
@@ -202,6 +205,7 @@ export function releaseAll() {
   callarOndas()
   callarGolpes()
   callarTomas()
+  callarClima()
   lead?.releaseAll()
   if (sampler && status === 'ready') sampler.releaseAll()
   if (synth) synth.releaseAll()

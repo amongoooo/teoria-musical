@@ -1504,3 +1504,18 @@ Pedido del usuario: «yo uso la app por módulos, entonces ese botón de curso c
 - **Al terminar** (`content/siguiente.js`): de un módulo, el que sigue en su área con algo pendiente y luego los de otras áreas; de una ruta, la que sigue; del curso, un módulo. Dice «Terminaste…». Si a un módulo terminado le sale una lección nueva, vuelve a él.
 - **Quien ya usaba la app** no tiene nada guardado: se adivina con su lección más reciente (si no es del curso, su módulo).
 - **Pruebas**: `docs/pruebas/inicio-camino.mjs` (375 px claro y oscuro) y `curso.mjs` al día. No se probó en un teléfono de verdad.
+
+## P5.4 «Sonido y emoción» (2026-12-29)
+
+Primera de dos entregas (propuesta: https://claude.ai/artifact/JSgekVk5isu5rQ3DzjPptN, aprobada con lo recomendado).
+
+- **La lección** (`10.4`, 14 pasos y reto): una melodía y seis cosas que cambian lo que se siente —tempo, modo, altura, brillo, toque y fuerza—, dos emociones a la vez, y tu emoción, que se guarda en `teoria-musical:forma:v1` (`emocion`) para la P5.5. No va en la ruta de Beats.
+- **S66 «El clima»** (`theory/clima.js`, `audio/clima.js`, `components/ElClima.jsx`, paso `clima`): un punto en un plano, agitada o quieta y oscura o clara. La frase se toca corchea por corchea, así que el cambio se oye en la nota que sigue, sin cortarla.
+- **S67 «Los seis»** (`components/LosSeis.jsx`, paso `seis`): llegar a una emoción con pocos cambios. Vale cualquier ajuste que llegue; con uno solo no se puede (la prueba recorre los 486).
+- **Se califica lo que suena, nunca lo que se siente**: el paso 12 lo pregunta sin respuesta correcta.
+- **Reglas nuestras**, no medidas de un estudio: el plano, cuánto pesa cada cosa y hasta dónde vale una respuesta.
+- **Al pasar a menor** la melodía es la misma, pero algunas notas bajan un semitono: por eso los textos no dicen «las notas no cambian».
+- **El brillo se compensa** para no sonar más fuerte; la fuerza sí sube el volumen, también el de la batería.
+- **Forma, nivel 8** «¿Qué le cambiaron?»: cada dificultad achica el cambio (de 71–134 BPM a 92–104). El modo solo tiene dos lados y no se achica. La altura mueve también el bajo.
+- **Fuentes**: Eerola, Friberg y Bresin (2013) y un estudio de lo que suena contra lo que se siente, los dos solo por el resumen del buscador; los pasos de FL, de su manual.
+- **Pruebas**: `docs/pruebas/clima.mjs` (cuentas, audio medido y 375 px claro y oscuro en 8 partes). No se comprobó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
