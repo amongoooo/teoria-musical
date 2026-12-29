@@ -58,7 +58,7 @@ export default function PianoRollEjercicio({ paso, leccionId, setAccion, siguien
             : sobran > 0
             ? `Quítale ${sobran}: con ${objetivo.maximo} basta`
             : `Marca ${slides === 1 ? 'una nota' : `${slides} notas`} con el pincel Slide (${hechos}/${slides})`,
-        feedback: listo ? { tipo: 'bien', titulo: objetivo.tituloBien ?? '¡Así se escribe música!', texto: objetivo.mensaje } : null,
+        feedback: listo ? { tipo: 'bien', titulo: objetivo.tituloBien ?? '¡Así se escribe música!', texto: objetivo.mensaje, plegable: Boolean(objetivo.guarda) } : null,
         onClick: () => {
           if (objetivo.guarda === 'motivo') guardarMotivo({ idea: deRoll(notas) })
           siguiente()

@@ -27,7 +27,8 @@ import { TABLAS } from '../theory/hojas.js'
 import { RANGO_CANT, llegaA, redondaCant, textoCant } from '../theory/mueve.js'
 import { GLIDE, RANGO_808, TARDA, que808 } from '../theory/ocho.js'
 import { FORMAS_ONDA, NOMBRES_ONDA, dibujoOnda } from '../theory/ondas.js'
-import { APAGADA, CON_FM, CON_LFO, CON_MUEVE, CON_PAD, CON_TABLA, CON_TOQUE, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, POS_FORMA, SEPARA_MAX, SONIDO, SONIDOS, TIEMPO_SINTE, VOCES_POCAS, armonicosSuma, esFm, esTabla, fraseSinte, ondaSinte, primeraFm, primeraTabla, queFrase, sumaOndas } from '../theory/sinte.js'
+import { leerMotivo } from '../progress/melodia.js'
+import { APAGADA, CON_FM, CON_LFO, CON_MUEVE, CON_PAD, CON_TABLA, CON_TOQUE, MAX_MIOS, OCTAVAS, OCTAVAS_CAPA, POS_FORMA, SEPARA_MAX, SONIDO, SONIDOS, TIEMPO_SINTE, VOCES_POCAS, armonicosSuma, esFm, esTabla, fraseMotivo, fraseSinte, ondaSinte, primeraFm, primeraTabla, queFrase, sumaOndas } from '../theory/sinte.js'
 import { DESTINOS, MAX_RIELES, conEspacio, conRieles, efectosDe, girar, sumarRiel } from '../theory/macro.js'
 import { cantEn } from '../theory/fm.js'
 import { PROPORCIONES_SINTE } from '../theory/parejas.js'
@@ -57,6 +58,7 @@ const FILTROS = [
 const TOCA = [
   ['melodia', 'Melodía'],
   ['acordes', 'Acordes'],
+  ['motivo', 'Tu motivo'],
 ]
 const caminoDe = (y, ancho, alto, m = 4) => y.map((v, i) => `${i ? 'L' : 'M'}${(m + (i / (y.length - 1)) * (ancho - 2 * m)).toFixed(1)} ${(alto / 2 - v * (alto / 2 - m)).toFixed(1)}`).join('')
 
@@ -69,6 +71,7 @@ const caminoDe = (y, ancho, alto, m = 4) => y.map((v, i) => `${i ? 'L' : 'M'}${(
  * Con la P3.7 (https://claude.ai/artifact/XK2fZndUGUpEKwv4dDHFYt), cada onda puede ser una tabla; la envolvente y el LFO pasan sus hojas.
  * Con la P3.8 (https://claude.ai/artifact/8GKRgtLKisXzKvhjtwG8ZD), también una pareja de FM; una envolvente mueve su cantidad.
  * Con la P3.9 (https://claude.ai/artifact/37WcT2QhGUFD1gUPwGvUbA), la pestaña Toque: golpe, cola, suciedad y glide.
+ * Con la M3.3, «Tu motivo»: sus sonidos tocan tus cuatro compases (progress/melodia.js); sigue puesto al cambiar de sonido.
  * Con la P3.10 (https://claude.ai/artifact/NQQ8HfKQCA5FGmSMaTacCg), «Dedo» en Toque, «Lados» en Onda y otro sonido que acompaña.
  * Con la P3.13 (https://claude.ai/artifact/56m7L9MMSpFY8GSaGo8UNR), Toque lleva también la Macro (una perilla que mueve hasta tres cosas) y
  * el Espacio (la reverb y el eco de ese sonido; el que acompaña va seco).
@@ -76,6 +79,13 @@ const caminoDe = (y, ancho, alto, m = 4) => y.map((v, i) => `${i ? 'L' : 'M'}${(
 export default function Sintetizador() {
   const [{ actual: s, mios, fondo: idFondo }, setDatos] = useState(leerSinte)
   const [pestana, setPestana] = useState('env')
+  // Tu motivo de la M3.3, si ya lo escribiste. Siempre el mismo objeto: así se sabe si cambió la frase.
+  const [tuyo] = useState(() => {
+    const m = leerMotivo()
+    return m && fraseMotivo(m)
+  })
+  const toca = TOCA.filter(([id]) => tuyo || id !== 'motivo')
+  const queToca = toca.some(([id]) => id === s.frase) ? s.frase : 'melodia'
   const { lecciones } = useProgreso()
   const { admin } = useOpciones()
   const conMueve = admin || Boolean(lecciones?.['13.5']?.completada)
@@ -108,7 +118,7 @@ export default function Sintetizador() {
   sonidoRef.current = s
   const callada = Boolean(fondo && tocas)
   const deApp = useMemo(() => ({ ...onda, muda: callada }), [onda, callada])
-  const bucle = useBucleOnda((o) => fraseSinte(sonidoRef.current, o, fondoRef.current), deApp, () => {
+  const bucle = useBucleOnda((o) => fraseSinte(sonidoRef.current, o, fondoRef.current, tuyo), deApp, () => {
     const v = callada ? null : bucleVivo.current()
     const notas = v && v.x < v.dura ? [].concat(v.nota) : []
     setSuenan((a) => (a.join() === notas.join() ? a : notas))
@@ -123,13 +133,14 @@ export default function Sintetizador() {
 
   /** Cambia algo del sonido; lo que esté sonando se mueve con él. */
   const cambiar = (n) => {
-    const nuevo = { ...s, ...n }
+    // Al probar otro sonido, tu motivo sigue ahí.
+    const nuevo = { ...s, ...n, ...(n.id && queToca === 'motivo' ? { frase: 'motivo' } : {}) }
     sonidoRef.current = nuevo
     setDatos((d) => ({ ...d, actual: nuevo }))
     ajustarOndas(ondaSinte(nuevo), 'melodia')
     if (nuevo.espacio !== s.espacio) moverEspacio(nuevo.espacio)
     // Al prender o apagar el LFO, el golpe o el glide cambia la frase.
-    const otraFrase = queFrase(nuevo, Boolean(fondo)) !== queFrase(s, Boolean(fondo))
+    const otraFrase = queFrase(nuevo, Boolean(fondo), tuyo) !== queFrase(s, Boolean(fondo), tuyo)
     if ((n.octava !== undefined || n.id || otraFrase) && bucle.sonando) otraVez(ondaSinte(nuevo))
   }
   /** La reverb y el eco siguen a sus perillas. Si estaba seco, entran ahora; al volver a cero se quedan puestos, sin oírse, hasta la próxima. */
@@ -320,20 +331,20 @@ export default function Sintetizador() {
             <ConFondo className="size-6" />
           </Pulsable>
         )}
-        {conPad ? (
-          // Uno solo, para que quepa «Acompaña»: tocarlo cambia al otro.
-          <Pulsable data-frase={s.frase} aria-label={`Toca ${s.frase === 'acordes' ? 'acordes' : 'la melodía'}. Cambiar`} onClick={() => cambiar({ frase: s.frase === 'acordes' ? 'melodia' : 'acordes' })} className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl bg-zinc-100 text-base font-semibold leading-none text-zinc-900">
-            {TOCA.find(([id]) => id === s.frase)[1]}
+        {conPad || tuyo ? (
+          // Uno solo, para que quepa «Acompaña»: tocarlo pasa al que sigue.
+          <Pulsable data-frase={queToca} aria-label={`Toca ${{ melodia: 'la melodía', acordes: 'acordes', motivo: 'tu motivo' }[queToca]}. Cambiar`} onClick={() => cambiar({ frase: toca[(toca.findIndex(([id]) => id === queToca) + 1) % toca.length][0] })} className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl bg-zinc-100 text-base font-semibold leading-none text-zinc-900">
+            {toca.find(([id]) => id === queToca)[1]}
             <span className="flex gap-1" aria-hidden>
-              {TOCA.map(([id]) => (
-                <span key={id} className={`size-1.5 rounded-full ${s.frase === id ? 'bg-zinc-800' : 'bg-zinc-300'}`} />
+              {toca.map(([id]) => (
+                <span key={id} className={`size-1.5 rounded-full ${queToca === id ? 'bg-zinc-800' : 'bg-zinc-300'}`} />
               ))}
             </span>
           </Pulsable>
         ) : (
           <div className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label="Qué toca">
-            {TOCA.map(([id, texto]) => (
-              <Pulsable key={id} data-frase={id} aria-pressed={s.frase === id} onClick={() => cambiar({ frase: id })} className={`min-h-11 rounded-xl text-base font-semibold ${s.frase === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>
+            {toca.map(([id, texto]) => (
+              <Pulsable key={id} data-frase={id} aria-pressed={queToca === id} onClick={() => cambiar({ frase: id })} className={`min-h-11 rounded-xl text-base font-semibold ${queToca === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>
                 {texto}
               </Pulsable>
             ))}
@@ -357,7 +368,7 @@ export default function Sintetizador() {
       </motion.div>
 
       <Hoja abierta={eligiendo} onCerrar={() => setEligiendo(false)} etiqueta="Acompaña">
-        <Acompana mios={mios} fuera={fuera} elegido={fondo?.id ?? null} frase={s.frase} onElegir={acompanar} />
+        <Acompana mios={mios} fuera={fuera} elegido={fondo?.id ?? null} frase={queToca === 'acordes' ? 'acordes' : 'melodia'} onElegir={acompanar} />
       </Hoja>
 
       <HojaGuardar

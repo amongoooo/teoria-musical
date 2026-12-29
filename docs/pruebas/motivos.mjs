@@ -345,7 +345,7 @@ async function pantallas(tema, parte) {
     const pinta = async (col, fila) => {
       const c = await roll.boundingBox()
       await page.mouse.click(c.x + ((col + 0.5) * c.width) / 8, c.y + ((fila + 0.5) * c.height) / 8)
-      await espera(80)
+      await espera(500) // el aviso puede correr la página un poco
     }
     for (const [c, f] of [[0, 7], [2, 5]]) await pinta(c, f)
     comprobar(r, 'tu idea: dos no bastan', await boton().isDisabled())
