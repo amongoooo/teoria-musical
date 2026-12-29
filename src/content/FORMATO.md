@@ -154,6 +154,7 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `seis` | `components/exercises/SeisEjercicio.jsx` | Seis ajustes de una misma melodía (S67): llegar a una emoción con pocos cambios o buscar la tuya |
 | `notas` | `components/exercises/NotasEjercicio.jsx` | Una canción que suena entera (S68): marcar en qué momento te saca y decir qué pasó |
 | `hoja` | `components/exercises/HojaEjercicio.jsx` | Una canción en una pantalla (S69): cuatro decisiones que suenan, o la tuya con lo que ya guardaste |
+| `sobre` | `components/exercises/SobreEjercicio.jsx` | La melodía sobre el acorde (R4): notas que se arrastran sobre las franjas de cada acorde; buscar, arreglar, unir o hacer la tuya |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1186,3 +1187,17 @@ Canciones cortas y completas (`theory/proyecto.js`): `arma('IVCWCPCF')`, dos com
 ```
 
 Un paso `siente` acepta `frase` (de qué trata, arriba) y una respuesta, `mezcla: { cancion: { cancion, marca: [partes en oro] } }`.
+
+## La melodía sobre el acorde (M3.1)
+
+`theory/sobreAcorde.js`: acordes `C`, `F`, `G`, `Am` y filas `g` = escalones desde Do4 (0) hasta Re5 (8). Un compás = 8 corcheas y un acorde. Una nota es `[p, d, g, mia]`: dónde empieza, cuánto dura, su fila y `1` si se mueve. `frase(['C', 'F'], notas, etiqueta)` y `larga('C', 3)` son sonidos.
+
+```js
+{ tipo: 'sobre', objetivo: { tipo: 'arreglar', rondas: [{ idea, pide: 'descansa' | 'une' | 'apoya', acordes, notas, sol: [filas de las que se mueven], pista, bien, explicacion }] } }  // R4: PUNTÚA
+{ tipo: 'sobre', objetivo: { tipo: 'explorar', instruccion, acordes, desde: fila, tituloBien, mensaje } }   // una nota larga; acaba al descansar en cada acorde
+{ tipo: 'sobre', objetivo: { tipo: 'libre', instruccion, acordes, notas, tituloBien, mensaje } }            // la tuya: progress/melodia.js
+{ tipo: 'tocar', objetivo: { tipo: 'descansar', rondas: [{ acorde: 'C', nota: 'F4', bien, explicacion }] } } // P9 con una nota: PUNTÚA; vale la del acorde más cercana, o «Ya descansa»
+{ tipo: 'texto', sobre: [{ nombre, texto, acordes, notas: notasDe([...]) }] }                                 // ejemplos que suenan
+```
+
+`mezcla: { sobre: { acorde: [0, 2, 4], notas: [[p, d, g]] } }` en una pregunta enseña la nota sobre su acorde en la respuesta (`acorde` = escalones de la tonalidad).

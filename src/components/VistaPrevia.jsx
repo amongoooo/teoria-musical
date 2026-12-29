@@ -833,7 +833,32 @@ function Forma({ activo, acento, n }) {
   )
 }
 
+/** Melodía: una nota larga sobre las franjas del acorde; se elige si descansa. [escalón, descansa] */
+const NOTAS_PREVIA = [[2, true], [3, false], [4, true], [1, false], [0, true], [5, false]]
+
+function MelodiaSobre({ activo, n }) {
+  const [g, si] = cual(NOTAS_PREVIA, n)
+  const { retraso, falla, k } = useAzar(activo)
+  return (
+    <div className="flex h-full items-stretch gap-3">
+      <div className="relative flex-1 overflow-hidden rounded-xl bg-white">
+        {[0, 2, 4].map((f) => (
+          <span key={f} className="absolute inset-x-0 h-1/6 bg-melodia-suave" style={{ bottom: `${(f * 100) / 6}%` }} />
+        ))}
+        <motion.span
+          className="absolute left-2 h-[12%] rounded-md bg-zinc-700"
+          style={{ bottom: `${(g * 100) / 6 + 2.3}%` }}
+          animate={activo ? { width: ['0%', '88%', '88%'] } : { width: '88%' }}
+          transition={activo ? { duration: VUELTA, times: [0.06, 0.42, 1], repeat: Infinity, ease: 'linear' } : { duration: 0 }}
+        />
+      </div>
+      <Respuestas activo={activo} opciones={['Descansa', 'Se mueve']} bien={si ? 0 : 1} en={0.5 + retraso} titulo falla={falla} k={k} />
+    </div>
+  )
+}
+
 const ESCENAS = {
+  melodia: MelodiaSobre,
   intervalos: Intervalos,
   acordes: Acordes,
   tocar: Tocar,

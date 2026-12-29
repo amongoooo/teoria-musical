@@ -35,6 +35,7 @@ import {
   triada,
 } from '../../theory/acordes.js'
 import { notasTonalidad } from '../../theory/escalas.js'
+import Descansar from './Descansar.jsx'
 import Rondas from './Rondas.jsx'
 import { useAvisarRonda } from './rondaActual.js'
 
@@ -58,6 +59,8 @@ import { useAvisarRonda } from './rondaActual.js'
  *          (`tipo: 'dom7'` = con séptima: cuatro casillas 1 · 3 · 5 · 7, lección 5.2)
  *  - { tipo: 'resolver', rondas: [{ raiz: 'G3', menor }] }
  *        → «Resuelve la tensión» (P9, 5.2): el V7 marcado; tocar adónde va la sensible (sube) y la 7.ª (baja)
+ *  - { tipo: 'descansar', rondas: [{ acorde: 'C', nota: 'F4', bien, explicacion }] }
+ *        → «¿A dónde va?» (P9 con una nota y cualquier acorde, M3.1): Descansar.jsx
  */
 export default function TocaEnPiano(props) {
   const { objetivo } = props.paso
@@ -69,6 +72,7 @@ export default function TocaEnPiano(props) {
   if (objetivo.tipo === 'formula') return <Formula {...props} />
   if (objetivo.tipo === 'acorde') return <Acorde {...props} />
   if (objetivo.tipo === 'resolver') return <Resolver {...props} />
+  if (objetivo.tipo === 'descansar') return <Descansar {...props} />
   return <p>Objetivo desconocido: {objetivo.tipo}</p>
 }
 

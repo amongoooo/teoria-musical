@@ -495,6 +495,15 @@ export function nota808Ahora(nota, duracion = 0.5, velocity = 0.9, opciones) {
   nota808(nota, tiempoAudio(), duracion, velocity, opciones)
 }
 
+/** Una nota de la melodía AHORA mismo, encima de lo que suene (al arrastrarla; M3.1). La anterior se calla. */
+export function melodiaAhora(nota, duracion = 0.5, velocity = 0.8) {
+  startAudio()
+  if (haySolo()) soloCanales(null)
+  const t = tiempoAudio()
+  getLead().releaseAll(t)
+  getLead().triggerAttackRelease(nota, duracion, t + 0.005, velocity)
+}
+
 /** Un golpe de batería AHORA mismo, sin el margen de programación de Tone (para el pad: tiene que sonar al tocar). `forma`: la de la Caja de ritmos (P4.3). */
 export function golpeAhora(nombre, velocity = 0.9, forma = null) {
   startAudio()
