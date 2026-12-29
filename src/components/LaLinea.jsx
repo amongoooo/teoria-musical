@@ -52,15 +52,19 @@ export function useLinea(frase, alOir) {
   return { sonando, va, tocar, parar, alternar: () => (bucle.current ? parar() : tocar()), empezar: () => bucle.current || tocar() }
 }
 
+const DE_DO = (g) => ({ nombre: nomFila(g), casa: g % 7 === 0 })
+
 /**
  * LA LÍNEA (R5, M3.2): un punto por nota sobre las filas de la escala. Se dibuja pasando el dedo; con el teclado, cada punto es un control.
  * Continua = paso, de puntos = salto.
  *  - gs: la fila de cada nota · onPuntos([[i, g]]): sin él, solo se ve · fija: cuántas del principio no se mueven · calladas: [i]
  *  - va: la que suena · estado: 'bien' | 'rojo' · oro: { p: [notas], t: [tramos] } · otra: la original, en gris
+ *  - Sobre tus acordes (el Círculo): un `null` en `gs` = silencio · onQuitar(i): tocar un punto sin moverlo lo calla · fila(g) → { nombre, casa } · cada: una raya cada tantas notas
  *  - letra: una sílaba por nota, con `fuertes: [i]` · alto: lo que mide el dibujo
  */
-export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = null, estado = null, oro = {}, otra, letra, fuertes = [], etiqueta = 'La línea', children }) {
+export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = null, estado = null, oro = {}, otra, letra, fuertes = [], etiqueta = 'La línea', onQuitar, fila = DE_DO, cada, children }) {
   const jala = useRef(null)
+  const quita = useRef(null)
   const n = gs.length
   const paso = (W - IZQ - 4) / n
   const x = (i) => IZQ + (i + 0.5) * paso
@@ -75,6 +79,9 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
     const c = e.currentTarget.getBoundingClientRect()
     const i = entre(Math.floor((((e.clientX - c.left) / c.width) * W - IZQ) / paso), 0, n - 1)
     const g = entre(Math.round(((H - BORDE - ((e.clientY - c.top) / c.height) * H) * (N_FILAS - 1)) / (H - 2 * BORDE)), 0, N_FILAS - 1)
+    // Un toque sobre un punto que ya estaba: se calla al levantar el dedo, si no se movió.
+    if (!jala.current) quita.current = onQuitar && gs[i] === g ? i : null
+    else if (i !== jala.current[0] || g !== jala.current[1]) quita.current = null
     pon(entreDedos(jala.current, [i, g]))
     jala.current = [i, g]
   }
@@ -94,14 +101,22 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
           dedo(e)
         }}
         onPointerMove={(e) => jala.current && onPuntos && dedo(e)}
-        onPointerUp={() => (jala.current = null)}
-        onPointerCancel={() => (jala.current = null)}
+        onPointerUp={() => {
+          if (quita.current !== null) onQuitar(quita.current)
+          jala.current = quita.current = null
+        }}
+        onPointerCancel={() => (jala.current = quita.current = null)}
       >
+        {cada &&
+          Array.from({ length: n / cada - 1 }, (_, c) => {
+            const v = IZQ + (c + 1) * cada * paso
+            return <path key={c} d={`M${v} 0V${H}`} strokeWidth="2" style={{ stroke: 'var(--color-zinc-300)' }} aria-hidden />
+          })}
         {Array.from({ length: N_FILAS }, (_, g) => (
           <g key={g} aria-hidden>
-            <path d={`M${IZQ - 4} ${y(g)}H${W}`} strokeWidth={g % 7 ? 1 : 2} style={{ stroke: g % 7 ? 'var(--color-zinc-200)' : 'var(--color-zinc-300)' }} />
+            <path d={`M${IZQ - 4} ${y(g)}H${W}`} strokeWidth={fila(g).casa ? 2 : 1} style={{ stroke: fila(g).casa ? 'var(--color-zinc-300)' : 'var(--color-zinc-200)' }} />
             <text x="2" y={y(g) + 4.5} fontSize="13" fontWeight="500" style={{ fill: 'var(--color-zinc-600)' }}>
-              {nomFila(g)}
+              {fila(g).nombre}
             </text>
           </g>
         ))}
@@ -111,6 +126,7 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
           const deOro = oro.p?.includes(i)
           const callada = calladas.includes(i)
           const quieta = i < fija
+          const vacia = g === null
           return (
             <g
               key={i}
@@ -119,22 +135,23 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
               aria-label={letra ? `Nota ${i + 1}, ${letra[i]}` : `Nota ${i + 1}`}
               aria-valuemin={0}
               aria-valuemax={N_FILAS - 1}
-              aria-valuenow={g}
-              aria-valuetext={nomFila(g) + (callada ? ', callada' : '')}
+              aria-valuenow={vacia ? undefined : g}
+              aria-valuetext={vacia ? 'silencio' : fila(g).nombre + (callada ? ', callada' : '')}
               aria-disabled={!onPuntos || quieta}
               data-punto={i}
               data-oro={deOro || undefined}
               onKeyDown={(e) => {
+                if (onQuitar && !vacia && (e.key === 'Delete' || e.key === 'Backspace')) return onQuitar(i)
                 const mas = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]
                 if (!mas || !onPuntos || quieta) return
                 e.preventDefault()
-                pon([[i, entre(g + mas, 0, N_FILAS - 1)]])
+                pon([[i, vacia ? 4 : entre(g + mas, 0, N_FILAS - 1)]])
               }}
             >
               <circle
                 cx={x(i)}
-                cy={y(g)}
-                r={va === i ? r + 3 : r}
+                cy={y(vacia ? 0 : g)}
+                r={vacia ? 0 : va === i ? r + 3 : r}
                 strokeWidth="3"
                 style={{
                   fill: callada ? 'var(--color-white)' : va === i ? 'var(--color-sky-500)' : deOro ? 'var(--color-fijate)' : quieta && !estado ? 'var(--color-zinc-500)' : color,
@@ -161,7 +178,7 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
 
 /** Los tramos de una línea: continuo = paso, de puntos = salto; en oro, los de `oro`. */
 function Trazo({ gs, x, y, grueso, color, oro = [], liso = false }) {
-  return tramos(gs).map((d, i) => (
+  return tramos(gs).map((d, i) => gs[i] !== null && gs[i + 1] !== null && (
     <line
       key={i}
       x1={x(i)}
