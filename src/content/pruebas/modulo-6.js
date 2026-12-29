@@ -1,4 +1,5 @@
 // Banco de «¿Ya lo sabes?» del módulo 6 (se ve como Melodía 3): 3 preguntas por lección.
+import { linea } from '../../theory/contorno.js'
 import { frase, larga } from '../../theory/sobreAcorde.js'
 
 export default {
@@ -24,6 +25,30 @@ export default {
       correcta: 0,
       mezcla: { sobre: { acorde: [0, 2, 4], notas: [[0, 4, 1], [4, 4, 0]] } },
       explicacion: 'De paso y vecina son **cortas** y van entre dos que descansan. Esta **cae fuerte** y luego resuelve.',
+    },
+  ],
+  '6.2': [
+    {
+      pregunta: 'Oye la frase completa. **¿Qué forma tiene?**',
+      sonidos: [linea([6, 5, 3, 1, 0, 2, 4, 6])],
+      opciones: ['Valle', 'Arco', 'Olas', 'Baja'],
+      correcta: 0,
+      mezcla: { linea: { gs: [6, 5, 3, 1, 0, 2, 4, 6] } },
+      explicacion: 'Se agacha y se levanta **una sola vez**. En olas lo haría varias.',
+    },
+    {
+      pregunta: 'La melodía salta de **Do a La**. ¿Qué la ayuda a que se pueda cantar?',
+      opciones: ['Seguir con Sol', 'Seguir con el Do de arriba', 'Seguir con Mi', 'Repetir el salto'],
+      correcta: 0,
+      explicacion: 'Después de un salto grande, **un paso de regreso**. Los otros siguen saltando.',
+    },
+    {
+      pregunta: 'Sube todo el tiempo, y sientes que **le falta algo**. ¿Por qué?',
+      sonidos: [linea([0, 1, 2, 2, 3, 4, 5, 6])],
+      opciones: ['La cima es la última: no hay regreso', 'Tiene dos cimas', 'Todo son saltos', 'Es una sola nota'],
+      correcta: 0,
+      mezcla: { linea: { gs: [0, 1, 2, 2, 3, 4, 5, 6], marcas: [7] } },
+      explicacion: 'Llega a lo más alto **y se corta ahí**.',
     },
   ],
 }

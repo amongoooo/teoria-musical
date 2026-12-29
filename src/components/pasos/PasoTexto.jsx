@@ -9,6 +9,7 @@ import MapaCanales from '../MapaCanales.jsx'
 import MapaFunciones from '../MapaFunciones.jsx'
 import PianoRoll, { conIds } from '../PianoRoll.jsx'
 import { EjemplosSobre } from '../SobreAcorde.jsx'
+import { TarjetasLinea } from '../LaLinea.jsx'
 import Rejilla from '../Rejilla.jsx'
 import Rich from '../Rich.jsx'
 import Nota from './Nota.jsx'
@@ -74,6 +75,7 @@ export default function PasoTexto({ paso, leccionId }) {
       {paso.puntos && <EntrePuntos color={color} />}
       {paso.escalones && <Escalones color={color} />}
       {paso.sobre && <EjemplosSobre ejemplos={paso.sobre} />}
+      {paso.lineas && <TarjetasLinea lineas={paso.lineas} />}
       {paso.mapas && (
         <div className="grid gap-3 sm:grid-cols-2">
           {paso.mapas.map(({ nombre, texto, ...mapa }) => (

@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-29-contorno',
+    fecha: '29 dic 2026',
+    titulo: 'M3.2: Contorno, saltos y pasos',
+    cosas: [
+      {
+        texto: 'Dibuja una melodía **con el dedo** mientras suena, estírala como un elástico y decide a dónde llega. Al final haces la tuya, y puede seguir la que guardaste en la M3.1.',
+        donde: { etiqueta: 'Abrir la M3.2', href: '#/leccion/6.2' },
+      },
+      {
+        texto: 'Dos niveles nuevos de **Melodía** en Oído: **qué forma tiene** una frase y **dónde está su cima**. Se abren con la M3.2.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-29-tocar-encima',
     fecha: '29 dic 2026',
     titulo: 'Círculo de quintas: Tocar encima',

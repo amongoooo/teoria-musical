@@ -1,21 +1,29 @@
-// «La tuya» de la M3.1 (R4): tu melodía sobre cuatro acordes, para seguirla en la M3.2. SOLO en este dispositivo (localStorage).
+// «La tuya» de la M3.1 (R4) y «Tu línea» de la M3.2 (R5): cuatro acordes y tu melodía encima. SOLO en este dispositivo (localStorage).
+// La de la M3.2 va aparte (`linea`): seguirla no borra la de antes.
+import { N_FILAS } from '../theory/contorno.js'
 import { limpiarMelodia } from '../theory/sobreAcorde.js'
 
 const CLAVE = 'teoria-musical:melodia:v1'
 
-/** { acordes: ['Am', …], notas: [{ p, d, g, mia, callada? }] } o null si no hay. */
-export function leerMelodia() {
+function leer() {
   try {
-    return limpiarMelodia(JSON.parse(localStorage.getItem(CLAVE) ?? 'null'))
+    return JSON.parse(localStorage.getItem(CLAVE) ?? 'null') ?? {}
   } catch {
-    return null
+    return {}
   }
 }
-
-export function guardarMelodia({ acordes, notas }) {
+function guardar(x) {
   try {
-    localStorage.setItem(CLAVE, JSON.stringify({ acordes, notas: notas.map(({ p, d, g, callada }) => ({ p, d, g, ...(callada ? { callada } : {}) })) }))
+    localStorage.setItem(CLAVE, JSON.stringify({ ...leer(), ...x }))
   } catch {
     // Sin almacenamiento (modo privado): vive mientras el paso esté abierto.
   }
 }
+const sola = ({ acordes, notas }) => ({ acordes, notas: notas.map(({ p, d, g, callada }) => ({ p, d, g, ...(callada ? { callada } : {}) })) })
+
+/** { acordes: ['Am', …], notas: [{ p, d, g, mia, callada? }] } o null si no hay. */
+export const leerMelodia = () => limpiarMelodia(leer())
+export const guardarMelodia = (x) => guardar(sola(x))
+
+export const leerLinea = () => limpiarMelodia(leer().linea, N_FILAS)
+export const guardarLinea = (x) => guardar({ linea: sola(x) })

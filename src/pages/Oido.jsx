@@ -16,6 +16,7 @@ import CabeceraEntrenador from '../components/CabeceraEntrenador.jsx'
 import PanelEntrenamiento, { nivelesAbiertos, textoAprobado } from '../components/PanelEntrenamiento.jsx'
 import Silueta from '../components/Silueta.jsx'
 import { ArcoChico } from '../components/ElArco.jsx'
+import { LineaChica } from '../components/LaLinea.jsx'
 import { metaGuiada } from '../progress/metaGuiada.js'
 import { avanceNivel, datosModo, elegirNivel, empezarSesion, registrarRespuesta, tiendaOido, useOido } from '../progress/oido.js'
 import { useOpciones } from '../progress/opciones.js'
@@ -565,6 +566,7 @@ function Entrenador({ modo }) {
                     {/* Forma, niveles 4 y 5: la silueta (P5.1) o el arco (P5.2) de cada canción. */}
                     {op.silueta && <Silueta mapa={op.silueta} alto={36} />}
                     {op.arco && <ArcoChico altos={op.arco} alto={36} />}
+                    {op.linea && <LineaChica gs={op.linea} color="currentColor" alto={40} />}
                     {op.detalle && <span className="mt-0.5 block text-sm font-medium opacity-70">{op.detalle}</span>}
                   </Pulsable>
                 ))}

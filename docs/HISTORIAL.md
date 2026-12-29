@@ -1575,3 +1575,15 @@ Segunda y última entrega de la M3.1 (propuesta: https://claude.ai/artifact/RFrK
 - **El teclado**: las teclas del acorde que suena van en turquesa (`suaves`), la que se toca dentro de él en celeste y fuera, en oro (`fuera`, nuevo en `Piano`). Una nota sostenida cambia a oro si el acorde cambia debajo de ella. Arriba, el acorde de ahora y el que sigue. No graba ni califica.
 - **Suena con el sinte de la melodía** (`vozMelodia` de `engine.js`, por la propiedad nueva `voz` de `Piano`): con el piano, soltar una tecla cortaba esa misma nota del acorde. Los acordes bajan un poco mientras el teclado está arriba.
 - **Pruebas**: `docs/pruebas/tocar-encima.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## M3.2 «Contorno: saltos y pasos» (2026-12-29)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/C72S7AShNt27b1Uzb4Rauu. Primera entrega de dos; falta la melodía dibujada sobre la barra de acordes del Círculo.
+
+- **La línea (R5)** (`theory/contorno.js`, `components/LaLinea.jsx`, paso `linea`): ocho notas, ritmo fijo. El bucle pregunta tiempo por tiempo, así lo que se dibuja se oye enseguida. Con el dedo rápido, las notas de en medio siguen la recta. De oído cuenta el signo de cada tramo (sube, baja, se queda), no la nota. Al arreglar vale cualquiera que cumpla; tras cada salto grande tiene que venir un paso de regreso.
+- **Reconocer la forma** (`claseDe`): los vaivenes de una sola fila no cuentan, porque el dedo tiembla.
+- **El elástico (R6)** (`exercises/ElasticoEjercicio.jsx`, paso `elastico`): cuatro tamaños de la misma forma.
+- **Tu línea** parte de la melodía de la M3.1 si la hay, pero se guarda aparte (`linea` en `teoria-musical:melodia:v1`): seguirla no borra la de antes.
+- **Melodía en Oído**: nivel 5 «¿Qué forma tiene?» y nivel 6 «¿Dónde está la cima?», con frases al azar de dos compases. El 7 queda para la M3.3.
+- **Lo que es regla de libro y lo que es nuestro**: una cima, más pasos que saltos y regresar por paso tras un salto vienen del contrapunto en Open Music Theory, y la lección dice que no son leyes. Pedir la cima en la palabra importante es regla nuestra.
+- **Pruebas**: `docs/pruebas/contorno.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los atajos en FL Studio.

@@ -155,6 +155,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `notas` | `components/exercises/NotasEjercicio.jsx` | Una canción que suena entera (S68): marcar en qué momento te saca y decir qué pasó |
 | `hoja` | `components/exercises/HojaEjercicio.jsx` | Una canción en una pantalla (S69): cuatro decisiones que suenan, o la tuya con lo que ya guardaste |
 | `sobre` | `components/exercises/SobreEjercicio.jsx` | La melodía sobre el acorde (R4): notas que se arrastran sobre las franjas de cada acorde; buscar, arreglar, unir o hacer la tuya |
+| `linea` | `components/exercises/LineaEjercicio.jsx` | La línea (R5): una melodía de ocho notas que se dibuja con el dedo; explorar, sacarla de oído, arreglarla o hacer la tuya |
+| `elastico` | `components/exercises/ElasticoEjercicio.jsx` | El elástico (R6): la misma forma, de una sola nota a puro salto |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1201,3 +1203,19 @@ Un paso `siente` acepta `frase` (de qué trata, arriba) y una respuesta, `mezcla
 ```
 
 `mezcla: { sobre: { acorde: [0, 2, 4], notas: [[p, d, g]] } }` en una pregunta enseña la nota sobre su acorde en la respuesta (`acorde` = escalones de la tonalidad).
+
+## El contorno (M3.2)
+
+`theory/contorno.js`: una línea = ocho filas (0 = Do4 … 9 = Mi5), siempre con el mismo ritmo sobre C – F – C. `linea([0, 1, 2, 4, 5, 4, 2, 0])` es un sonido. Paso = una fila; salto = dos o más; salto grande = tres o más.
+
+```js
+{ tipo: 'linea', objetivo: { tipo: 'explorar', instruccion, tituloBien, mensaje } }                          // R5: acaba al oír una que sube, una que baja y una que va y vuelve
+{ tipo: 'linea', objetivo: { tipo: 'oido', rondas: [{ idea, linea, bien, explicacion }] } }                   // PUNTÚA: cuenta si sube, baja o se queda, no la nota
+{ tipo: 'linea', objetivo: { tipo: 'arreglar', rondas: [{ idea, pide: 'cima' | 'salta' | 'palabra', desde, sol, avisos, bien, explicacion, entre, rumbo, letra, palabra, fuerte }] } }  // PUNTÚA: vale cualquiera que cumpla
+{ tipo: 'linea', objetivo: { tipo: 'libre', instruccion, acordes, tituloBien, mensaje } }                     // la tuya: progress/melodia.js (`leerLinea`)
+{ tipo: 'elastico', objetivo: { tipo: 'explorar', forma: 'arco' | 'valle', desde, instruccion, tituloBien, mensaje } }   // R6
+{ tipo: 'elastico', objetivo: { tipo: 'igualar', rondas: [{ idea, forma, desde, es, bien, explicacion }] } }   // PUNTÚA
+{ tipo: 'texto', lineas: [{ nombre, texto, linea, marcas }] }                                                 // dibujos que suenan
+```
+
+`avisos` = un texto por falla: `cima` (`varias`, `final`, `lugar` con `entre`), `salta` (`falta`, `regresa`, `rumbo`), `palabra` (`varias`, `otra`, `acento`: un texto, o uno por sílaba). `linea` sirve en un lado de `siente` (`{ gs, marcas }`), en una pareja de `emparejar` (la lista) y en `mezcla: { linea: { gs, marcas } }` de una respuesta.

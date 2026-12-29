@@ -59,6 +59,8 @@ export const INTERACCIONES = {
   R3: ['practicar', 'Dar acentos'],
   T1: ['practicar', 'Tocar al pulso'],
   R4: ['practicar', 'La melodía sobre el acorde'],
+  R5: ['practicar', 'La línea'],
+  R6: ['practicar', 'El elástico'],
   T2: ['practicar', 'Tap tempo'],
   T3: ['practicar', 'Explorar tempos'],
   T4: ['practicar', 'Comparar versiones'],
@@ -164,7 +166,7 @@ export function codigoPaso(paso, indice = -1) {
       if (paso.relojes) return 'L30'
       if (paso.puntos) return 'L31'
       if (paso.escalones) return 'L32'
-      if (paso.mapas || paso.arcos) return 'L2'
+      if (paso.mapas || paso.arcos || paso.lineas) return 'L2'
       if (paso.quita) return 'L23'
       return paso.roll || paso.sobre ? 'L3' : paso.sonidos?.length || paso.fichas?.filas?.length ? 'L2' : 'L1'
     case 'siente':
@@ -197,6 +199,10 @@ export function codigoPaso(paso, indice = -1) {
       return R_ROLL[paso.objetivo?.tipo] ?? 'R1'
     case 'sobre':
       return 'R4'
+    case 'linea':
+      return 'R5'
+    case 'elastico':
+      return 'R6'
     case 'pulso':
       // `explorar` con opciones con nombre (p. ej. cuánto swing) compara versiones, no tempos.
       if (paso.objetivo?.tipo === 'explorar' && paso.objetivo.tempos?.some((t) => t.titulo)) return 'T4'
@@ -365,6 +371,8 @@ export function etiquetaPaso(paso, indice) {
 const FALLAN = {
   tocar: ['comparar', 'octavas', 'paso', 'formula', 'acorde', 'resolver', 'descansar'],
   sobre: ['arreglar'],
+  linea: ['oido', 'arreglar'],
+  elastico: ['igualar'],
   pianoroll: ['copiar', 'velocity'],
   rack: ['copiar'],
   efecto: ['igualar'],
