@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-29-tocar-encima',
+    fecha: '29 dic 2026',
+    titulo: 'Círculo de quintas: Tocar encima',
+    cosas: [
+      {
+        texto: 'Tu progresión da vueltas y tú **tocas una melodía encima**: las teclas del acorde que suena van prendidas y las de fuera salen en oro. Se abre con la M3.1.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2026-12-29-notas-acorde',
     fecha: '29 dic 2026',
     titulo: 'M3.1: Notas del acorde y notas de paso',

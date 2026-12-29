@@ -1566,3 +1566,12 @@ Aprobada con lo recomendado: https://claude.ai/artifact/RFrKBxh3PUnRZkVFXUJH9o. 
 - **Reglas nuestras**, no de un estudio: «la más cercana», y llamar apoyada a cualquier nota de fuera que cae en el 1 y resuelve al lado (en los libros, a la apoyatura se llega de un salto).
 - **Fuentes**: Open Music Theory (notas de adorno); Temperley sobre rock, solo el resumen; Alt + V, del manual de FL.
 - **Pruebas**: `docs/pruebas/melodia-acorde.mjs`. No se probó de oído, ni en un teléfono de verdad, ni el atajo en FL Studio.
+
+## «Tocar encima» en el Círculo de quintas (2026-12-29)
+
+Segunda y última entrega de la M3.1 (propuesta: https://claude.ai/artifact/RFrKBxh3PUnRZkVFXUJH9o).
+
+- **El botón** va dentro de la barra de acordes y sale con la M3.1 hecha. Sube un teclado de dos octavas (`components/TocarEncima.jsx`) y la progresión empieza a sonar; con la barra vacía, pone la primera plantilla.
+- **El teclado**: las teclas del acorde que suena van en turquesa (`suaves`), la que se toca dentro de él en celeste y fuera, en oro (`fuera`, nuevo en `Piano`). Una nota sostenida cambia a oro si el acorde cambia debajo de ella. Arriba, el acorde de ahora y el que sigue. No graba ni califica.
+- **Suena con el sinte de la melodía** (`vozMelodia` de `engine.js`, por la propiedad nueva `voz` de `Piano`): con el piano, soltar una tecla cortaba esa misma nota del acorde. Los acordes bajan un poco mientras el teclado está arriba.
+- **Pruebas**: `docs/pruebas/tocar-encima.mjs`. No se probó de oído ni en un teléfono de verdad.

@@ -504,6 +504,22 @@ export function melodiaAhora(nota, duracion = 0.5, velocity = 0.8) {
   getLead().triggerAttackRelease(nota, duracion, t + 0.005, velocity)
 }
 
+/** El sinte de la melodía como teclas (varios dedos): suena hasta soltarla y no toca las notas del piano que acompaña («Tocar encima»). */
+export const vozMelodia = {
+  on(nota, velocity = 1) {
+    startAudio()
+    if (haySolo()) soloCanales(null)
+    getLead().triggerAttack(nota, Tone.immediate(), velocity)
+  },
+  // Un pelo después de ahora: soltar en el mismo instante la dejaría colgada.
+  off(nota) {
+    getLead().triggerRelease(nota, Tone.immediate() + 0.03)
+  },
+  callar() {
+    lead?.releaseAll()
+  },
+}
+
 /** Un golpe de batería AHORA mismo, sin el margen de programación de Tone (para el pad: tiene que sonar al tocar). `forma`: la de la Caja de ritmos (P4.3). */
 export function golpeAhora(nombre, velocity = 0.9, forma = null) {
   startAudio()

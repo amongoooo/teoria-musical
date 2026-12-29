@@ -79,6 +79,8 @@ function useVisibleOctaves(ref, max, todas = false) {
  *  - onNoteOn / onNoteOff: callbacks opcionales (útiles para ejercicios).
  *  - marcadas ([]): notas resaltadas en ámbar (p. ej. la nota de referencia).
  *  - suaves ([]): teclas prendidas en turquesa suave (las notas del acorde que suena; M3.1).
+ *  - fuera ((nota) => bool): mientras se toca, la tecla va en oro en vez de celeste (las que no son del acorde; «Tocar encima»).
+ *  - voz ({ on, off, callar }): otra voz en lugar del piano (p. ej. `vozMelodia`, para no cortar los acordes que suenan).
  *  - compacto (false): teclas más bajas, para que quepa en lecciones en el celular.
  *  - octavaInicial: octava que se ve al montarse (si no caben todas); onOctava(octava): avisa al cambiar la que se ve.
  *  - ir (nota): si no se ve (pantalla angosta, 1 octava), el teclado pasa a la octava de esa nota
@@ -108,6 +110,8 @@ export default function Piano({
   onNoteOff,
   marcadas = [],
   suaves = [],
+  fuera,
+  voz,
   compacto = false,
   ir,
   octavaInicial,
@@ -243,6 +247,9 @@ export default function Piano({
   const libreRef = useRef(null)
   libreRef.current = (note) => !inactivo && !bloqueada?.(note)
 
+  const vozRef = useRef(voz)
+  vozRef.current = voz
+
   const press = useCallback(
     (pointerId, nota) => {
       const note = nota && libreRef.current(nota) ? nota : null
@@ -252,7 +259,7 @@ export default function Piano({
         pointers.current.delete(pointerId)
         // Solo soltar si ningún otro dedo mantiene la misma nota
         if (![...pointers.current.values()].includes(prev)) {
-          noteOff(prev)
+          vozRef.current ? vozRef.current.off(prev) : noteOff(prev)
           onNoteOff?.(prev)
         }
       }
@@ -260,7 +267,7 @@ export default function Piano({
         const alreadyHeld = [...pointers.current.values()].includes(note)
         pointers.current.set(pointerId, note)
         if (!alreadyHeld) {
-          noteOn(note)
+          vozRef.current ? vozRef.current.on(note) : noteOn(note)
           onNoteOn?.(note)
         }
       }
@@ -277,7 +284,7 @@ export default function Piano({
     const map = pointers.current
     return () => {
       map.clear()
-      releaseAll()
+      vozRef.current ? vozRef.current.callar() : releaseAll()
     }
   }, [visibleOctaves])
 
@@ -343,6 +350,8 @@ export default function Piano({
   const encendida = (note) => active.has(note) || brillo.has(note)
   const fundido = (note) => (encendida(note) ? 'duration-75' : 'duration-300 ease-out')
 
+  const esFuera = (note) => active.has(note) && Boolean(fuera?.(note))
+
   const whiteWidth = 100 / white.length
   const blackWidth = whiteWidth * 0.6
 
@@ -391,8 +400,11 @@ export default function Piano({
                   data-estado={estado}
                   data-marcada={marcadasSet.has(note) || undefined}
                   data-suave={suavesSet.has(note) || undefined}
+                  data-fuera={esFuera(note) || undefined}
                   className={`flex flex-1 flex-col items-center justify-end gap-1.5 rounded-b-lg pb-3 text-sm font-medium transition-colors ${fundido(note)} ${
-                    encendida(note)
+                    esFuera(note)
+                      ? 'bg-fijate text-negro'
+                      : encendida(note)
                       ? 'bg-sky-200 text-sky-900'
                       : estado === 'bien'
                         ? 'bg-bien-relleno text-blanco'
@@ -432,8 +444,11 @@ export default function Piano({
                 data-estado={estado}
                 data-marcada={marcadasSet.has(note) || undefined}
                   data-suave={suavesSet.has(note) || undefined}
+                  data-fuera={esFuera(note) || undefined}
                 className={`absolute top-0 flex h-[60%] items-end justify-center rounded-b-md pb-2 transition-colors ${fundido(note)} ${
-                  encendida(note)
+                  esFuera(note)
+                    ? 'bg-fijate'
+                    : encendida(note)
                     ? 'bg-sky-500'
                     : estado === 'bien'
                       ? 'bg-bien-relleno text-blanco'
