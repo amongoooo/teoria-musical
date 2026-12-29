@@ -1,4 +1,4 @@
-// Navegación mínima por hash (#/, #/aprender, #/aprender/rutas, #/aprender/modulos, #/aprender/apuntes, #/apuntes/3.4, #/repasar(/3.4), #/entrenar(/ritmo|/letras) (= #/practicar), #/herramientas, #/configuracion, #/modulo/1, #/curso, #/curso/bloque/2, #/leccion/1.1, #/leccion/1.1/reto, #/oido/intervalos, #/ritmo/seguir,
+// Navegación mínima por hash (#/, #/aprender, #/aprender/rutas, #/aprender/modulos, #/aprender/apuntes, #/apuntes/3.4, #/repasar(/3.4), #/entrenar(/ritmo|/letras) (= #/practicar), #/herramientas, #/configuracion, #/modulo/1, #/curso/bloque/2, #/leccion/1.1, #/leccion/1.1/reto, #/oido/intervalos, #/ritmo/seguir,
 // #/letras/vocabulario/repaso).
 // El hash funciona en GitHub Pages sin configurar nada (no hay 404 al recargar).
 import { useEffect, useState } from 'react'
@@ -28,7 +28,8 @@ function parse(hash) {
   // Árbol de géneros (Entrenar › Ritmo): #/generos y sus pruebas #/generos/rock/reconoce | programa.
   if (partes[0] === 'generos') return { pagina: 'generos', id: partes[1] ? partes.slice(1, 3).join('/') : null }
   if (partes[0] === 'ruta' && partes[1]) return { pagina: 'ruta', id: partes[1] }
-  if (partes[0] === 'curso') return { pagina: 'curso', id: partes[1] === 'bloque' && partes[2] ? partes[2] : null }
+  // El Curso completo vive en la pestaña Aprender; aparte, solo sus bloques (#/curso, el de antes, abre esa pestaña).
+  if (partes[0] === 'curso') return partes[1] === 'bloque' && partes[2] ? { pagina: 'curso', id: partes[2] } : { pagina: 'aprender', id: null }
   if (partes[0] === 'prueba' && partes[1]) return { pagina: 'prueba', id: partes.slice(1).join('/') }
   if (partes[0] === 'letras') return { pagina: 'letras', id: partes[1] ?? null }
   // Las pestañas: Inicio · Aprender [Curso | Rutas | Módulos] · Entrenar [Oído | Ritmo | Letras] · Herramientas · Configuración.
@@ -102,8 +103,8 @@ export const rutas = {
   generos: (id, prueba) => (id ? `#/generos/${id}/${prueba}` : '#/generos'),
   /** Una ruta de curso (se ve igual que un módulo). */
   ruta: (id) => `#/ruta/${id}`,
-  /** Curso completo (las rutas a la par, en bloques agrupados en etapas) y un bloque abierto como camino de islas. */
-  curso: () => '#/curso',
+  /** Curso completo (las rutas a la par, en bloques agrupados en etapas): la pestaña Aprender › Curso; y un bloque abierto como camino de islas. */
+  curso: () => '#/aprender',
   bloque: (n) => `#/curso/bloque/${n}`,
   /** Prueba rápida «¿Ya lo sabes?»: 'modulo/3', 'ruta/acordes/triadas' o 'leccion/4.1' (lo que pide; content/pruebas/). */
   prueba: (id) => `#/prueba/${id}`,

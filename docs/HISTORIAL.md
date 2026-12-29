@@ -1493,3 +1493,14 @@ Segunda y última entrega de la P5.3 (propuesta: https://claude.ai/artifact/9AVC
 - **Es de la parte, no del bloque**: todos los versos callan a los mismos. Vale al repetir una parte, en la canción y en «Exportar».
 - **Por dentro**: `partes.callan = { V: ['hat', 'voz'] }`; `callar`, `callados` y `sonado` en `theory/cancionCaja.js`. Lo guardado antes suena igual.
 - **Pruebas**: `docs/pruebas/partes-caja.mjs`, parte 6 (abre el WAV: la voz solo suena en el verso). No se probó de oído ni en un teléfono de verdad.
+
+## Inicio sigue por donde vas (2026-12-29)
+
+Pedido del usuario: «yo uso la app por módulos, entonces ese botón de curso completo no lo uso; que ese botón guarde lo último que hiciste. Si ya terminamos un módulo o ruta recomienda el siguiente», y que el Curso completo no abra una página aparte.
+
+- **El Curso completo vive en Aprender › Curso**: se quitó la página `#/curso`, que repetía lo mismo. El enlace viejo abre la pestaña; los bloques (`#/curso/bloque/N`) siguen igual y su flechita vuelve a ella.
+- **Tu camino** (`progress/ultimoCamino.js`, `teoria-musical:camino:v1`): el último módulo, ruta o curso en el que **abriste** una lección, una práctica o una prueba. Mirar no cuenta, ni repasar una lección suelta desde otro lado.
+- **Las dos tarjetas de Inicio lo siguen**: «Sigue aquí» (`TarjetaSigue`) y el botón con su % (`BotonCamino`, en lugar de `BotonCurso`). Todo sale de `useCaminoActual` (`components/caminoActual.js`).
+- **Al terminar** (`content/siguiente.js`): de un módulo, el que sigue en su área con algo pendiente y luego los de otras áreas; de una ruta, la que sigue; del curso, un módulo. Dice «Terminaste…». Si a un módulo terminado le sale una lección nueva, vuelve a él.
+- **Quien ya usaba la app** no tiene nada guardado: se adivina con su lección más reciente (si no es del curso, su módulo).
+- **Pruebas**: `docs/pruebas/inicio-camino.mjs` (375 px claro y oscuro) y `curso.mjs` al día. No se probó en un teléfono de verdad.

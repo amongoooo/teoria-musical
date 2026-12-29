@@ -3,14 +3,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BarraBloques } from '../components/BarraCurso.jsx'
 import CaminoLecciones from '../components/CaminoLecciones.jsx'
 import useCambioModulo from '../components/CambioModulo.jsx'
-import { ACENTO_CURSO, accionPaso, moduloDeBloque, rutaDeBloque, useCurso } from '../components/cursoModulo.js'
+import { ACENTO_CURSO, moduloDeBloque, rutaDeBloque, useCurso } from '../components/cursoModulo.js'
+import { pasoDelCurso } from '../components/caminoActual.js'
+import TarjetaSigue from '../components/TarjetaSigue.jsx'
 import { useCarruselModulos, useModulosYPracticas } from '../components/rutaModulo.js'
 import { AREAS, etapaDeBloque, getBloque } from '../content/curso.js'
-import { codigoLeccion } from '../content/index.js'
 import { navegar, rutas } from '../router.js'
 import BarraProgreso from '../ui/BarraProgreso.jsx'
-import { labio, oscuro, tinta } from '../ui/color.js'
-import { Candado, Check, MarcaBien, Trofeo } from '../ui/Iconos.jsx'
+import { oscuro, tinta } from '../ui/color.js'
+import { Candado, Check, MarcaBien } from '../ui/Iconos.jsx'
 import { DESLIZAR, RESORTE, itemLista, lista } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import useDeslizar from '../ui/useDeslizar.js'
@@ -21,29 +22,26 @@ import useTemblor from '../ui/useTemblor.js'
 const RELIEVE = '0 5px 0 var(--color-zinc-200)'
 
 /**
- * CURSO COMPLETO (#/curso; maqueta: https://claude.ai/artifact/7pwg9QVpih3UueHpwWQooH, cambios aprobados:
+ * CURSO COMPLETO (Aprender › Curso, #/aprender: ya no tiene página aparte —pedido del usuario, 2026-12-29—; #/curso abre esa pestaña; maqueta: https://claude.ai/artifact/7pwg9QVpih3UueHpwWQooH, cambios aprobados:
  * https://claude.ai/artifact/K9mUUjKNofxBuLNV2QsoEZ; etapas: https://claude.ai/artifact/JT5CGCcMc457BZF8XTYe8L): las
  * rutas a la par, en bloques agrupados en ETAPAS. De arriba abajo: título y tarjeta de avance (%, barra por bloques y
  * una fila por bloque), «Sigue aquí» (el siguiente paso, del color de su área) y «Tu camino» (escalera de las 5 etapas
  * y carrusel de bloques con el nombre de la etapa encima). Sin «Tus rutas» (pedido del usuario, 2026-11-17). La
- * cabecera fija (casita · barra del curso por bloques · engrane) vive en App.jsx, como la de los módulos.
- * Con `bloque` (#/curso/bloque/2), ese bloque abierto como CAMINO DE ISLAS, igual que una ruta.
+ * cabecera fija de un bloque vive en App.jsx, como la de los módulos.
+ * Esta página es un bloque (#/curso/bloque/2) abierto como CAMINO DE ISLAS, igual que una ruta.
  */
-export default function Curso({ bloque = null }) {
-  if (bloque != null) {
-    if (!getBloque(bloque)) {
-      return (
-        <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-5 py-16">
-          <p className="text-lg text-zinc-500">Este bloque llega pronto.</p>
-          <Pulsable href={rutas.curso()} className="grid min-h-14 place-items-center rounded-2xl bg-zinc-900 text-lg font-semibold text-white">
-            Ver el curso
-          </Pulsable>
-        </main>
-      )
-    }
-    return <PaginaBloque key={bloque} numero={Number(bloque)} />
+export default function Curso({ bloque }) {
+  if (!getBloque(bloque)) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-5 py-16">
+        <p className="text-lg text-zinc-500">Este bloque llega pronto.</p>
+        <Pulsable href={rutas.curso()} className="grid min-h-14 place-items-center rounded-2xl bg-zinc-900 text-lg font-semibold text-white">
+          Ver el curso
+        </Pulsable>
+      </main>
+    )
   }
-  return <Resumen />
+  return <PaginaBloque key={bloque} numero={Number(bloque)} />
 }
 
 // ---------------------------------------------------------------------------
@@ -99,21 +97,11 @@ function PaginaBloque({ numero }) {
 }
 
 // ---------------------------------------------------------------------------
-// El resumen del curso.
+// La pestaña Aprender › Curso.
 // ---------------------------------------------------------------------------
 
-function Resumen() {
-  return (
-    <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-9 px-5 pt-4 pb-14 sm:pt-6" data-pagina-curso>
-      {/* Hueco de la cabecera fija (App.jsx). */}
-      <div aria-hidden className="-mb-3 h-11 shrink-0" />
-      <ContenidoCurso />
-    </motion.main>
-  )
-}
-
 /**
- * Lo de la página del curso (avance, «Sigue aquí» y «Tu camino»), sin su `main`: lo usan #/curso y la
+ * Lo de la página del curso (avance, «Sigue aquí» y «Tu camino»), sin su `main`: lo usa la
  * pestaña Aprender › Curso (pedido del usuario: «muestra la página de curso completo directamente»). Cada sección es
  * un `itemLista`: el `main` de quien lo pone hace la entrada escalonada.
  */
@@ -136,7 +124,7 @@ export function ContenidoCurso() {
       </motion.section>
 
       <motion.div variants={itemLista}>
-        <SigueAqui curso={curso} />
+        <SigueCurso curso={curso} />
       </motion.div>
 
       <motion.section variants={itemLista} className="flex flex-col gap-3" aria-label="Tu camino">
@@ -208,60 +196,11 @@ function TarjetaAvance({ estado, porcentaje }) {
   )
 }
 
-/** Nombre del tipo de un paso («Acordes · Lección»). */
-const tipoPaso = (p) => `${AREAS[p.area].nombre} · ${{ leccion: 'Lección', meta: 'Práctica', abre: 'Se abre', reto: 'Reto en FL' }[p.tipo]}`
-
-/** El siguiente paso del curso, del color de su ruta, con el botón de su tipo (Empezar / Continuar / Practicar…). */
-export function SigueAqui({ curso }) {
+/** El siguiente paso del curso, del color de su área, con el botón de su tipo (Empezar / Continuar / Practicar…). */
+function SigueCurso({ curso }) {
   const p = curso.estado.actual
-  if (!p) {
-    const ultimo = curso.estado.bloques[curso.estado.bloques.length - 1]
-    return (
-      <Pulsable
-        href={rutas.bloque(ultimo.numero)}
-        tipo="tarjeta"
-        data-sigue-aqui="hecho"
-        className="flex flex-col gap-3 rounded-[1.75rem] p-5 text-blanco"
-        style={{ backgroundColor: 'var(--color-bien-relleno)', boxShadow: `0 7px 0 ${labio('var(--color-bien)')}` }}
-      >
-        <span className="flex items-center gap-2 font-juego text-base uppercase tracking-wide text-blanco/90">
-          <Check className="size-5" /> Todo hecho
-        </span>
-        <span className="font-titulo text-2xl font-bold leading-tight">Terminaste los bloques que hay. Llegan más con los próximos módulos.</span>
-      </Pulsable>
-    )
-  }
-  const acento = p.acento
-  const accion = accionPaso(p, curso)
-  const Icono = p.Icono
-  return (
-    <Pulsable
-      onClick={accion.ir}
-      tipo="tarjeta"
-      aria-label={`${accion.texto}: ${p.titulo}`}
-      data-sigue-aqui={p.tipo === 'leccion' ? p.id : p.titulo}
-      className="flex w-full flex-col gap-4 rounded-[1.75rem] p-5 text-left text-blanco"
-      style={{ backgroundColor: oscuro(acento), boxShadow: `0 7px 0 ${labio(acento)}` }}
-    >
-      <span className="font-juego text-base uppercase tracking-wide text-blanco/85">Sigue aquí · Bloque {p.bloque}</span>
-      <span className="flex items-center gap-4">
-        <span className={`grid size-14 shrink-0 place-items-center bg-blanco/15 font-titulo text-xl font-bold ${p.tipo === 'abre' ? 'rounded-2xl' : 'rounded-full'}`} aria-hidden>
-          {p.tipo === 'leccion' ? codigoLeccion(p.id) : p.tipo === 'reto' ? <Trofeo className="size-7" /> : Icono && <Icono className="size-7" />}
-        </span>
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-juego text-base uppercase tracking-wide text-blanco/85">{tipoPaso(p)}</span>
-          <span className="font-titulo text-2xl font-bold leading-tight">{p.titulo}</span>
-        </span>
-      </span>
-      <span
-        className="grid min-h-14 place-items-center rounded-2xl bg-blanco font-juego text-2xl font-semibold uppercase tracking-wide"
-        // El color de relleno (no la tinta): sobre el blanco fijo se lee igual en claro y en oscuro.
-        style={{ color: oscuro(acento), boxShadow: '0 5px 0 rgb(0 0 0 / 0.22)' }}
-      >
-        {accion.texto}
-      </span>
-    </Pulsable>
-  )
+  if (!p) return <TarjetaSigue titulo="Terminaste los bloques que hay. Llegan más con los próximos módulos." href={rutas.bloque(curso.estado.bloques.at(-1).numero)} />
+  return <TarjetaSigue sigue={pasoDelCurso(p, curso)} />
 }
 
 // ---------------------------------------------------------------------------

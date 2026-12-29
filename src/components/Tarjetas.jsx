@@ -1,5 +1,5 @@
 // Piezas de las pestañas (Inicio, Aprender, Practicar y Herramientas; fase 3 del rediseño): antes vivían todas en
-// pages/Inicio.jsx. Curso completo (anillo + botón), «Hoy» (racha y minutos), cuadritos de módulos y rutas y
+// pages/Inicio.jsx. Tu camino (anillo + botón), «Hoy» (racha y minutos), cuadritos de módulos y rutas y
 // las tarjetitas de las herramientas (Círculo, Piano libre, Flow).
 import { motion } from 'motion/react'
 import { useXP } from './useXP.js'
@@ -25,8 +25,7 @@ import { datosCasilla } from './CirculoQuintas.jsx'
 import { COLOR_CIRCULO } from '../pages/Circulo.jsx'
 import useTemblor from '../ui/useTemblor.js'
 import BarraProgreso from '../ui/BarraProgreso.jsx'
-import { useCurso } from './cursoModulo.js'
-import { AREAS, ETAPAS, ORDEN_AREAS } from '../content/curso.js'
+import { AREAS, ORDEN_AREAS } from '../content/curso.js'
 import Radar from './Radar.jsx'
 
 /** Título de sección con aire de videojuego (como en el arranque del entrenador). */
@@ -37,16 +36,16 @@ export function Titulo({ children }) {
 /** Relieve sólido bajo bloques y tarjetas (como el labio de las islas). */
 export const RELIEVE = '0 5px 0 var(--color-zinc-200)'
 
-/** Anillo del curso: lo hecho de cada área, una detrás de otra en su color (y el reto de todo junto en neutro). */
-export function AnilloCurso({ areas, total, tam = 84, grosor = 10 }) {
+/** Anillo del curso: lo hecho de cada área, una detrás de otra en su color (y el reto de todo junto en neutro). Con `acento`, uno solo: `areas` = { hechas }. */
+export function AnilloCurso({ areas, acento, total, tam = 84, grosor = 10 }) {
   const r = (100 - grosor) / 2
   const c = 2 * Math.PI * r
   let desde = 0
   return (
     <svg viewBox="0 0 100 100" style={{ width: tam, height: tam }} className="-rotate-90" aria-hidden>
       <circle cx="50" cy="50" r={r} fill="none" style={{ stroke: 'var(--color-zinc-100)' }} strokeWidth={grosor} />
-      {[...ORDEN_AREAS, 'tres'].map((a, k) => {
-        const largo = total ? (areas[a].hechas / total) * c : 0
+      {(acento ? ['uno'] : [...ORDEN_AREAS, 'tres']).map((a, k) => {
+        const largo = total ? ((acento ? areas.hechas : areas[a].hechas) / total) * c : 0
         const arco = (
           <motion.circle
             key={a}
@@ -55,7 +54,7 @@ export function AnilloCurso({ areas, total, tam = 84, grosor = 10 }) {
             cy="50"
             r={r}
             fill="none"
-            style={{ stroke: AREAS[a].acento }}
+            style={{ stroke: acento ?? AREAS[a].acento }}
             strokeWidth={grosor}
             initial={{ strokeDasharray: `0 ${c}` }}
             animate={{ strokeDasharray: `${Math.max(0, largo - (largo > 2 ? 1.5 : 0))} ${c}` }}
@@ -71,41 +70,40 @@ export function AnilloCurso({ areas, total, tam = 84, grosor = 10 }) {
 }
 
 /**
- * El botón CURSO COMPLETO (pedido del usuario; en el lugar de la tarjeta de «Continuar»): tarjeta blanca con relieve,
- * el anillo con el % en los colores de las áreas (Melodía, Armonía, Ritmo, Letras), «11 de 40 · Etapa 1 de 5», la
- * leyenda de las áreas y ›. Sin franja «Sigue…»: el siguiente paso vive solo dentro del curso.
+ * El botón de TU CAMINO (pedido del usuario, 2026-12-29: «que ese botón guarde lo último que hiciste»): el módulo, la ruta o el Curso completo en el
+ * que vas (components/caminoActual.js), con su % en un anillo. El del curso lleva los colores de las áreas y abre su pestaña de Aprender.
  */
-export function BotonCurso() {
-  const { estado } = useCurso()
-  const porcentaje = Math.round((estado.hechas / estado.total) * 100)
+export function BotonCamino({ camino: c }) {
+  const porcentaje = Math.round((c.hechas / Math.max(1, c.total)) * 100)
   return (
     <Pulsable
-      href={rutas.curso()}
+      href={c.href}
       tipo="tarjeta"
-      data-boton-curso
-      aria-label={`Curso completo: ${porcentaje} %, ${estado.hechas} de ${estado.total}`}
+      data-boton-camino={c.tipo}
+      aria-label={`${c.nombre}${c.titulo === c.nombre ? '' : `, ${c.titulo}`}: ${porcentaje} %, ${c.dato}`}
       className="flex w-full items-center gap-3.5 rounded-[1.75rem] border-2 border-zinc-200 bg-white p-4 pr-3 text-left"
       style={{ boxShadow: RELIEVE }}
     >
       <span className="relative grid size-19 shrink-0 place-items-center">
         <span className="absolute inset-0">
-          <AnilloCurso areas={estado.areas} total={estado.total} tam={76} />
+          <AnilloCurso areas={c.estado?.areas ?? c} acento={c.acento} total={c.total} tam={76} />
         </span>
         <span className="relative font-titulo text-xl font-extrabold tabular-nums">{porcentaje}%</span>
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="whitespace-nowrap font-juego text-xl font-semibold uppercase leading-tight tracking-wide text-zinc-900">Curso completo</span>
-        <span className="font-dato text-sm font-medium tabular-nums text-zinc-500">
-          {estado.hechas} de {estado.total} · Etapa {estado.etapa} de {ETAPAS.length}
-        </span>
-        <span className="flex flex-wrap gap-x-2.5 gap-y-1">
-          {ORDEN_AREAS.map((a) => (
-            <span key={a} className="inline-flex items-center gap-1.5 text-sm font-semibold" style={{ color: tinta(AREAS[a].acento) }}>
-              <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: AREAS[a].acento }} aria-hidden />
-              {AREAS[a].nombre}
-            </span>
-          ))}
-        </span>
+        <span className="font-juego text-xl font-semibold uppercase leading-tight tracking-wide text-zinc-900">{c.nombre}</span>
+        {c.tipo === 'modulo' && <span className="text-base font-semibold leading-snug text-zinc-700">{c.titulo}</span>}
+        <span className="font-dato text-sm font-medium tabular-nums text-zinc-500">{c.dato}</span>
+        {c.estado && (
+          <span className="flex flex-wrap gap-x-2.5 gap-y-1">
+            {ORDEN_AREAS.map((a) => (
+              <span key={a} className="inline-flex items-center gap-1.5 text-sm font-semibold" style={{ color: tinta(AREAS[a].acento) }}>
+                <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: AREAS[a].acento }} aria-hidden />
+                {AREAS[a].nombre}
+              </span>
+            ))}
+          </span>
+        )}
       </span>
       <span className="text-3xl font-semibold text-zinc-400" aria-hidden>
         ›

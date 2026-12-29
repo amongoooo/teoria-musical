@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-29-inicio-camino',
+    fecha: '29 dic 2026',
+    titulo: 'Inicio sigue por donde vas',
+    cosas: [
+      {
+        texto: 'Si estudias por módulos, **Inicio sigue tu módulo**; si vas por una ruta o por el Curso completo, sigue eso. Al terminarlo te recomienda el que sigue.',
+        donde: { etiqueta: 'Ver mis módulos', href: '#/aprender/modulos' },
+      },
+      {
+        texto: 'El **Curso completo** ya no tiene una página aparte: vive en **Aprender**.',
+        donde: { etiqueta: 'Abrir el curso', href: '#/aprender' },
+      },
+    ],
+  },
+  {
     id: '2026-12-28-caja-quien',
     fecha: '28 dic 2026',
     titulo: 'Quién toca en cada parte',
@@ -1561,7 +1576,7 @@ export const NOVEDADES = [
       },
       {
         texto: 'El **Curso completo** ahora va por **etapas**: 1 Fundamentos, 2 Tu primera canción y, pronto, 3 Construir canciones, 4 Sonido propio y 5 Terminar y publicar. Toca una etapa para ir a sus bloques.',
-        donde: { etiqueta: 'Ver el curso', href: '#/curso' },
+        donde: { etiqueta: 'Ver el curso', href: '#/aprender' },
       },
       {
         texto: 'Las notas, intervalos y escalas del curso ahora son de **Melodía** (turquesa): el curso tiene **cuatro colores**.',
@@ -1657,7 +1672,7 @@ export const NOVEDADES = [
     cosas: [
       {
         texto: 'En **Tu camino** del Curso completo, cada bloque es una tarjeta chica: **«Bloque N»**, su título y la **barra de progreso**. Tócala para entrar directo.',
-        donde: { etiqueta: 'Abrir el curso', href: '#/curso' },
+        donde: { etiqueta: 'Abrir el curso', href: '#/aprender' },
       },
       {
         texto: 'Dentro de un bloque, la casita cambió por una **flechita ‹** que te regresa al Curso completo.',
@@ -1689,7 +1704,7 @@ export const NOVEDADES = [
     cosas: [
       {
         texto: 'Nuevo en Inicio: **Curso completo**, las tres rutas a la par en **bloques** (40 pasos). Un anillo de tres colores dice cuánto llevas.',
-        donde: { etiqueta: 'Abrir el curso', href: '#/curso' },
+        donde: { etiqueta: 'Abrir el curso', href: '#/aprender' },
       },
       {
         texto: 'Cada bloque se abre como un **camino de islas**, cada isla del color de su ruta. La **3.6** y la **3.7** van como **opcionales**.',

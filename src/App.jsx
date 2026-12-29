@@ -5,6 +5,7 @@ import CabeceraModulo from './components/CabeceraModulo.jsx'
 import MetaCumplida, { acentoPractica } from './components/MetaCumplida.jsx'
 import { CelebracionNivel } from './components/XP.jsx'
 import { useMedirMetas } from './components/rutaModulo.js'
+import { seguirCamino } from './progress/ultimoCamino.js'
 import { marcarCumplida, soltarMeta, useMetaGuiada } from './progress/metaGuiada.js'
 import Aprender from './pages/Aprender.jsx'
 import Apuntes from './pages/Apuntes.jsx'
@@ -25,7 +26,7 @@ import HistoriaAvance from './pages/HistoriaAvance.jsx'
 import Ruta from './pages/Ruta.jsx'
 import Curso from './pages/Curso.jsx'
 import { ORDEN_RUTAS } from './content/rutas.js'
-import { MODULOS_POR_AREA } from './content/index.js'
+import { MODULOS_POR_AREA, moduloDeLeccion } from './content/index.js'
 import { useRuta } from './router.js'
 import Importar from './pages/Importar.jsx'
 import AbrirCamino from './pages/AbrirCamino.jsx'
@@ -108,6 +109,8 @@ export default function App() {
     if (PAGINAS_PRACTICA.includes(antes.current) && !enPractica) soltarMeta()
     antes.current = ruta.pagina
   }, [ruta.pagina, enPractica])
+  // Por dónde estudia: Inicio sigue por ahí.
+  useEffect(() => seguirCamino(ruta, { guia, moduloDe: (id) => moduloDeLeccion(id)?.numero }), [ruta, guia])
   const metaCumplida = guia?.cumplida && enPractica
   // Rutas | Biblioteca son la misma página (el selector se desliza): sin transición de pantalla entre ellas.
   // En el Laboratorio de Gigantes, sus 4 apartados (Canciones | Artistas | Comparar | Géneros) también son una sola página;
@@ -128,7 +131,7 @@ export default function App() {
     const entreModulos = ruta.pagina === 'modulo' && previa.pagina === 'modulo'
     const entreRutas = ruta.pagina === 'ruta' && previa.pagina === 'ruta'
     // Entre bloques del curso: el siguiente entra por la derecha y el anterior por la izquierda (sin vuelta).
-    const entreBloques = ruta.pagina === 'curso' && previa.pagina === 'curso' && ruta.id && previa.id
+    const entreBloques = ruta.pagina === 'curso' && previa.pagina === 'curso'
     // Entre pestañas: la de la derecha entra por la derecha.
     const entrePestanas = indicePestana(ruta.pagina) >= 0 && indicePestana(previa.pagina) >= 0
     const dir = entrePestanas
@@ -161,7 +164,7 @@ export default function App() {
             transition={{ ...RESORTE.pantalla, opacity: { duration: 0.18 } }}
           >
             {ruta.pagina === 'curso' ? (
-              <CabeceraModulo curso bloque={ruta.id} />
+              <CabeceraModulo bloque={ruta.id} />
             ) : ruta.pagina === 'ruta' ? (
               <CabeceraModulo ruta={ruta.id} />
             ) : (
