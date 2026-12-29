@@ -22,6 +22,7 @@ export const cambiar = (quien, id) => FILAS.map((f) => f.id).filter((x) => (x ==
 // ---------- Los sonidos ----------
 const dosVeces = (l) => [...l, ...l.map(([p, d, m]) => [p + 32, d, m])]
 const GANCHO = [[0, 3, 76], [3, 3, 79], [6, 4, 81], [16, 3, 76], [19, 3, 79], [22, 5, 74]]
+const ESTORBA = [67, 65, 64, 62, 60, 62, 64, 65, 64, 62, 60, 59, 60, 62, 64, 62, 67, 69, 67, 65, 64, 65, 67, 64, 65, 64, 62, 60, 59, 60, 62, 64]
 const enCompas = (l) => [0, 1, 2, 3].flatMap((c) => l(VUELTA_A[c]).map(([p, i]) => [c * 16 + p, 1, i]))
 /** Cada pista, a su volumen: juntas ya están mezcladas. */
 const PISTAS = {
@@ -42,11 +43,15 @@ const PISTAS = {
   c: { toca: enCompas((ac) => [12, 14].flatMap((p) => ac.map((m) => [p, m + 12]))), fuerza: 0.035 },
   s: { toca: enCompas((ac) => [0, 2, 4, 6, 8, 10, 12, 14].map((p) => [p, ac[[0, 1, 2, 1][(p / 2) % 4]] + 12])), fuerza: 0.04 },
   e: { toca: enCompas((ac) => [12, 13, 14, 15].map((p, i) => [p, ac[[2, 1, 2, 0][i]] + 24])), fuerza: 0.03 },
+  // Otra melodía que no se calla nunca: encima de la del verso, estorba (P5.5).
+  x: { canta: [0, 2].flatMap((c) => ESTORBA.map((m, i) => [c * 16 + i, 1, m])), tapa: 2600, fuerza: 0.075 },
 }
+// La melodía tapada (P5.5), igual de fuerte: se le va lo agudo, no el volumen.
+for (const [id, velo] of [['verso', 520], ['coro', 900], ['puente', 700]]) PISTAS[`${id}T`] = { ...PISTAS[id], velo }
 /** Lo que canta cada parte. */
 const CANTA = { V: 'verso', P: 'puente' }
-/** La pista de un sonido en una parte: solo la melodía cambia. */
-export const pistaDe = (id, parte) => (id === 'm' ? (CANTA[parte] ?? 'coro') : id)
+/** La pista de un sonido en una parte: solo la melodía cambia (`t` = la misma, tapada). */
+export const pistaDe = (id, parte) => (id === 'm' ? (CANTA[parte] ?? 'coro') : id === 't' ? `${CANTA[parte] ?? 'coro'}T` : id)
 
 /** Lo que dura una vuelta: cuatro compases (s, y en muestras). */
 export const VUELTA = PARTE * COMPAS

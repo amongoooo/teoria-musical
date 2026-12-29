@@ -202,6 +202,8 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S65** | El hueco | Todas las notas en un dibujo: lo que estorba se arrastra de octava o de lugar hasta que quepa; lo que se encima, en oro. Puntúa (vale cualquier lugar libre) | P5.3 |
 | **S66** | El clima | Un punto en un plano: hacia arriba se agita, hacia un lado se aclara; mueve seis cosas a la vez sin cortar la melodía. Recorrer sus esquinas, encontrar de oído dónde está la original (puntúa) o decir qué suena y qué sientes (sin respuesta) | P5.4 |
 | **S67** | Los seis | Tempo, modo, altura, brillo, toque y fuerza con sus botones, y un cuadrito que enseña hacia dónde vas. Llegar a una emoción con pocos cambios (puntúa; vale cualquiera que llegue) o buscar la tuya, que se guarda | P5.4 |
+| **S68** | Las notas | Una canción suena entera sin ver sus partes; «Aquí» marca el momento en que algo te saca, y luego se dice qué fue: tarda en llegar, no crece, algo se estorba o no termina. Puntúa. Al resolver salen las partes y se compara con la arreglada | P5.5 |
+| **S69** | La hoja | Una canción en una pantalla: su frase, sus partes y sus decisiones, y cada cambio suena desde donde se nota. La tuya junta el mapa, el arco, las capas y la emoción que guardaste, y lo que falte se hace ahí mismo. No puntúa | P5.5 |
 | **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 

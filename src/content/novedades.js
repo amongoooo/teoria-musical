@@ -5,6 +5,25 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-29-proyecto',
+    fecha: '29 dic 2026',
+    titulo: 'P5.5: Proyecto final',
+    cosas: [
+      {
+        texto: 'Oye una canción completa, marca **el momento en que te saca** y di qué le pasó. Luego arma **la hoja de la tuya**.',
+        donde: { etiqueta: 'Abrir la P5.5', href: '#/leccion/10.5' },
+      },
+      {
+        texto: 'Termina una canción de dos a tres minutos en **cinco sesiones**, cada una con su ✓.',
+        donde: { etiqueta: 'Ver el proyecto', href: '#/leccion/10.5/reto' },
+      },
+      {
+        texto: 'En **Forma**, el nivel 9: **¿qué le falta?**',
+        donde: { etiqueta: 'Ir a Forma', href: '#/oido/forma' },
+      },
+    ],
+  },
+  {
     id: '2026-12-29-emocion',
     fecha: '29 dic 2026',
     titulo: 'P5.4: Sonido y emoción',

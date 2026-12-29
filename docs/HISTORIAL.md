@@ -1529,3 +1529,16 @@ Segunda y última entrega de la P5.4 (propuesta: https://claude.ai/artifact/JSge
 - **Parte siempre de cómo estaba**: `caja.caracter = { pos, antes: { golpes, bus } }`. En medio no cambia nada. «Regresar» devuelve el antes; al mover otra vez el punto se pierde lo corregido a mano.
 - **El clap sube menos**: con el golpe a tope quedaba 12 dB arriba y tapaba a los demás.
 - **Pruebas**: `docs/pruebas/caracter-caja.mjs` (cuentas, los siete golpes en las cuatro esquinas, 375 px claro y oscuro). No se probó de oído ni en un teléfono de verdad.
+
+## P5.5 «Proyecto final» (2026-12-29)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/TP8ZcXXjx9aMAKFAGncHzb. Primera entrega de dos; falta la Caja de ritmos (Tus canciones y notas). Con ella se completa Producción 5.
+
+- **Las canciones** (`theory/proyecto.js`) usan las pistas de la P5.3, de dos en dos compases, más otra melodía que estorba, las melodías tapadas (mismo volumen, sin lo agudo) y un acorde de cierre. `audio/cancion.js` las toca desde cualquier segundo: todas las pistas giran a la vez y cada parte dice cuáles se oyen.
+- **Las notas (S68)**: una nota vale desde 0.3 s antes hasta 1.5 s después de la parte, porque el botón se toca tarde. «No crece» vale en cualquiera de los dos coros. Al acabar la canción la línea se queda al final, para poder marcar «No termina». El oro dice si falló el momento o la causa.
+- **La hoja (S69)**: «Tu hoja» usa los mismos ejercicios de las P5.1 a P5.4 dentro de una hoja que sube. Suena de paseo, un compás de cada cuatro, y cada parte tan fuerte como dice su arco. Solo exige la frase y un mapa de dos minutos. La frase vive en `teoria-musical:forma:v1` (`frase`), y cambiar el mapa no la borra.
+- **El proyecto**: `reto` con `sesiones`; se guardan en `retos['10.5'].sesiones`. En el código de tu camino viaja solo si está hecho.
+- **Forma, nivel 9** «¿Qué le falta?»: el problema se nota menos con cada dificultad.
+- **Reglas nuestras**, no de un estudio: las cuatro causas, las tolerancias y el orden de los arreglos.
+- **Fuentes**: Madison y Schiölde (2017) y Szpunar sobre oír muchas veces lo mismo, y un estudio de pedir consejo en vez de opinión; los tres leídos solo en resumen. Los atajos de FL, de su manual.
+- **Pruebas**: `docs/pruebas/proyecto.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los atajos en FL Studio.
