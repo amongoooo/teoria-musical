@@ -1553,3 +1553,16 @@ Segunda y última entrega de la P5.5 (propuesta: https://claude.ai/artifact/TP8Z
 - **Un break de la Historia ya no pisa tu canción**: empieza aparte y la tuya queda guardada.
 - **Notas «Aquí»** (`components/NotasCaja.jsx`): junto al play del mapa, marca el compás que suena. Luego se elige qué pasó (las cuatro causas de la lección) o se escribe, se oye desde un compás antes y se tacha al arreglarla. Se guardan en compases: con otro tempo siguen en su lugar. Hasta 12 por canción.
 - **Pruebas**: `docs/pruebas/canciones-caja.mjs` (cuentas y 375 px claro y oscuro). No se probó de oído ni en un teléfono de verdad.
+
+## M3.1 «Notas del acorde y notas de paso» (2026-12-29)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/RFrKBxh3PUnRZkVFXUJH9o. Primera entrega de dos; falta «Tocar encima» en el Círculo de quintas. Abre Melodía 3.
+
+- **La melodía sobre el acorde (R4)** (`theory/sobreAcorde.js`, `components/SobreAcorde.jsx`, paso `sobre`): filas = escalones de Do mayor, un compás por acorde. Arreglar pide que las largas descansen; unir, que cada corta quede a un escalón de sus dos vecinas; apoyar, que caiga fuera y a un escalón de la siguiente. Vale cualquier salida que cumpla, no solo la escrita. Lo movido entra en la vuelta que sigue y además suena al momento (`melodiaAhora`).
+- **Una ronda de «Une los puntos» pide apoyar** antes de darle nombre: el nombre llega en el paso siguiente.
+- **¿A dónde va? (P9 con una nota)** (`exercises/Descansar.jsx`): vale la nota del acorde que quede a menos semitonos entre las dos de al lado; si empatan, las dos.
+- **La tuya**: ritmo fijo de tres notas por compás, cada una se mueve o se quita. Se guarda en `teoria-musical:melodia:v1` para seguirla en la M3.2 (`leerMelodia`).
+- **Melodía en Oído** (`theory/oidoMelodia.js`): 4 niveles y la rueda Compañía. En «¿Sube o baja?» solo salen notas con un solo descanso a un semitono. Los niveles que siguen se agregan en `NIVELES`.
+- **Reglas nuestras**, no de un estudio: «la más cercana», y llamar apoyada a cualquier nota de fuera que cae en el 1 y resuelve al lado (en los libros, a la apoyatura se llega de un salto).
+- **Fuentes**: Open Music Theory (notas de adorno); Temperley sobre rock, solo el resumen; Alt + V, del manual de FL.
+- **Pruebas**: `docs/pruebas/melodia-acorde.mjs`. No se probó de oído, ni en un teléfono de verdad, ni el atajo en FL Studio.

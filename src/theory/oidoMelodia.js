@@ -1,0 +1,178 @@
+// Práctica MELODÍA de Oído (Melodía 3, se abre con la M3.1; propuesta aprobada: https://claude.ai/artifact/RFrKBxh3PUnRZkVFXUJH9o).
+// Una melodía corta sobre un acorde, y se pregunta qué hace la nota larga.
+//
+// Nivel = qué se pregunta: 1 ¿Descansa o pide moverse? · 2 ¿Sube o baja? · 3 ¿De paso o apoyada? · 4 ¿Qué nota del acorde canta?
+// (La M3.2 suma el 5 y el 6; la M3.3, el 7: una entrada en NIVELES, su parte en `pregunta` y `requiereNivel`.)
+// Dificultad = Compañía: del acorde solo, en Do, a un loop de cuatro acordes con bajo y batería en cualquier tonalidad. La pregunta es siempre por el
+// ÚLTIMO acorde, y la melodía solo suena ahí.
+// Se importa vía oido.js.
+import { GROOVES } from './bateria.js'
+import { CIRCULO } from './escalas.js'
+import { midi, nombre, notaDesdeMidi } from './notas.js'
+import { ajusteAbsoluto, elegirPesado } from './oido.js'
+import { CASILLAS, enTono } from './sobreAcorde.js'
+
+const DIFICULTADES = ['El acorde solo', 'Con bajo', 'En otra tonalidad', 'Con batería', 'Un loop entero']
+const azarDe = (l) => l[Math.floor(Math.random() * l.length)]
+
+/** Los acordes por los escalones de su tonalidad (de la fundamental a la 5.ª). */
+const ACORDES = { I: [0, 2, 4], IV: [3, 5, 0], V: [4, 6, 1], vi: [5, 0, 2] }
+const TIPO = { I: '', IV: '', V: '', vi: 'm' }
+const suya = (rn, g) => ACORDES[rn].includes(g % 7)
+/** Los escalones por los que canta la melodía: una octava y un poco. */
+const CANTA = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+const semis = (a, b) => midi(enTono('C4', b)) - midi(enTono('C4', a))
+/** Las que le quedan a un semitono a una nota del acorde: hacia dónde jalan (+1 sube, −1 baja). Solo jalan a UN lado. */
+const JALAN = Object.keys(ACORDES).flatMap((rn) =>
+  CANTA.filter((g) => g > 0 && g < 8 && !suya(rn, g)).flatMap((g) => {
+    const [sube, baja] = [semis(g, g + 1) === 1 && suya(rn, g + 1), semis(g - 1, g) === 1 && suya(rn, g - 1)]
+    return sube === baja ? [] : [{ rn, g, va: sube ? 1 : -1 }]
+  }),
+)
+/** Tres notas por escalones, a – z – b: a y b del acorde, z en medio. */
+const PASAN = Object.keys(ACORDES).flatMap((rn) => CANTA.flatMap((a) => [1, -1].flatMap((s) => (suya(rn, a) && CANTA.includes(a + 2 * s) && suya(rn, a + 2 * s) ? [{ rn, tres: [a, a + s, a + 2 * s] }] : []))))
+
+const NIVELES = [
+  {
+    nombre: '¿Descansa o pide moverse?',
+    respuestas: [
+      { id: 'mel-descansa', label: 'Descansa' },
+      { id: 'mel-pide', label: 'Pide moverse' },
+    ],
+  },
+  {
+    nombre: '¿Sube o baja?',
+    respuestas: [
+      { id: 'mel-sube', label: 'Sube' },
+      { id: 'mel-baja', label: 'Baja' },
+    ],
+  },
+  {
+    nombre: '¿De paso o apoyada?',
+    respuestas: [
+      { id: 'mel-paso', label: 'De paso' },
+      { id: 'mel-apoyada', label: 'Apoyada' },
+    ],
+  },
+  {
+    nombre: '¿Qué nota del acorde canta?',
+    respuestas: [
+      { id: 'mel-1', label: 'La fundamental' },
+      { id: 'mel-3', label: 'La 3.ª' },
+      { id: 'mel-5', label: 'La 5.ª' },
+    ],
+  },
+]
+const nivelDe = (nivel) => NIVELES[Math.max(1, Math.min(NIVELES.length, nivel)) - 1]
+const ITEM = Object.fromEntries(NIVELES.flatMap((n) => n.respuestas).map((r) => [r.id, r.label]))
+
+/** Lo que suena para cada respuesta: { rn, notas: [[p, d, g]] } sobre el último acorde, y su porqué. */
+function pregunta(nivel, n) {
+  const rn = azarDe(Object.keys(ACORDES))
+  if (nivel === 1) {
+    const g = { 'mel-descansa': azarDe(CANTA.filter((x) => suya(rn, x))), 'mel-pide': azarDe(CANTA.filter((x) => !suya(rn, x))) }
+    return {
+      rn: () => rn,
+      notas: (id) => [[0, 8, g[id]]],
+      porque: (id, c) => (id === 'mel-descansa' ? `**${n(g[id])}** es una de las notas de **${c}**.` : `**${n(g[id])}** no es de **${c}**: le queda ${ladosDe(rn, g[id]).map((x) => n(x)).join(' o ')} al lado.`),
+    }
+  }
+  if (nivel === 2) {
+    const que = { 'mel-sube': azarDe(JALAN.filter((x) => x.va > 0)), 'mel-baja': azarDe(JALAN.filter((x) => x.va < 0)) }
+    return {
+      rn: (id) => que[id].rn,
+      notas: (id) => [[0, 8, que[id].g]],
+      // Al comparar, se oye a dónde iba.
+      resuelve: (id) => [[0, 4, que[id].g], [4, 4, que[id].g + que[id].va]],
+      porque: (id, c) => `**${n(que[id].g)}** quiere ${que[id].va > 0 ? 'subir' : 'bajar'} a **${n(que[id].g + que[id].va)}**, que es de ${c} y está a un semitono.`,
+    }
+  }
+  if (nivel === 3) {
+    const { rn: suyo, tres } = azarDe(PASAN)
+    const [a, z, b] = tres
+    return {
+      rn: () => suyo,
+      notas: (id) => (id === 'mel-paso' ? [[0, 3, a], [3, 1, z], [4, 4, b]] : [[0, 4, z], [4, 4, b]]),
+      porque: (id) => (id === 'mel-paso' ? `**${n(z)}** se cuela, corta, entre ${n(a)} y ${n(b)}.` : `**${n(z)}** cae en el tiempo 1, dura y luego descansa en ${n(b)}.`),
+    }
+  }
+  const de = (id) => azarDe(CANTA.filter((x) => x % 7 === ACORDES[rn][{ 'mel-1': 0, 'mel-3': 1, 'mel-5': 2 }[id]]))
+  const g = Object.fromEntries(['mel-1', 'mel-3', 'mel-5'].map((id) => [id, de(id)]))
+  const QUE = { 'mel-1': 'la que le da nombre', 'mel-3': 'la que dice si es mayor o menor', 'mel-5': 'la que lo sostiene sin cambiarle el color' }
+  return { rn: () => rn, notas: (id) => [[0, 8, g[id]]], porque: (id, c) => `**${n(g[id])}** es ${ITEM[id].toLowerCase()} de **${c}**: ${QUE[id]}.` }
+}
+/** Los descansos que le quedan a un escalón. */
+const ladosDe = (rn, g) => [g - 1, g + 1].filter((x) => x >= 0 && suya(rn, x))
+
+/** Lo que va antes de la pregunta en cada Compañía. */
+const antesDe = (rn, dif) => (dif < 5 ? (dif < 2 ? [] : ['I']) : azarDe([['I', 'IV', 'V'], ['vi', 'IV', 'I'], ['I', 'vi', 'IV']]).map((x, i, l) => (i === l.length - 1 && x === rn ? 'I' : x)))
+
+/** Los acordes en el piano, con sus voces entre Do3 y Si3 (el bajo, una octava abajo), y la melodía encima del último. */
+export function sonidoMelodia(tonica, acordes, notas, dif) {
+  const abajo = (g, de) => {
+    let m = midi(enTono(tonica, g)) % 12
+    while (m < de) m += 12
+    return notaDesdeMidi(m)
+  }
+  const ultimo = acordes.length - 1
+  return {
+    bpm: dif < 4 ? 92 : 88,
+    compases: 1,
+    tiempos: 4 * acordes.length,
+    porTiempo: 2,
+    groove: [
+      ...acordes.flatMap((rn, c) => [
+        { nota: ACORDES[rn].map((g) => abajo(g, 48)), inicio: c * CASILLAS, duracion: CASILLAS, velocity: 0.42 },
+        ...(dif > 1 ? (dif > 3 ? [0, 3, 4, 7] : [0, 4]).map((p) => ({ nota: abajo(ACORDES[rn][0], 36), inicio: c * CASILLAS + p, duracion: dif > 3 ? 1.5 : 4, velocity: 0.55 })) : []),
+        ...(dif > 3 ? GROOVES.basico.map((e) => ({ ...e, inicio: e.inicio + c * CASILLAS, velocity: e.velocity * 0.6 })) : []),
+      ]),
+      ...notas.map(([p, d, g]) => ({ nota: enTono(tonica, g), inicio: ultimo * CASILLAS + p, duracion: d, velocity: 0.8, inst: 'melodia' })),
+    ],
+  }
+}
+
+/** La tónica de donde sale la melodía: entre La3 y Sol♯4. */
+const tonicaDe = (pc) => (midi(`${pc}4`) > 68 ? `${pc}3` : `${pc}4`)
+
+export const modoMelodia = {
+  id: 'melodia',
+  titulo: 'Melodía',
+  acento: 'var(--color-melodia)',
+  descripcion: '¿Esa nota descansa o pide moverse?',
+  info:
+    'Suena un acorde y una nota encima. Primero, si **descansa o pide moverse**; luego, **hacia dónde** quiere ir, si pasa **de largo o se apoya**, y ' +
+    '**qué nota del acorde** está cantando. Pregunta siempre por el **último acorde**. La rueda **Compañía** suma bajo, otras tonalidades, batería y, al final, un loop entero.',
+  pregunta: '¿Descansa o pide moverse?',
+  requiere: '6.1',
+  sinTeclado: true,
+  dificultad: true,
+  claveDificultad: 'dificultad',
+  nombreDificultad: 'Compañía',
+  puntosDificultad: (d) => ({ encendidos: DIFICULTADES.map((_, i) => i < d), etiquetas: DIFICULTADES }),
+  puntosNivel: (nivel) => ({ encendidos: NIVELES.map((_, i) => i < nivel), etiquetas: NIVELES.map((n) => n.nombre) }),
+  niveles: NIVELES.length,
+  nuevosEnNivel: (nivel) => [NIVELES[nivel - 1]?.nombre].filter(Boolean),
+  elementosNuevos: (nivel) => (NIVELES[nivel - 1]?.respuestas ?? []).map((r) => r.id),
+  preguntaNivel: (nivel) => nivelDe(nivel).nombre,
+  nombreItem: (id) => ITEM[id] ?? id,
+  opciones: (nivel) => nivelDe(nivel).respuestas.map((r) => ({ ...r })),
+  generar(nivel, ajustes = {}, anterior, contexto = {}) {
+    const n = Math.max(1, Math.min(NIVELES.length, nivel))
+    const dif = Math.min(DIFICULTADES.length, ajusteAbsoluto(ajustes, 'dificultad'))
+    const item = elegirPesado(nivelDe(n).respuestas.map((r) => r.id), contexto)
+    const tonica = tonicaDe(dif < 3 ? 'C' : azarDe(CIRCULO))
+    const nom = (g) => nombre(enTono(tonica, g), { octava: false })
+    const { rn, notas, porque, resuelve } = pregunta(n, nom)
+    const antes = antesDe(rn(item), dif)
+    const suena = (id, l) => sonidoMelodia(tonica, [...antes, rn(id)], l, dif)
+    const cifrado = `${enTono(tonica, ACORDES[rn(item)][0]).replace(/\d+$/, '').replace('#', '♯').replace('b', '♭')}${TIPO[rn(item)]}`
+    return {
+      item,
+      sonido: suena(item, notas(item)),
+      notas: [],
+      sonidoDe: (id) => suena(id, (resuelve ?? notas)(id)),
+      mezcla: { sobre: { acorde: ACORDES[rn(item)], notas: (resuelve ?? notas)(item) } },
+      explicacion: porque(item, cifrado),
+    }
+  },
+}

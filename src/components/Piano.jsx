@@ -78,6 +78,7 @@ function useVisibleOctaves(ref, max, todas = false) {
  *  - showLabels (true): nombre de la nota en las teclas blancas.
  *  - onNoteOn / onNoteOff: callbacks opcionales (útiles para ejercicios).
  *  - marcadas ([]): notas resaltadas en ámbar (p. ej. la nota de referencia).
+ *  - suaves ([]): teclas prendidas en turquesa suave (las notas del acorde que suena; M3.1).
  *  - compacto (false): teclas más bajas, para que quepa en lecciones en el celular.
  *  - octavaInicial: octava que se ve al montarse (si no caben todas); onOctava(octava): avisa al cambiar la que se ve.
  *  - ir (nota): si no se ve (pantalla angosta, 1 octava), el teclado pasa a la octava de esa nota
@@ -106,6 +107,7 @@ export default function Piano({
   onNoteOn,
   onNoteOff,
   marcadas = [],
+  suaves = [],
   compacto = false,
   ir,
   octavaInicial,
@@ -126,6 +128,7 @@ export default function Piano({
   const [brillo, setBrillo] = useState(() => new Set()) // teclas iluminadas por `senalar`
   // Marcadas normalizadas a sostenidos (así "Db4" resalta la tecla C#4).
   const marcadasSet = new Set(marcadas.map((n) => notaDesdeMidi(midi(n))))
+  const suavesSet = new Set(suaves.map((n) => notaDesdeMidi(midi(n))))
   // Los estados pueden venir con cualquier nombre de la tecla (Sol♭4 = Fa♯4): se buscan por su nombre en el teclado.
   const estadoDe = useMemo(() => {
     const m = {}
@@ -387,6 +390,7 @@ export default function Piano({
                   data-bloqueada={cerrada || undefined}
                   data-estado={estado}
                   data-marcada={marcadasSet.has(note) || undefined}
+                  data-suave={suavesSet.has(note) || undefined}
                   className={`flex flex-1 flex-col items-center justify-end gap-1.5 rounded-b-lg pb-3 text-sm font-medium transition-colors ${fundido(note)} ${
                     encendida(note)
                       ? 'bg-sky-200 text-sky-900'
@@ -400,7 +404,9 @@ export default function Piano({
                             ? 'bg-zinc-100 text-zinc-400'
                             : marcadasSet.has(note)
                               ? 'bg-fijate-claro text-fijate-tinta'
-                              : 'bg-white text-zinc-400'
+                              : suavesSet.has(note)
+                                ? 'bg-melodia-suave text-melodia-tinta shadow-[inset_0_-6px_0_var(--color-melodia)]'
+                                : 'bg-white text-zinc-400'
                   }`}
                 >
                   <IconoTecla cerrada={cerrada} estado={estado} />
@@ -425,6 +431,7 @@ export default function Piano({
                 data-bloqueada={cerrada || undefined}
                 data-estado={estado}
                 data-marcada={marcadasSet.has(note) || undefined}
+                  data-suave={suavesSet.has(note) || undefined}
                 className={`absolute top-0 flex h-[60%] items-end justify-center rounded-b-md pb-2 transition-colors ${fundido(note)} ${
                   encendida(note)
                     ? 'bg-sky-500'
@@ -438,7 +445,9 @@ export default function Piano({
                           ? 'bg-zinc-400 text-zinc-100'
                           : marcadasSet.has(note)
                             ? 'bg-fijate'
-                            : 'bg-zinc-900'
+                            : suavesSet.has(note)
+                              ? 'bg-melodia-relleno'
+                              : 'bg-zinc-900'
                 }`}
                 style={{ left: `${afterWhite * whiteWidth - blackWidth / 2}%`, width: `${blackWidth}%` }}
               >

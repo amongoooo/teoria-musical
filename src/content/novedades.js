@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-29-notas-acorde',
+    fecha: '29 dic 2026',
+    titulo: 'M3.1: Notas del acorde y notas de paso',
+    cosas: [
+      {
+        texto: 'Arrastra una melodía sobre sus acordes: cada nota **descansa** o **pide moverse**, y eso cambia con el acorde. Al final escribes la tuya, y se guarda.',
+        donde: { etiqueta: 'Abrir la M3.1', href: '#/leccion/6.1' },
+      },
+      {
+        texto: 'Práctica nueva en Oído, **Melodía**: si una nota descansa, hacia dónde va, si pasa o se apoya, y cuál del acorde canta. Se abre con la M3.1.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-29-canciones-caja',
     fecha: '29 dic 2026',
     titulo: 'Caja de ritmos: tus canciones',

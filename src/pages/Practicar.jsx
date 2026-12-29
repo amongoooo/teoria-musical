@@ -43,6 +43,8 @@ const TIPOS = [
       { id: 'acordes', nombre: 'Acordes', descripcion: 'Escucha un acorde y di qué tipo es.', acento: ARMONIA, href: rutas.oido('acordes') },
       { id: 'tocar', nombre: 'Toca el acorde', descripcion: 'Lee el acorde y toca sus notas en el piano.', acento: ARMONIA, href: rutas.oido('tocar') },
       { id: 'funciones', nombre: 'Funciones', descripcion: '¿Ese acorde es casa, salida o tensión?', acento: ARMONIA, href: rutas.oido('funciones'), requiere: '5.1' },
+      // Melodía (Melodía 3): qué hace una nota sobre su acorde. Se abre con la M3.1.
+      { id: 'melodia', nombre: 'Melodía', descripcion: '¿Esa nota descansa o pide moverse?', acento: MELODIA, href: rutas.oido('melodia'), requiere: '6.1' },
       // Frecuencias (Producción, en coral): ¿qué banda del EQ cambió? Se abre con la P2.2.
       { id: 'frecuencias', nombre: 'Frecuencias', descripcion: 'Suena normal y luego con una banda cambiada: ¿cuál?', acento: PRODUCCION, href: rutas.oido('frecuencias'), requiere: '14.2' },
       // Dinámica (Producción): ¿tiene compresión? Se abre con la P2.4.

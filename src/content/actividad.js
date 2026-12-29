@@ -52,11 +52,13 @@ export const INTERACCIONES = {
   P6: ['practicar', 'Seguir la fórmula'],
   P7: ['practicar', 'Construir un intervalo'],
   P8: ['practicar', 'Construir un acorde'],
+  P9: ['practicar', '¿A dónde va?'],
   F1: ['practicar', 'Pad de frecuencia'],
   R1: ['practicar', 'Dibujar libre'],
   R2: ['practicar', 'Copiar un patrón'],
   R3: ['practicar', 'Dar acentos'],
   T1: ['practicar', 'Tocar al pulso'],
+  R4: ['practicar', 'La melodía sobre el acorde'],
   T2: ['practicar', 'Tap tempo'],
   T3: ['practicar', 'Explorar tempos'],
   T4: ['practicar', 'Comparar versiones'],
@@ -137,7 +139,7 @@ export const INTERACCIONES = {
   X1: ['reto', null], // la etiqueta dice solo «Reto en FL»
 }
 
-const P_TOCAR = { explorar: 'P1', extremos: 'P2', comparar: 'P3', octavas: 'P4', paso: 'P5', formula: 'P6', acorde: 'P8' }
+const P_TOCAR = { explorar: 'P1', extremos: 'P2', comparar: 'P3', octavas: 'P4', paso: 'P5', formula: 'P6', acorde: 'P8', descansar: 'P9' }
 const R_ROLL = { libre: 'R1', copiar: 'R2', velocity: 'R3' }
 const T_PULSO = { seguir: 'T1', tempo: 'T2', explorar: 'T3' }
 
@@ -164,7 +166,7 @@ export function codigoPaso(paso, indice = -1) {
       if (paso.escalones) return 'L32'
       if (paso.mapas || paso.arcos) return 'L2'
       if (paso.quita) return 'L23'
-      return paso.roll ? 'L3' : paso.sonidos?.length || paso.fichas?.filas?.length ? 'L2' : 'L1'
+      return paso.roll || paso.sobre ? 'L3' : paso.sonidos?.length || paso.fichas?.filas?.length ? 'L2' : 'L1'
     case 'siente':
       return 'L5'
     case 'generos':
@@ -193,6 +195,8 @@ export function codigoPaso(paso, indice = -1) {
       return 'F1'
     case 'pianoroll':
       return R_ROLL[paso.objetivo?.tipo] ?? 'R1'
+    case 'sobre':
+      return 'R4'
     case 'pulso':
       // `explorar` con opciones con nombre (p. ej. cuánto swing) compara versiones, no tempos.
       if (paso.objetivo?.tipo === 'explorar' && paso.objetivo.tempos?.some((t) => t.titulo)) return 'T4'
@@ -359,7 +363,8 @@ export function etiquetaPaso(paso, indice) {
 
 /** Ejercicios que tienen el sub-tipo con el que se puede fallar (los demás de su tipo no puntúan). */
 const FALLAN = {
-  tocar: ['comparar', 'octavas', 'paso', 'formula', 'acorde', 'resolver'],
+  tocar: ['comparar', 'octavas', 'paso', 'formula', 'acorde', 'resolver', 'descansar'],
+  sobre: ['arreglar'],
   pianoroll: ['copiar', 'velocity'],
   rack: ['copiar'],
   efecto: ['igualar'],

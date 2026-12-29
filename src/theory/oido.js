@@ -18,6 +18,7 @@ import { modoDinamica } from './oidoDinamica.js'
 import { modoEspacio } from './oidoEspacio.js'
 import { modoTimbre } from './oidoTimbre.js'
 import { modoMezcla } from './oidoMezcla.js'
+import { modoMelodia } from './oidoMelodia.js'
 import { modoForma } from './oidoForma.js'
 import { modoFrecuencias } from './oidoFrecuencias.js'
 
@@ -547,7 +548,7 @@ export const modoFunciones = {
   },
 }
 
-export const MODOS_OIDO = [modoIntervalos, modoAcordes, modoTocar, modoFunciones, modoFrecuencias, modoDinamica, modoEspacio, modoTimbre, modoMezcla, modoForma, modoAbsoluto]
+export const MODOS_OIDO = [modoIntervalos, modoAcordes, modoTocar, modoFunciones, modoFrecuencias, modoDinamica, modoEspacio, modoTimbre, modoMezcla, modoForma, modoMelodia, modoAbsoluto]
 
 export function getModoOido(id) {
   return MODOS_OIDO.find((m) => m.id === id) ?? null
