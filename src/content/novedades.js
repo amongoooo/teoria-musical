@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-29-melodia-circulo',
+    fecha: '29 dic 2026',
+    titulo: 'Círculo de quintas: tu melodía',
+    cosas: [
+      {
+        texto: '**Dibuja una melodía con el dedo** sobre tus acordes mientras suenan, siempre en notas de su tonalidad. Con «Llevar a…» se mudan juntos. Se abre con la M3.2.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2026-12-29-contorno',
     fecha: '29 dic 2026',
     titulo: 'M3.2: Contorno, saltos y pasos',

@@ -1587,3 +1587,14 @@ Aprobada con lo recomendado: https://claude.ai/artifact/C72S7AShNt27b1Uzb4Rauu. 
 - **Melodía en Oído**: nivel 5 «¿Qué forma tiene?» y nivel 6 «¿Dónde está la cima?», con frases al azar de dos compases. El 7 queda para la M3.3.
 - **Lo que es regla de libro y lo que es nuestro**: una cima, más pasos que saltos y regresar por paso tras un salto vienen del contrapunto en Open Music Theory, y la lección dice que no son leyes. Pedir la cima en la palabra importante es regla nuestra.
 - **Pruebas**: `docs/pruebas/contorno.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los atajos en FL Studio.
+
+## Melodía dibujada en el Círculo de quintas (2026-12-29)
+
+Segunda y última entrega de la M3.2 (propuesta: https://claude.ai/artifact/C72S7AShNt27b1Uzb4Rauu).
+
+- **El botón «Melodía»** va junto a «Tocar encima» y sale con la M3.2 hecha. Abre una línea sobre los acordes (`components/MelodiaCirculo.jsx`, `theory/melodiaCirculo.js`): un punto por tiempo, de cuatro en cuatro compases, siempre en notas de la tonalidad. Tocar un punto lo calla. Con la barra vacía, pone la primera plantilla; el primer trazo la hace sonar.
+- **La tonalidad de la melodía es la de sus acordes**: elegir otra en el círculo no la mueve; «Llevar a…» muda las dos. La relativa menor tiene las mismas notas, así que solo cambia cuál es la casa.
+- **Cerrarla la calla y la guarda mientras sigas en la página**; al salir se borra, como los acordes.
+- **El bucle de la barra** ahora pregunta tiempo por tiempo (antes, por compás): lo dibujado se oye enseguida. Los acordes bajan un poco con la melodía puesta.
+- **`LaLinea`** aprendió silencios (`null`), `onQuitar`, `fila` (nombres de otra tonalidad) y `cada` (rayas de compás).
+- **Pruebas**: `docs/pruebas/melodia-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
