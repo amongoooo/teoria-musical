@@ -200,6 +200,8 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S63** | El salto | Dos bloques: el coro con candado y lo de antes, que baja o se calla con un solo punto. Explorar, o sacar de oído cuánto bajó y cuánto calló (puntúa) | P5.2 |
 | **S64** | Las capas | Las partes en columnas y los sonidos en filas; se prenden y se apagan mientras suena. Explorar (cada uno solo y todos juntos), sacar de oído quién toca y arreglar (puntúan; al arreglar vale cualquiera que cumpla) o hacer el tuyo sobre tu mapa, que se guarda | P5.3 |
 | **S65** | El hueco | Todas las notas en un dibujo: lo que estorba se arrastra de octava o de lugar hasta que quepa; lo que se encima, en oro. Puntúa (vale cualquier lugar libre) | P5.3 |
+| **S66** | El clima | Un punto en un plano: hacia arriba se agita, hacia un lado se aclara; mueve seis cosas a la vez sin cortar la melodía. Recorrer sus esquinas, encontrar de oído dónde está la original (puntúa) o decir qué suena y qué sientes (sin respuesta) | P5.4 |
+| **S67** | Los seis | Tempo, modo, altura, brillo, toque y fuerza con sus botones, y un cuadrito que enseña hacia dónde vas. Llegar a una emoción con pocos cambios (puntúa; vale cualquiera que llegue) o buscar la tuya, que se guarda | P5.4 |
 | **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 

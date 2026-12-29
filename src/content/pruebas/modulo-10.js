@@ -1,6 +1,7 @@
 // Prueba rápida «¿Ya lo sabes?»: Producción 5 «De la teoría a la canción» (módulo 10). 3 preguntas por lección (ver FORMATO.md).
 import { capas } from '../../theory/arreglo.js'
 import { ARCOS, PARTES_ARCO, conPartes } from '../../theory/arco.js'
+import { ajuste, cambiaUna, conClima, enRaya } from '../../theory/clima.js'
 import { tramo } from '../../theory/partes.js'
 
 export default {
@@ -76,6 +77,30 @@ export default {
       correcta: 0,
       mezcla: { capas: { quien: ['mabd', 'mad'], cambia: 'b' } },
       explicacion: 'Se queda sin piso: sigue el bombo, pero ya **nadie sostiene abajo**.',
+    },
+  ],
+  '10.4': [
+    {
+      pregunta: 'La misma melodía, dos veces. **¿Qué cambió?**',
+      sonidos: [conClima(cambiaUna('toque', 2), { etiqueta: 'Escuchar' })],
+      opciones: ['Lo que dura cada nota', 'El tempo', 'De mayor a menor', 'La octava'],
+      correcta: 0,
+      mezcla: { clima: enRaya('toque', cambiaUna('toque', 2)) },
+      explicacion: 'Las notas se hicieron **cortas**. Parece ir más rápido, pero el pulso es el mismo.',
+    },
+    {
+      pregunta: 'La voz ya está grabada: el tempo no se toca. **¿Cómo la haces más íntima?**',
+      sonidos: [conClima(ajuste(0, 1, 1, 1, 1, 1), { etiqueta: 'Escuchar' })],
+      opciones: ['Más suave, larga y tapada', 'Más aguda y brillante', 'Con notas más cortas', 'Más fuerte y grave'],
+      correcta: 0,
+      explicacion: 'Suave, larga y tapada: **como alguien que te habla de cerca**.',
+    },
+    {
+      pregunta: 'Esta se baila, pero algo duele. **¿Por qué?**',
+      sonidos: [conClima(ajuste(1, -1, 0, 0, 1, 0), { etiqueta: 'Escuchar' })],
+      opciones: ['Va rápida, pero en menor', 'Va lenta, pero en mayor', 'Va rápida y muy aguda', 'Va lenta y muy fuerte'],
+      correcta: 0,
+      explicacion: 'El tempo **agita** y el modo **oscurece**: dos emociones a la vez.',
     },
   ],
 }
