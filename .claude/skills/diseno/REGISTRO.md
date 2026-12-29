@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-29: (M3.2, propuesta https://claude.ai/artifact/C72S7AShNt27b1Uzb4Rauu) **Una melodía se dibuja con el dedo**: un punto por nota, línea continua = paso y de puntos = salto, así se distinguen sin color. El oro marca el pedazo que va para otro lado, no todo el dibujo. El dibujo mide 218 de alto para que la tarjeta de respuesta no lo tape a 740 px.
 - 2026-12-29: (M3.1, propuesta https://claude.ai/artifact/RFrKBxh3PUnRZkVFXUJH9o) **Las notas del acorde son franjas** y la melodía se arrastra encima: turquesa = descansa, oro = pide moverse. Aquí el oro no es un error: dos ejercicios lo piden. El play va en la misma fila que Subir y Bajar, para que no lo tape la barra. En el Piano, `suaves` prende en turquesa las teclas del acorde.
 - 2026-12-28: (P5.2, Fuerza en la Caja) **La fuerza va encima del mapa y alineada con él**, no en otra pestaña: se ve qué parte sube. En columnas y no en curva, porque cada bloque dura distinto.
 - 2026-12-28: (P5.2, propuesta https://claude.ai/artifact/4y1J5dGkvHUtUxpcENVrAD) **La energía es una línea que se dibuja con el dedo**, no una perilla por parte. De oído se perdona una altura: lo que cuenta es el dibujo. Reproducir sube encima del dibujo, porque debajo lo tapaba la barra.

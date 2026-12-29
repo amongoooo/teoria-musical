@@ -103,13 +103,13 @@ export function claseDe(acordes, notas, i) {
   return a.g === b.g ? 'vecina' : 'paso'
 }
 
-/** Tu melodía guardada (localStorage), o null si no sirve. */
-export function limpiarMelodia(x) {
+/** Tu melodía guardada (localStorage), o null si no sirve. `filas`: hasta dónde sube (la línea de la M3.2 tiene una más). */
+export function limpiarMelodia(x, filas = FILAS.length) {
   if (!x || !Array.isArray(x.acordes) || !Array.isArray(x.notas)) return null
   const acordes = x.acordes.filter((a) => GRADOS_DE[a])
   if (!acordes.length || acordes.length !== x.acordes.length || acordes.length > 8) return null
   const total = acordes.length * CASILLAS
-  const notas = x.notas.filter((z) => Number.isInteger(z?.p) && Number.isInteger(z.d) && Number.isInteger(z.g) && z.p >= 0 && z.d > 0 && z.p + z.d <= total && z.g >= 0 && z.g < FILAS.length)
+  const notas = x.notas.filter((z) => Number.isInteger(z?.p) && Number.isInteger(z.d) && Number.isInteger(z.g) && z.p >= 0 && z.d > 0 && z.p + z.d <= total && z.g >= 0 && z.g < filas)
   if (!notas.length || notas.length !== x.notas.length) return null
   return { acordes, notas: notas.map(({ p, d, g, callada }) => ({ p, d, g, mia: true, ...(callada ? { callada: true } : {}) })) }
 }

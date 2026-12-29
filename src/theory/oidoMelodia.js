@@ -2,11 +2,13 @@
 // Una melodía corta sobre un acorde, y se pregunta qué hace la nota larga.
 //
 // Nivel = qué se pregunta: 1 ¿Descansa o pide moverse? · 2 ¿Sube o baja? · 3 ¿De paso o apoyada? · 4 ¿Qué nota del acorde canta?
-// (La M3.2 suma el 5 y el 6; la M3.3, el 7: una entrada en NIVELES, su parte en `pregunta` y `requiereNivel`.)
+// · 5 ¿Qué forma tiene? · 6 ¿Dónde está la cima? (los dos con la M3.2: una frase de ocho notas en los dos últimos compases)
+// (La M3.3 suma el 7: una entrada en NIVELES, su parte en `pregunta` y `requiereNivel`.)
 // Dificultad = Compañía: del acorde solo, en Do, a un loop de cuatro acordes con bajo y batería en cualquier tonalidad. La pregunta es siempre por el
 // ÚLTIMO acorde, y la melodía solo suena ahí.
 // Se importa vía oido.js.
 import { GROOVES } from './bateria.js'
+import { FORMAS, cimas, fraseDe } from './contorno.js'
 import { CIRCULO } from './escalas.js'
 import { midi, nombre, notaDesdeMidi } from './notas.js'
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
@@ -62,9 +64,70 @@ const NIVELES = [
       { id: 'mel-5', label: 'La 5.ª' },
     ],
   },
+  { nombre: '¿Qué forma tiene?', respuestas: Object.entries(FORMAS).map(([id, f]) => ({ id: `forma-${id}`, label: f.nombre, linea: f.linea })) },
+  {
+    nombre: '¿Dónde está la cima?',
+    respuestas: [
+      { id: 'cima-0', label: 'Al principio', enFila: true },
+      { id: 'cima-1', label: 'En medio' },
+      { id: 'cima-2', label: 'Al final' },
+    ],
+  },
 ]
 const nivelDe = (nivel) => NIVELES[Math.max(1, Math.min(NIVELES.length, nivel)) - 1]
 const ITEM = Object.fromEntries(NIVELES.flatMap((n) => n.respuestas).map((r) => [r.id, r.label]))
+
+const entero = (a, b) => a + Math.floor(Math.random() * (b - a + 1))
+/** Ocho alturas que suben sin regresar, `alto` filas en total (a lo mucho se quedan una vez). */
+function subida(alto) {
+  const d = Array(7).fill(1)
+  for (let falta = alto - 7; falta; falta -= Math.sign(falta)) {
+    const libres = d.flatMap((x, i) => (x === 1 && i !== 6 ? [i] : []))
+    d[azarDe(libres)] += Math.sign(falta)
+  }
+  return d.reduce((l, x) => [...l, l.at(-1) + x], [0])
+}
+/** Una frase al azar de cada forma, entre las filas 0 y 8. */
+const DIBUJA = {
+  sube: () => {
+    const l = subida(entero(6, 8))
+    const desde = entero(0, 8 - l[7])
+    return l.map((g) => g + desde)
+  },
+  baja: () => DIBUJA.sube().map((g) => 8 - g),
+  arco: () => {
+    const [a, c, b] = [entero(0, 1), entero(6, 8), entero(0, 2)]
+    const punta = entero(3, 4)
+    const entreDos = (x, y, n) => Array.from({ length: n }, (_, i) => Math.round(x + ((y - x) * (i + 1)) / n))
+    return [a, ...entreDos(a, c, punta), ...entreDos(c, b, 7 - punta)]
+  },
+  valle: () => DIBUJA.arco().map((g) => 8 - g),
+  olas: () => {
+    const [abajo, medio] = [entero(0, 1), entero(0, 1)]
+    const l = [abajo, entero(2, 3), entero(5, 7), entero(2, 3), medio, entero(2, 3), entero(5, 7), entero(2, 3)]
+    return Math.random() < 0.5 ? l : l.map((g) => 8 - g)
+  },
+}
+/** Vueltas chiquitas y una sola nota que se asoma: al principio, en medio o al final. */
+function conCima(donde) {
+  const i = [entero(0, 1), entero(3, 4), entero(6, 7)][donde]
+  const l = [entero(2, 4)]
+  while (l.length < 8) {
+    const g = l.at(-1) + azarDe([1, -1, 1, -1, 2, -2])
+    if (g >= 1 && g <= 5) l.push(g)
+  }
+  l[i] = Math.max(...l) + entero(2, 3)
+  return l
+}
+/** Los niveles de la M3.2: la frase dura dos compases. */
+function dibujo(nivel) {
+  const gs = Object.fromEntries(NIVELES[nivel - 1].respuestas.map(({ id }) => [id, nivel === 5 ? DIBUJA[id.slice(6)]() : conCima(Number(id.slice(5)))]))
+  return {
+    gs,
+    porque: (id) => (nivel === 5 ? FORMAS[id.slice(6)].texto : ['Llega luego luego y **lo demás es bajada**.', 'Va, llega **a la mitad** y regresa.', 'Da vueltas y **se guarda** la más alta.'][Number(id.slice(5))]),
+    marcas: (id) => (nivel === 6 ? cimas(gs[id]) : []),
+  }
+}
 
 /** Lo que suena para cada respuesta: { rn, notas: [[p, d, g]] } sobre el último acorde, y su porqué. */
 function pregunta(nivel, n) {
@@ -107,6 +170,9 @@ const ladosDe = (rn, g) => [g - 1, g + 1].filter((x) => x >= 0 && suya(rn, x))
 /** Lo que va antes de la pregunta en cada Compañía. */
 const antesDe = (rn, dif) => (dif < 5 ? (dif < 2 ? [] : ['I']) : azarDe([['I', 'IV', 'V'], ['vi', 'IV', 'I'], ['I', 'vi', 'IV']]).map((x, i, l) => (i === l.length - 1 && x === rn ? 'I' : x)))
 
+/** Debajo de una frase de dos compases: casa y, según la Compañía, un acorde más o el loop entero. */
+const debajoDe = (dif) => (dif < 2 ? ['I', 'I'] : dif < 5 ? [azarDe(['IV', 'V', 'vi']), 'I'] : [...azarDe([['I', 'vi'], ['vi', 'IV'], ['I', 'V']]), 'IV', 'I'])
+
 /** Los acordes en el piano, con sus voces entre Do3 y Si3 (el bajo, una octava abajo), y la melodía encima del último. */
 export function sonidoMelodia(tonica, acordes, notas, dif) {
   const abajo = (g, de) => {
@@ -141,7 +207,7 @@ export const modoMelodia = {
   descripcion: '¿Esa nota descansa o pide moverse?',
   info:
     'Suena un acorde y una nota encima. Primero, si **descansa o pide moverse**; luego, **hacia dónde** quiere ir, si pasa **de largo o se apoya**, y ' +
-    '**qué nota del acorde** está cantando. Pregunta siempre por el **último acorde**. La rueda **Compañía** suma bajo, otras tonalidades, batería y, al final, un loop entero.',
+    '**qué nota del acorde** está cantando. Pregunta siempre por el **último acorde**. Con la M3.2, además, **qué forma** dibuja una frase y **dónde está su cima**. La rueda **Compañía** suma bajo, otras tonalidades, batería y, al final, un loop entero.',
   pregunta: '¿Descansa o pide moverse?',
   requiere: '6.1',
   sinTeclado: true,
@@ -151,6 +217,7 @@ export const modoMelodia = {
   puntosDificultad: (d) => ({ encendidos: DIFICULTADES.map((_, i) => i < d), etiquetas: DIFICULTADES }),
   puntosNivel: (nivel) => ({ encendidos: NIVELES.map((_, i) => i < nivel), etiquetas: NIVELES.map((n) => n.nombre) }),
   niveles: NIVELES.length,
+  requiereNivel: { 5: '6.2', 6: '6.2' },
   nuevosEnNivel: (nivel) => [NIVELES[nivel - 1]?.nombre].filter(Boolean),
   elementosNuevos: (nivel) => (NIVELES[nivel - 1]?.respuestas ?? []).map((r) => r.id),
   preguntaNivel: (nivel) => nivelDe(nivel).nombre,
@@ -162,6 +229,13 @@ export const modoMelodia = {
     const item = elegirPesado(nivelDe(n).respuestas.map((r) => r.id), contexto)
     const tonica = tonicaDe(dif < 3 ? 'C' : azarDe(CIRCULO))
     const nom = (g) => nombre(enTono(tonica, g), { octava: false })
+    if (n > 4) {
+      const { gs, porque, marcas } = dibujo(n)
+      const debajo = debajoDe(dif)
+      // La frase empieza un compás antes del último.
+      const sonidoDe = (id) => sonidoMelodia(tonica, debajo, fraseDe(gs[id]).notas.map((z) => [z.p - CASILLAS, z.d, z.g]), dif)
+      return { item, sonido: sonidoDe(item), notas: [], sonidoDe, mezcla: { linea: { gs: gs[item], marcas: marcas(item) } }, explicacion: porque(item) }
+    }
     const { rn, notas, porque, resuelve } = pregunta(n, nom)
     const antes = antesDe(rn(item), dif)
     const suena = (id, l) => sonidoMelodia(tonica, [...antes, rn(id)], l, dif)

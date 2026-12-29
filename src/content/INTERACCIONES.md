@@ -93,6 +93,8 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R2** | Copiar un patrón | Dibuja exactamente unas notas (con guía punteada o sin ella); explica fallos y tras 2 ofrece la solución. **Dictado**: con `escuchar`, un botón «Escuchar el original» y se saca de oído (el bajo de un loop, 5.7) | `copiar` (`notas`, `fantasma`, `escuchar`) |
 | **R3** | Dar acentos (velocity) | Sube la fuerza de unas notas y baja la de otras | `velocity` (`fuertes`) |
 | **R4** | La melodía sobre el acorde | Arrastra notas de altura sobre franjas que cambian con cada acorde: en su franja descansan (turquesa), fuera piden moverse (oro). Buscar, arreglar o unir (puntúan los dos últimos) o la tuya (M3.1) | `sobre` |
+| **R5** | La línea | Ocho notas sobre las filas de la escala: se dibujan pasando el dedo mientras suena; continua = paso, de puntos = salto. Explorar, sacarla de oído (cuenta la forma, no la nota), arreglarla —una cima, un salto que regresa, la cima en una sílaba— (puntúan; vale cualquiera que cumpla) o la tuya, que se guarda (M3.2) | `linea` |
+| **R6** | El elástico | Una forma que se estira de una sola nota a puro salto. Explorar, o igualar de oído cuánto se movía la original (puntúa) (M3.2) | `elastico` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.
