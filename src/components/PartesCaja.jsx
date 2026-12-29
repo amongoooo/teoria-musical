@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { FILAS_MAPA, HUECOS, LLENA, SUYAS, callados, conFuerza, cualDe, hechas, patronDe } from '../theory/cancionCaja.js'
+import { caeEn } from '../theory/cancionesCaja.js'
 import { NOMBRE, antesDe } from '../theory/forma.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import LasCapas from './LasCapas.jsx'
+import NotasCaja from './NotasCaja.jsx'
 import EscaleraMapa, { ControlesMapa } from './EscaleraMapa.jsx'
 import { Segmentado } from './exercises/PuntoFiltro.jsx'
 
@@ -85,10 +87,11 @@ const pcAlto = (alto) => `${(100 * alto) / LLENA}%`
 
 /**
  * TU CANCIÓN bajo los pasos: el orden de las partes, lo que dura cada una y play para toda.
- *  - partes · bpm · linea: ref de lo que suena · sonando (la canción) · onTocar(bloque) · onParar · onVer(p) · onMapa(mapa)
+ *  - partes · bpm · linea: ref de lo que suena · sonando (la canción) · onTocar(bloque, compás) · onParar · onVer(p) · onMapa(mapa)
+ *  - notas: null, o { lista, donde(): el compás que suena, onCambio(notas) } (P5.5)
  *  - fuerza: con la fuerza y el hueco de cada bloque (P5.2)
  */
-export function MapaCaja({ partes, bpm, linea, sonando, onTocar, onParar, onVer, onMapa, fuerza = false }) {
+export function MapaCaja({ partes, bpm, linea, sonando, onTocar, onParar, onVer, onMapa, fuerza = false, notas = null }) {
   const { mapa } = partes
   const [elegida, setCual] = useState(0)
   const cual = Math.min(elegida, mapa.length - 1)
@@ -102,6 +105,7 @@ export function MapaCaja({ partes, bpm, linea, sonando, onTocar, onParar, onVer,
         filas={filas}
         bpm={bpm}
         linea={linea}
+        notas={notas?.lista?.map((n) => ({ x: caeEn(n, partes) / 4, lista: n.lista }))}
         arriba={
           fuerza
             ? {
@@ -129,6 +133,7 @@ export function MapaCaja({ partes, bpm, linea, sonando, onTocar, onParar, onVer,
         mapa={mapa}
         cual={cual}
         filas={filas}
+        junto={notas && <NotasCaja {...notas} partes={partes} bpm={bpm} sonando={sonando} onTocar={onTocar} />}
         sonando={sonando}
         onPlay={() => (sonando ? onParar() : onTocar(antes(cual)))}
         onCambio={(m, i) => {

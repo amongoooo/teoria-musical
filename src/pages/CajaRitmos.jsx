@@ -6,6 +6,7 @@ import { quitarFuerza, soltarFuerza } from '../audio/fuerza.js'
 import { grabarATiempo } from '../audio/grabar.js'
 import { ponerCaja } from '../audio/mixer.js'
 import { probarEn, quitarSalida, unaBocina } from '../audio/salida.js'
+import CancionesCaja, { BotonCanciones } from '../components/CancionesCaja.jsx'
 import ChannelRack from '../components/ChannelRack.jsx'
 import ExportarCaja, { BotonExportar } from '../components/ExportarCaja.jsx'
 import ElClima from '../components/ElClima.jsx'
@@ -20,14 +21,15 @@ import ReferenciaCaja, { useReferencia } from '../components/ReferenciaCaja.jsx'
 import VozCaja, { useVozCaja } from '../components/VozCaja.jsx'
 import { Segmentado } from '../components/exercises/PuntoFiltro.jsx'
 import { POR_ID, SAMPLE, colorDe, partesCancion } from '../content/historia.js'
-import { VOZ_CAJA, borrarAudio, guardarAudio } from '../progress/audios.js'
-import { guardarCaja, leerCaja } from '../progress/caja.js'
+import { CAJA_REF, VOZ_CAJA, guardarAudio, limpiarAudios, nuevoAudio } from '../progress/audios.js'
+import { guardarCaja, guardarCanciones, leerCaja, leerCanciones } from '../progress/caja.js'
 import { leerMapa } from '../progress/forma.js'
 import { pedirSample } from '../progress/historia.js'
 import { usarGeneros, dominado } from '../progress/generos.js'
 import { useOpciones } from '../progress/opciones.js'
 import { useProgreso } from '../progress/progreso.js'
 import { VACIO, LLENA, borrar, callados, callar, compases, cualDe, fuerzaEn, hechas, nueva, sonado, suenaEn, tieneFuerza, ver as verParte } from '../theory/cancionCaja.js'
+import { MAX_CANCIONES, audiosDe, con, esSuya, nombreLibre, vacia } from '../theory/cancionesCaja.js'
 import { moverCaracter, regresar } from '../theory/caracter.js'
 import { NOMBRE } from '../theory/forma.js'
 import { TRONCOS, estadoGenero, generoAbierto, nivelesDe } from '../theory/generos.js'
@@ -79,19 +81,56 @@ const Rombo = ({ id, className = 'size-2.5' }) => (
   <span aria-hidden className={`${className} shrink-0 rotate-45 rounded-[2px]`} style={{ background: colorDe(POR_ID[SAMPLE[id].de]) }} />
 )
 
+const nuevoId = () => `cancion-${Date.now().toString(36)}`
+/** Los audios que ya no usa ninguna canción se borran. `mias` = lo que está en pantalla; también cuenta lo guardado. */
+const limpiarSuyos = (mias) => limpiarAudios(audiosDe([...mias, ...con(leerCanciones(), leerCaja())], [VOZ_CAJA, CAJA_REF]), true)
+
+/** Con qué se abre: la canción de ahora y las guardadas. Un break que llega de la Historia no toca lo tuyo: tu canción queda guardada y él empieza aparte. */
+function alEntrar(desdeBreak, varias) {
+  const actual = leerCaja()
+  let mias = con(leerCanciones(), actual)
+  if (!desdeBreak) return { actual, mias }
+  const cabe = mias.length < MAX_CANCIONES
+  if (varias(mias, actual) && (actual.id || (cabe && esSuya(actual)))) {
+    if (!actual.id) mias = [...mias, { ...actual, id: nuevoId(), nombre: nombreLibre(mias) }]
+    const aparte = { ...vacia(), ...datosBreak(BREAKS[desdeBreak]) }
+    guardarCanciones(mias)
+    guardarCaja(aparte)
+    return { actual: aparte, mias }
+  }
+  // El break suena solo; tu voz se queda, callada.
+  const { voz } = actual
+  return { actual: { ...actual, ...datosBreak(BREAKS[desdeBreak]), voz: voz && { ...voz, suena: false } }, mias }
+}
+
 /**
- * CAJA DE RITMOS (#/caja; herramienta del área Producción, se abre con la P1.1): el Channel rack libre. El patrón, el
+ * CAJA DE RITMOS (#/caja). Con la P5.5 guarda hasta seis canciones: cambiar de una a otra monta la mesa otra vez, con todo lo suyo.
+ */
+export default function CajaRitmos({ breakId = null }) {
+  const progreso = useProgreso()
+  const { admin } = useOpciones()
+  const varias = (mias, actual) => Boolean(progreso?.lecciones?.['10.5']?.completada || mias.length || actual.notas || admin)
+  const [{ actual, mias, vez }, setTodo] = useState(() => ({ ...alEntrar(BREAKS[breakId] ? breakId : null, varias), vez: 0 }))
+  const guardarMias = (l) => {
+    guardarCanciones(l)
+    setTodo((x) => ({ ...x, mias: l }))
+  }
+  const abrir = (otra, l) => {
+    guardarCanciones(l)
+    guardarCaja(otra)
+    setTodo((x) => ({ actual: otra, mias: l, vez: x.vez + 1 }))
+  }
+  return <Mesa key={vez} breakId={vez ? null : breakId} inicial={actual} otraVez={vez > 0} mias={mias} varias={varias} onMias={guardarMias} onAbrir={abrir} />
+}
+
+/**
+ * LA MESA de la Caja de ritmos (#/caja; herramienta del área Producción, se abre con la P1.1): el Channel rack libre. El patrón, el
  * tempo, la mezcla (P4.1: volumen y lado de cada sonido; P4.5: su ancho) el bus (P4.2: reverb, pegamento y suciedad), los golpes (P4.3: golpe, cola y tono de cada fila) tu voz (P4.4), tu referencia (P4.6), tu máster (P4.7) las partes de tu canción (P5.1) y su carácter (P5.4) se guardan en el dispositivo (progress/caja.js), y «Exportar» (P4.8) lo saca en un WAV. Con `breakId` (#/caja/amen, desde «Tócalo en la Caja de ritmos» de
  * la ficha de un sample) empieza con ese break recreado, sonando, y la flechita ‹ vuelve a su ficha en la Historia.
  */
-export default function CajaRitmos({ breakId = null }) {
+function Mesa({ breakId, inicial, otraVez, mias: guardadas, varias, onMias, onAbrir }) {
   const desdeBreak = BREAKS[breakId] ? breakId : null
-  const [datos, setDatos] = useState(() => {
-    if (!desdeBreak) return leerCaja()
-    // El break suena solo; tu voz se queda, callada.
-    const { voz, referencia, partes } = leerCaja()
-    return { ...datosBreak(BREAKS[desdeBreak]), voz: voz && { ...voz, suena: false }, referencia, partes }
-  })
+  const [datos, setDatos] = useState(inicial)
   // El break que suena (la tarjeta de arriba); se va al elegir otro inicio.
   const [brk, setBrk] = useState(desdeBreak)
   const api = useRef(null)
@@ -106,6 +145,18 @@ export default function CajaRitmos({ breakId = null }) {
   const progreso = useProgreso()
   const { admin } = useOpciones()
   useEffect(() => guardarCaja(datos), [datos])
+
+  // Tus canciones (P5.5): la de ahora se guarda sola; las demás esperan con todo lo suyo.
+  const mias = con(guardadas, datos)
+  const conCanciones = varias(mias, datos)
+  const empezada = esSuya(datos)
+  const [canciones, setCanciones] = useState(false)
+  /** Las guardadas al dejar la de ahora: si aún no tenía nombre y cabe, se guarda sola. */
+  const alDejar = () => (!datos.id && empezada && mias.length < MAX_CANCIONES ? [...mias, { ...datos, id: nuevoId(), nombre: nombreLibre(mias) }] : mias)
+  const audios = audiosDe([...mias, datos], [VOZ_CAJA, CAJA_REF]).join()
+  useEffect(() => {
+    limpiarSuyos([...mias, datos])
+  }, [audios]) // eslint-disable-line react-hooks/exhaustive-deps
   // El pincel (rolls y suaves) sale al terminar la P1.3 (o si el patrón ya trae rolls: drill, jersey club, dubstep).
   const pinceles = Boolean(progreso?.lecciones?.['12.3']?.completada || datos.patron.tipo || admin)
 
@@ -169,7 +220,7 @@ export default function CajaRitmos({ breakId = null }) {
     const l = suya.current
     const parte = cancion.current ? suenaEn(datos, compasEn(n))?.id : cualDe(partes)
     if (l?.bpm !== datos.bpm || callados(partes, parte).includes('voz')) return bateria
-    return [...bateria, { nota: 'voz', inst: 'toma', recto: true, duracion: dura, velocity: FUERZA, toma: { voz: () => suya.current?.d, paso: (n - salto.current + PASOS_VOZ) % PASOS_VOZ, canal: 'voz', dura } }]
+    return [...bateria, { nota: 'voz', inst: 'toma', recto: true, duracion: dura, velocity: FUERZA, toma: { voz: () => suya.current?.d, paso: (n - salto.current + 16 * (cancion.current?.desde ?? 0) + PASOS_VOZ) % PASOS_VOZ, canal: 'voz', dura } }]
   }
   const cancelar = () => {
     if (!cinta.current) return
@@ -206,9 +257,10 @@ export default function CajaRitmos({ breakId = null }) {
     try {
       const d = await c.sacar(inicio + CUENTA * dura - MARGEN_VOZ, PASOS_VOZ * dura + 2 * MARGEN_VOZ)
       if (!vivo.current) return
-      guardarAudio(VOZ_CAJA, d)
+      const audio = nuevoAudio(VOZ_CAJA)
+      guardarAudio(audio, d)
       setAudio(d)
-      ponerVoz({ ...vozNueva(datos.bpm), ...(voz ? { cuanto: voz.cuanto } : {}) })
+      ponerVoz({ ...vozNueva(datos.bpm), audio, ...(voz ? { cuanto: voz.cuanto } : {}) })
       setGraba(null)
     } catch (e) {
       fallo(e)
@@ -230,11 +282,11 @@ export default function CajaRitmos({ breakId = null }) {
   const [borrada, setBorrada] = useState(null) // { antes, queda }: lo último que borraste
   const compasEn = (n) => cancion.current.desde + Math.floor((n - salto.current) / 16)
   const patronEn = (n) => (cancion.current ? (suenaEn(datos, compasEn(n))?.patron ?? VACIO) : sonado(datos))
-  const tocarCancion = (bloque = 0) => {
+  const tocarCancion = (bloque = 0, compas = bloque * 4) => {
     startAudio()
     api.current?.parar() // al parar se suelta la canción: primero esto
     salto.current = 0
-    cancion.current = { desde: bloque * 4 }
+    cancion.current = { desde: compas }
     setEnCancion(true)
     referencia.setQuien('tuya')
     return api.current?.reiniciar()
@@ -244,12 +296,17 @@ export default function CajaRitmos({ breakId = null }) {
     tocarCancion(retoma.current)
     retoma.current = null
   }, [datos.bpm]) // eslint-disable-line react-hooks/exhaustive-deps
+  /** Los compases que lleva la canción, con decimales, o null si no suena. */
+  const compasAhora = () => {
+    const p = paso.current
+    return p && cancion.current ? cancion.current.desde + (p.n + ((performance.now() - p.t) / 60000) * datos.bpm * 4 - salto.current) / 16 : null
+  }
   useEffect(() => {
     if (!enCancion) return
     let r
     const tic = () => {
-      const p = paso.current
-      if (p && cancion.current) ponerLinea(linea, Math.min(1, (cancion.current.desde + (p.n + ((performance.now() - p.t) / 60000) * datos.bpm * 4 - salto.current) / 16) / compases(partes)))
+      const va = compasAhora()
+      if (va !== null) ponerLinea(linea, Math.min(1, va / compases(partes)))
       r = requestAnimationFrame(tic)
     }
     tic()
@@ -284,7 +341,7 @@ export default function CajaRitmos({ breakId = null }) {
   const dondeVoz = () => {
     const v = donde()
     const n = paso.current?.n - salto.current
-    return v === null || !(n >= 0) ? null : ((Math.floor(n / 16) % 4) + v) / 4
+    return v === null || !(n >= 0) ? null : (((Math.floor(n / 16) + (cancion.current?.desde ?? 0)) % 4) + v) / 4
   }
 
   const laten = useMemo(() => (hecha ? latidosVoz(hecha.d) : []), [hecha])
@@ -310,8 +367,8 @@ export default function CajaRitmos({ breakId = null }) {
   // Otros lugares y tu referencia (P4.6): también se apagan al salir.
   const conReferencia = Boolean(progreso?.lecciones?.['15.6']?.completada || datos.referencia || admin)
   const [lugar, setLugar] = useState('audifonos')
-  const ponerReferencia = (nombre) => setDatos((x) => ({ ...x, referencia: nombre }))
-  const referencia = useReferencia({ nombre: datos.referencia, activa: conReferencia && vista === 'mezcla', suena: () => donde() !== null, onPerdida: () => ponerReferencia(null) })
+  const ponerReferencia = (nombre, audio = null) => setDatos((x) => ({ ...x, referencia: nombre, referenciaAudio: audio }))
+  const referencia = useReferencia({ nombre: datos.referencia, audio: datos.referenciaAudio, activa: conReferencia && vista === 'mezcla', suena: () => donde() !== null, onPerdida: () => ponerReferencia(null) })
   useEffect(() => probarEn(vista === 'mezcla' ? lugar : 'audifonos'), [vista, lugar])
   // Tu máster (P4.7): el muro, en vivo. Con tu voz, lo que se repite son cuatro compases.
   const conMaster = Boolean(progreso?.lecciones?.['15.7']?.completada || datos.master || admin)
@@ -364,7 +421,7 @@ export default function CajaRitmos({ breakId = null }) {
   }
 
   return (
-    <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-5 pt-4 pb-14 sm:pt-8" data-caja-ritmos>
+    <motion.main variants={lista} initial={otraVez ? false : 'oculta'} animate="visible" className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-5 pt-4 pb-14 sm:pt-8" data-caja-ritmos>
       <motion.header variants={itemLista} className="flex items-center gap-3">
         {desdeBreak ? (
           <Pulsable
@@ -381,6 +438,36 @@ export default function CajaRitmos({ breakId = null }) {
         )}
         <h1 className="font-titulo text-3xl font-bold tracking-tight">Caja de ritmos</h1>
       </motion.header>
+
+      {conCanciones && (
+        <motion.div variants={itemLista}>
+          <BotonCanciones actual={datos} suya={empezada} cuantas={mias.length} onClick={() => setCanciones(true)} />
+          <CancionesCaja
+            abierta={canciones}
+            onCerrar={() => setCanciones(false)}
+            actual={datos}
+            suya={empezada}
+            mias={mias}
+            onNombre={(nombre) => {
+              const nueva = { ...datos, id: datos.id ?? nuevoId(), nombre }
+              setDatos((x) => ({ ...x, id: nueva.id, nombre }))
+              onMias(con(mias, nueva))
+            }}
+            onNueva={() => onAbrir(vacia(datos.bpm), alDejar())}
+            onCopia={() => {
+              const copia = { ...datos, id: nuevoId(), nombre: nombreLibre(mias, datos.nombre) }
+              setDatos(copia)
+              onMias([...mias, copia])
+            }}
+            onAbrir={(id) => (id === datos.id ? setCanciones(false) : onAbrir(mias.find((m) => m.id === id), alDejar()))}
+            onBorrar={(id) => {
+              const quedan = mias.filter((m) => m.id !== id)
+              if (id === datos.id) onAbrir(quedan[0] ?? vacia(datos.bpm), quedan)
+              else onMias(quedan)
+            }}
+          />
+        </motion.div>
+      )}
 
       {brk && <TarjetaBreak id={brk} />}
 
@@ -444,7 +531,6 @@ export default function CajaRitmos({ breakId = null }) {
                 onGrabar={grabarVoz}
                 onParar={() => api.current?.parar()}
                 onBorrar={() => {
-                  borrarAudio(VOZ_CAJA)
                   setAudio(null)
                   ponerVoz(null)
                 }}
@@ -610,6 +696,7 @@ export default function CajaRitmos({ breakId = null }) {
             linea={linea}
             sonando={enCancion}
             fuerza={conFuerza}
+            notas={conCanciones ? { lista: datos.notas, donde: compasAhora, onCambio: (notas) => setDatos((x) => ({ ...x, notas })) } : null}
             onTocar={tocarCancion}
             onParar={() => api.current?.parar()}
             onVer={(p) => setDatos((x) => verParte(x, p))}

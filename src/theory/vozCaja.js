@@ -23,6 +23,7 @@ export function limpiarVoz(v) {
     mueve: entre(v.mueve, -MUEVE_MAX, MUEVE_MAX, 0),
     cuanto: Object.fromEntries(CADENA.map((id) => [id, entre(v.cuanto?.[id], 0, 1, PRENDE[id])])),
     suena: v.suena !== false,
+    ...(typeof v.audio === 'string' && v.audio.startsWith('caja-') ? { audio: v.audio } : {}),
   }
 }
 

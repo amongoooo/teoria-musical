@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-29-canciones-caja',
+    fecha: '29 dic 2026',
+    titulo: 'Caja de ritmos: tus canciones',
+    cosas: [
+      {
+        texto: 'Guarda **hasta seis canciones** con su nombre y pasa de una a otra sin perder nada. Haz una copia antes de un cambio grande. Se abre con la P5.5.',
+        donde: { etiqueta: 'Abrir la Caja', href: '#/caja' },
+      },
+      {
+        texto: 'Mientras suena tu canción, toca **«Aquí»** donde algo te saque. La nota se queda en ese momento y la tachas al arreglarla.',
+        donde: { etiqueta: 'Ver tu mapa', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-29-proyecto',
     fecha: '29 dic 2026',
     titulo: 'P5.5: Proyecto final',
