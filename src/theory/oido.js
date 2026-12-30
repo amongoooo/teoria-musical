@@ -150,10 +150,12 @@ export const ACORDES = {
   dom7: { nombre: 'Séptima de dominante', corto: '7 de dominante', semitonos: [0, 4, 7, 10], siente: 'mayor con un roce que pide volver a casa' },
   maj7: { nombre: 'Mayor con 7.ª mayor', corto: 'Maj7', semitonos: [0, 4, 7, 11], siente: 'mayor y suave, con brillo de jazz' },
   m7: { nombre: 'Menor con 7.ª', corto: 'm7', semitonos: [0, 3, 7, 10], siente: 'menor pero relajado, sin drama' },
+  semidis: { nombre: 'Semidisminuido', corto: 'm7♭5', semitonos: [0, 3, 6, 10], siente: 'oscuro, a medio camino' },
+  dis7: { nombre: 'Disminuido con 7.ª', corto: '°7', semitonos: [0, 3, 6, 9], siente: 'a suspenso puro' },
 }
 
 /** Lo que se suma en cada nivel; las séptimas se abren con su lección (`requiereNivel`). */
-const NUEVOS_ACORDES = [['mayor', 'menor'], ['dis'], ['aum'], ['dom7'], ['maj7', 'm7']]
+const NUEVOS_ACORDES = [['mayor', 'menor'], ['dis'], ['aum'], ['dom7'], ['maj7', 'm7'], ['semidis', 'dis7']]
 const ORDEN_ACORDES = NUEVOS_ACORDES.flat()
 
 function acordesDelNivel(nivel) {
@@ -191,14 +193,14 @@ export const modoAcordes = {
   claveDificultad: 'dificultad',
   nombreDificultad: 'Sonido',
   puntosDificultad: (d) => ({ encendidos: DIFICULTADES_ACORDES.map((_, i) => i < d), etiquetas: DIFICULTADES_ACORDES }),
-  // Puntitos del arranque: los 7 tipos (mayor abajo), encendidos los del nivel.
+  // Puntitos del arranque: los 9 tipos (mayor abajo), encendidos los del nivel.
   puntosNivel: (nivel) => {
     const ids = new Set(acordesDelNivel(nivel))
     return { encendidos: ORDEN_ACORDES.map((id) => ids.has(id)), etiquetas: ORDEN_ACORDES.map((id) => ACORDES[id].nombre) }
   },
   niveles: NUEVOS_ACORDES.length,
-  // Las séptimas, con candado hasta su lección: la 5.2 trae el V7 y la 5.5 el ii–V–I (m7 y maj7).
-  requiereNivel: { 4: '5.2', 5: '5.5' },
+  // Las séptimas, con candado hasta su lección: la 5.2 trae el V7, la 5.5 el ii–V–I (m7 y maj7) y la 7.1, m7♭5 y °7.
+  requiereNivel: { 4: '5.2', 5: '5.5', 6: '7.1' },
   nuevosEnNivel: (nivel) => (NUEVOS_ACORDES[nivel - 1] ?? []).map((id) => ACORDES[id].nombre),
   elementosNuevos: (nivel) => NUEVOS_ACORDES[nivel - 1] ?? [],
   nombreItem: (id) => ACORDES[id]?.nombre ?? id,

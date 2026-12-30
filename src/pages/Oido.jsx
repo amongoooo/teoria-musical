@@ -558,7 +558,7 @@ function Entrenador({ modo }) {
                     // La correcta da un pequeño "salto" al revelarse.
                     animate={respuesta && op.id === pregunta.item ? { scale: [1, 1.05, 1] } : { scale: 1 }}
                     data-pista={admin && sono && !respuesta && op.id === pregunta.item ? true : undefined}
-                    className={`min-h-16 rounded-2xl border-2 px-2 py-3 text-center text-lg font-semibold leading-tight transition-colors duration-200 disabled:opacity-50 ${
+                    className={`min-h-16 rounded-2xl border-2 ${pregunta.opciones.length > 4 ? 'px-1 text-base' : 'px-2 text-lg'} py-3 text-center font-semibold leading-tight transition-colors duration-200 disabled:opacity-50 ${
                       admin && sono && !respuesta && op.id === pregunta.item ? 'border-fijate bg-fijate-suave text-fijate-tinta' : claseOpcion(op.id, pregunta.item, respuesta)
                     }`}
                   >

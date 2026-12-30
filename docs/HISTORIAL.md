@@ -1667,3 +1667,17 @@ Segunda y última entrega de la M3.5.
 - **Se guarda dónde sí suena** (`partes.hook`), al revés que lo que se calla, para que una canción de antes no tenga que decir nada. La canción usa siempre el hook guardado más reciente.
 - **Exportar** lo incluye.
 - **Pruebas**: `docs/pruebas/partes-caja.mjs`, partes `datos` y `claro7` / `oscuro7`: mide cada nota en el WAV. No se probó de oído ni en un teléfono de verdad.
+
+## A3.1 «Acordes de séptima» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/7A6MWALutG5gULVfjmojHZ. Primera entrega de dos; falta «Séptimas» en el Círculo de quintas. Abre Armonía 3.
+
+- **Las cuentas** (`theory/acordes.js`): `semidis` (m7♭5) y `dis7` (°7) en `SEPTIMAS`, y `acordeDeGrado(t, 'viiø7')`. Las rondas y los loops, en `theory/septimas.js`.
+- **La torre (P11)** (`components/Torre.jsx`, `exercises/TorreEjercicio.jsx`, paso `torre`): la séptima arriba; la tercera y la quinta, una junto a otra debajo. En la propuesta iban las tres en una sola columna, pero no cabía a 375 px sin bajar. Suena al soltar, no mientras se arrastra.
+- **Vístelo (R13)** (`components/Vistelo.jsx`, `exercises/VisteloEjercicio.jsx`, paso `vistelo`): cuatro acordes girando; solo se mueve la nota de arriba. Al arreglar vale cualquier salida: en la escala, sin medio tono contra la melodía y con tres séptimas o más. En el libre, «Otro loop» recorre cuatro progresiones, y salirse de la escala se dice pero no es error.
+- **Riel** (`components/Riel.jsx`): la nota que sube y baja entre casillas; lo usan las dos.
+- **Emparéjalos**: `rotulo` en una pareja pone «Em/Do» en el botón del sonido.
+- **Tu loop** se guarda en `teoria-musical:armonia:v1` (`progress/armonia.js`).
+- **Acordes en Oído, nivel 6**: m7♭5 y °7, con la A3.1. La meta «maj7 y m7» de la ruta sigue siendo superar el nivel 5. Con más de cuatro respuestas, su letra baja un punto para que «Disminuido» quepa. En «Toca el acorde», los dos llevan a esta lección.
+- **Qué es nuestro**: «al menos tres con séptima» y las palabras de cómo se siente cada una.
+- **Pruebas**: `docs/pruebas/septimas.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los atajos en FL Studio.

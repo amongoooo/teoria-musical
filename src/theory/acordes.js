@@ -15,13 +15,15 @@ export const TRIADAS = {
 }
 
 /**
- * Acordes de séptima (lección 5.2: el V7; la 5.5 usará maj7 y m7). Misma forma que TRIADAS, con una 3.ª más encima.
+ * Acordes de séptima (5.2: el V7; 5.5: maj7 y m7; 7.1: m7♭5 y °7). Misma forma que TRIADAS, con una 3.ª más encima.
  * El «7» solo = dominante con séptima: tríada mayor + 7.ª menor (G7 = Sol · Si · Re · Fa).
  */
 export const SEPTIMAS = {
   dom7: { tonal: '7', nombre: 'séptima', terceras: [4, 3, 3], cifrado: '7', siente: 'tensión que pide resolver' },
   maj7: { tonal: 'maj7', nombre: 'séptima mayor', terceras: [4, 3, 4], cifrado: 'maj7', siente: 'suave, soñador' },
   m7: { tonal: 'm7', nombre: 'menor séptima', terceras: [3, 4, 3], cifrado: 'm7', siente: 'relajado, cálido' },
+  semidis: { tonal: 'm7b5', nombre: 'semidisminuido', terceras: [3, 3, 4], cifrado: 'm7♭5', siente: 'oscuro, a medio camino' },
+  dis7: { tonal: 'dim7', nombre: 'disminuido séptima', terceras: [3, 3, 3], cifrado: '°7', siente: 'suspenso puro' },
 }
 
 /** Todos los tipos de acorde (tríadas y séptimas): lo que aceptan `triada`, `nombreAcorde` y `cifrado`. */
@@ -94,9 +96,14 @@ export function diatonicos(tonica, { menor = false } = {}) {
  * mayor con 7.ª (sale de la menor armónica): acordeDeGrado('A3', 'V7', { menor: true }) → E7.
  * Otras séptimas (5.5): el grado + '7' o 'maj7'. Sobre una tríada mayor, '7' = séptima de dominante ('I7', 'IV7' del
  * blues: C7 y F7 en Do) y 'maj7' = séptima mayor ('Imaj7' → Cmaj7); sobre una menor, '7' = menor séptima ('ii7' → Dm7).
+ * 'viiø7' (7.1) = semidisminuido: Bm7♭5 en Do.
  */
 export function acordeDeGrado(tonica, romano, opciones) {
   const [, grado, septima] = /^(.*?)(maj7|7)?$/.exec(romano)
+  if (grado.endsWith('ø')) {
+    const base = diatonicos(tonica, opciones).find((a) => a.tipo === 'dis' && a.romano.slice(0, -1) === grado.slice(0, -1))
+    return base ? { ...base, romano, tipo: 'semidis', notas: triada(base.raiz, 'semidis'), cifrado: cifrado(base.raiz, 'semidis') } : null
+  }
   if (septima) {
     const t = diatonicos(tonica, opciones)
     const base = romano === 'V7' ? t[4] : t.find((a) => a.romano === grado)

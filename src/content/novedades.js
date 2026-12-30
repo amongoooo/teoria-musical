@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-septimas',
+    fecha: '30 dic 2026',
+    titulo: 'A3.1: Acordes de séptima',
+    cosas: [
+      {
+        texto: 'Mueves **una sola nota** y el acorde cambia de carácter. Aprendes cuál séptima le toca a cada acorde y cuándo quitarla. Empieza Armonía 3.',
+        donde: { etiqueta: 'Abrir la A3.1', href: '#/leccion/7.1' },
+      },
+      {
+        texto: 'Un nivel nuevo de **Acordes** en Oído, con los dos más oscuros: **m7♭5** y **°7**. Se abre con la A3.1.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-hook-caja',
     fecha: '30 dic 2026',
     titulo: 'Tu hook en la Caja de ritmos',

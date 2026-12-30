@@ -31,6 +31,7 @@ function mezclar(n, activo = true) {
  * paso.rondas: [{ pregunta, parejas: [{ sonido, nombre, detalle, silueta, arco, linea }], explicacion, mezclar }]
  *  - `silueta` (P5.1) = el nombre lleva la forma de su canción (Silueta); `arco` (P5.2), su línea de energía; `linea` (M3.2), el dibujo de su melodía; `frase` (M3.4), el de su frase.
  *  - `suena` (M3.4) = el nombre también es un sonido: al tocarlo se oye y va a su hueco.
+ *  - `rotulo` (A3.1) = lo que dice el botón del sonido en vez de su letra («Em/Do»).
  *  - Cada sonido es una fila (A, B, C…) con su botón de escuchar y un hueco para el nombre.
  *  - Abajo, los nombres (mezclados). Se toca un nombre y va al hueco activo (el primero vacío,
  *    o la fila que se acaba de escuchar o tocar). Tocar un hueco lleno devuelve el nombre.
@@ -198,13 +199,13 @@ export default function Emparejar({ paso, setAccion, siguiente, completar, fallo
               >
                 <Pulsable
                   onClick={() => escuchar(fila)}
-                  aria-label={`Escuchar el sonido ${LETRAS[fila]}`}
-                  className={`flex w-[4.75rem] shrink-0 items-center justify-center gap-2 rounded-2xl border-2 transition-colors duration-200 ${
+                  aria-label={`Escuchar ${pareja.rotulo ?? `el sonido ${LETRAS[fila]}`}`}
+                  className={`flex ${pareja.rotulo ? 'w-32' : 'w-[4.75rem]'} shrink-0 items-center justify-center gap-2 rounded-2xl border-2 transition-colors duration-200 ${
                     sonando === fila ? 'border-sky-300 bg-sky-50 text-sky-900' : 'border-zinc-200 bg-white text-zinc-900'
                   }`}
                 >
                   <IconoPlay sonando={sonando === fila} />
-                  <span className="text-lg font-bold">{LETRAS[fila]}</span>
+                  {pareja.rotulo ? <span className="font-dato text-base font-medium">{pareja.rotulo}</span> : <span className="text-lg font-bold">{LETRAS[fila]}</span>}
                 </Pulsable>
 
                 <Pulsable

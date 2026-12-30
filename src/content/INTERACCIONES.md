@@ -101,6 +101,7 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R10** | Corta la cinta | Ocho compases sin dibujo: se corta de oído donde termina cada frase. Las notas salen con la respuesta. Puntúa (M3.4) | `cinta` |
 | **R11** | Púlelo | Los dos compases de un hook, girando: tocar una nota la calla o la regresa, arrastrarla la mueve. Explorar de lleno a casi vacío, quitar de oído lo que sobra, abrirle aire o darle un salto (puntúan; en los dos últimos vale cualquiera que cumpla), el tuyo —que se guarda, con cuatro señas— y ponerle palabras, una sílaba por nota (M3.5) | `pule` |
 | **R12** | ¿Cuál era? | Un hook suena una vez, se atraviesa otra cosa y se reconoce entre tres. El dibujo sale con la respuesta, en oro lo que cambió. Puntúa; con el tuyo, no (M3.5) | `cualEra` |
+| **R13** | Vístelo | Cuatro acordes girando, en columnas: solo se mueve la nota de arriba (octava, 7.ª o ♭7) y el cifrado cambia con ella. Sacarlo de oído, arreglar lo que se sale de la escala o le estorba a la melodía (puntúan; en arreglar vale cualquiera que cumpla) o el tuyo, que se guarda (A3.1) | `vistelo` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.
@@ -216,6 +217,7 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **S69** | La hoja | Una canción en una pantalla: su frase, sus partes y sus decisiones, y cada cambio suena desde donde se nota. La tuya junta el mapa, el arco, las capas y la emoción que guardaste, y lo que falte se hace ahí mismo. No puntúa | P5.5 |
 | **L29** | Los granos | Un loop partido en granos que se repiten (en oro) o se saltan al cambiar su largo (`texto` con `granos`). | P3.12 |
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
+| **P11** | La torre | Un acorde de Do en grande: la séptima, la quinta y la tercera suben y bajan cada una en su riel, y el nombre cambia. Explorar hasta hallar los cinco, o igualar uno de oído (puntúa). | A3.1 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

@@ -11,6 +11,7 @@ import { BotonBucle } from './exercises/SubidaEjercicio.jsx'
  * Unos compases en bucle (theory/motivo.js: { compases, acordes?, bpm?, tonica?, bateria? }): cada tiempo pregunta qué hay, así lo que se cambia entra enseguida.
  * `alOir(ms, compás, x)`: en cada cuadro, cuánto lleva sonando; `x` = el compás con su fracción. Devuelve `va` = el compás que suena y `linea` = ref de la línea azul; `enBucle()` = gira completo (no un compás suelto).
  * `alAcabar()`: lo que tenía fin llegó al final (parar antes no cuenta).
+ * Una frase con `eventos(frase, tiempo)` dice ella misma qué suena (Vístelo, 7.1).
  * `tocar(c, true, frase)`: solo ese compás, una vez (o `n` compases: `tocar(c, 2, frase)`); con lo que acaba de cambiar, que aún no se dibuja.
  */
 export function useMotivo(frase, alOir, alAcabar) {
@@ -29,7 +30,7 @@ export function useMotivo(frase, alOir, alAcabar) {
     const fin = solo ? 4 * Number(solo) : Infinity
     let reloj = 0
     let antes = performance.now()
-    const b = bucleCompases((k) => (k < fin ? eventosTiempo(vivo.current.frase, 4 * desde + k) : []), {
+    const b = bucleCompases((k) => (k < fin ? (vivo.current.frase.eventos ?? eventosTiempo)(vivo.current.frase, 4 * desde + k) : []), {
       bpm: frase.bpm ?? BPM_MOTIVO,
       tiempos: 1,
       alParar: () => {

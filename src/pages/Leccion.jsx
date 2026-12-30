@@ -105,6 +105,8 @@ import { MotivoChico } from '../components/Motivo.jsx'
 import ContestaEjercicio from '../components/exercises/ContestaEjercicio.jsx'
 import PuleEjercicio from '../components/exercises/PuleEjercicio.jsx'
 import CualEraEjercicio from '../components/exercises/CualEraEjercicio.jsx'
+import TorreEjercicio from '../components/exercises/TorreEjercicio.jsx'
+import VisteloEjercicio from '../components/exercises/VisteloEjercicio.jsx'
 import CintaEjercicio from '../components/exercises/CintaEjercicio.jsx'
 import VecesEjercicio from '../components/exercises/VecesEjercicio.jsx'
 import EncuentraEjercicio from '../components/exercises/EncuentraEjercicio.jsx'
@@ -230,6 +232,8 @@ export const PASOS = {
   cinta: CintaEjercicio,
   pule: PuleEjercicio,
   cualEra: CualEraEjercicio,
+  torre: TorreEjercicio,
+  vistelo: VisteloEjercicio,
   preset: PresetEjercicio,
   habla: HablaEjercicio,
   hojas: HojasEjercicio,
