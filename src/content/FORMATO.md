@@ -161,6 +161,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `encuentra` | `components/exercises/EncuentraEjercicio.jsx` | Encuéntralo (R8): en qué compases vuelve la idea del primero |
 | `contesta` | `components/exercises/ContestaEjercicio.jsx` | Contéstale (R9): una pregunta y su respuesta; se mueven notas y el último acorde; explorar, arreglar o hacer la tuya |
 | `cinta` | `components/exercises/CintaEjercicio.jsx` | Corta la cinta (R10): cortar de oído donde termina cada frase |
+| `pule` | `components/exercises/PuleEjercicio.jsx` | Púlelo (R11): callar y mover notas de un hook; explorar, arreglar, hacer el tuyo o ponerle letra |
+| `cualEra` | `components/exercises/CualEraEjercicio.jsx` | ¿Cuál era? (R12): reconocer un hook después de oír otra cosa |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1252,3 +1254,18 @@ Un paso `siente` acepta `frase` (de qué trata, arriba) y una respuesta, `mezcla
 ```
 
 En `suena`, `motivos` y `motivo`, un acorde puede ser una lista: `['G', 'C']` = medio compás cada uno. `mezcla: { frase: { notas, casa: true } }` enseña en la respuesta dónde termina. En `emparejar`, una pareja con `suena` hace sonar su nombre al tocarlo, y `frase` lo dibuja.
+
+## El hook (M3.5)
+
+`theory/hook.js`: un hook = dos compases de notas `[p, d, e]` (semicorcheas 0–31 y escalones) que dan dos vueltas sobre `Am G F C`; `callan` = los índices de las notas calladas. `HOOK` y `HOOK_2` son los de la app.
+
+```js
+{ tipo: 'pule', objetivo: { tipo: 'explorar', instruccion, desde, tituloBien, mensaje } }      // R11: acaba al oírlo lleno, a la mitad y casi vacío
+{ tipo: 'pule', objetivo: { tipo: 'arreglar', rondas: [{ idea, pide: 'original', desde, sobran: [3, 7], sol: { callan: [3, 7] }, bien, explicacion }] } }  // PUNTÚA
+//   pide: 'aire' (con `maximo`; sol: { callan }) y 'salto' (se mueve una sola; sol: { notas }): vale cualquiera que cumpla
+{ tipo: 'pule', objetivo: { tipo: 'libre' | 'letra', instruccion, tituloBien, mensaje } }      // el tuyo: `leerHook`, o tu motivo
+{ tipo: 'cualEra', objetivo: { tipo: 'oido', otra: { compases, acordes }, rondas: [{ idea, tres: [el bueno, copia, copia], otra?, pista, bien, explicacion }] } }  // R12. PUNTÚA; se barajan
+{ tipo: 'cualEra', objetivo: { tipo: 'tuyo', idea, otra, bien: [título, texto], casi: [título, texto] } }  // no puntúa
+```
+
+`otroRitmo(notas)` y `otrasNotas(notas)` hacen copias parecidas. En `motivos`, `letra: ['si', 'me', '*lla', …]` pone una sílaba bajo cada nota (con `*`, fuerte).

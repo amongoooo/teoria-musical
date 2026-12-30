@@ -99,6 +99,8 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R8** | Encuéntralo | Ocho compases que suenan: se marca en cuáles vuelve la idea del primero, igual, movida o disfrazada. El dibujo sale con la respuesta. Puntúa (M3.3) | `encuentra` |
 | **R9** | Contéstale | Una pregunta y su respuesta, dos compases cada una: se arrastran las notas permitidas y a veces se toca el último acorde. Explorar cómo termina una sola, arreglarlas —que cierre, que deje la duda, que retome lo de arriba— (puntúa; vale cualquiera que cumpla) o las tuyas, que se guardan (M3.4) | `contesta` |
 | **R10** | Corta la cinta | Ocho compases sin dibujo: se corta de oído donde termina cada frase. Las notas salen con la respuesta. Puntúa (M3.4) | `cinta` |
+| **R11** | Púlelo | Los dos compases de un hook, girando: tocar una nota la calla o la regresa, arrastrarla la mueve. Explorar de lleno a casi vacío, quitar de oído lo que sobra, abrirle aire o darle un salto (puntúan; en los dos últimos vale cualquiera que cumpla), el tuyo —que se guarda, con cuatro señas— y ponerle palabras, una sílaba por nota (M3.5) | `pule` |
+| **R12** | ¿Cuál era? | Un hook suena una vez, se atraviesa otra cosa y se reconoce entre tres. El dibujo sale con la respuesta, en oro lo que cambió. Puntúa; con el tuyo, no (M3.5) | `cualEra` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.

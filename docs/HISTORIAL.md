@@ -1643,3 +1643,17 @@ Segunda y última entrega de la M3.4.
 - **Con cuatro compases** crece a ocho y repite los acordes. También los repite si los de la respuesta estaban vacíos.
 - **Deshacer** ocupa el lugar del botón hasta que se cambie algo: regresa la melodía, los acordes y los compases.
 - **Pruebas**: `docs/pruebas/melodia-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## M3.5 «Anatomía de un hook» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/GkoD2ybPt9YGqF3UFCndUS. Primera entrega de dos; falta «Tu hook» en la Caja de ritmos. Con esta, Melodía 3 está completa.
+
+- **Las cuentas** (`theory/hook.js`): un hook son dos compases de notas y la lista de las que callan. Cuatro señas: corto (nueve notas o menos), aire, un salto, descansa.
+- **Púlelo (R11)** (`components/Hook.jsx`, `exercises/PuleEjercicio.jsx`, paso `pule`): los dos compases uno sobre otro. Tocar una nota la calla y arrastrarla la mueve; las dos cosas ponen el bucle a girar. «¿Qué le sobra?» pide el original; «Que respire» y «Un salto y ya» aceptan cualquier salida que cumpla.
+- **¿Cuál era? (R12)** (`exercises/CualEraEjercicio.jsx`, paso `cualEra`): el hook suena una vez, se atraviesa otra cosa y se elige entre tres sin dibujo. El dibujo sale con la respuesta, con lo que cambió en oro. Con el del usuario no puntúa.
+- **Las copias** (`otroRitmo`, `otrasNotas`): dos cambios cada una. Lo que ya cambió no se toca otra vez, porque con hooks de pocas notas regresaba a su lugar y la copia salía igual.
+- **Ponle palabras**: las sílabas salen del motor de letras; en oro, la fuerte que quedó en una nota corta.
+- **Tu hook** parte del motivo de la M3.3 si lo hay y se guarda aparte (`hook` en `teoria-musical:melodia:v1`).
+- **Melodía en Oído, nivel 9** «¿Era este?»: vuelve igual, con otro ritmo o con otras notas; con más dificultad tarda más en volver y cambia menos.
+- **Qué es de estudio y qué es nuestro**: lo de «común, con algún giro» viene de Jakubowski y otros (2017), que solo se leyó en resumen. Las cuatro señas son reglas nuestras, para calificar.
+- **Pruebas**: `docs/pruebas/hook.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los atajos en FL Studio.

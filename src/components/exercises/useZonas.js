@@ -26,7 +26,7 @@ export function useListo({ oidas, total, primero, objetivo, setAccion, siguiente
       avanza: true,
       disabled: !listo,
       ayuda: listo ? null : oidas.length ? `Busca cada sonido (${oidas.length}/${total})` : primero,
-      feedback: listo ? { tipo: 'bien', titulo: objetivo.tituloBien, texto: objetivo.mensaje } : null,
+      feedback: listo ? { tipo: 'bien', titulo: objetivo.tituloBien, texto: objetivo.mensaje, plegable: objetivo.plegable } : null,
       onClick: siguiente,
     })
   }, [listo, oidas.length, total, primero, objetivo, setAccion, siguiente])

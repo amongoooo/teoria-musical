@@ -10,16 +10,17 @@ import { BotonBucle } from './exercises/SubidaEjercicio.jsx'
 /**
  * Unos compases en bucle (theory/motivo.js: { compases, acordes?, bpm?, tonica?, bateria? }): cada tiempo pregunta qué hay, así lo que se cambia entra enseguida.
  * `alOir(ms, compás, x)`: en cada cuadro, cuánto lleva sonando; `x` = el compás con su fracción. Devuelve `va` = el compás que suena y `linea` = ref de la línea azul; `enBucle()` = gira completo (no un compás suelto).
+ * `alAcabar()`: lo que tenía fin llegó al final (parar antes no cuenta).
  * `tocar(c, true, frase)`: solo ese compás, una vez (o `n` compases: `tocar(c, 2, frase)`); con lo que acaba de cambiar, que aún no se dibuja.
  */
-export function useMotivo(frase, alOir) {
+export function useMotivo(frase, alOir, alAcabar) {
   const [sonando, setSonando] = useState(false)
   const [va, setVa] = useState(null)
   const linea = useRef(null)
   const bucle = useRef(null)
   const vivo = useRef(null)
   const suelto = useRef(false)
-  vivo.current = { frase, alOir }
+  vivo.current = { frase, alOir, alAcabar }
   useEffect(() => () => bucle.current?.parar(), [])
   const tocar = (desde = 0, solo = false, nueva) => {
     bucle.current?.parar()
@@ -45,7 +46,10 @@ export function useMotivo(frase, alOir) {
     const cuadro = (ahora) => {
       const n = vivo.current.frase.compases.length
       const x = (tiempoAudio() - latenciaAudio() - b.inicio) / b.compas
-      if (x >= fin) return b.parar()
+      if (x >= fin) {
+        b.parar()
+        return vivo.current.alAcabar?.()
+      }
       if (x >= 0) {
         const c = (desde + x / 4) % n
         ponerLinea(linea, c / n)
@@ -184,20 +188,30 @@ export function Formas({ idea, elegida, onElegir }) {
   )
 }
 
-/** Unos compases que suenan, solo para ver. `gris`: cuántos del principio son la idea. */
-export function MotivoSuena({ gris = 1, ...frase }) {
+/** Unos compases que suenan, solo para ver. `gris`: cuántos del principio son la idea. `letra`: una sílaba por nota, debajo y en zigzag para que quepan (en negritas las que empiezan con *). */
+export function MotivoSuena({ gris = 1, letra, ...frase }) {
   const { compases } = frase
   const { sonando, alternar, linea } = useMotivo(frase)
   const n = compases.length
+  const seguidas = compases.flatMap((l, c) => l.map(([p, d, e]) => [p + c * COMPAS, d, e]))
   return (
     <div className="flex flex-col gap-3">
       <div className="relative h-24 overflow-hidden rounded-2xl bg-zinc-50" role="img" aria-label="El dibujo de la melodía" data-motivo>
         {compases.slice(1).map((_, c) => (
           <span key={c} className="absolute inset-y-0 border-l border-zinc-200" style={{ left: `${(100 * (c + 1)) / n}%` }} />
         ))}
-        <Notas notas={compases.flatMap((l, c) => l.map(([p, d, e]) => [p + c * COMPAS, d, e]))} {...filasDe(compases)} largo={n * COMPAS} clase={(i) => (i < compases.slice(0, gris).flat().length ? 'bg-zinc-500' : 'bg-melodia-relleno')} />
+        <Notas notas={seguidas} {...filasDe(compases)} largo={n * COMPAS} clase={(i) => (i < compases.slice(0, gris).flat().length ? 'bg-zinc-500' : 'bg-melodia-relleno')} />
         <span ref={linea} className="pointer-events-none absolute inset-y-0 w-0.5 rounded-full bg-sky-500 opacity-0" />
       </div>
+      {letra && (
+        <p className="relative -mt-2 h-10 text-sm text-zinc-800" aria-label={letra.join('-').replaceAll('*', '')}>
+          {letra.map((s, i) => (
+            <span key={i} aria-hidden className={`absolute ${s[0] === '*' ? 'font-bold text-melodia-tinta' : ''}`} style={{ left: `${(100 * seguidas[i][0]) / (n * COMPAS)}%`, top: 20 * (i % 2) }}>
+              {s.replace('*', '')}
+            </span>
+          ))}
+        </p>
+      )}
       <BotonBucle sonando={sonando} onClick={alternar} />
     </div>
   )
