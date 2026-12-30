@@ -52,7 +52,7 @@ const partes = (norm) => {
  */
 export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, espera, onEspera, onCambiar, onIr, onCerrar }) {
   const abierta = abiertaProp ?? indice != null
-  const tonalidad = { tonica: t.tonica, menor: t.menor }
+  const tonalidad = t // también un modo (theory/vaivenCirculo.js)
   const [texto, setTexto] = useState(acorde)
   const [malo, setMalo] = useState(false)
   // Al abrir la hoja o pasar a otro compás, el campo muestra su acorde.

@@ -20,8 +20,11 @@ export const teclasDe = (acorde, espera) => (notasDeCifrado(acorde) ? TECLAS.fil
  * abajo mientras la progresión del círculo da vueltas. Las teclas del acorde que suena van prendidas en turquesa y la que tocas
  * fuera de él, en oro. No graba ni califica. Suena con el sinte de la melodía, así soltar una tecla no corta el acorde.
  *  - acorde, sigue: el cifrado del compás que suena y el del siguiente ('' = silencio o parado) · espera: 'sus4' | 'sus2' mientras el acorde no llega (A3.3)
+ *  - modo: el de los acordes (vaivenCirculo.js; A4.2): su nota del color, siempre en oro, y las teclas que no son suyas, en gris; las demás ya no se vuelven de oro
  */
-export default function TocarEncima({ abierto, acorde, espera, sigue, sonando, onPlay, onCerrar }) {
+export default function TocarEncima({ abierto, acorde, espera, sigue, modo, sonando, onPlay, onCerrar }) {
+  const suena = (g) => modo && Note.chroma(modo.notas[(g - modo.casa + 7) % 7])
+  const del = modo && new Set(modo.notas.map(Note.chroma))
   return createPortal(
     <AnimatePresence>
       {abierto && (
@@ -47,7 +50,19 @@ export default function TocarEncima({ abierto, acorde, espera, sigue, sonando, o
               <Cerrar className="size-5" />
             </Pulsable>
           </div>
-          <Piano startOctave={4} octaves={2} todas compacto sinEstado tecladoArriba voz={vozMelodia} suaves={teclasDe(acorde, espera)} fuera={(nota) => !enAcorde(acorde, nota, espera)} />
+          <Piano
+            startOctave={4}
+            octaves={2}
+            todas
+            compacto
+            sinEstado
+            tecladoArriba
+            voz={vozMelodia}
+            suaves={teclasDe(acorde, espera)}
+            marcadas={modo ? TECLAS.filter((k) => Note.chroma(k) === suena(modo.color)) : []}
+            apagadas={modo ? TECLAS.filter((k) => !del.has(Note.chroma(k))) : []}
+            fuera={(nota) => (modo ? Note.chroma(nota) === suena(modo.color) : !enAcorde(acorde, nota, espera))}
+          />
         </motion.section>
       )}
     </AnimatePresence>,

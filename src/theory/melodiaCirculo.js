@@ -14,19 +14,19 @@ export const sinMelodia = () => Array(16 * TIEMPOS).fill(null)
 const desde = (mayor) => (midi(`${mayor}4`) > 68 ? `${mayor}3` : `${mayor}4`)
 export const notaDe = (mayor, g) => enTono(desde(mayor), g)
 
-/** Las filas del dibujo en una tonalidad: su nombre y si es la casa. */
-export function filasDe({ mayor, menor }) {
-  const filas = Array.from({ length: N_FILAS }, (_, g) => ({ nombre: nombre(notaDe(mayor, g), { octava: false }), casa: g % 7 === (menor ? 5 : 0) }))
+/** Las filas del dibujo en una tonalidad: su nombre y si es la casa; en un modo (vaivenCirculo.js), también si es la nota del color. */
+export function filasDe({ mayor, menor, casa = menor ? 5 : 0, color }) {
+  const filas = Array.from({ length: N_FILAS }, (_, g) => ({ nombre: nombre(notaDe(mayor, g), { octava: false }), casa: g % 7 === casa, color: g % 7 === color }))
   return (g) => filas[g]
 }
 
 /**
  * CONTESTAR (M3.4): copia cuatro compases en los cuatro que siguen y les cambia el final. La última nota va a la tónica si está en su acorde;
  * si no, a la más cercana de ese acorde. Si la pregunta ya terminaba ahí, cambia la de antes, para que no sea la misma.
- *  - t: { mayor, menor } de los acordes · n: compases a la vista · desde: el primer compás de la pregunta (0 u 8)
+ *  - t: { mayor, menor, casa? } de los acordes · n: compases a la vista · desde: el primer compás de la pregunta (0 u 8)
  * Con solo cuatro compases crece a ocho; si la respuesta no tiene acordes, repite los de la pregunta. Devuelve { melodia, acordes, n }, o null si no hay qué contestar.
  */
-export function contestar({ melodia, acordes, n, desde = 0 }, { mayor, menor }) {
+export function contestar({ melodia, acordes, n, desde = 0 }, { mayor, menor, casa = menor ? 5 : 0 }) {
   const largo = VISTA * TIEMPOS
   const [a, b] = [desde * TIEMPOS, desde * TIEMPOS + largo]
   const copia = melodia.slice(a, b)
@@ -40,7 +40,7 @@ export function contestar({ melodia, acordes, n, desde = 0 }, { mayor, menor }) 
   const debajo = notasDeCifrado(nuevos.slice(medio, medio + Math.floor(ultima / TIEMPOS) + 1).findLast(Boolean) ?? '')
   const suyas = debajo?.notas.map((x) => midi(x) % 12)
   const filas = Array.from({ length: N_FILAS }, (_, g) => g)
-  const casas = filas.filter((g) => g % 7 === (menor ? 5 : 0))
+  const casas = filas.filter((g) => g % 7 === casa)
   const del = filas.filter((g) => suyas?.includes(midi(notaDe(mayor, g)) % 12))
   const sirven = !del.length || casas.some((g) => del.includes(g)) ? casas : del
   const cerca = (lista, x) => lista.reduce((m, g) => (Math.abs(g - x) < Math.abs(m - x) ? g : m))

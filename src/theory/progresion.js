@@ -206,8 +206,9 @@ export function notaEspera(norm, espera, tonalidad) {
 export const mostrarEspera = (norm, espera) =>
   espera && puedeEsperar(norm) ? mostrarCifrado(norm).replace(/^([A-G][♯♭]*)(?:m(?!aj)|M(?!aj))?([^/]*)/, (_, letra, resto) => (resto === 'add9' ? `${letra}${espera}${espera === 'sus2' ? '' : resto}` : `${letra}${resto}${espera}`)) : mostrarCifrado(norm)
 
-/** Las 7 notas de una tonalidad y su tónica: { tonica: 'A', menor: true }. En menor también vale el 7.º que sube (V, vii°). */
-function cromasDe({ tonica, menor }) {
+/** Las 7 notas de una tonalidad y su tónica: { tonica: 'A', menor: true }. En menor también vale el 7.º que sube (V, vii°). Con `esc` (un modo; theory/vaivenCirculo.js), solo las suyas. */
+function cromasDe({ tonica, menor, esc }) {
+  if (esc) return new Set(esc.map((s) => (Note.chroma(tonica) + s) % 12))
   const cromas = new Set(notasTonalidad(tonica, menor).map(Note.chroma))
   if (menor) cromas.add((Note.chroma(tonica) + 11) % 12)
   return cromas
@@ -218,12 +219,13 @@ function cromasDe({ tonica, menor }) {
  * → { romano: '♭VII', base: 'VII', alteracion: '♭', sufijo: '', cifras: '', grado: 7, dentro: false, funcion: null }.
  * El grado sale de la LETRA (G♯ en Do = ♯V, A♭ = ♭VI) y el ♭ / ♯ de comparar con la escala (mayor o menor natural).
  * `dentro` = todas sus notas son de la tonalidad (en menor, también con la sensible); solo entonces lleva función.
+ * En un modo (`esc`), el número se compara con su mayor o su menor y no lleva función.
  * `cifras` = inversión si el bajo es una nota del acorde ('6', '64', '65', '43', '42').
  */
 export function romanoEn(norm, tonalidad) {
   const ch = norm ? Chord.get(norm) : null
   if (!ch || ch.empty) return null
-  const { tonica, menor } = tonalidad
+  const { tonica, menor, esc } = tonalidad
   const raiz = ch.tonic
   const g = (LETRAS.indexOf(raiz[0]) - LETRAS.indexOf(tonica[0]) + 7) % 7
   const semis = (((Note.chroma(raiz) - Note.chroma(tonica)) % 12) + 12) % 12
@@ -240,7 +242,7 @@ export function romanoEn(norm, tonalidad) {
   const cifras = (ch.bass && ch.rootDegree > 1 && CIFRAS[tonos]?.[ch.rootDegree - 2]) || ''
   const escala = cromasDe(tonalidad)
   const dentro = ch.notes.every((n) => escala.has(Note.chroma(n)))
-  return { romano: `${alteracion}${base}${sufijo}`, base, alteracion, sufijo, cifras, grado: g + 1, dentro, funcion: dentro ? FUNCION_GRADO[g] : null }
+  return { romano: `${alteracion}${base}${sufijo}`, base, alteracion, sufijo, cifras, grado: g + 1, dentro, funcion: dentro && !esc ? FUNCION_GRADO[g] : null }
 }
 
 /**
@@ -261,9 +263,9 @@ export function acordeDeRomano(romano, { tonica, menor = false }) {
   return normalizarCifrado(`${raiz}${calidad}`)
 }
 
-/** Los 7 acordes de la tonalidad (tríadas), como cifrados normalizados, en orden de grado. */
+/** Los 7 acordes de la tonalidad (tríadas), como cifrados normalizados, en orden de grado. Los de un modo son los de su mayor, desde su casa. */
 export const acordesDeTonalidad = (tonalidad) =>
-  (tonalidad.menor ? ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII'] : ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']).map((r) => acordeDeRomano(r, tonalidad))
+  tonalidad.esc ? acordesDeTonalidad({ tonica: tonalidad.mayor }).map((_, k, l) => l[(k + tonalidad.casa) % 7]) : (tonalidad.menor ? ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII'] : ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']).map((r) => acordeDeRomano(r, tonalidad))
 
 /** Plantillas de un toque (en números: se escriben en la tonalidad elegida). Mayores y menores aparte. */
 export const PLANTILLAS = {

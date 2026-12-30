@@ -6,6 +6,7 @@ import { conPuntos } from '../theory/contorno.js'
 import { TIEMPOS, contestar, notaDe, sinMelodia } from '../theory/melodiaCirculo.js'
 import { mudarVoces, sonarVoces } from '../theory/vocesCirculo.js'
 import { PLANTILLAS, conNovena, llenarConPlantilla, mostrarCifrado, puedeEsperar, romanoEn, sonarCifrado, suspender, transportar, vestir } from '../theory/progresion.js'
+import { VAIVENES, acordesVaiven, casaEn, enCasaDe, mudarMelodia, nombreCorto, numerosVaiven } from '../theory/vaivenCirculo.js'
 import { GENEROS_TOQUE, TOQUES, toqueEnBarra } from '../theory/toques.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import { Bombilla } from '../ui/Iconos.jsx'
@@ -40,11 +41,13 @@ const DE_MELODIA = 'flex min-h-12 min-w-fit flex-1 items-center justify-center g
  * «Espera» (con la A3.3), en la hoja de cada compás: empieza en sus4 o sus2 y a la mitad llega a su acorde. Va encima de «Séptimas» y se muda con «Llevar a…».
  * «Voces» (con la A3.4): los hilos entre tus acordes; cada uno sube o baja mientras suena (VocesCirculo.jsx). También es una capa: al cerrarla suenan como antes.
  * «Toque» (con la A3.5): los mismos acordes con la mano, el sonido y la batería de lo-fi, neo-soul o R&B (theory/toques.js). No cambia los acordes ni el tempo.
+ * Los cuatro vaivenes de los modos (con la A4.2; theory/vaivenCirculo.js), junto a las plantillas: la barra pasa a ese modo —números, séptimas, «Melodía» y «Tocar encima»— con su nota del color en oro, hasta otra plantilla o «Vaciar».
  * No se guarda: es para escuchar ideas en el momento (pedido del usuario).
  *  - t: la tonalidad del círculo (`tonalidad(id)` de CirculoNodos)
+ *  - casa: la nota donde empiezan los vaivenes (con «Modos», la casa que se eligió; si no, la tónica)
  *  - onSuena(cromas, ms): prender esas notas en el círculo y el teclado
  */
-export default function BarraAcordes({ t, color, onSuena }) {
+export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
   const [acordes, setAcordes] = useState(vacia)
   const [n, setN] = useState(8)
   const [bpm, setBpm] = useState(90)
@@ -53,6 +56,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
   const [cabezal, setCabezal] = useState(null)
   // Tonalidad en la que se escribieron los acordes, si después se eligió otra (para ofrecer «Llevar a…»).
   const [origen, setOrigen] = useState(null)
+  const [modal, setModal] = useState(null) // el modo de los acordes, si salieron de un vaivén
   const [vestido, setVestido] = useState(0) // 1 = séptimas, 2 = novenas
   const [propios, setPropios] = useState({}) // con «Séptimas», los que se eligieron uno por uno: se quedan como están
   const [esperas, setEsperas] = useState({}) // { compás: 'sus4' | 'sus2' }
@@ -75,9 +79,13 @@ export default function BarraAcordes({ t, color, onSuena }) {
   const conVoces = Boolean(progreso?.lecciones?.['7.4']?.completada || admin)
   const conToque = Boolean(progreso?.lecciones?.['7.5']?.completada || admin)
   const conRespuesta = Boolean(progreso?.lecciones?.['6.4']?.completada || admin)
+  const conVaiven = Boolean(progreso?.lecciones?.['8.2']?.completada || admin)
   // La melodía vive en la tonalidad de los acordes: con «Llevar a…» se mudan juntos.
-  const suya = origen ?? t
-  const tonalidad = { tonica: t.tonica, menor: t.menor }
+  const suya = modal ?? origen ?? t
+  /** El mismo modo en la casa que está elegida ahora, si es otra: a donde se puede llevar. */
+  const otraCasa = modal && Note.chroma(casa) !== Note.chroma(modal.tonica) ? enCasaDe(casa, modal.modo) : null
+  const destino = modal ? otraCasa : origen && t
+  const tonalidad = modal && !otraCasa ? modal : t
   const puestos = vestido ? acordes.map((a, i) => (propios[i] ? a : (vestido === 2 ? conNovena : vestir)(a, suya))) : acordes
 
   /** Cómo espera el compás `i`, o nada (si su acorde ya no tiene tercera, tampoco). */
@@ -86,7 +94,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
   const bucle = useRef(null)
   const reloj = useRef(0)
   const actual = useRef(null)
-  actual.current = { acordes: puestos, esperaDe, n, onSuena, encima, melodia: linea ? melodia : null, pos: conHilos ? pos : null, mayor: suya.mayor, toque: TOQUES[GENEROS_TOQUE[toque - 1]] }
+  actual.current = { acordes: puestos, modal, esperaDe, n, onSuena, encima, melodia: linea ? melodia : null, pos: conHilos ? pos : null, mayor: suya.mayor, toque: TOQUES[GENEROS_TOQUE[toque - 1]] }
 
   // Al elegir otra tonalidad en el círculo, los acordes se quedan (cambian sus números); si sus notas son otras,
   // aparece «Llevar a…» (desde la tonalidad en la que se escribieron).
@@ -96,6 +104,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
     anterior.current = t
     if (prev.id === t.id) return
     setOrigen((o) => {
+      if (actual.current.modal) return null
       const base = o ?? prev
       return actual.current.acordes.some(Boolean) && base.mayor !== t.mayor ? base : null
     })
@@ -205,11 +214,22 @@ export default function BarraAcordes({ t, color, onSuena }) {
     setToque((toque + 1) % (GENEROS_TOQUE.length + 1))
     if (!bucle.current) empezar()
   }
+  /** Los acordes pasan a otra tonalidad (o a un modo) en la misma casa: la melodía conserva su lugar desde ella. */
+  const pasarA = (m) => {
+    setMelodia((l) => mudarMelodia(l, casaEn(suya), casaEn(m ?? t)))
+    setModal(m)
+  }
   const plantilla = (p) => {
-    setAcordes(() => {
-      const nuevos = llenarConPlantilla(p, n, tonalidad)
-      return [...nuevos, ...vacia()].slice(0, 16)
-    })
+    pasarA(null)
+    llenar(llenarConPlantilla(p, n, t))
+  }
+  const vaiven = (id) => {
+    const m = enCasaDe(casa, id)
+    pasarA(m)
+    llenar(Array.from({ length: n }, (_, i) => acordesVaiven(m)[i % 2]))
+  }
+  const llenar = (nuevos) => {
+    setAcordes([...nuevos, ...vacia()].slice(0, 16))
     setPropios({})
     setEsperas({})
     setPos({})
@@ -262,6 +282,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
     requestAnimationFrame(() => mesa.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
   }
   const vaciar = () => {
+    pasarA(null)
     setAcordes(vacia())
     setVestido(0)
     setToque(0)
@@ -270,8 +291,9 @@ export default function BarraAcordes({ t, color, onSuena }) {
     setOrigen(null)
   }
   const llevar = () => {
-    setPos(mudarVoces(puestos, pos, origen.mayor, t.mayor))
-    setAcordes((a) => a.map((x) => transportar(x, origen.mayor, t.mayor)))
+    setPos(mudarVoces(puestos, pos, suya.mayor, destino.mayor))
+    setAcordes((a) => a.map((x) => transportar(x, suya.mayor, destino.mayor)))
+    if (modal) setModal(destino)
     setOrigen(null)
   }
   const tempo = (d) => setBpm((b) => Math.min(BPM_MAX, Math.max(BPM_MIN, b + d)))
@@ -402,7 +424,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
       </div>
 
       <AnimatePresence>
-        {origen && (
+        {destino && (
           <motion.div {...SUBE} key="llevar">
             <Pulsable
               onClick={llevar}
@@ -410,7 +432,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
               className="flex min-h-12 w-full items-center justify-center rounded-2xl px-4 text-base font-bold"
               style={{ background: claro(color), color: tinta(color) }}
             >
-              Llevar a {t.nombre}
+              Llevar a {destino.nombre}
             </Pulsable>
           </motion.div>
         )}
@@ -427,6 +449,22 @@ export default function BarraAcordes({ t, color, onSuena }) {
             {p.replaceAll(' ', '–')}
           </Pulsable>
         ))}
+        {conVaiven &&
+          VAIVENES.map((id) => {
+            const puesto = modal?.modo === id && !otraCasa
+            return (
+              <Pulsable
+                key={id}
+                onClick={() => vaiven(id)}
+                data-vaiven={id}
+                aria-pressed={puesto}
+                className={`flex min-h-11 items-center gap-2 rounded-full px-3.5 text-base font-medium ${puesto ? 'bg-armonia-relleno text-blanco' : 'bg-armonia-suave text-armonia-tinta'}`}
+              >
+                <span className="font-dato">{numerosVaiven(id)}</span>
+                {nombreCorto(id)}
+              </Pulsable>
+            )
+          })}
         {acordes.some(Boolean) && (
           <Pulsable onClick={vaciar} data-vaciar-todo className="min-h-11 rounded-full bg-zinc-100 px-4 text-base font-bold text-zinc-600">
             Vaciar
@@ -441,6 +479,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
         acorde={cabezal == null ? '' : puestos[cabezal]}
         espera={cabezal != null && tiempo % TIEMPOS < TIEMPOS / 2 ? esperaDe(cabezal) : undefined}
         sigue={cabezal == null ? '' : puestos[(cabezal + 1) % n]}
+        modo={modal}
         sonando={sonando}
         onPlay={() => (sonando ? parar() : empezar())}
         onCerrar={() => setEncima(false)}
@@ -450,7 +489,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
         indice={editando}
         n={n}
         acorde={editando == null ? '' : puestos[editando]}
-        t={t}
+        t={tonalidad}
         color={color}
         espera={esperas[editando]}
         onEspera={conEsperas ? (x) => esperar(editando, x) : undefined}
@@ -495,7 +534,7 @@ function Casilla({ i, acorde, espera, numero, suena, color, onTocar }) {
             </span>
           )}
           {acorde && (
-            <span className="absolute right-1.5 top-1 text-xs font-bold leading-none" data-funcion={numero?.funcion ?? 'fuera'}>
+            <span className="absolute right-1.5 top-1 text-xs font-bold leading-none" data-funcion={fuera ? 'fuera' : (numero?.funcion ?? '')}>
               {fuera ? (
                 <Bombilla className={`size-3.5 ${suena ? 'text-blanco' : 'text-fijate-tinta'}`} aria-label="Fuera de la tonalidad" />
               ) : (

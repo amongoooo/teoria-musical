@@ -80,6 +80,7 @@ function useVisibleOctaves(ref, max, todas = false) {
  *  - marcadas ([]): notas resaltadas en ámbar (p. ej. la nota de referencia).
  *  - suaves ([]): teclas prendidas en turquesa suave (las notas del acorde que suena; M3.1).
  *  - fuera ((nota) => bool): mientras se toca, la tecla va en oro en vez de celeste (las que no son del acorde; «Tocar encima»).
+ *  - apagadas ([]): teclas en gris, que sí suenan (las que no son del modo; A4.2).
  *  - voz ({ on, off, callar }): otra voz en lugar del piano (p. ej. `vozMelodia`, para no cortar los acordes que suenan).
  *  - compacto (false): teclas más bajas, para que quepa en lecciones en el celular.
  *  - octavaInicial: octava que se ve al montarse (si no caben todas); onOctava(octava): avisa al cambiar la que se ve.
@@ -110,6 +111,7 @@ export default function Piano({
   onNoteOff,
   marcadas = [],
   suaves = [],
+  apagadas = [],
   fuera,
   voz,
   compacto = false,
@@ -133,6 +135,7 @@ export default function Piano({
   // Marcadas normalizadas a sostenidos (así "Db4" resalta la tecla C#4).
   const marcadasSet = new Set(marcadas.map((n) => notaDesdeMidi(midi(n))))
   const suavesSet = new Set(suaves.map((n) => notaDesdeMidi(midi(n))))
+  const apagadasSet = new Set(apagadas.map((n) => notaDesdeMidi(midi(n))))
   // Los estados pueden venir con cualquier nombre de la tecla (Sol♭4 = Fa♯4): se buscan por su nombre en el teclado.
   const estadoDe = useMemo(() => {
     const m = {}
@@ -418,7 +421,9 @@ export default function Piano({
                               ? 'bg-fijate-claro text-fijate-tinta'
                               : suavesSet.has(note)
                                 ? 'bg-melodia-suave text-melodia-tinta shadow-[inset_0_-6px_0_var(--color-melodia)]'
-                                : 'bg-white text-zinc-400'
+                                : apagadasSet.has(note)
+                                  ? 'bg-zinc-200 text-zinc-400'
+                                  : 'bg-white text-zinc-400'
                   }`}
                 >
                   <IconoTecla cerrada={cerrada} estado={estado} />
@@ -462,7 +467,9 @@ export default function Piano({
                             ? 'bg-fijate'
                             : suavesSet.has(note)
                               ? 'bg-melodia-relleno'
-                              : 'bg-zinc-900'
+                              : apagadasSet.has(note)
+                                ? 'bg-zinc-400'
+                                : 'bg-zinc-900'
                 }`}
                 style={{ left: `${afterWhite * whiteWidth - blackWidth / 2}%`, width: `${blackWidth}%` }}
               >
