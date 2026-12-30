@@ -4,7 +4,7 @@ import { Note } from 'tonal'
 import { bucleCompases, latenciaAudio, melodiaAhora, playNotes, tiempoAudio } from '../audio/engine.js'
 import { conPuntos } from '../theory/contorno.js'
 import { TIEMPOS, contestar, notaDe, sinMelodia } from '../theory/melodiaCirculo.js'
-import { PLANTILLAS, llenarConPlantilla, mostrarCifrado, notasDeCifrado, romanoEn, transportar, vestir } from '../theory/progresion.js'
+import { PLANTILLAS, conNovena, llenarConPlantilla, mostrarCifrado, romanoEn, sonarCifrado, transportar, vestir } from '../theory/progresion.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import { Bombilla } from '../ui/Iconos.jsx'
 import { RESORTE, SUBE } from '../ui/movimiento.js'
@@ -32,6 +32,7 @@ const DE_MELODIA = 'flex min-h-12 min-w-fit flex-1 items-center justify-center g
  * «Melodía» (con la M3.2): una línea que se dibuja con el dedo sobre los acordes (MelodiaCirculo.jsx); suena mientras está a la vista.
  * «Contestar» (con la M3.4): repite cuatro compases de esa línea en los cuatro que siguen, con un final que cierra.
  * «Séptimas» (con la A3.1): cada tríada de la tonalidad suena con la suya. Es una capa: al quitarla, los acordes siguen como los pusiste.
+ * Con la A3.2, el mismo botón sigue a las novenas: nada → séptimas → novenas → nada.
  * No se guarda: es para escuchar ideas en el momento (pedido del usuario).
  *  - t: la tonalidad del círculo (`tonalidad(id)` de CirculoNodos)
  *  - onSuena(cromas, ms): prender esas notas en el círculo y el teclado
@@ -45,7 +46,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
   const [cabezal, setCabezal] = useState(null)
   // Tonalidad en la que se escribieron los acordes, si después se eligió otra (para ofrecer «Llevar a…»).
   const [origen, setOrigen] = useState(null)
-  const [septimas, setSeptimas] = useState(false)
+  const [vestido, setVestido] = useState(0) // 1 = séptimas, 2 = novenas
   const [propios, setPropios] = useState({}) // con «Séptimas», los que se eligieron uno por uno: se quedan como están
   const [encima, setEncima] = useState(false)
   const [linea, setLinea] = useState(false)
@@ -58,11 +59,12 @@ export default function BarraAcordes({ t, color, onSuena }) {
   const conEncima = Boolean(progreso?.lecciones?.['6.1']?.completada || admin)
   const conLinea = Boolean(progreso?.lecciones?.['6.2']?.completada || admin)
   const conSeptimas = Boolean(progreso?.lecciones?.['7.1']?.completada || admin)
+  const conNovenas = Boolean(progreso?.lecciones?.['7.2']?.completada || admin)
   const conRespuesta = Boolean(progreso?.lecciones?.['6.4']?.completada || admin)
   // La melodía vive en la tonalidad de los acordes: con «Llevar a…» se mudan juntos.
   const suya = origen ?? t
   const tonalidad = { tonica: t.tonica, menor: t.menor }
-  const puestos = septimas ? acordes.map((a, i) => (propios[i] ? a : vestir(a, suya))) : acordes
+  const puestos = vestido ? acordes.map((a, i) => (propios[i] ? a : (vestido === 2 ? conNovena : vestir)(a, suya))) : acordes
 
   const bucle = useRef(null)
   const reloj = useRef(0)
@@ -96,7 +98,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
       // Tiempo por tiempo: lo que se dibuja se oye enseguida. El acorde entra en el 1 de su compás.
       (k) => {
         const { acordes: a, n: m, encima: debajo, melodia: canta, mayor } = actual.current
-        const c = k % TIEMPOS ? null : notasDeCifrado(a[(k / TIEMPOS) % m])
+        const c = k % TIEMPOS ? null : sonarCifrado(a[(k / TIEMPOS) % m])
         const g = canta?.[k % (m * TIEMPOS)] ?? null
         return [
           ...(c ? [{ nota: [c.bajo, ...c.notas], t: 0, duracion: compas * 0.95, velocity: debajo || canta ? 0.35 : 0.7 }] : []),
@@ -127,7 +129,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
         const i = Math.floor(ultimo / TIEMPOS) % m
         setCabezal(i)
         setTiempo(ultimo % (m * TIEMPOS))
-        const c = ultimo % TIEMPOS ? null : notasDeCifrado(a[i])
+        const c = ultimo % TIEMPOS ? null : sonarCifrado(a[i])
         if (c) prender?.([c.bajo, ...c.notas].map(Note.chroma), compas * 900)
       }
       reloj.current = requestAnimationFrame(tic)
@@ -137,7 +139,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
 
   /** Oír un acorde suelto (al elegirlo); con el bucle sonando, ya se oirá en su compás. */
   const oir = (norm) => {
-    const c = notasDeCifrado(norm)
+    const c = sonarCifrado(norm)
     if (!c || bucle.current) return
     playNotes([c.bajo, ...c.notas], { modo: 'acorde', duracion: 1.4, velocidad: 0.75 })
     onSuena?.([c.bajo, ...c.notas].map(Note.chroma), 700)
@@ -145,12 +147,14 @@ export default function BarraAcordes({ t, color, onSuena }) {
 
   const cambiar = (i, norm) => {
     setAcordes((a) => a.map((x, j) => (j === i ? norm : x)))
-    if (septimas) setPropios((l) => ({ ...l, [i]: true }))
+    if (vestido) setPropios((l) => ({ ...l, [i]: true }))
   }
   const alternarSeptimas = () => {
+    const sigue = (vestido + 1) % (conNovenas ? 3 : 2)
     conAcordes()
-    setSeptimas(!septimas)
-    setPropios({})
+    setVestido(sigue)
+    // De séptimas a novenas, lo elegido a mano se queda.
+    if (sigue !== 2) setPropios({})
     if (!bucle.current) empezar()
   }
   const plantilla = (p) => {
@@ -201,7 +205,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
   }
   const vaciar = () => {
     setAcordes(vacia())
-    setSeptimas(false)
+    setVestido(0)
     setOrigen(null)
   }
   const llevar = () => {
@@ -272,11 +276,18 @@ export default function BarraAcordes({ t, color, onSuena }) {
 
         <Linea numeros={numeros} />
 
-        {(conSeptimas || conLinea || (conEncima && !encima)) && (
+        {(conSeptimas || conNovenas || conLinea || (conEncima && !encima)) && (
           <div className="flex flex-wrap gap-2">
-            {conSeptimas && (
-              <Pulsable onClick={alternarSeptimas} data-septimas aria-pressed={septimas} className={`${DE_MELODIA} ${septimas ? 'bg-armonia-relleno text-blanco' : 'bg-armonia-suave text-armonia-tinta'}`}>
-                Séptimas
+            {(conSeptimas || conNovenas) && (
+              <Pulsable onClick={alternarSeptimas} data-septimas={vestido} aria-pressed={vestido > 0} className={`${DE_MELODIA} ${vestido ? 'bg-armonia-relleno text-blanco' : 'bg-armonia-suave text-armonia-tinta'}`}>
+                {vestido === 2 ? 'Novenas' : 'Séptimas'}
+                {conNovenas && (
+                  <span className="flex flex-col-reverse gap-1" aria-hidden>
+                    {[1, 2].map((x) => (
+                      <span key={x} className={`size-1.5 rounded-full bg-current ${vestido >= x ? '' : 'opacity-35'}`} />
+                    ))}
+                  </span>
+                )}
               </Pulsable>
             )}
             {conLinea && (
@@ -394,7 +405,7 @@ function Casilla({ i, acorde, numero, suena, color, onTocar }) {
           {acorde ? (
             <>
               <span
-                className={`max-w-full truncate font-titulo font-extrabold leading-tight ${texto.length > 5 ? 'text-base' : 'text-xl'} ${suena ? 'text-blanco' : fuera ? 'text-fijate-tinta' : ''}`}
+                className={`max-w-full truncate font-titulo font-extrabold leading-tight ${texto.length > 5 ? 'text-base' : texto.length > 4 ? 'text-lg tracking-tight' : 'text-xl'} ${suena ? 'text-blanco' : fuera ? 'text-fijate-tinta' : ''}`}
                 style={suena || fuera ? undefined : { color: tinta(color) }}
               >
                 {texto}

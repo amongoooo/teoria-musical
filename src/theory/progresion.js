@@ -152,6 +152,30 @@ export function vestir(norm, tonalidad) {
   return VESTIDOS[tipo ?? ''].map((x) => raiz + x).find((x) => romanoEn(x, tonalidad).dentro) ?? norm
 }
 
+/** Las novenas de cada séptima. Cuando la 9 roza con la fundamental no está en la escala (iii, vii; ii° y v en menor): ese acorde se queda en su séptima. */
+const CON_NOVENA = { maj7: 'maj9', m7: 'm9', 7: '9' }
+/**
+ * Un acorde de la tonalidad con su novena (A3.2): conNovena('F', { tonica: 'C' }) → 'Fmaj9'; 'Em' → 'Em7'; 'G7' → 'G9'.
+ * Lo demás (de fuera, con otro bajo, silencio) queda igual.
+ */
+export function conNovena(norm, tonalidad) {
+  const septima = vestir(norm, tonalidad)
+  const [, raiz, tipo] = /^([A-G][#b]*)(maj7|m7|7)$/.exec(septima) ?? []
+  if (!raiz || !romanoEn(septima, tonalidad)?.dentro) return septima
+  const novena = raiz + CON_NOVENA[tipo]
+  return romanoEn(novena, tonalidad).dentro ? novena : septima
+}
+
+/** Lo que suena en la barra: el acorde de siempre; si lleva 9, va una octava arriba de las demás y sin la 5.ª, que es la que sobra. */
+export function sonarCifrado(norm) {
+  const c = notasDeCifrado(norm)
+  const { tonic, intervals } = Chord.get(norm ?? '')
+  if (!c || !intervals.includes('9M') || !intervals.some((i) => /^7/.test(i))) return c
+  const [nueve, quinta] = ['9M', '5P'].map((i) => Note.chroma(Note.transpose(tonic, i)))
+  const abajo = c.notas.filter((n) => ![nueve, quinta].includes(Note.chroma(n)))
+  return { ...c, notas: [...abajo, notaDesdeMidi(enOctava(Note.fromMidi(nueve + 60), 72))] }
+}
+
 /** Las 7 notas de una tonalidad y su tónica: { tonica: 'A', menor: true }. En menor también vale el 7.º que sube (V, vii°). */
 function cromasDe({ tonica, menor }) {
   const cromas = new Set(notasTonalidad(tonica, menor).map(Note.chroma))
