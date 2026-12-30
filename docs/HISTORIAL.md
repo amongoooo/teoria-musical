@@ -1714,3 +1714,15 @@ Aprobada con lo recomendado: https://claude.ai/artifact/LoVzxzSbRQCSwv1FtV1R9o. 
 - `sonarCifrado`: con 9, va una octava arriba y sin la 5.ª, como enseña la lección. En el Piano libre y en Gigantes nada cambia.
 - Lo elegido a mano se queda al pasar de séptimas a novenas; al quitarlas todas, se olvida.
 - **Pruebas**: `docs/pruebas/septimas-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## A3.3 «sus2, sus4 y add9» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/Rbdjr18pebZmk4exFvxqTJ. En dos entregas; la segunda, abajo.
+
+- **La espera (R15)** (`theory/suspendidos.js`, `components/Espera.jsx`, `exercises/EsperaEjercicio.jsx`, paso `espera`): cuatro acordes en dos mitades. Al arreglar vale cualquiera que quede en la escala, con el sus4 llegando a su tercera y al menos dos acordes suspendidos (esto último es regla nuestra). Un sus2 sí puede quedarse sin llegar.
+- **La torre (P11)** ahora recibe su `juego`: `TORRE_SEPTIMAS` (A3.1, igual que antes) o `TORRE_SUS` (Do y Sol quietos).
+- **¿A dónde llega?** (P9 de una nota, `Descansar.jsx`): la ronda puede traer `voces` y `va`. Debajo no suena la tercera, porque es la respuesta.
+- **Constrúyelos** (P8): `SUSPENDIDOS` en `theory/acordes.js`, con `grados` (1 · 4 · 5) porque no se apilan por terceras.
+- **Acordes en Oído, nivel 8 «¿está la tercera?»**: solo cinco respuestas; no suma a los de antes. Nunca se voltean (Csus2 con Sol abajo es Gsus4): ahí la dificultad 3 abre una octava más. En «Toca el acorde», sus2, sus4, add9 y m(add9) llevan a esta lección.
+- **Tu loop**: se guarda aparte (`espera` en `teoria-musical:armonia:v1`).
+- **Pruebas**: `docs/pruebas/suspendidos.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

@@ -29,7 +29,18 @@ export function suenaTorre({ ter, qui, sep }) {
   const notas = [0, ter, qui, sep].map((s) => notaDesdeMidi(60 + s))
   return { notas: [...notas, ['C3', ...notas]], intervalo: 0.32, duracion: 1.3 }
 }
-export const distintas = (a, b) => RIELES.map((x) => x.id).filter((id) => a[id] !== b[id])
+/** Lo que necesita Torre.jsx: sus rieles de arriba abajo (con la quinta en medio), cómo se llama cada cosa y la lista que se busca. La otra es `TORRE_SUS` (suspendidos.js, A3.3). */
+export const TORRE_SEPTIMAS = {
+  rieles: RIELES,
+  nota: NOTA_TORRE,
+  grado: GRADO_TORRE,
+  nombre: nombreTorre,
+  lista: CINCO,
+  otra: ({ ter, qui, sep }) => (sep === 12 ? 'Sin séptima todavía.' : ter === 4 && qui === 6 ? 'Existe, pero es raro. Mueve la quinta.' : 'También existe, pero no es de los cinco.'),
+  empieza: 'Baja la nota de arriba',
+  suena: suenaTorre,
+}
+export const distintas = (a, b, { rieles } = TORRE_SEPTIMAS) => rieles.map((x) => x.id).filter((id) => a[id] !== b[id])
 
 // ——— Vístelo: cuatro acordes y solo se mueve la nota de arriba ———
 

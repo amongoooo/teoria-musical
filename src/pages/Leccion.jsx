@@ -109,6 +109,7 @@ import TorreEjercicio from '../components/exercises/TorreEjercicio.jsx'
 import VisteloEjercicio from '../components/exercises/VisteloEjercicio.jsx'
 import PisosEjercicio from '../components/exercises/PisosEjercicio.jsx'
 import QuietaEjercicio from '../components/exercises/QuietaEjercicio.jsx'
+import EsperaEjercicio from '../components/exercises/EsperaEjercicio.jsx'
 import CintaEjercicio from '../components/exercises/CintaEjercicio.jsx'
 import VecesEjercicio from '../components/exercises/VecesEjercicio.jsx'
 import EncuentraEjercicio from '../components/exercises/EncuentraEjercicio.jsx'
@@ -238,6 +239,7 @@ export const PASOS = {
   vistelo: VisteloEjercicio,
   pisos: PisosEjercicio,
   quieta: QuietaEjercicio,
+  espera: EsperaEjercicio,
   preset: PresetEjercicio,
   habla: HablaEjercicio,
   hojas: HojasEjercicio,

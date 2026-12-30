@@ -104,7 +104,7 @@ Acordes de la tonalidad e inversiones (lecciones 4.3 y 4.4, Tonal `Key`): `diato
 `inversion(['C4', 'E4', 'G4'], 1)` → `['E4', 'G4', 'C5']`, `cifradoInversion('G3', 'mayor', 1)` → «G/B», `INVERSIONES` y
 `APILADO` (3 → 3m, 4 → 3M, 5 → 4J; 7 → 5J, 8 → 6m, 9 → 6M). Voicings (lección 4.5): `abierto(['C3', 'E3', 'G3'])` →
 `['C3', 'G3', 'E4']` (la 3.ª sube una octava); en P8, la ronda `{ raiz: 'C3', tipo: 'mayor', voicing: 'abierto' }` pide esas notas con su octava.
-Séptimas y resolución (lección 5.2): `SEPTIMAS` (`dom7` = mayor + 7.ª menor, cifrado «7»; `maj7` = mayor + 7.ª mayor y `m7` = menor + 7.ª menor, de la 5.5; `semidis` = «m7♭5» y `dis7` = «°7», de la 7.1: `'viiø7'` → Bm7♭5; `NOVENAS`: `nueve`, `maj9` y `m9`, de la 7.2, cinco notas en P8 con `raiz` y `tipo`) y
+Séptimas y resolución (lección 5.2): `SEPTIMAS` (`dom7` = mayor + 7.ª menor, cifrado «7»; `maj7` = mayor + 7.ª mayor y `m7` = menor + 7.ª menor, de la 5.5; `semidis` = «m7♭5» y `dis7` = «°7», de la 7.1: `'viiø7'` → Bm7♭5; `NOVENAS`: `nueve`, `maj9` y `m9`, de la 7.2, cinco notas en P8 con `raiz` y `tipo`; `SUSPENDIDOS`: `sus4`, `sus2`, `add9` y `madd9`, de la 7.3) y
 `TIPOS_ACORDE` (tríadas + séptimas): `triada('G3', 'dom7')` → `['G3', 'B3', 'D4', 'F4']`, `cifrado('G3', 'dom7')` → «G7»,
 `nombreAcorde` → «Sol séptima», `acordeDeGrado('F4', 'V7')` → C7 (en menor, `{ menor: true }`, también mayor con 7.ª: E7 en La menor); con cualquier grado + '7' o 'maj7'
 (5.5): `'ii7'` → Dm7, `'Imaj7'` → Cmaj7, `'I7'` / `'IV7'` → C7 / F7 (sobre mayor, '7' = de dominante; sobre menor, m7),
@@ -167,6 +167,7 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `vistelo` | `components/exercises/VisteloEjercicio.jsx` | Vístelo (R13): la nota de arriba de cuatro acordes; de oído, arreglar o el tuyo |
 | `pisos` | `components/exercises/PisosEjercicio.jsx` | Los pisos (P12): prender 9, 11 y 13 sobre una séptima; explorar o de oído |
 | `quieta` | `components/exercises/QuietaEjercicio.jsx` | La nota quieta (R14): una nota arriba de cuatro acordes; explorar, de oído, arreglar o la tuya |
+| `espera` | `components/exercises/EsperaEjercicio.jsx` | La espera (R15): la de en medio en la 4.ª, la 3.ª o la 2.ª en cada mitad de cuatro acordes; de oído, arreglar o la tuya |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1300,3 +1301,17 @@ En `suena`, `motivos` y `motivo`, un acorde puede ser una lista: `['G', 'C']` = 
 ```
 
 `suenaQuieta({ loop, notas?, dentro? })` es un sonido: sin `notas`, solo las séptimas; con `dentro`, la toca el piano.
+
+## Los suspendidos (A3.3)
+
+`theory/suspendidos.js`. Cada acorde tiene dos mitades; en cada una, la nota de en medio va en 4 (la 4.ª), 3 (su tercera) o 2 (la 2.ª): ocho números por loop. `loop` = los `LOOPS` de `septimas.js` o `'tercero'` (C · Em · F · G).
+
+```js
+{ tipo: 'torre', objetivo: { juego: 'sus', tipo: 'explorar' | 'oido', … } }                                          // P11 con otras casillas: `{ med: 5 | 4 | 3 | 2, arr: 14 | 12 }`
+{ tipo: 'espera', objetivo: { tipo: 'oido', rondas: [{ idea, loop, desde, es, pista, bien, explicacion }] } }        // R15. PUNTÚA
+{ tipo: 'espera', objetivo: { tipo: 'arreglar', rondas: [{ idea, loop, desde, sol, bien, explicacion }] } }          // PUNTÚA: en la escala, el sus4 llega y al menos dos esperan
+{ tipo: 'espera', objetivo: { tipo: 'libre', instruccion, tituloBien, mensaje } }                                    // la tuya: `leerEspera` de progress/armonia.js
+{ tipo: 'tocar', objetivo: { tipo: 'descansar', rondas: [{ acorde: 'D', voces: ['D2', 'A2', 'D3'], nota: 'G4', va: 'F#4', bien, explicacion }] } }  // P9: `voces` = lo que suena debajo, sin la tercera
+```
+
+`suenaEspera(loop, mitades, nueves?)` es un sonido.

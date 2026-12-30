@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-suspendidos',
+    fecha: '30 dic 2026',
+    titulo: 'A3.3: sus2, sus4 y add9',
+    cosas: [
+      {
+        texto: 'Haz que la tercera de un acorde **se tarde en llegar**, déjala fuera o súmale aire sin quitarla. Se pinta con el dedo, sobre tu loop.',
+        donde: { etiqueta: 'Abrir la A3.3', href: '#/leccion/7.3' },
+      },
+      {
+        texto: 'Un nivel nuevo de **Acordes** en Oído: **¿está la tercera?** Solo cinco respuestas: mayor, menor, sus2, sus4 y add9. Se abre con la A3.3.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-novenas-circulo',
     fecha: '30 dic 2026',
     titulo: 'Círculo de quintas: Novenas',
