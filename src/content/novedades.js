@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-escenas-circulo',
+    fecha: '30 dic 2026',
+    titulo: 'Círculo de quintas: tres escenas',
+    cosas: [
+      {
+        texto: 'Haz hasta **tres versiones** de tu progresión, cada una con su modo, y cámbialas mientras suena: la nueva entra en el siguiente compás. Se abre con la A4.5.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-cine',
     fecha: '30 dic 2026',
     titulo: 'A4.5: Música para un juego y una escena',

@@ -11,6 +11,7 @@ import { VAIVENES, acordesVaiven, casaEn, enCasaDe, mudarMelodia, nombreCorto, n
 import { PLANTILLAS_PRESTADO, conPrestamo } from '../theory/prestadosCirculo.js'
 import { N_FINALES, enElFinal, finalDe, nombreFinal } from '../theory/finalCirculo.js'
 import { GENEROS_TOQUE, TOQUES, toqueEnBarra } from '../theory/toques.js'
+import { N_ESCENAS, alVolver, entraEn, tieneAlgo } from '../theory/escenasCirculo.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import { Bombilla } from '../ui/Iconos.jsx'
 import { RESORTE, SUBE } from '../ui/movimiento.js'
@@ -48,6 +49,7 @@ const DE_MELODIA = 'flex min-h-12 min-w-fit flex-1 items-center justify-center g
  * Los cuatro vaivenes de los modos (con la A4.2; theory/vaivenCirculo.js), junto a las plantillas: la barra pasa a ese modo —números, séptimas, «Melodía» y «Tocar encima»— con su nota del color en oro, hasta otra plantilla o «Vaciar».
  * Los prestados (con la A4.3; theory/prestadosCirculo.js): en la hoja, los de la menor de la misma casa; dos plantillas más; y en «Melodía», la nota que choca con el prestado baja sola, solo en ese compás.
  * «Final» (con la A4.4; theory/finalCirculo.js): suena una vez y acaba en un compás más, la casa. Cada toque cambia cómo llega (solo el último compás); en menor, tocar la casa le sube la tercera. También es una capa.
+ * «Escenas» (con la A4.5; theory/escenasCirculo.js): hasta tres versiones, 1 · 2 · 3; la nueva empieza como copia y, si suena, entra en el siguiente compás. El tempo y el toque son de todas.
  * No se guarda: es para escuchar ideas en el momento (pedido del usuario).
  *  - t: la tonalidad del círculo (`tonalidad(id)` de CirculoNodos)
  *  - casa: la nota donde empiezan los vaivenes (con «Modos», la casa que se eligió; si no, la tónica)
@@ -76,6 +78,9 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
   const [melodia, setMelodia] = useState(sinMelodia)
   const [tiempo, setTiempo] = useState(null)
   const [previo, setPrevio] = useState(null) // lo que había antes de «Contestar», mientras no se cambie nada
+  const [escenas, setEscenas] = useState([]) // las que no están a la vista, por su lugar
+  const [cual, setCual] = useState(0)
+  const [pide, setPide] = useState(null) // la que entra en el siguiente compás
   const mesa = useRef(null)
   const { admin } = useOpciones()
   const progreso = useProgreso()
@@ -90,6 +95,7 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
   const conVaiven = Boolean(progreso?.lecciones?.['8.2']?.completada || admin)
   const conPrestados = Boolean(progreso?.lecciones?.['8.3']?.completada || admin)
   const conFinal = Boolean(progreso?.lecciones?.['8.4']?.completada || admin)
+  const conEscenas = Boolean(progreso?.lecciones?.['8.5']?.completada || admin)
   // La melodía vive en la tonalidad de los acordes: con «Llevar a…» se mudan juntos.
   const suya = modal ?? origen ?? t
   /** El mismo modo en la casa que está elegida ahora, si es otra: a donde se puede llevar. */
@@ -115,9 +121,32 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
   const cantaEn = (g, k) => conPrestamo(g, conPrestados ? acordeEn(k) : '', suya)
 
   const bucle = useRef(null)
+  const reinicia = useRef(false)
   const reloj = useRef(0)
   const actual = useRef(null)
-  actual.current = { acordes: puestos, final, acordeEn, modal, esperaDe, n, onSuena, encima, melodia: linea ? melodia : null, pos: conHilos ? alturas : null, cantaEn, toque: TOQUES[GENEROS_TOQUE[toque - 1]] }
+  actual.current = { acordes: puestos, final, acordeEn, modal, esperaDe, n, onSuena, encima, melodia: linea ? melodia : null, pos: conHilos ? alturas : null, cantaEn, toque: TOQUES[GENEROS_TOQUE[toque - 1]], pide, irAEscena }
+
+  /** Deja guardada la escena de ahora y pone la `j`; si no tenía nada, empieza como copia de esta. */
+  function irAEscena(j) {
+    const esta = { acordes, n, modal, origen, vestido, propios, esperas, pos, melodia, fin, luz, de: t }
+    const otra = alVolver(escenas[j] ?? esta, t)
+    setEscenas((l) => Array.from({ length: N_ESCENAS }, (_, i) => (i === cual ? (tieneAlgo(esta) ? esta : null) : i === j ? null : (l[i] ?? null))))
+    setCual(j)
+    setPide(null)
+    setEditando(null)
+    setPrevio(null)
+    setAcordes(otra.acordes)
+    setN(otra.n)
+    setModal(otra.modal)
+    setOrigen(otra.origen)
+    setVestido(otra.vestido)
+    setPropios(otra.propios)
+    setEsperas(otra.esperas)
+    setPos(otra.pos)
+    setMelodia(otra.melodia)
+    setFin(otra.fin)
+    setLuz(otra.luz)
+  }
 
   // Al elegir otra tonalidad en el círculo, los acordes se quedan (cambian sus números); si sus notas son otras,
   // aparece «Llevar a…» (desde la tonalidad en la que se escribieron).
@@ -170,10 +199,20 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
   const empezar = (desde = 0) => {
     cancelAnimationFrame(reloj.current)
     const compas = (60 / bpm) * 4
+    // Al cambiar de escena, el tiempo `j` del bucle es otro lugar de la progresión: { j, k }.
+    let salto = { j: 0, k: desde * TIEMPOS }
+    reinicia.current = true
     const b = bucleCompases(
       // Tiempo por tiempo: lo que se dibuja se oye enseguida. El acorde entra en el 1 de su compás; si espera, llega en el 3.
       (j) => {
-        const k = j + desde * TIEMPOS
+        const { pide: otra, irAEscena: poner, n: antes } = actual.current
+        const aqui = salto.k + j - salto.j
+        if (otra !== null && j && aqui % TIEMPOS === 0) {
+          // Ya dibujada, lo que sigue lee la nueva: entra con su compás.
+          flushSync(() => poner(otra))
+          salto = { j, k: entraEn(Math.floor(aqui / TIEMPOS) % antes, actual.current.n) * TIEMPOS }
+        }
+        const k = salto.k + j - salto.j
         const { n: m, final: f, encima: debajo, melodia: canta, cantaEn: enSuTono, toque } = actual.current
         // La casa del final se queda sonando, sin batería ni melodía.
         const enCasa = f && k >= m * TIEMPOS
@@ -195,9 +234,12 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
           setSonando(false)
           setCabezal(null)
           setTiempo(null)
+          // Si se calla antes del siguiente compás, la que se pidió queda puesta.
+          if (!reinicia.current && actual.current.pide !== null) actual.current.irAEscena(actual.current.pide)
         },
       },
     )
+    reinicia.current = false
     bucle.current = b
     setSonando(true)
     let ultimo = -1
@@ -207,7 +249,9 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
       if (pos >= 0 && Math.floor(pos) !== ultimo) {
         ultimo = Math.floor(pos)
         const { n: m, final: f, onSuena: prender } = actual.current
-        const k = ultimo + desde * TIEMPOS
+        const k = salto.k + ultimo - salto.j
+        // El último pedacito de la escena de antes, con la nueva ya dibujada.
+        if (ultimo < salto.j) return void (reloj.current = requestAnimationFrame(tic))
         if (f && k >= (m + 1) * TIEMPOS) return b.parar()
         setCabezal(f ? Math.floor(k / TIEMPOS) : Math.floor(k / TIEMPOS) % m)
         setTiempo(f ? k : k % (m * TIEMPOS))
@@ -259,6 +303,13 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
     parar()
     flushSync(() => setLuz(!luz))
     empezar(n - 1)
+  }
+  const pedirEscena = (j) => {
+    if (bucle.current) return setPide(j === cual ? null : j)
+    if (j === cual) return
+    flushSync(conAcordes)
+    flushSync(() => actual.current.irAEscena(j))
+    empezar()
   }
   const alternarToque = () => {
     conAcordes()
@@ -337,7 +388,7 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
     pasarA(null)
     setAcordes(vacia())
     setVestido(0)
-    setToque(0)
+    if (!escenas.some(Boolean)) setToque(0)
     setFin(0)
     setLuz(false)
     setEsperas({})
@@ -389,6 +440,32 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
             </Pulsable>
           </div>
         </div>
+
+        {conEscenas && (
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Escenas" data-escenas={cual + 1}>
+            {Array.from({ length: N_ESCENAS }, (_, j) => {
+              const esta = j === cual
+              const e = esta ? { modal, origen } : escenas[j]
+              const nombre = e && (e.modal ?? e.origen ?? (esta ? t : e.de)).nombre
+              return (
+                <Pulsable
+                  key={j}
+                  onClick={() => pedirEscena(j)}
+                  data-escena={j + 1}
+                  data-pide={pide === j ? '' : undefined}
+                  aria-pressed={esta}
+                  aria-label={`Escena ${j + 1}${nombre ? `, ${nombre}` : ', nueva'}`}
+                  className={`flex min-h-12 min-w-0 flex-col items-center justify-center rounded-2xl border-2 px-1 transition-colors duration-200 ${
+                    esta ? 'border-transparent bg-armonia-relleno text-blanco' : pide === j ? 'animate-pulse border-armonia bg-armonia-suave text-armonia-tinta' : e ? 'border-transparent bg-armonia-suave text-armonia-tinta' : 'border-dashed border-zinc-300 text-zinc-600'
+                  }`}
+                >
+                  <span className="font-dato text-base font-medium leading-5">{j + 1}</span>
+                  {nombre && <span className="max-w-full truncate text-[13px] leading-4">{nombre}</span>}
+                </Pulsable>
+              )
+            })}
+          </div>
+        )}
 
         {linea && (
           <MelodiaCirculo
