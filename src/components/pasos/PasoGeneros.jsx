@@ -1,7 +1,8 @@
 import { motion, useSpring, useTransform } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { acentoLeccion } from '../../content/index.js'
-import { GENEROS, PASOS, cambiosPatron, filasDeGeneros } from '../../theory/rack.js'
+import { FILAS_RACK, GENEROS, PASOS, cambiosPatron, filasDeGeneros } from '../../theory/rack.js'
+import { BPM_TOQUE, TOQUES, capaToque } from '../../theory/toques.js'
 import { Bombilla, Check } from '../../ui/Iconos.jsx'
 import { ENTRA_DERECHA, RESORTE } from '../../ui/movimiento.js'
 import Pulsable from '../../ui/Pulsable.jsx'
@@ -18,10 +19,13 @@ const DURA_CAMBIO = 1300
  * la huella del género (bombilla). Un género cuenta como escuchado tras un compás entero sonando; con `minimo`, se sigue.
  *
  * paso: { tipo: 'generos', titulo, intro? (lo pone el visor), generos: ['pop', 'boomBap', …] (theory/rack.js → GENEROS), minimo: 3, mensaje }
+ * Con `acordes` ([{ notas, bajo }], un compás cada uno), `generos` son toques (theory/toques.js): la batería, la mano y el sonido cambian juntos, al mismo tempo (A3.5).
  */
 export default function PasoGeneros({ paso, leccionId, setAccion, siguiente }) {
   const ids = paso.generos
-  const filas = useMemo(() => filasDeGeneros(ids), [ids])
+  const { acordes } = paso
+  const lista = acordes ? TOQUES : GENEROS
+  const filas = useMemo(() => (acordes ? Object.keys(FILAS_RACK).filter((f) => ids.some((id) => TOQUES[id].patron[f])) : filasDeGeneros(ids)), [ids, acordes])
   const minimo = Math.min(paso.minimo ?? 3, ids.length)
   const color = acentoLeccion(leccionId)
   const [actual, setActual] = useState(ids[0])
@@ -32,12 +36,12 @@ export default function PasoGeneros({ paso, leccionId, setAccion, siguiente }) {
   const borrar = useRef(0)
   useEffect(() => () => clearTimeout(borrar.current), [])
 
-  const genero = GENEROS[actual]
+  const genero = lista[actual]
   const listo = oidos.length >= minimo
 
   const elegir = (id) => {
     if (id !== actual) {
-      const cambios = cambiosPatron(GENEROS[actual].patron, GENEROS[id].patron, filas)
+      const cambios = cambiosPatron(lista[actual].patron, lista[id].patron, filas)
       setMarcas(Object.fromEntries(Object.keys(cambios).map((k) => [k, 'cambio'])))
       clearTimeout(borrar.current)
       borrar.current = setTimeout(() => setMarcas(null), DURA_CAMBIO)
@@ -86,15 +90,15 @@ export default function PasoGeneros({ paso, leccionId, setAccion, siguiente }) {
               style={sel ? { backgroundColor: color, borderColor: color } : undefined}
             >
               {oido && <Check className="size-4" />}
-              {GENEROS[id].nombre}
+              {lista[id].nombre}
             </Pulsable>
           )
         })}
       </div>
 
-      <ReglaTempo ids={ids} actual={actual} color={color} />
+      {!acordes && <ReglaTempo ids={ids} actual={actual} color={color} />}
 
-      <ChannelRack filas={filas} patron={genero.patron} bpm={genero.bpm} color={color} marcas={marcas} alPaso={alPaso} api={api} />
+      <ChannelRack filas={filas} patron={genero.patron} bpm={acordes ? BPM_TOQUE : genero.bpm} color={color} capa={acordes ? capaToque(genero, acordes) : undefined} marcas={marcas} alPaso={alPaso} api={api} />
 
       <motion.p key={actual} {...ENTRA_DERECHA} className="flex items-start gap-3 text-lg leading-snug text-zinc-700" data-huella>
         <Bombilla className="mt-0.5 size-6 shrink-0 text-fijate-tinta" />

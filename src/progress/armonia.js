@@ -1,7 +1,9 @@
-// Tu loop con séptimas de la A3.1 (R13 «Vístelo a tu gusto») su color de la A3.2 (R14) sus esperas de la A3.3 (R15) y sus voces de la A3.4 (R16), cada uno aparte. SOLO en este dispositivo (localStorage).
+// Tu loop con séptimas de la A3.1 (R13 «Vístelo a tu gusto») su color de la A3.2 (R14) sus esperas de la A3.3 (R15) y sus voces de la A3.4 (R16), sus otros acordes (R17) y su mano (R18) de la A3.5, cada uno aparte. SOLO en este dispositivo (localStorage).
 import { limpiarColor } from '../theory/extensiones.js'
+import { limpiarRearmonia } from '../theory/rearmoniza.js'
 import { limpiarSeptimas } from '../theory/septimas.js'
 import { limpiarEspera } from '../theory/suspendidos.js'
+import { limpiarToque } from '../theory/toques.js'
 import { limpiarVoces } from '../theory/voces.js'
 
 const CLAVE = 'teoria-musical:armonia:v1'
@@ -29,6 +31,14 @@ export const guardarEspera = ({ loop, mitades, nueves }) => guardar({ espera: { 
 /** { loop, altos: [12 | 11 | 10] × 4, pos: [altura de la nota de abajo] × 4 } o null si no hay (theory/voces.js). */
 export const leerVoces = () => limpiarVoces(leer().voces)
 export const guardarVoces = ({ loop, altos, pos }) => guardar({ voces: { loop, altos, pos } })
+
+/** { loop, ac: [grado 0–6] × 4 } o null si no hay (theory/rearmoniza.js). */
+export const leerRearmonia = () => limpiarRearmonia(leer().rearmonia)
+export const guardarRearmonia = ({ loop, ac }) => guardar({ rearmonia: { loop, ac } })
+
+/** { genero: 'lofi' | 'soul' | 'rnb', tarde, abre } (ms) o null si no hay (theory/toques.js). */
+export const leerToque = () => limpiarToque(leer().toque)
+export const guardarToque = ({ genero, tarde, abre }) => guardar({ toque: { genero, tarde, abre } })
 
 function guardar(x) {
   try {

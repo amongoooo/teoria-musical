@@ -459,7 +459,11 @@ const NIVELES_FUNCIONES = [
   { nombre: '+ vi y ii', grados: ['I', 'ii', 'IV', 'V', 'vi'], nuevos: ['vi', 'ii'] },
   { nombre: 'Los 7 acordes', grados: ROMANOS, nuevos: ['iii', 'vii°'] },
   { nombre: 'Dentro de una frase', grados: ROMANOS, frase: true, nuevos: [] },
+  { nombre: 'Con séptima o novena', grados: ROMANOS, vestido: true, nuevos: ['V7', 'IVmaj7', 'ii7', 'vi7'] },
 ]
+/** Cada grado con su séptima (nivel 6, A3.5), y los que además pueden llevar novena: en iii y vii° roza (A3.2). */
+const VESTIDO = { I: 'Imaj7', ii: 'ii7', iii: 'iii7', IV: 'IVmaj7', V: 'V7', vi: 'vi7', 'vii°': 'viiø7' }
+const CON_NUEVE = ['I', 'ii', 'IV', 'V', 'vi']
 
 /** Dificultad = tonalidades: 1 Do · 2 Do, Sol y Fa · 3 todas las mayores · 4 + inversiones · 5 + registro amplio. */
 const DIFICULTADES_FUNCIONES = ['Do', 'Do, Sol y Fa', 'Todas las mayores', '+ inversiones', '+ registro amplio']
@@ -471,16 +475,15 @@ function tonicaCentrada(pc) {
   return m > 66 ? `${pc}3` : `${pc}4`
 }
 
-/** Las tres notas del acorde puestas lo más cerca posible de `cerca` (media de alturas): voces que se mueven poco. */
+/** Las notas del acorde puestas lo más cerca posible de `cerca` (media de alturas): voces que se mueven poco. */
 function vocesCerca(notas, cerca) {
   const base = notas.map((n) => Note.midi(n))
   let mejor = base
-  for (let inv = 0; inv < 3; inv++) {
+  const mediaDe = (m) => m.reduce((s, x) => s + x, 0) / m.length
+  for (let inv = 0; inv < base.length; inv++) {
     for (const sube of [-12, 0, 12]) {
       const m = base.map((x, i) => x + (i < inv ? 12 : 0) + sube).sort((a, b) => a - b)
-      const media = (m[0] + m[1] + m[2]) / 3
-      const mejorMedia = (mejor[0] + mejor[1] + mejor[2]) / 3
-      if (Math.abs(media - cerca) < Math.abs(mejorMedia - cerca)) mejor = m
+      if (Math.abs(mediaDe(m) - cerca) < Math.abs(mediaDe(mejor) - cerca)) mejor = m
     }
   }
   return mejor
@@ -488,11 +491,12 @@ function vocesCerca(notas, cerca) {
 
 /**
  * Un acorde de la tonalidad listo para sonar: las voces de arriba cerca de Mi4 y el bajo abajo (la fundamental; con
- * `inversion`, la 3.ª o la 5.ª). Devuelve las notas (bajo primero).
+ * `inversion`, la 3.ª o la 5.ª). Devuelve las notas (bajo primero). Con `vestido`, su séptima —y su novena con `nueve`—: la
+ * fundamental la lleva solo el bajo.
  */
-function vozFuncion(tonica, romano, { inversion = 0, subir = 0 } = {}) {
-  const a = acordeDeGrado(tonica, romano)
-  const arriba = vocesCerca(a.notas, 65 + subir)
+function vozFuncion(tonica, romano, { inversion = 0, subir = 0, vestido = false, nueve = false } = {}) {
+  const a = acordeDeGrado(tonica, vestido ? VESTIDO[romano] : romano)
+  const arriba = vocesCerca(vestido && !inversion ? [...a.notas.slice(1), ...(nueve ? [Note.transpose(a.raiz, '9M')] : [])] : a.notas, 65 + subir)
   const bajoPc = Note.chroma(a.notas[inversion])
   // El bajo: la primera nota con ese nombre por debajo de las voces, entre Mi2 y Sol3.
   let bajo = arriba[0] - 1
@@ -512,11 +516,12 @@ export const modoFunciones = {
   info:
     'Cada acorde tiene un **trabajo**: la **tónica** es la casa, la **subdominante** sale de ella y la **dominante** ' +
     'pide volver. Primero suena el **I** (la casa) y luego otro acorde. Empiezas con T o D y en cada nivel entran más ' +
-    'acordes; en el último, suena una frase y se pregunta por el final. Subes al acertar **8 de las últimas 10**, ' +
+    'acordes; en el 5, suena una frase y se pregunta por el final, y en el 6 los acordes llevan **séptima o novena**. Subes al acertar **8 de las últimas 10**, ' +
     'con los acordes nuevos bien **2 veces**. ' +
     'La dificultad abre más tonalidades.',
   pregunta: '¿Qué función tiene?',
   requiere: '5.1',
+  requiereNivel: { 6: '7.5' },
   dificultad: true,
   claveDificultad: 'dificultad',
   nombreDificultad: 'Tonalidad',
@@ -546,24 +551,28 @@ export const modoFunciones = {
       ? azar(ROMANOS.filter((rn) => rn !== frase.at(-1)))
       : Math.random() < 0.15
         ? 'I'
-        : elegirPesado(posibles.some((rn) => rn !== 'I') ? posibles.filter((rn) => rn !== 'I') : n.grados.filter((rn) => rn !== 'I'), { nuevos: contexto.nuevos })
+        : elegirPesado(posibles.some((rn) => rn !== 'I') ? posibles.filter((rn) => rn !== 'I') : n.grados.filter((rn) => rn !== 'I'), { nuevos: ROMANOS.filter((rn) => contexto.nuevos?.includes(n.vestido ? VESTIDO[rn] : rn)) })
     const item = FUNCION_GRADO[romano]
-    const acorde = vozFuncion(tonica, romano, { inversion: inversion(), subir })
-    const antes = frase.map((rn) => vozFuncion(tonica, rn, { inversion: rn === 'I' && !n.frase ? 0 : inversion(), subir }))
+    const vestido = Boolean(n.vestido)
+    const vuelta = inversion()
+    const nueve = vestido && !vuelta && CON_NUEVE.includes(romano) && Math.random() < 0.5
+    const acorde = vozFuncion(tonica, romano, { inversion: vuelta, subir, vestido, nueve })
+    const antes = frase.map((rn) => vozFuncion(tonica, rn, { inversion: rn === 'I' && !n.frase ? 0 : inversion(), subir, vestido }))
     const sonido = { notas: [...antes, acorde], intervalo: 1.0, duracion: 0.95 }
-    const a = acordeDeGrado(tonica, romano)
+    const a = acordeDeGrado(tonica, vestido ? VESTIDO[romano] : romano)
+    const suCifrado = nueve ? cifrado(a.raiz, a.tipo).replace('7', '9') : cifrado(a.raiz, a.tipo)
     const nombreTonalidad = `${nombre(tonica, { octava: false })} mayor`
     // Cómo sonaría la otra función: su acorde principal desde la casa.
-    const sonidoDe = (id) => ({ notas: [...antes, vozFuncion(tonica, FUNCIONES[id].jefe, { subir })], intervalo: 1.0, duracion: 0.95 })
+    const sonidoDe = (id) => ({ notas: [...antes, vozFuncion(tonica, FUNCIONES[id].jefe, { subir, vestido })], intervalo: 1.0, duracion: 0.95 })
     const porque = { T: 'descansa: es de la familia de la casa', S: 'sale de casa sin prisa', D: 'pide volver a casa' }[item]
     return {
       item,
-      elemento: romano,
+      elemento: vestido ? VESTIDO[romano] : romano,
       romano,
       sonido,
       notas: acorde.slice(1),
       sonidoDe,
-      explicacion: `${cifrado(a.raiz, a.tipo)} es el **${romano}** de ${nombreTonalidad}: ${FUNCIONES[item].nombre.toLowerCase()}, ${porque}.`,
+      explicacion: `${suCifrado} es el **${romano}** de ${nombreTonalidad}: ${FUNCIONES[item].nombre.toLowerCase()}, ${porque}.`,
     }
   },
 }

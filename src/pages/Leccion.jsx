@@ -111,6 +111,8 @@ import PisosEjercicio from '../components/exercises/PisosEjercicio.jsx'
 import QuietaEjercicio from '../components/exercises/QuietaEjercicio.jsx'
 import EsperaEjercicio from '../components/exercises/EsperaEjercicio.jsx'
 import HilosEjercicio from '../components/exercises/HilosEjercicio.jsx'
+import LaManoEjercicio from '../components/exercises/LaManoEjercicio.jsx'
+import OtroAcordeEjercicio from '../components/exercises/OtroAcordeEjercicio.jsx'
 import JustoEjercicio from '../components/exercises/JustoEjercicio.jsx'
 import { HilosChico } from '../components/Hilos.jsx'
 import CintaEjercicio from '../components/exercises/CintaEjercicio.jsx'
@@ -245,6 +247,8 @@ export const PASOS = {
   espera: EsperaEjercicio,
   justo: JustoEjercicio,
   hilos: HilosEjercicio,
+  otroAcorde: OtroAcordeEjercicio,
+  laMano: LaManoEjercicio,
   preset: PresetEjercicio,
   habla: HablaEjercicio,
   hojas: HojasEjercicio,
