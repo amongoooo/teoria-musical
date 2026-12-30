@@ -176,6 +176,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `vaiven` | `components/exercises/VaivenEjercicio.jsx` | El vaivén (R21): la casa puesta y el segundo acorde que se elige, con el bajo quieto; vale cualquiera que lleve la nota del color |
 | `dosCasas` | `components/exercises/CasasEjercicio.jsx` | Las dos casas (R22): un loop en Do mayor y, debajo, su versión en Do menor; se baja un solo acorde. Explorar, de oído o el tuyo |
 | `tambienBaja` | `components/exercises/TambienBajaEjercicio.jsx` | También baja (R23): bajar medio tono las notas de la melodía que chocan con el acorde prestado, y solo esas |
+| `llegada` | `components/exercises/LlegadaEjercicio.jsx` | La subida (R24): una casa, dos acordes que suben o bajan y la casa de arriba; la altura es el bajo. Explorar, igualar (de oído o en otra tonalidad) o tu final |
+| `ultimaCasa` | `components/exercises/UltimaCasaEjercicio.jsx` | La última casa (R25): una canción menor que llega tres veces a casa; se prende o se apaga la tercera de cada una, o se cambia la última nota de la voz |
 | `suLugar` | `components/exercises/SuLugarEjercicio.jsx` | Su lugar (P14): el círculo con las siete notas de una mayor prendidas; se toca la casa de un modo |
 | `hilos` | `components/exercises/HilosEjercicio.jsx` | Los hilos (R16): cuatro acordes girando, unidos voz por voz; cada uno sube o baja entero; arreglar o el tuyo |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
@@ -1376,3 +1378,18 @@ Sonidos: `suenaColor({ esc, mel, acordes?, bajo? })` y `suenaVaiven('dorico', { 
 ```
 
 Sonidos: `suenaPrestamo(['C', 'F', 'Fm', 'C'], { etiqueta?, mel?, bateria? })`; `cantaDe(loop)` = una nota larga por compás que cabe en las dos casas.
+
+## ♭VI–♭VII–I y tercera de Picardía (A4.4)
+
+`theory/llegada.js`. Los acordes van en semitonos desde la casa: 3 = ♭III, 5 = IV (iv si `deMenor`), 7 = V, 8 = ♭VI, 10 = ♭VII. `luz` = la casa del final es mayor.
+
+```js
+{ tipo: 'llegada', objetivo: { tipo: 'explorar', es: [8, 10], tituloBien, mensaje } }                                  // R24: hasta armar la subida
+{ tipo: 'llegada', objetivo: { tipo: 'igualar', rondas: [{ idea, tonica: 'G3', es: [3, 10], oido: true, bien, explicacion }] } }   // PUNTÚA. Sin `oido`, no hay original
+{ tipo: 'llegada', objetivo: { tipo: 'libre', mensaje } }                                                              // el tuyo: `leerFinal` de progress/armonia.js
+{ tipo: 'ultimaCasa', objetivo: { tipo: 'prender', rondas: [{ idea, de: [1, 1, 1], es: [0, 0, 1], oido?, bien, explicacion }] } }  // R25. PUNTÚA
+{ tipo: 'ultimaCasa', objetivo: { tipo: 'voz', rondas: [{ idea, de: [0, 0, 1], voz: 3, bien, explicacion }] } }          // PUNTÚA. Vale cualquier nota del acorde
+{ romano: '♭VI', tonalidad: 'C4', mensaje }                                                                            // P8 con ♭VI y ♭VII (tríadas mayores)
+```
+
+Sonidos: `suenaLlegada({ va: [8, 10], tonica?, deMenor?, luz?, loop? }, etiqueta)` y `suenaCasas({ luz: [false, false, true], voz? }, etiqueta)`.

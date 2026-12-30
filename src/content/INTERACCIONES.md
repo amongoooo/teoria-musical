@@ -112,6 +112,8 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R21** | El vaivén | La casa y otro acorde que van y vienen, con el bajo quieto: se elige el segundo para que se oiga el modo. Vale cualquiera que lleve la nota del color (puntúa) (A4.2) | `vaiven` |
 | **R22** | Las dos casas | Un loop de Do mayor arriba y el de Do menor abajo: tocar un compás lo cambia de casa, uno a la vez. Explorar, hallar de oído el prestado (puntúa) o el tuyo (A4.3) | `dosCasas` |
 | **R23** | También baja | La melodía sobre un loop con un acorde prestado: se tocan las notas que chocan y bajan medio tono (puntúa) (A4.3) | `tambienBaja` |
+| **R24** | La subida | De una casa a la de arriba pasando por dos acordes que se tocan o se arrastran; la altura es el bajo y se lee cuánto sube cada paso. Hallar la subida pareja, igualar una de oído o armarla en otra tonalidad (puntúan), o tu final, que se guarda (A4.4) | `llegada` |
+| **R25** | La última casa | Una canción menor de tres frases: tocar una casa sube o baja su tercera. Hallar de oído cuál se prendió, dejar una sola, o cambiar la última nota de la voz para que no roce (puntúan) (A4.4) | `ultimaCasa` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.

@@ -1836,3 +1836,16 @@ Aprobada con lo recomendado: https://claude.ai/artifact/2qqeWv31pPcjKxsDHwAUAh. 
 - **En «Melodía», la nota que choca baja sola** medio tono, solo en los compases de ese acorde (`conPrestamo` de `theory/prestadosCirculo.js`): baja si el acorde trae esa nota medio tono abajo. El punto queda entre dos filas, en oro y con su ♭ (`bajas` de `LaLinea.jsx`); la melodía que dibujaste no cambia, así que al quitar el acorde regresa.
 - Sin dobles bemoles: en Re♭ y Sol♭ se escribe La y no Si♭♭.
 - «Tocar encima» y la Rueda de acordes no cambiaron. **Pruebas**: `docs/pruebas/prestados-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## A4.4 «♭VI–♭VII–I y tercera de Picardía» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/3B7af2quD6gRCUyyBNXVjc. En dos entregas: la lección y luego el Círculo de quintas.
+
+- **La idea**: dos finales que llegan a una casa mayor desde el lado menor (`theory/llegada.js`). «La subida» es apodo nuestro de la cadencia eólica («cadencia Mario»), y la lección da los tres nombres.
+- **La subida (R24)** (`components/LaSubida.jsx`, paso `llegada`): cuatro columnas; la altura es el bajo y entre ellas se lee cuánto se mueve. Los dos acordes de en medio se tocan, se arrastran o se mueven con ↑ ↓; solo esas dos columnas detienen el scroll. Tres usos: explorar, igualar (en Do y Sol de oído, en La sin original) y tu final.
+- **Tu final**: empieza en tu loop de la A3.1 (o el de la A3.5), en Do mayor o Do menor; tocar la última casa la cambia entre C y Cm, y la tarjeta dice cómo se llama lo que armaste. Se guarda en `teoria-musical:armonia:v1` → `final`. Poder elegir de dónde viene el loop se añadió al programarla: sin eso no se podía hacer una Picardía.
+- **La última casa (R25)** (`components/UltimaCasa.jsx`, paso `ultimaCasa`): tres frases en Do menor, cada una con su casa. De oído, dejar una sola, y cambiar la última nota de la voz (en C valen Do, Mi y Sol; en Cm, Do, Mi♭ y Sol).
+- **P8 con ♭VI y ♭VII** (`acordeDeGrado`).
+- **Funciones en Oído, nivel 8 «¿Cómo terminó?»**: auténtica, plagal, la subida o Picardía. La Picardía nunca llega por la subida, para que no haya dos respuestas buenas, y en la subida el bajo siempre sube de tono en tono.
+- **Canciones** (Hooktheory, solo sus acordes): «Lady Madonna», «P.S. I Love You» y el final de «And I Love Her», que cambia de tonalidad varias veces y así se dice. La fanfarria de Super Mario Bros., de Open Music Theory.
+- **Pruebas**: `docs/pruebas/picardia.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

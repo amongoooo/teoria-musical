@@ -61,12 +61,12 @@ function Piso({ acorde, suyo, suena, prestado = false, estado = null }) {
   )
 }
 
-/** Un loop en chiquito: en la respuesta de Oído, con el prestado en oro. */
+/** Un loop en chiquito: en la respuesta de Oído, con el prestado (o los prestados: una lista) en oro. */
 export function LoopChico({ acordes, prestado = null }) {
   return (
     <div className="grid grid-cols-2 gap-1" role="img" aria-label={acordes.join(', ')} data-loop-chico={prestado ?? 'ninguno'}>
       {acordes.map((a, i) => (
-        <span key={i} className={`grid min-h-9 place-items-center rounded-lg font-dato text-sm font-medium ${i === prestado ? 'bg-fijate text-negro' : 'bg-zinc-100 text-zinc-800'}`}>
+        <span key={i} className={`grid min-h-9 place-items-center rounded-lg font-dato text-sm font-medium ${[prestado].flat().includes(i) ? 'bg-fijate text-negro' : 'bg-zinc-100 text-zinc-800'}`}>
           {a}
         </span>
       ))}

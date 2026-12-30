@@ -1,5 +1,6 @@
 // Prueba rápida: preguntas del Módulo 8 (Armonía 4). Ver index.js de esta carpeta.
 import { suenaVaiven } from '../../theory/colorModos.js'
+import { suenaLlegada } from '../../theory/llegada.js'
 import { suenaCasa } from '../../theory/modos.js'
 import { cantaDe, suenaPrestamo } from '../../theory/prestamo.js'
 
@@ -67,6 +68,27 @@ export default {
       opciones: ['Bajarla a La♭', 'Subirla a Si', 'Bajar toda la melodía', 'Nada: no choca'],
       correcta: 0,
       explicacion: 'Baja **solo esa**, mientras dura Fm. En los demás compases, La se queda.',
+    },
+  ],
+  '8.4': [
+    {
+      pregunta: 'En **Do mayor**, ¿qué acordes son **♭VI – ♭VII – I**?',
+      opciones: ['A♭ – B♭ – C', 'Am – B° – C', 'F – G – C', 'E♭ – F – C'],
+      correcta: 0,
+      explicacion: 'Los dos vienen de **Do menor**, y el bajo sube de tono en tono hasta la casa.',
+    },
+    {
+      pregunta: 'La canción venía en menor. ¿Cómo **terminó**?',
+      sonidos: [suenaLlegada({ deMenor: true, va: [5, 7], luz: true })],
+      opciones: ['Con tercera de Picardía', 'En la misma casa menor', 'Con la subida', 'Sin llegar a casa'],
+      correcta: 0,
+      explicacion: 'La última casa es **mayor**: Mi♭ subió a Mi.',
+    },
+    {
+      pregunta: 'Tu canción en Do menor acaba en **C**. ¿Qué última nota **roza** con él?',
+      opciones: ['Mi♭', 'Mi', 'Sol', 'Do'],
+      correcta: 0,
+      explicacion: 'C trae **Mi**, a medio tono de Mi♭. Súbela a Mi, o canta Do o Sol.',
     },
   ],
 }

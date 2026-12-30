@@ -1,6 +1,7 @@
-// Tu loop con séptimas de la A3.1 (R13 «Vístelo a tu gusto») su color de la A3.2 (R14) sus esperas de la A3.3 (R15) y sus voces de la A3.4 (R16), sus otros acordes (R17) y su mano (R18) de la A3.5, tu casa (R19) de la A4.1 y tu idea en tres modos de la A4.2, tu préstamo (R22) de la A4.3, cada uno aparte. SOLO en este dispositivo (localStorage).
+// Tu loop con séptimas de la A3.1 (R13 «Vístelo a tu gusto») su color de la A3.2 (R14) sus esperas de la A3.3 (R15) y sus voces de la A3.4 (R16), sus otros acordes (R17) y su mano (R18) de la A3.5, tu casa (R19) de la A4.1 y tu idea en tres modos de la A4.2, tu préstamo (R22) de la A4.3 y tu final (R24) de la A4.4, cada uno aparte. SOLO en este dispositivo (localStorage).
 import { limpiarIdea } from '../theory/colorModos.js'
 import { limpiarColor } from '../theory/extensiones.js'
+import { limpiarFinal } from '../theory/llegada.js'
 import { limpiarCasa } from '../theory/modos.js'
 import { limpiarPrestamo } from '../theory/prestamo.js'
 import { limpiarRearmonia } from '../theory/rearmoniza.js'
@@ -54,6 +55,10 @@ export const guardarIdea = ({ modo, notas }) => guardar({ idea: { modo, notas: n
 /** { loop: 'do' | 'pop' | 'noche', baja: compás } o null si no hay (theory/prestamo.js). */
 export const leerPrestamo = () => limpiarPrestamo(leer().prestamo)
 export const guardarPrestamo = ({ loop, baja }) => guardar({ prestamo: { loop, baja } })
+
+/** { loop, va: [semitonos, semitonos], deMenor, luz } o null si no hay (theory/llegada.js). */
+export const leerFinal = () => limpiarFinal(leer().final)
+export const guardarFinal = ({ loop, va, deMenor, luz }) => guardar({ final: { loop, va, deMenor, luz } })
 
 function guardar(x) {
   try {

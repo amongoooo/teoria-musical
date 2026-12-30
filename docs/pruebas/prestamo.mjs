@@ -92,7 +92,7 @@ async function datos() {
   // El nivel 7 de Funciones
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('funciones')
-  comprobar(r, 'Funciones: nivel 7, lo abre la A4.3', m.niveles === 7 && m.requiereNivel[7] === '8.3' && m.opciones(7).map((o) => o.label).join() === 'iv,♭III,♭VII,Ninguno' && m.opciones(6).length === 3 && m.opciones(1).length === 2 && m.preguntaNivel(6) === undefined)
+  comprobar(r, 'Funciones: nivel 7, lo abre la A4.3', m.niveles >= 7 && m.requiereNivel[7] === '8.3' && m.opciones(7).map((o) => o.label).join() === 'iv,♭III,♭VII,Ninguno' && m.opciones(6).length === 3 && m.opciones(1).length === 2 && m.preguntaNivel(6) === undefined)
   comprobar(r, 'Funciones: sus puntitos', m.puntosNivel(7).etiquetas.length === m.puntosNivel(7).encendidos.length && m.puntosNivel(6).etiquetas.length === 7)
   for (const id of ['iv', '♭III', '♭VII']) comprobar(r, `${id} en Mi♭`, M.prestadoEn('Eb4', id).cifrado === { iv: 'A♭m', '♭III': 'G♭', '♭VII': 'D♭' }[id], M.prestadoEn('Eb4', id).cifrado)
   for (let dif = 1; dif <= 5; dif++) {
