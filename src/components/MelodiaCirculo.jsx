@@ -3,6 +3,7 @@ import { mostrarCifrado } from '../theory/progresion.js'
 import { TIEMPOS, VISTA, filasDe } from '../theory/melodiaCirculo.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import LaLinea from './LaLinea.jsx'
+import Paginas from './Paginas.jsx'
 
 /**
  * «MELODÍA» sobre la barra de acordes del Círculo (M3.2; propuesta aprobada: https://claude.ai/artifact/C72S7AShNt27b1Uzb4Rauu): un punto por
@@ -43,22 +44,7 @@ export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, onPunto
         </div>
       </LaLinea>
       <div className="flex flex-wrap items-center gap-2">
-        {paginas > 1 && (
-          <div className={`grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-zinc-100 p-1 ${paginas > 2 && onContestar ? 'basis-full' : 'flex-1'}`} role="group" aria-label="Compases">
-            {Array.from({ length: paginas }, (_, k) => (
-              <Pulsable
-                key={k}
-                onClick={() => setVista(k)}
-                aria-pressed={vista === k}
-                aria-label={`Compases ${k * VISTA + 1} a ${k * VISTA + VISTA}`}
-                data-vista={k}
-                className={`min-h-11 rounded-xl font-dato text-sm font-medium transition-colors duration-150 ${vista === k ? 'bg-white shadow-sm' : ''} ${suena === k ? 'text-sky-900' : vista === k ? 'text-zinc-900' : 'text-zinc-600'}`}
-              >
-                {k * VISTA + 1}–{k * VISTA + VISTA}
-              </Pulsable>
-            ))}
-          </div>
-        )}
+        <Paginas vista={vista} paginas={paginas} suena={suena} onVista={setVista} className={paginas > 2 && onContestar ? 'basis-full' : 'flex-1'} />
         {onContestar && (
           <Pulsable
             onClick={() => {

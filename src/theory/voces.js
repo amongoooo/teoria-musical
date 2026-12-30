@@ -32,8 +32,8 @@ export function acorde(texto, { clases = Chord.get(texto).notes, bajo = clases[0
 }
 export const acordes = (texto) => texto.split(' ').map((t) => acorde(t))
 
-/** Las voces de un acorde desde la altura `m`: cuatro seguidas (con una tríada, una se repite). */
-export function voces({ clases }, m, cuantas = 4) {
+/** Las voces de un acorde desde la altura `m`: cuatro seguidas (con una tríada, una se repite; en la barra del Círculo, tres si solo tiene dos notas y cinco o más si las tiene). */
+export function voces({ clases }, m, cuantas = clases.length < 3 ? clases.length + 1 : Math.max(4, clases.length)) {
   const l = []
   for (let x = m; l.length < cuantas && x < m + 48; x++) {
     const n = escrita(clases, x)

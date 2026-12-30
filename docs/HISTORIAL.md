@@ -1744,3 +1744,13 @@ Aprobada con lo recomendado: https://claude.ai/artifact/1uqLANbHY5m2YsUd3cy6a7. 
 - **El tuyo**: empieza con el loop de la A3.1 y se guarda aparte (`voces` en `teoria-musical:armonia:v1`).
 - **Melodía en Oído, nivel 10 «¿Qué voz se movió?»**: arriba, en medio o abajo. Dos acordes a una tercera, así solo cambia una nota.
 - **Pruebas**: `docs/pruebas/voces.mjs`. `hook.mjs` ya no pide que Melodía tenga exactamente 9 niveles. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+### Segunda entrega: Voces en el Círculo de quintas (2026-12-30)
+
+- **Voces** (`components/VocesCirculo.jsx`, `theory/vocesCirculo.js`), en la barra de acordes: tu progresión con sus hilos, de cuatro en cuatro compases. Cada acorde sube o baja mientras suena; en las orillas se asoman los hilos del compás de junto (el último sigue al primero, porque da vueltas).
+- Se ven las notas con su octava y el bajo de cada acorde, para copiarlos en FL Studio.
+- Es una capa: sin mover nada suenan desde Do4, como antes, y al cerrarla todo queda igual. Va con «Séptimas», «Novenas» y «Espera»; «Contestar» la repite; una plantilla o «Vaciar» la quitan.
+- **«Llevar a…»** mueve todas las voces lo mismo. Si no caben entre Sol3 y Fa5, todos los acordes cambian a la inversión de junto: los hilos siguen moviéndose igual, solo cambia cuál va arriba.
+- `voces` (`theory/voces.js`) pone tantas voces como notas tenga el acorde (mínimo cuatro; tres si solo son dos notas, como C5). `components/Paginas.jsx` = el «1–4 · 5–8» que ya usaba «Melodía».
+- La Rueda de acordes no cambia.
+- **Pruebas**: `docs/pruebas/voces-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
