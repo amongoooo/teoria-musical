@@ -1828,3 +1828,11 @@ Aprobada con lo recomendado: https://claude.ai/artifact/2qqeWv31pPcjKxsDHwAUAh. 
 - **Funciones en Oído, nivel 7 «¿Cuál es el prestado?»**: cuatro acordes que salen de la casa, y iv, ♭III, ♭VII o ninguno. La respuesta enseña el loop con el prestado en oro; al tocar «Ninguno» suena sin préstamo. Tonalidad sigue siendo su dificultad.
 - **Canciones** (Hooktheory, solo sus acordes): «Wake Me Up When September Ends», «Don’t Look Back in Anger», «In My Life» y «Pink + White», que tiene dos lecturas y así se dice. «Creep» quedó para la A5.1 por su V/vi.
 - **Pruebas**: `docs/pruebas/prestamo.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+### Segunda entrega: los prestados en el Círculo de quintas (2026-12-30)
+
+- **En la hoja de acordes**, con la A4.3 y en una tonalidad mayor: la fila «De Do menor» (iv, iiø7, ♭III, ♭VI y ♭VII, en oro) y, junto al número de un acorde prestado, de dónde viene. También en la hoja del Piano libre. En menor y en un modo no sale.
+- **Dos plantillas más**: I–IV–iv–I y I–♭III–IV–I. La del ♭VII ya estaba.
+- **En «Melodía», la nota que choca baja sola** medio tono, solo en los compases de ese acorde (`conPrestamo` de `theory/prestadosCirculo.js`): baja si el acorde trae esa nota medio tono abajo. El punto queda entre dos filas, en oro y con su ♭ (`bajas` de `LaLinea.jsx`); la melodía que dibujaste no cambia, así que al quitar el acorde regresa.
+- Sin dobles bemoles: en Re♭ y Sol♭ se escribe La y no Si♭♭.
+- «Tocar encima» y la Rueda de acordes no cambiaron. **Pruebas**: `docs/pruebas/prestados-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.

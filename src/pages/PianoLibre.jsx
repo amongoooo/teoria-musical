@@ -4,6 +4,8 @@ import { playNotes } from '../audio/engine.js'
 import { tonalidad } from '../components/CirculoNodos.jsx'
 import HojaAcorde from '../components/HojaAcorde.jsx'
 import Piano from '../components/Piano.jsx'
+import { useOpciones } from '../progress/opciones.js'
+import { useProgreso } from '../progress/progreso.js'
 import { ultimaTonalidad } from '../progress/circulo.js'
 import { mostrarCifrado, notasDeCifrado } from '../theory/progresion.js'
 import { oscuro, tinta } from '../ui/color.js'
@@ -26,6 +28,9 @@ export default function PianoLibre() {
   const [hoja, setHoja] = useState(false)
   const [senal, setSenal] = useState(null)
   const [t] = useState(() => tonalidad(ultimaTonalidad()))
+  const { admin } = useOpciones()
+  const progreso = useProgreso()
+  const conPrestados = Boolean(progreso?.lecciones?.['8.3']?.completada || admin)
   const notas = notasDeCifrado(acorde)
 
   const escuchar = (norm = acorde) => {
@@ -81,6 +86,7 @@ export default function PianoLibre() {
         acorde={acorde}
         t={t}
         color={COLOR}
+        conPrestados={conPrestados}
         onCambiar={(norm) => {
           setAcorde(norm)
           escuchar(norm)

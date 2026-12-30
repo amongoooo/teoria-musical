@@ -52,6 +52,7 @@ export function useLinea(frase, alOir) {
   return { sonando, va, tocar, parar, alternar: () => (bucle.current ? parar() : tocar()), empezar: () => bucle.current || tocar() }
 }
 
+const SIN_BAJAS = {}
 const DE_DO = (g) => ({ nombre: nomFila(g), casa: g % 7 === 0 })
 
 /**
@@ -61,14 +62,16 @@ const DE_DO = (g) => ({ nombre: nomFila(g), casa: g % 7 === 0 })
  *  - va: la que suena · estado: 'bien' | 'rojo' · oro: { p: [notas], t: [tramos] } · otra: la original, en gris
  *  - Sobre tus acordes (el Círculo): un `null` en `gs` = silencio · onQuitar(i): tocar un punto sin moverlo lo calla · fila(g) → { nombre, casa, color? } (color: la nota del color de un modo, en oro) · cada: una raya cada tantas notas
  *  - letra: una sílaba por nota, con `fuertes: [i]` · alto: lo que mide el dibujo
+ *  - bajas: { i: 'La♭' } = las que bajan medio tono de su fila (un acorde prestado, A4.3): entre dos filas, en oro y con su ♭
  */
-export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = null, estado = null, oro = {}, otra, letra, fuertes = [], etiqueta = 'La línea', onQuitar, fila = DE_DO, cada, children }) {
+export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = null, estado = null, oro = {}, otra, letra, fuertes = [], etiqueta = 'La línea', onQuitar, fila = DE_DO, cada, bajas = SIN_BAJAS, children }) {
   const jala = useRef(null)
   const quita = useRef(null)
   const n = gs.length
   const paso = (W - IZQ - 4) / n
   const x = (i) => IZQ + (i + 0.5) * paso
   const y = (g) => H - BORDE - (g * (H - 2 * BORDE)) / (N_FILAS - 1)
+  const yDe = (i) => y(gs[i] - (bajas[i] ? 0.5 : 0))
   const r = n > 10 ? 7 : 9
   const color = estado === 'bien' ? 'var(--color-bien-relleno)' : estado === 'rojo' ? 'var(--color-mal-relleno)' : 'var(--color-melodia)'
   const pon = (puntos) => {
@@ -78,7 +81,9 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
   const dedo = (e) => {
     const c = e.currentTarget.getBoundingClientRect()
     const i = entre(Math.floor((((e.clientX - c.left) / c.width) * W - IZQ) / paso), 0, n - 1)
-    const g = entre(Math.round(((H - BORDE - ((e.clientY - c.top) / c.height) * H) * (N_FILAS - 1)) / (H - 2 * BORDE)), 0, N_FILAS - 1)
+    const alto = ((H - BORDE - ((e.clientY - c.top) / c.height) * H) * (N_FILAS - 1)) / (H - 2 * BORDE)
+    // Una nota bajada se ve entre su fila y la de abajo: ahí sigue siendo ella.
+    const g = bajas[i] && Math.abs(alto - gs[i] + 0.5) < 0.4 ? gs[i] : entre(Math.round(alto), 0, N_FILAS - 1)
     // Un toque sobre un punto que ya estaba: se calla al levantar el dedo, si no se movió.
     if (!jala.current) quita.current = onQuitar && gs[i] === g ? i : null
     else if (i !== jala.current[0] || g !== jala.current[1]) quita.current = null
@@ -122,7 +127,7 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
           </g>
         ))}
         {otra && <Trazo gs={otra} x={x} y={y} grueso={7} color="var(--color-zinc-300)" liso />}
-        <Trazo gs={gs} x={x} y={y} grueso={4} color={color} oro={oro.t} />
+        <Trazo gs={gs} x={x} y={y} yDe={yDe} grueso={4} color={color} oro={oro.t} />
         {gs.map((g, i) => {
           const deOro = oro.p?.includes(i)
           const callada = calladas.includes(i)
@@ -137,10 +142,11 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
               aria-valuemin={0}
               aria-valuemax={N_FILAS - 1}
               aria-valuenow={vacia ? undefined : g}
-              aria-valuetext={vacia ? 'silencio' : fila(g).nombre + (callada ? ', callada' : '')}
+              aria-valuetext={vacia ? 'silencio' : (bajas[i] ?? fila(g).nombre) + (callada ? ', callada' : '')}
               aria-disabled={!onPuntos || quieta}
               data-punto={i}
               data-oro={deOro || undefined}
+              data-baja={bajas[i]}
               onKeyDown={(e) => {
                 if (onQuitar && !vacia && (e.key === 'Delete' || e.key === 'Backspace')) return onQuitar(i)
                 const mas = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]
@@ -151,14 +157,19 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
             >
               <circle
                 cx={x(i)}
-                cy={y(vacia ? 0 : g)}
+                cy={vacia ? y(0) : yDe(i)}
                 r={vacia ? 0 : va === i ? r + 3 : r}
                 strokeWidth="3"
                 style={{
-                  fill: callada ? 'var(--color-white)' : va === i ? 'var(--color-sky-500)' : deOro || (!vacia && fila(g).color) ? 'var(--color-fijate)' : quieta && !estado ? 'var(--color-zinc-500)' : color,
+                  fill: callada ? 'var(--color-white)' : va === i ? 'var(--color-sky-500)' : deOro || bajas[i] || (!vacia && fila(g).color) ? 'var(--color-fijate)' : quieta && !estado ? 'var(--color-zinc-500)' : color,
                   stroke: deOro ? 'var(--color-zinc-900)' : callada ? 'var(--color-zinc-400)' : 'var(--color-white)',
                 }}
               />
+              {bajas[i] && (
+                <text x={x(i)} y={yDe(i) + 4.5} textAnchor="middle" fontSize="13" fontWeight="700" style={{ fill: 'var(--color-negro)' }} aria-hidden>
+                  ♭
+                </text>
+              )}
             </g>
           )
         })}
@@ -178,14 +189,14 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
 }
 
 /** Los tramos de una línea: continuo = paso, de puntos = salto; en oro, los de `oro`. */
-function Trazo({ gs, x, y, grueso, color, oro = [], liso = false }) {
+function Trazo({ gs, x, y, yDe = (i) => y(gs[i]), grueso, color, oro = [], liso = false }) {
   return tramos(gs).map((d, i) => gs[i] !== null && gs[i + 1] !== null && (
     <line
       key={i}
       x1={x(i)}
-      y1={y(gs[i])}
+      y1={yDe(i)}
       x2={x(i + 1)}
-      y2={y(gs[i + 1])}
+      y2={yDe(i + 1)}
       strokeWidth={oro.includes(i) ? grueso + 3 : grueso}
       strokeLinecap="round"
       strokeDasharray={!liso && esSalto(d) ? `1 ${grueso * 2.2}` : undefined}
