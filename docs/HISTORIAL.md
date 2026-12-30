@@ -1816,3 +1816,15 @@ Aprobada con lo recomendado: https://claude.ai/artifact/5Lof34vFV2nFxzGr2b7u8e. 
 - **La nota del color en oro**: en «Melodía», su fila y sus puntos; en «Tocar encima», su tecla, y en gris las que no son del modo (`apagadas` de `Piano.jsx`). Ahí las demás notas fuera del acorde ya no se ponen de oro.
 - **La melodía conserva su lugar desde la casa** al pasar de un modo a otro o a una plantilla de siempre (`mudarMelodia`).
 - La Rueda de acordes no cambió. **Pruebas**: `docs/pruebas/vaiven-circulo.mjs`.
+
+## A4.3 «Préstamo modal» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/2qqeWv31pPcjKxsDHwAUAh. En dos entregas: la lección y luego el Círculo de quintas.
+
+- **La idea**: un acorde de Do menor de visita en Do mayor. La menor baja tres notas (Mi, La y Si); el protagonista es el iv menor, y también salen iiø7, ♭III y ♭VII (`theory/prestamo.js`). El ♭VI solo se oye al explorar.
+- **Las dos casas (R22)** (`components/LasDosCasas.jsx`, paso `dosCasas`): dos pisos, cada acorde sobre el que está en su lugar en Do menor. Tocar un compás lo baja o lo regresa, uno a la vez y sin arrastre (estorbaba al bajar la página). La melodía es una nota larga que cabe en los dos, para que solo se oiga cambiar el acorde. Tres usos: explorar, de oído y el tuyo, que empieza en tu loop de la A3.1 y se guarda en `teoria-musical:armonia:v1` → `prestamo`.
+- **También baja (R23)** (`components/TambienBaja.jsx`, paso `tambienBaja`): bajar solo las notas que chocan con el prestado. El aviso distingue si falta, si sobra o las dos cosas.
+- **P9 con cambio de acorde** (`llega` y `a` en `Descansar.jsx`): La♭ sobre Fm va a Sol cuando llega C.
+- **Funciones en Oído, nivel 7 «¿Cuál es el prestado?»**: cuatro acordes que salen de la casa, y iv, ♭III, ♭VII o ninguno. La respuesta enseña el loop con el prestado en oro; al tocar «Ninguno» suena sin préstamo. Tonalidad sigue siendo su dificultad.
+- **Canciones** (Hooktheory, solo sus acordes): «Wake Me Up When September Ends», «Don’t Look Back in Anger», «In My Life» y «Pink + White», que tiene dos lecturas y así se dice. «Creep» quedó para la A5.1 por su V/vi.
+- **Pruebas**: `docs/pruebas/prestamo.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

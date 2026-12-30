@@ -115,6 +115,9 @@ import LaManoEjercicio from '../components/exercises/LaManoEjercicio.jsx'
 import CasaEjercicio from '../components/exercises/CasaEjercicio.jsx'
 import ColorEjercicio from '../components/exercises/ColorEjercicio.jsx'
 import VaivenEjercicio from '../components/exercises/VaivenEjercicio.jsx'
+import CasasEjercicio from '../components/exercises/CasasEjercicio.jsx'
+import TambienBajaEjercicio from '../components/exercises/TambienBajaEjercicio.jsx'
+import { LoopChico } from '../components/LasDosCasas.jsx'
 import SuLugarEjercicio from '../components/exercises/SuLugarEjercicio.jsx'
 import OtroAcordeEjercicio from '../components/exercises/OtroAcordeEjercicio.jsx'
 import JustoEjercicio from '../components/exercises/JustoEjercicio.jsx'
@@ -256,6 +259,8 @@ export const PASOS = {
   casa: CasaEjercicio,
   colorModo: ColorEjercicio,
   vaiven: VaivenEjercicio,
+  dosCasas: CasasEjercicio,
+  tambienBaja: TambienBajaEjercicio,
   suLugar: SuLugarEjercicio,
   preset: PresetEjercicio,
   habla: HablaEjercicio,
@@ -1135,7 +1140,7 @@ function Retroalimentacion({ feedback, acento = null }) {
           <div className="flex max-h-36 min-w-0 flex-1 flex-col gap-0.5 overflow-y-auto text-left">{contenido}</div>
           <div className="w-24 shrink-0 rounded-xl bg-white p-1" data-curva-respuesta>
             {mezcla ? (
-              mezcla.hilos ? <HilosChico {...mezcla.hilos} /> : mezcla.frase ? <FraseChica {...mezcla.frase} /> : mezcla.motivo ? <MotivoChico {...mezcla.motivo} /> : mezcla.linea ? <LineaChica {...mezcla.linea} alto={72} /> : mezcla.sobre ? <SobreChico {...mezcla.sobre} /> : mezcla.cancion ? <CancionChica {...mezcla.cancion} /> : mezcla.clima ? <CambioChico {...mezcla.clima} /> : mezcla.capas ? <CapasChico {...mezcla.capas} /> : mezcla.arco ? <ArcoChico altos={mezcla.arco} /> : mezcla.silueta ? <Silueta mapa={mezcla.silueta} /> : mezcla.archivo ? <ArchivoChico valores={mezcla.archivo} /> : mezcla.master ? <MasterChico valores={mezcla.master} /> : mezcla.balance ? <BalanceChico valores={mezcla.balance} /> : mezcla.queda ? <QuedaChico valores={mezcla.queda} /> : mezcla.voz ? <OndaChica valores={mezcla.voz} /> : mezcla.kit ? <GolpesChico valores={mezcla.kit} /> : mezcla.envio ? <DibujoEnvio {...mezcla.envio} chico /> : <EscenarioChico valores={mezcla} />
+              mezcla.loop ? <LoopChico {...mezcla.loop} /> : mezcla.hilos ? <HilosChico {...mezcla.hilos} /> : mezcla.frase ? <FraseChica {...mezcla.frase} /> : mezcla.motivo ? <MotivoChico {...mezcla.motivo} /> : mezcla.linea ? <LineaChica {...mezcla.linea} alto={72} /> : mezcla.sobre ? <SobreChico {...mezcla.sobre} /> : mezcla.cancion ? <CancionChica {...mezcla.cancion} /> : mezcla.clima ? <CambioChico {...mezcla.clima} /> : mezcla.capas ? <CapasChico {...mezcla.capas} /> : mezcla.arco ? <ArcoChico altos={mezcla.arco} /> : mezcla.silueta ? <Silueta mapa={mezcla.silueta} /> : mezcla.archivo ? <ArchivoChico valores={mezcla.archivo} /> : mezcla.master ? <MasterChico valores={mezcla.master} /> : mezcla.balance ? <BalanceChico valores={mezcla.balance} /> : mezcla.queda ? <QuedaChico valores={mezcla.queda} /> : mezcla.voz ? <OndaChica valores={mezcla.voz} /> : mezcla.kit ? <GolpesChico valores={mezcla.kit} /> : mezcla.envio ? <DibujoEnvio {...mezcla.envio} chico /> : <EscenarioChico valores={mezcla} />
             ) : onda ? (
               <DibujoOnda valores={onda} color={acento ?? 'var(--color-produccion)'} chica receta />
             ) : curva ? (

@@ -174,6 +174,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `casa` | `components/exercises/CasaEjercicio.jsx` | La casa (R19): la melodía no cambia y la nota del bajo se muda por las teclas blancas; explorar, de oído, por su nombre o la tuya |
 | `colorModo` | `components/exercises/ColorEjercicio.jsx` | El color (R20): las siete notas como escalera, con Do quieto; una sola se mueve medio tono. Explorar los cuatro modos o igualar uno de oído |
 | `vaiven` | `components/exercises/VaivenEjercicio.jsx` | El vaivén (R21): la casa puesta y el segundo acorde que se elige, con el bajo quieto; vale cualquiera que lleve la nota del color |
+| `dosCasas` | `components/exercises/CasasEjercicio.jsx` | Las dos casas (R22): un loop en Do mayor y, debajo, su versión en Do menor; se baja un solo acorde. Explorar, de oído o el tuyo |
+| `tambienBaja` | `components/exercises/TambienBajaEjercicio.jsx` | También baja (R23): bajar medio tono las notas de la melodía que chocan con el acorde prestado, y solo esas |
 | `suLugar` | `components/exercises/SuLugarEjercicio.jsx` | Su lugar (P14): el círculo con las siete notas de una mayor prendidas; se toca la casa de un modo |
 | `hilos` | `components/exercises/HilosEjercicio.jsx` | Los hilos (R16): cuatro acordes girando, unidos voz por voz; cada uno sube o baja entero; arreglar o el tuyo |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
@@ -1359,3 +1361,18 @@ Sonidos: `suenaVoces('Cmaj7 Am7', 'C4 C4', { etiqueta, solo: 'voces' | 'bajo' })
 ```
 
 Sonidos: `suenaColor({ esc, mel, acordes?, bajo? })` y `suenaVaiven('dorico', { mel? })`. `mel` = `[[semicorchea, cuánto dura, escalón]]`.
+
+## Préstamo modal (A4.3)
+
+`theory/prestamo.js`. Siempre en Do. `MENOR` dice qué acorde de Do menor está en el lugar de cada uno de Do mayor; `NUMERO`, su número romano.
+
+```js
+{ tipo: 'dosCasas', objetivo: { tipo: 'explorar', loop: ['C', 'Am', 'F', 'G'], tituloBien, mensaje } }                       // R22: acaba al bajar los cuatro
+{ tipo: 'dosCasas', objetivo: { tipo: 'oido', rondas: [{ idea, loop, es: 2, bien, explicacion }] } }                        // PUNTÚA. `es` = el compás prestado (desde 0)
+{ tipo: 'dosCasas', objetivo: { tipo: 'libre', tituloBien, mensaje } }                                                      // el tuyo: `leerPrestamo` de progress/armonia.js
+{ tipo: 'tambienBaja', objetivo: { tipo: 'arreglar', rondas: [{ idea, acordes, prestado: 2, mel: ['G4', …×8], bien, explicacion }] } }   // R23. PUNTÚA. Dos notas por compás; las que chocan salen solas (`chocan`)
+// P9 cuando al descansar cambia el acorde: `llega` = las notas del acorde nuevo y `a` = su cifrado
+{ acorde: 'Fm', a: 'C', voces: ['F2', 'Ab3', 'C4', 'F4'], llega: ['C2', 'G3', 'C4', 'E4'], nota: 'Ab4', va: 'G4', bien, explicacion }
+```
+
+Sonidos: `suenaPrestamo(['C', 'F', 'Fm', 'C'], { etiqueta?, mel?, bateria? })`; `cantaDe(loop)` = una nota larga por compás que cabe en las dos casas.

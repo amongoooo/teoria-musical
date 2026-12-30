@@ -70,6 +70,7 @@ export const BPM_COLOR = 100
 export const ACORDES = {
   C: ['C4', 'E4', 'G4'], Cm: ['C4', 'Eb4', 'G4'], D: ['D4', 'F#4', 'A4'], Dm: ['D4', 'F4', 'A4'], 'D♭': ['Db4', 'F4', 'Ab4'], 'E♭': ['Eb4', 'G4', 'Bb4'], F: ['C4', 'F4', 'A4'], Fm: ['C4', 'F4', 'Ab4'],
   G: ['D4', 'G4', 'B4'], Gm: ['D4', 'G4', 'Bb4'], Am: ['C4', 'E4', 'A4'], 'A♭': ['C4', 'Eb4', 'Ab4'], 'B♭': ['D4', 'F4', 'Bb4'],
+  Em: ['E4', 'G4', 'B4'], 'B°': ['D4', 'F4', 'B4'], 'D°': ['D4', 'F4', 'Ab4'], 'Dm7♭5': ['C4', 'D4', 'F4', 'Ab4'],
 }
 /** Los dos acordes del vaivén de cada modo, con la casa en Do. */
 export const VAIVEN = { lidio: ['C', 'D'], mixolidio: ['C', 'B♭'], dorico: ['Cm', 'F'], frigio: ['Cm', 'D♭'] }
