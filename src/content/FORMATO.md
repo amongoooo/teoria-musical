@@ -168,6 +168,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `pisos` | `components/exercises/PisosEjercicio.jsx` | Los pisos (P12): prender 9, 11 y 13 sobre una séptima; explorar o de oído |
 | `quieta` | `components/exercises/QuietaEjercicio.jsx` | La nota quieta (R14): una nota arriba de cuatro acordes; explorar, de oído, arreglar o la tuya |
 | `espera` | `components/exercises/EsperaEjercicio.jsx` | La espera (R15): la de en medio en la 4.ª, la 3.ª o la 2.ª en cada mitad de cuatro acordes; de oído, arreglar o la tuya |
+| `justo` | `components/exercises/JustoEjercicio.jsx` | Mueve lo justo (P13): llegar al acorde que sigue moviendo las menos notas, una por una |
+| `hilos` | `components/exercises/HilosEjercicio.jsx` | Los hilos (R16): cuatro acordes girando, unidos voz por voz; cada uno sube o baja entero; arreglar o el tuyo |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1315,3 +1317,16 @@ En `suena`, `motivos` y `motivo`, un acorde puede ser una lista: `['G', 'C']` = 
 ```
 
 `suenaEspera(loop, mitades, nueves?)` es un sonido.
+
+## Las voces (A3.4)
+
+`theory/voces.js`. Un acorde = cuatro voces seguidas desde su nota de abajo; esa nota es su **posición** (`'C4'`). El bajo va aparte. Un hilo se queda (0 semitonos), da un paso (1 o 2) o salta (3 o más). Las voces van de Sol3 a Fa5 (`RANGO`).
+
+```js
+{ tipo: 'justo', objetivo: { tipo: 'arreglar', rondas: [{ de: 'Cmaj7', a: 'Am7', desde: 'C4 E4 G4 B4', asi: 'C4 E4 G4 A4', min: 1, explicacion }] } }   // P13. PUNTÚA. Solo teclas blancas, de Si3 a Do5
+{ tipo: 'hilos', objetivo: { tipo: 'arreglar', rondas: [{ idea, acordes: 'Cmaj7 Am7 Fmaj7 G7', pide, mel, desde: 'C4 A3 F4 G3', asi, bien, explicacion }] } }   // R16. PUNTÚA
+{ tipo: 'hilos', objetivo: { tipo: 'libre', tituloBien, mensaje } }   // el tuyo: empieza con el de la A3.1; `leerVoces` de progress/armonia.js
+```
+
+`pide`: `'nadie'` (que nadie salte), `'baja'` (la de arriba nunca sube, y nadie salta) o `'canta'` (la de arriba dice `mel`; ahí sí se puede saltar). Vale cualquiera que cumpla.
+Sonidos: `suenaVoces('Cmaj7 Am7', 'C4 C4', { etiqueta, solo: 'voces' | 'bajo' })` y `deUnoAOtro(notas, notas)`.

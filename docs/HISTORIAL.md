@@ -1734,3 +1734,13 @@ Aprobada con lo recomendado: https://claude.ai/artifact/Rbdjr18pebZmk4exFvxqTJ. 
 - `suspender` (`theory/progresion.js`) mueve solo la tercera de lo que ya suena, porque Tonal no conoce Cmaj7sus4 ni Am7sus4. No se ofrece si el acorde no tiene tercera y 5.ª justa, ni si su bajo es la tercera (C/E).
 - **add9** entre los tipos de acorde, siempre abierto (también en el Piano libre). En la barra, su 9 va arriba y conserva la 5.ª.
 - **Pruebas**: `docs/pruebas/espera-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## A3.4 «Conducción de voces» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/1uqLANbHY5m2YsUd3cy6a7. En dos entregas; la segunda, abajo.
+
+- **Mueve lo justo (P13)** (paso `justo`): llegar al acorde siguiente moviendo las menos notas. La regla que enseña, revisada con todas las parejas de séptimas de la escala mayor: a una tercera cambia 1, a una cuarta o quinta 2, al vecino 3.
+- **Los hilos (R16)** (`theory/voces.js`, `components/Hilos.jsx`, paso `hilos`): cuatro acordes unidos voz por voz; cada uno sube o baja entero. «Saltar» = moverse 3 semitonos o más; es regla nuestra, para calificar. Vale cualquiera que cumpla. Cuando la melodía manda, las de en medio sí pueden saltar.
+- **El tuyo**: empieza con el loop de la A3.1 y se guarda aparte (`voces` en `teoria-musical:armonia:v1`).
+- **Melodía en Oído, nivel 10 «¿Qué voz se movió?»**: arriba, en medio o abajo. Dos acordes a una tercera, así solo cambia una nota.
+- **Pruebas**: `docs/pruebas/voces.mjs`. `hook.mjs` ya no pide que Melodía tenga exactamente 9 niveles. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

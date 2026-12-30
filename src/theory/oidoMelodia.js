@@ -6,6 +6,7 @@
 // · 7 ¿Qué le cambió? (con la M3.3: una idea en un compás y luego su cambio; con más dificultad, el cambio se nota menos)
 // · 8 ¿Cómo termina? (con la M3.4: una frase de dos compases; abierta, a medias o cerrada)
 // · 9 ¿Era este? (con la M3.5: un hook, otra cosa y vuelve; con más dificultad, tarda más en volver y cambia menos)
+// · 10 ¿Qué voz se movió? (con la A3.4: dos acordes de séptima y una sola nota distinta; con más dificultad, hay más cosas alrededor)
 // Dificultad = Compañía: del acorde solo, en Do, a un loop de cuatro acordes con bajo y batería en cualquier tonalidad. La pregunta es siempre por el
 // ÚLTIMO acorde, y la melodía solo suena ahí.
 // Se importa vía oido.js.
@@ -17,6 +18,7 @@ import { acortar, estirar, mover, otroFinal, voltear } from './motivo.js'
 import { midi, nombre, notaDesdeMidi } from './notas.js'
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 import { CASILLAS, enTono } from './sobreAcorde.js'
+import { unaVoz } from './voces.js'
 
 const DIFICULTADES = ['El acorde solo', 'Con bajo', 'En otra tonalidad', 'Con batería', 'Un loop entero']
 const azarDe = (l) => l[Math.floor(Math.random() * l.length)]
@@ -101,6 +103,14 @@ const NIVELES = [
       { id: 'era-igual', label: 'Volvió igual' },
       { id: 'era-ritmo', label: 'Otro ritmo' },
       { id: 'era-notas', label: 'Otras notas' },
+    ],
+  },
+  {
+    nombre: '¿Qué voz se movió?',
+    respuestas: [
+      { id: 'voz-arriba', label: 'Arriba', enFila: true },
+      { id: 'voz-medio', label: 'En medio' },
+      { id: 'voz-abajo', label: 'Abajo' },
     ],
   },
 ]
@@ -237,6 +247,43 @@ const PORQUE_HOOK = {
   'era-notas': 'El mismo ritmo, **con otras notas**.',
 }
 
+/** El nivel 10: para cada respuesta, los dos acordes (en escalones). El primero es el mismo tipo de acorde en las tres; solo cambia cuál de sus voces da el paso. */
+function voz() {
+  const grado = entero(0, 5) // sin el vii: su m7♭5 llamaría más la atención que la voz
+  const alReves = Math.random() < 0.5
+  const cual = { 'voz-arriba': 3, 'voz-medio': azarDe([1, 2]), 'voz-abajo': 0 }
+  return Object.fromEntries(
+    Object.entries(cual).map(([id, v]) => {
+      const par = unaVoz(grado, v, alReves)
+      const baja = 7 * Math.floor((Math.min(...par.flat()) + 3) / 7)
+      return [id, { v, par: par.map((l) => l.map((g) => g - baja)) }]
+    }),
+  )
+}
+/** Los dos acordes, dos tiempos cada uno y dos veces, y lo que pone la Compañía: el bajo quieto en casa, la batería y dos acordes antes. */
+function sonidoVoz(tonica, par, dif) {
+  const antes = dif < 5 ? [] : [[0, 2, 4, 7], [0, 3, 5, 7]]
+  const notas = (l) => l.map((g) => enTono(tonica, g))
+  const lista = [...antes, ...par, ...par].map(notas)
+  let bajo = midi(tonica) - 12
+  while (bajo > 52) bajo -= 12
+  const compases = lista.length / 2
+  return {
+    bpm: dif < 4 ? 80 : 84,
+    compases: 1,
+    tiempos: 4 * compases,
+    porTiempo: 2,
+    groove: [
+      ...lista.map((nota, i) => ({ nota, inicio: 4 * i, duracion: 4, velocity: 0.6 })),
+      ...Array.from({ length: compases }, (_, c) => [
+        ...(dif > 1 ? [{ nota: notaDesdeMidi(bajo), inicio: c * CASILLAS, duracion: CASILLAS, velocity: 0.5 }] : []),
+        ...(dif > 3 ? GROOVES.basico.map((e) => ({ ...e, inicio: e.inicio + c * CASILLAS, velocity: e.velocity * 0.5 })) : []),
+      ]).flat(),
+    ],
+  }
+}
+const DONDE_VOZ = { 'voz-arriba': 'Arriba', 'voz-medio': 'En medio', 'voz-abajo': 'Abajo' }
+
 /** Lo que suena para cada respuesta: { rn, notas: [[p, d, g]] } sobre el último acorde, y su porqué. */
 function pregunta(nivel, n) {
   const rn = azarDe(Object.keys(ACORDES))
@@ -315,7 +362,7 @@ export const modoMelodia = {
   descripcion: '¿Esa nota descansa o pide moverse?',
   info:
     'Suena un acorde y una nota encima. Primero, si **descansa o pide moverse**; luego, **hacia dónde** quiere ir, si pasa **de largo o se apoya**, y ' +
-    '**qué nota del acorde** está cantando. Pregunta siempre por el **último acorde**. Con la M3.2, además, **qué forma** dibuja una frase y **dónde está su cima**; con la M3.3, **qué le cambió** a una idea al volver; con la M3.4, **cómo termina** una frase, y con la M3.5, **si un hook vuelve igual** después de otra cosa. La rueda **Compañía** suma bajo, otras tonalidades, batería y, al final, un loop entero.',
+    '**qué nota del acorde** está cantando. Pregunta siempre por el **último acorde**. Con la M3.2, además, **qué forma** dibuja una frase y **dónde está su cima**; con la M3.3, **qué le cambió** a una idea al volver; con la M3.4, **cómo termina** una frase; con la M3.5, **si un hook vuelve igual** después de otra cosa; con la A3.4, **cuál de cuatro voces** se movió. La rueda **Compañía** suma bajo, otras tonalidades, batería y, al final, un loop entero.',
   pregunta: '¿Descansa o pide moverse?',
   requiere: '6.1',
   sinTeclado: true,
@@ -325,7 +372,7 @@ export const modoMelodia = {
   puntosDificultad: (d) => ({ encendidos: DIFICULTADES.map((_, i) => i < d), etiquetas: DIFICULTADES }),
   puntosNivel: (nivel) => ({ encendidos: NIVELES.map((_, i) => i < nivel), etiquetas: NIVELES.map((n) => n.nombre) }),
   niveles: NIVELES.length,
-  requiereNivel: { 5: '6.2', 6: '6.2', 7: '6.3', 8: '6.4', 9: '6.5' },
+  requiereNivel: { 5: '6.2', 6: '6.2', 7: '6.3', 8: '6.4', 9: '6.5', 10: '7.4' },
   nuevosEnNivel: (nivel) => [NIVELES[nivel - 1]?.nombre].filter(Boolean),
   elementosNuevos: (nivel) => (NIVELES[nivel - 1]?.respuestas ?? []).map((r) => r.id),
   preguntaNivel: (nivel) => nivelDe(nivel).nombre,
@@ -337,6 +384,20 @@ export const modoMelodia = {
     const item = elegirPesado(nivelDe(n).respuestas.map((r) => r.id), contexto)
     const tonica = tonicaDe(dif < 3 ? 'C' : azarDe(CIRCULO))
     const nom = (g) => nombre(enTono(tonica, g), { octava: false })
+    if (n > 9) {
+      const son = voz()
+      const sonidoDe = (id) => sonidoVoz(tonica, son[id].par, dif)
+      const { par, v } = son[item]
+      const [a, b] = par.map((l) => l[v])
+      return {
+        item,
+        sonido: sonidoDe(item),
+        notas: [],
+        sonidoDe,
+        mezcla: { hilos: { vs: par.map((l) => l.map((g) => enTono(tonica, g))), marca: true } },
+        explicacion: `${DONDE_VOZ[item]}, **${nom(a)}** cambió por **${nom(b)}**. Las otras tres no se movieron.`,
+      }
+    }
     if (n > 8) {
       const { suyo, vuelve, entre } = hook(dif)
       const total = 4 + entre.length
