@@ -5,6 +5,18 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-espera-circulo',
+    fecha: '30 dic 2026',
+    titulo: 'Círculo de quintas: Espera',
+    cosas: [
+      {
+        texto: 'Toca un acorde de tu progresión y elige **sus4** o **sus2**: el compás empieza suspendido y a la mitad llega. Se abre con la A3.3.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+      { texto: '**add9**, entre los tipos de acorde del Círculo y del Piano libre.' },
+    ],
+  },
+  {
     id: '2026-12-30-suspendidos',
     fecha: '30 dic 2026',
     titulo: 'A3.3: sus2, sus4 y add9',
