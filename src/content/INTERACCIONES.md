@@ -110,6 +110,8 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R19** | La casa | Dos octavas de teclas blancas y una casa que se arrastra, se toca o se mueve con ◀ ▶. La melodía nunca cambia: cambia la nota del bajo, y con ella el modo. Explorar las siete, sacarla de oído o por su nombre (puntúan), o la tuya, que se guarda (A4.1) | `casa` |
 | **R20** | El color | Las siete notas de una escala como escalera, con la casa quieta; se sube o se baja una, medio tono, mientras la melodía sigue. Hallar los cuatro modos, o igualar uno de oído (puntúa) (A4.2) | `colorModo` |
 | **R21** | El vaivén | La casa y otro acorde que van y vienen, con el bajo quieto: se elige el segundo para que se oiga el modo. Vale cualquiera que lleve la nota del color (puntúa) (A4.2) | `vaiven` |
+| **R22** | Las dos casas | Un loop de Do mayor arriba y el de Do menor abajo: tocar un compás lo cambia de casa, uno a la vez. Explorar, hallar de oído el prestado (puntúa) o el tuyo (A4.3) | `dosCasas` |
+| **R23** | También baja | La melodía sobre un loop con un acorde prestado: se tocan las notas que chocan y bajan medio tono (puntúa) (A4.3) | `tambienBaja` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.

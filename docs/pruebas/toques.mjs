@@ -115,7 +115,7 @@ async function datos() {
   // El nivel 6 de Funciones
   const { getModoOido } = await import('../../src/theory/oido.js')
   const fu = getModoOido('funciones')
-  comprobar(r, 'Funciones: nivel 6, lo abre la A3.5', fu.niveles === 6 && fu.requiereNivel[6] === '7.5' && fu.elementosNuevos(6).length === 4)
+  comprobar(r, 'Funciones: nivel 6, lo abre la A3.5', fu.niveles >= 6 && fu.requiereNivel[6] === '7.5' && fu.elementosNuevos(6).length === 4)
   for (let dif = 1; dif <= 5; dif++) {
     const vistos = new Set()
     const malos = []

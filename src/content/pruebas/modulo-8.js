@@ -1,6 +1,7 @@
 // Prueba rápida: preguntas del Módulo 8 (Armonía 4). Ver index.js de esta carpeta.
 import { suenaVaiven } from '../../theory/colorModos.js'
 import { suenaCasa } from '../../theory/modos.js'
+import { cantaDe, suenaPrestamo } from '../../theory/prestamo.js'
 
 export default {
   '8.1': [
@@ -44,6 +45,28 @@ export default {
       opciones: ['Frigio', 'Dórico', 'Lidio', 'Mixolidio'],
       correcta: 0,
       explicacion: 'Casa menor y **Re♭** pegado a ella: frigio.',
+    },
+  ],
+  '8.3': [
+    {
+      pregunta: 'En **Do mayor**, ¿cuál es el **iv** prestado?',
+      opciones: ['Fm', 'Am', 'F', 'B♭'],
+      correcta: 0,
+      explicacion: 'Fm viene de **Do menor**: baja el La de F a **La♭**.',
+    },
+    {
+      pregunta: '¿En qué compás está el **prestado**?',
+      sonidos: [suenaPrestamo(['C', 'E♭', 'F', 'G'], { mel: cantaDe(['C', 'Em', 'F', 'G']) })],
+      opciones: ['El 1', 'El 2', 'El 3', 'El 4'],
+      ordenFijo: true,
+      correcta: 1,
+      explicacion: 'Era **E♭**, el ♭III, justo después de la casa.',
+    },
+    {
+      pregunta: 'Cambias F por **Fm** y la melodía canta **La** ahí. ¿Qué haces?',
+      opciones: ['Bajarla a La♭', 'Subirla a Si', 'Bajar toda la melodía', 'Nada: no choca'],
+      correcta: 0,
+      explicacion: 'Baja **solo esa**, mientras dura Fm. En los demás compases, La se queda.',
     },
   ],
 }

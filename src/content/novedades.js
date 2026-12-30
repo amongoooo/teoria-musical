@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-prestamo',
+    fecha: '30 dic 2026',
+    titulo: 'A4.3: Préstamo modal',
+    cosas: [
+      {
+        texto: 'Baja **un solo acorde** de Do mayor a Do menor y oye cómo cambia todo el loop. Luego, la melodía que también baja, y tu propio préstamo.',
+        donde: { etiqueta: 'Abrir la A4.3', href: '#/leccion/8.3' },
+      },
+      {
+        texto: 'Un nivel nuevo de **Funciones** en Oído: **¿Cuál es el prestado?** Se abre con la A4.3.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-vaivenes-circulo',
     fecha: '30 dic 2026',
     titulo: 'Los modos, en tu progresión',
