@@ -97,6 +97,8 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R6** | El elástico | Una forma que se estira de una sola nota a puro salto. Explorar, o igualar de oído cuánto se movía la original (puntúa) (M3.2) | `elastico` |
 | **R7** | Cuatro veces | Una idea en cuatro compases, uno por acorde: se toca un compás y se le cambia la forma (igual, volteada, otro final, más corta) o se arrastra por escalones. El primero no se toca. Explorar, sacarla de oído (cuenta la forma), arreglarla (vale cualquiera que cumpla; puntúan las dos) o la tuya, que se guarda (M3.3) | `veces` |
 | **R8** | Encuéntralo | Ocho compases que suenan: se marca en cuáles vuelve la idea del primero, igual, movida o disfrazada. El dibujo sale con la respuesta. Puntúa (M3.3) | `encuentra` |
+| **R9** | Contéstale | Una pregunta y su respuesta, dos compases cada una: se arrastran las notas permitidas y a veces se toca el último acorde. Explorar cómo termina una sola, arreglarlas —que cierre, que deje la duda, que retome lo de arriba— (puntúa; vale cualquiera que cumpla) o las tuyas, que se guardan (M3.4) | `contesta` |
+| **R10** | Corta la cinta | Ocho compases sin dibujo: se corta de oído donde termina cada frase. Las notas salen con la respuesta. Puntúa (M3.4) | `cinta` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.

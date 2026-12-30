@@ -1,6 +1,7 @@
 // «La tuya» de la M3.1 (R4) y «Tu línea» de la M3.2 (R5): cuatro acordes y tu melodía encima. SOLO en este dispositivo (localStorage).
-// La de la M3.2 va aparte (`linea`): seguirla no borra la de antes. «Tu motivo» de la M3.3 (`motivo`), también.
+// La de la M3.2 va aparte (`linea`): seguirla no borra la de antes. «Tu motivo» de la M3.3 (`motivo`) y tu pregunta con su respuesta de la M3.4 (`frase`), también.
 import { N_FILAS } from '../theory/contorno.js'
+import { limpiarFrase } from '../theory/frases.js'
 import { limpiarMotivo } from '../theory/motivo.js'
 import { limpiarMelodia } from '../theory/sobreAcorde.js'
 
@@ -33,3 +34,7 @@ export const guardarLinea = (x) => guardar({ linea: sola(x) })
 export const leerMotivo = () => limpiarMotivo(leer().motivo)
 /** Otra idea se queda con las mismas cuatro veces si caben (`limpiarMotivo`). */
 export const guardarMotivo = (x) => guardar({ motivo: { ...leer().motivo, ...x } })
+
+/** { frases: [pregunta, respuesta], ac: [último acorde de cada una] } o null si no hay (theory/frases.js). */
+export const leerFrase = () => limpiarFrase(leer().frase)
+export const guardarFrase = (frase) => guardar({ frase })

@@ -63,6 +63,8 @@ export const INTERACCIONES = {
   R6: ['practicar', 'El elástico'],
   R7: ['practicar', 'Cuatro veces'],
   R8: ['oido', 'Encuéntralo'],
+  R9: ['practicar', 'Contéstale'],
+  R10: ['oido', 'Corta la cinta'],
   T2: ['practicar', 'Tap tempo'],
   T3: ['practicar', 'Explorar tempos'],
   T4: ['practicar', 'Comparar versiones'],
@@ -209,6 +211,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'R7'
     case 'encuentra':
       return 'R8'
+    case 'contesta':
+      return 'R9'
+    case 'cinta':
+      return 'R10'
     case 'pulso':
       // `explorar` con opciones con nombre (p. ej. cuánto swing) compara versiones, no tempos.
       if (paso.objetivo?.tipo === 'explorar' && paso.objetivo.tempos?.some((t) => t.titulo)) return 'T4'
@@ -380,6 +386,7 @@ const FALLAN = {
   linea: ['oido', 'arreglar'],
   elastico: ['igualar'],
   veces: ['oido', 'arreglar'],
+  contesta: ['arreglar'],
   pianoroll: ['copiar', 'velocity'],
   rack: ['copiar'],
   efecto: ['igualar'],
@@ -427,7 +434,7 @@ const FALLAN = {
   clima: ['oido'],
   seis: ['llegar'],
 }
-const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia', 'hueco', 'notas', 'encuentra'])
+const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia', 'hueco', 'notas', 'encuentra', 'cinta'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA

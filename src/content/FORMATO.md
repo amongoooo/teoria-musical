@@ -159,6 +159,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `elastico` | `components/exercises/ElasticoEjercicio.jsx` | El elástico (R6): la misma forma, de una sola nota a puro salto |
 | `veces` | `components/exercises/VecesEjercicio.jsx` | Cuatro veces (R7): la misma idea sobre cuatro acordes, cambiada cada vez; explorar, sacarla de oído, arreglarla o hacer la tuya |
 | `encuentra` | `components/exercises/EncuentraEjercicio.jsx` | Encuéntralo (R8): en qué compases vuelve la idea del primero |
+| `contesta` | `components/exercises/ContestaEjercicio.jsx` | Contéstale (R9): una pregunta y su respuesta; se mueven notas y el último acorde; explorar, arreglar o hacer la tuya |
+| `cinta` | `components/exercises/CintaEjercicio.jsx` | Corta la cinta (R10): cortar de oído donde termina cada frase |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1237,3 +1239,16 @@ Un paso `siente` acepta `frase` (de qué trata, arriba) y una respuesta, `mezcla
 ```
 
 `suena({ compases, acordes })` = un sonido para preguntas. `motivo: { compases, … }` sirve en un lado de `siente`, y `mezcla: { motivo: { antes, ahora } }` enseña la idea y su cambio en la respuesta.
+
+## Las frases (M3.4)
+
+`theory/frases.js`: una frase = dos compases de notas `[p, d, e]` (semicorcheas 0–31 y escalones, como en los motivos). `termina(notas, acorde)` = `abierta` | `medias` | `cerrada`. Un par = `{ frases: [pregunta, respuesta], ac: ['G', 'C'] }`: `ac` es el último acorde de cada una. `con(notas, { 6: 1 })` cambia la altura de una nota.
+
+```js
+{ tipo: 'contesta', objetivo: { tipo: 'explorar', instruccion, desde, tituloBien, mensaje } }     // R9: una sola frase; acaba al oír los tres finales
+{ tipo: 'contesta', objetivo: { tipo: 'arreglar', rondas: [{ idea, pide: ['cierra' | 'abre' | 'retoma'], mueve: [[1, 6]], acorde: [0], desde, sol, bien, explicacion }] } }  // PUNTÚA: vale cualquiera que cumpla
+{ tipo: 'contesta', objetivo: { tipo: 'libre', instruccion, tituloBien } }                        // la tuya: `leerFrase`, o tu motivo
+{ tipo: 'cinta', objetivo: { bpm, rondas: [{ idea, compases, acordes, es: [2, 4, 6], pista, bien, explicacion }] } }  // R10. PUNTÚA; 2 = después del 2.º compás
+```
+
+En `suena`, `motivos` y `motivo`, un acorde puede ser una lista: `['G', 'C']` = medio compás cada uno. `mezcla: { frase: { notas, casa: true } }` enseña en la respuesta dónde termina. En `emparejar`, una pareja con `suena` hace sonar su nombre al tocarlo, y `frase` lo dibuja.

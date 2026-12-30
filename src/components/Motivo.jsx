@@ -9,8 +9,8 @@ import { BotonBucle } from './exercises/SubidaEjercicio.jsx'
 
 /**
  * Unos compases en bucle (theory/motivo.js: { compases, acordes?, bpm?, tonica?, bateria? }): cada tiempo pregunta qué hay, así lo que se cambia entra enseguida.
- * `alOir(ms, compás)`: en cada cuadro, cuánto lleva sonando. Devuelve `va` = el compás que suena y `linea` = ref de la línea azul; `enBucle()` = gira completo (no un compás suelto).
- * `tocar(c, true, frase)`: solo ese compás, una vez; con lo que acaba de cambiar, que aún no se dibuja.
+ * `alOir(ms, compás, x)`: en cada cuadro, cuánto lleva sonando; `x` = el compás con su fracción. Devuelve `va` = el compás que suena y `linea` = ref de la línea azul; `enBucle()` = gira completo (no un compás suelto).
+ * `tocar(c, true, frase)`: solo ese compás, una vez (o `n` compases: `tocar(c, 2, frase)`); con lo que acaba de cambiar, que aún no se dibuja.
  */
 export function useMotivo(frase, alOir) {
   const [sonando, setSonando] = useState(false)
@@ -25,7 +25,7 @@ export function useMotivo(frase, alOir) {
     bucle.current?.parar()
     if (nueva) vivo.current.frase = nueva
     quitarCadenas()
-    const fin = solo ? 4 : Infinity
+    const fin = solo ? 4 * Number(solo) : Infinity
     let reloj = 0
     let antes = performance.now()
     const b = bucleCompases((k) => (k < fin ? eventosTiempo(vivo.current.frase, 4 * desde + k) : []), {
@@ -40,7 +40,7 @@ export function useMotivo(frase, alOir) {
       },
     })
     bucle.current = b
-    suelto.current = solo
+    suelto.current = Boolean(solo)
     setSonando(true)
     const cuadro = (ahora) => {
       const n = vivo.current.frase.compases.length
@@ -50,7 +50,7 @@ export function useMotivo(frase, alOir) {
         const c = (desde + x / 4) % n
         ponerLinea(linea, c / n)
         setVa(Math.floor(c))
-        vivo.current.alOir?.(Math.min(100, ahora - antes), Math.floor(c))
+        vivo.current.alOir?.(Math.min(100, ahora - antes), Math.floor(c), c)
       }
       antes = ahora
       reloj = requestAnimationFrame(cuadro)

@@ -8,6 +8,7 @@ import { IconoPlay } from '../BotonSonido.jsx'
 import Rich from '../Rich.jsx'
 import Silueta from '../Silueta.jsx'
 import { ArcoChico } from '../ElArco.jsx'
+import { FraseChica } from '../Frases.jsx'
 import { LineaChica } from '../LaLinea.jsx'
 import Rondas from './Rondas.jsx'
 import { useAvisarRonda } from './rondaActual.js'
@@ -28,7 +29,8 @@ function mezclar(n, activo = true) {
  * «Emparejar» (O6): varios sonidos y sus nombres a la vez.
  *
  * paso.rondas: [{ pregunta, parejas: [{ sonido, nombre, detalle, silueta, arco, linea }], explicacion, mezclar }]
- *  - `silueta` (P5.1) = el nombre lleva la forma de su canción (Silueta); `arco` (P5.2), su línea de energía; `linea` (M3.2), el dibujo de su melodía.
+ *  - `silueta` (P5.1) = el nombre lleva la forma de su canción (Silueta); `arco` (P5.2), su línea de energía; `linea` (M3.2), el dibujo de su melodía; `frase` (M3.4), el de su frase.
+ *  - `suena` (M3.4) = el nombre también es un sonido: al tocarlo se oye y va a su hueco.
  *  - Cada sonido es una fila (A, B, C…) con su botón de escuchar y un hueco para el nombre.
  *  - Abajo, los nombres (mezclados). Se toca un nombre y va al hueco activo (el primero vacío,
  *    o la fila que se acaba de escuchar o tocar). Tocar un hueco lleno devuelve el nombre.
@@ -98,6 +100,7 @@ export default function Emparejar({ paso, setAccion, siguiente, completar, fallo
     if (respondida) return
     const destino = activa ?? siguienteVacia(asignado, 0)
     if (destino === null) return
+    if (ronda.parejas[pareja].suena) reproducir(ronda.parejas[pareja].suena)
     const nuevo = [...asignado]
     nuevo[destino] = pareja
     setAsignado(nuevo)
@@ -221,6 +224,7 @@ export default function Emparejar({ paso, setAccion, siguiente, completar, fallo
                         {ronda.parejas[puesto].silueta && <Silueta mapa={ronda.parejas[puesto].silueta} alto={30} />}
                         {ronda.parejas[puesto].arco && <ArcoChico altos={ronda.parejas[puesto].arco} alto={30} />}
                         {ronda.parejas[puesto].linea && <LineaChica gs={ronda.parejas[puesto].linea} alto={34} />}
+                        {ronda.parejas[puesto].frase && <FraseChica notas={ronda.parejas[puesto].frase} alto={34} />}
                       </motion.span>
                     )}
                     {estado === 'mal' && (
@@ -257,11 +261,12 @@ export default function Emparejar({ paso, setAccion, siguiente, completar, fallo
                     onClick={() => ponerNombre(p)}
                     className="grid min-h-12 place-items-center rounded-2xl border-2 border-zinc-200 bg-white px-3 py-1.5 text-center text-lg font-semibold text-zinc-900"
                   >
-                    <motion.span layoutId={`emparejar-${r}-${p}`} transition={RESORTE.suave} className={ronda.parejas[p].silueta || ronda.parejas[p].arco || ronda.parejas[p].linea ? 'w-full' : ''}>
+                    <motion.span layoutId={`emparejar-${r}-${p}`} transition={RESORTE.suave} className={ronda.parejas[p].silueta || ronda.parejas[p].arco || ronda.parejas[p].linea || ronda.parejas[p].frase ? 'w-full' : ''}>
                       {ronda.parejas[p].nombre}
                       {ronda.parejas[p].silueta && <Silueta mapa={ronda.parejas[p].silueta} alto={36} />}
                       {ronda.parejas[p].arco && <ArcoChico altos={ronda.parejas[p].arco} alto={36} />}
                       {ronda.parejas[p].linea && <LineaChica gs={ronda.parejas[p].linea} alto={44} />}
+                      {ronda.parejas[p].frase && <FraseChica notas={ronda.parejas[p].frase} alto={44} />}
                     </motion.span>
                   </Pulsable>
                 )
