@@ -105,16 +105,23 @@ export function diatonicos(tonica, { menor = false } = {}) {
   })
 }
 
+const PRESTADO = { '♭VI': ['6m', 6], '♭VII': ['7m', 7] }
 /**
  * El acorde de un número romano en una tonalidad: acordeDeGrado('G3', 'vi') → { raiz: 'E4', tipo: 'menor', … }.
  * 'V7' = la dominante con séptima (5.2): acordeDeGrado('F4', 'V7') → C7 (C5 · E5 · G5 · B♭5); en menor también es
  * mayor con 7.ª (sale de la menor armónica): acordeDeGrado('A3', 'V7', { menor: true }) → E7.
  * Otras séptimas (5.5): el grado + '7' o 'maj7'. Sobre una tríada mayor, '7' = séptima de dominante ('I7', 'IV7' del
  * blues: C7 y F7 en Do) y 'maj7' = séptima mayor ('Imaj7' → Cmaj7); sobre una menor, '7' = menor séptima ('ii7' → Dm7).
+ * '♭VI' y '♭VII' (8.4) = prestados de la menor, los dos mayores: A♭ y B♭ en Do.
  * 'viiø7' (7.1) = semidisminuido: Bm7♭5 en Do.
  */
 export function acordeDeGrado(tonica, romano, opciones) {
   const [, grado, septima] = /^(.*?)(maj7|7)?$/.exec(romano)
+  if (PRESTADO[romano]) {
+    const [intervalo, n] = PRESTADO[romano]
+    const raiz = Note.simplify(Note.transpose(/\d/.test(tonica) ? tonica : `${tonica}4`, intervalo))
+    return { grado: n, romano, raiz, tipo: 'mayor', notas: triada(raiz, 'mayor'), cifrado: cifrado(raiz, 'mayor') }
+  }
   if (grado.endsWith('ø')) {
     const base = diatonicos(tonica, opciones).find((a) => a.tipo === 'dis' && a.romano.slice(0, -1) === grado.slice(0, -1))
     return base ? { ...base, romano, tipo: 'semidis', notas: triada(base.raiz, 'semidis'), cifrado: cifrado(base.raiz, 'semidis') } : null

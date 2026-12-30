@@ -117,6 +117,8 @@ import ColorEjercicio from '../components/exercises/ColorEjercicio.jsx'
 import VaivenEjercicio from '../components/exercises/VaivenEjercicio.jsx'
 import CasasEjercicio from '../components/exercises/CasasEjercicio.jsx'
 import TambienBajaEjercicio from '../components/exercises/TambienBajaEjercicio.jsx'
+import LlegadaEjercicio from '../components/exercises/LlegadaEjercicio.jsx'
+import UltimaCasaEjercicio from '../components/exercises/UltimaCasaEjercicio.jsx'
 import { LoopChico } from '../components/LasDosCasas.jsx'
 import SuLugarEjercicio from '../components/exercises/SuLugarEjercicio.jsx'
 import OtroAcordeEjercicio from '../components/exercises/OtroAcordeEjercicio.jsx'
@@ -261,6 +263,8 @@ export const PASOS = {
   vaiven: VaivenEjercicio,
   dosCasas: CasasEjercicio,
   tambienBaja: TambienBajaEjercicio,
+  llegada: LlegadaEjercicio,
+  ultimaCasa: UltimaCasaEjercicio,
   suLugar: SuLugarEjercicio,
   preset: PresetEjercicio,
   habla: HablaEjercicio,

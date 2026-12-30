@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-picardia',
+    fecha: '30 dic 2026',
+    titulo: 'A4.4: Dos finales que acaban en mayor',
+    cosas: [
+      {
+        texto: 'Arma **la subida** (♭VI–♭VII–I) moviendo dos acordes, prende **la última casa** de una canción menor y guarda tu propio final.',
+        donde: { etiqueta: 'Abrir la A4.4', href: '#/leccion/8.4' },
+      },
+      {
+        texto: 'Un nivel nuevo de **Funciones** en Oído: **¿Cómo terminó?** Se abre con la A4.4.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-prestados-circulo',
     fecha: '30 dic 2026',
     titulo: 'Acordes prestados, en tu progresión',

@@ -1180,6 +1180,9 @@ function Acorde({ paso, setAccion, siguiente, completar, fallo }) {
       } else if (inv) {
         const otras = orden.slice(1).map((n) => `**${nombre(n, { octava: false })}**`).join(' y ')
         texto = `${Mayus(nombreDelAcorde)} = ${notasEs(notas)}. Con ${nombre(bajo, { octava: false })} en el bajo, encima van ${otras}.`
+      } else if (ronda.romano?.startsWith('♭')) {
+        const g = Number(acordeDeGrado(ronda.tonalidad, ronda.romano).grado)
+        texto = `Su raíz es **${nombre(raizAcorde, { octava: false })}**, medio tono debajo del ${GRADOS_CORTOS[g - 1]} grado de ${tonalidad}. Desde ahí, un acorde **mayor**.`
       } else if (ronda.romano) {
         texto = enEscala(intento.nota)
           ? `El **${ronda.romano}** se apila sobre el **${GRADOS_CORTOS[acordeDeGrado(ronda.tonalidad, ronda.romano, { menor: ronda.menor }).grado - 1]}** grado de ${tonalidad}, nota sí, nota no por la escala.`
