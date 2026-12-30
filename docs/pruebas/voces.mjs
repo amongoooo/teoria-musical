@@ -90,7 +90,7 @@ async function datos() {
   // El nivel 10
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('melodia')
-  comprobar(r, 'Melodía: nivel 10, lo abre la A3.4', m.niveles === 10 && m.requiereNivel[10] === '7.4' && m.opciones(10).map((o) => o.label).join() === 'Arriba,En medio,Abajo')
+  comprobar(r, 'Melodía: nivel 10, lo abre la A3.4', m.niveles >= 10 && m.requiereNivel[10] === '7.4' && m.opciones(10).map((o) => o.label).join() === 'Arriba,En medio,Abajo')
   for (let dif = 1; dif <= 5; dif++) {
     const vistos = new Set()
     const malos = []

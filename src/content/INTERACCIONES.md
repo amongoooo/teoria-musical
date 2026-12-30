@@ -107,6 +107,7 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R16** | Los hilos | Cuatro acordes girando, unidos voz por voz: hilo grueso = se queda, delgado = un paso, de puntos = salta. Cada acorde sube o baja entero, con el dedo o con ▼ ▲. Que nadie salte, que la de arriba baje o que cante una melodía (puntúan; vale cualquiera que cumpla), o el tuyo, que se guarda (A3.4) | `hilos` |
 | **R17** | Otro acorde abajo | Cuatro compases con una melodía quieta; el acorde de cada uno sube y baja por los siete de la escala y la nota dice qué es para él (3.ª, 7.ª, 9.ª). De oído, que no roce o de su misma función (puntúan), o el tuyo en tres géneros, que se guarda (A3.5) | `otroAcorde` |
 | **R18** | La mano | Las notas de un acorde en una línea de tiempo muy ampliada, del bombo al siguiente hi-hat: abajo se mueve cuánto tarda y arriba, qué tan separadas caen. De oído y arreglar puntúan; la tuya se guarda (A3.5) | `laMano` |
+| **R19** | La casa | Dos octavas de teclas blancas y una casa que se arrastra, se toca o se mueve con ◀ ▶. La melodía nunca cambia: cambia la nota del bajo, y con ella el modo. Explorar las siete, sacarla de oído o por su nombre (puntúan), o la tuya, que se guarda (A4.1) | `casa` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.
@@ -225,6 +226,7 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **P11** | La torre | Un acorde de Do en grande: la séptima, la quinta y la tercera suben y bajan cada una en su riel, y el nombre cambia. Explorar hasta hallar los cinco, o igualar uno de oído (puntúa). En la A3.3, con otras casillas (`juego: 'sus'`). | A3.1 |
 | **P12** | Los pisos | Un acorde de séptima con tres pisos encima (9, 11 y 13) que se prenden y se apagan. Explorar, uno a la vez, o armar el que suena (puntúa). | A3.2 |
 | **P13** | Mueve lo justo | Un acorde quieto y sus cuatro notas al lado, que se arrastran una por una hasta formar el siguiente con las menos posibles (puntúa). | A3.4 |
+| **P14** | Su lugar | El círculo de quintas con las siete notas de una mayor prendidas: se toca cuál es la casa de un modo, y suena (puntúa). | A4.1 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

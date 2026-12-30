@@ -2,6 +2,7 @@ import { animate, motion, useAnimate, useMotionValue, useReducedMotion } from 'm
 import { useEffect, useRef } from 'react'
 import { Note } from 'tonal'
 import { CIRCULO, armaduraMayor, notasTonalidad } from '../theory/escalas.js'
+import { es, nombreModo } from '../theory/modos.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import { RESORTE } from '../ui/movimiento.js'
 import { datosCasilla, idCasilla, textoArmadura } from './CirculoQuintas.jsx'
@@ -44,6 +45,14 @@ export function estadosNodos(id) {
   return e
 }
 
+/** Con una casa: las 7 notas prendidas, la mayor con borde grueso y la casa rellena. */
+function estadosModo(id, casa) {
+  const { mayor } = datosCasilla(id)
+  const e = Object.fromEntries(Object.keys(estadosNodos(mayor)).filter((n) => !n.endsWith('m')).map((n) => [n, 'nota']))
+  return { ...e, [mayor]: 'mayor', ...(casa ? { [casa]: 'elegida' } : {}) }
+}
+const MARCA = { bien: 'var(--color-bien-relleno)', oro: 'var(--color-fijate)', rojo: 'var(--color-mal-relleno)' }
+
 function punto(r, grados) {
   const a = ((grados - 90) * Math.PI) / 180
   return [r * Math.cos(a), r * Math.sin(a)]
@@ -61,11 +70,12 @@ function arco(r, g1, g2) {
  *  - sonando: lista de cromas (0–11) que suenan ahora → sus nodos en celeste
  *  - onElegir(id)
  *  - centro: lo que va en el medio
+ *  - casa: id de una de sus 7 notas = la casa de un modo (A4.1): la mayor queda con borde grueso y la casa, rellena; null = sin casa todavía
+ *  - marcas: { id: 'bien' | 'oro' | 'rojo' } · menores: false quita el anillo de dentro; armaduras: false, los «2♯»
  *  - mini: sin letras ni toques (tarjeta de Inicio)
  */
-export default function CirculoNodos({ color, seleccion = null, sonando = [], onElegir, centro, mini = false }) {
-  const estados = estadosNodos(seleccion)
-  const menores = !mini
+export default function CirculoNodos({ color, seleccion = null, sonando = [], onElegir, centro, mini = false, casa, marcas = {}, menores = !mini, armaduras = !mini }) {
+  const estados = casa === undefined ? estadosNodos(seleccion) : { ...estadosModo(seleccion, casa), ...marcas }
   const linea = useRef(null)
   const giro = useMotionValue(seleccion ? datosCasilla(seleccion).i * 30 : 0)
   const reducir = useReducedMotion()
@@ -100,6 +110,7 @@ export default function CirculoNodos({ color, seleccion = null, sonando = [], on
           y={y}
           menor={menor}
           mini={mini}
+          armaduras={armaduras}
           color={color}
           estado={estados[id] ?? ''}
           suena={!menor && sonando.includes(croma)}
@@ -136,7 +147,7 @@ export default function CirculoNodos({ color, seleccion = null, sonando = [], on
   )
 }
 
-function Nodo({ id, x, y, menor, mini, color, estado, suena, onElegir }) {
+function Nodo({ id, x, y, menor, mini, armaduras, color, estado, suena, onElegir }) {
   const [scope, animar] = useAnimate()
   const antes = useRef(estado)
   const d = datosCasilla(id)
@@ -146,15 +157,16 @@ function Nodo({ id, x, y, menor, mini, color, estado, suena, onElegir }) {
     const era = antes.current
     antes.current = estado
     if (estado === era || !scope.current) return
-    if ((estado && !era) || estado === 'elegida') animar(scope.current, { scale: [0.82, 1.14, 1] }, { duration: 0.38, ease: 'easeOut' })
+    if ((estado && !era) || estado === 'elegida' || estado in MARCA) animar(scope.current, { scale: [0.82, 1.14, 1] }, { duration: 0.38, ease: 'easeOut' })
   }, [estado, animar, scope])
 
-  const encendido = estado === 'nota' || estado === 'vecina'
-  const relleno = suena ? 'var(--color-sky-500)' : estado === 'elegida' ? oscuro(color) : encendido ? claro(color) : 'var(--color-white)'
-  const borde = suena ? 'var(--color-sky-500)' : estado === 'elegida' ? oscuro(color) : encendido ? color : 'var(--color-zinc-300)'
-  const texto = suena || estado === 'elegida' ? 'var(--color-blanco)' : encendido ? tinta(color) : menor ? 'var(--color-zinc-600)' : 'var(--color-zinc-700)'
+  const encendido = estado === 'nota' || estado === 'vecina' || estado === 'mayor'
+  const marca = MARCA[estado]
+  const relleno = marca ?? (suena ? 'var(--color-sky-500)' : estado === 'elegida' ? oscuro(color) : encendido ? claro(color) : 'var(--color-white)')
+  const borde = marca ?? (suena ? 'var(--color-sky-500)' : estado === 'elegida' ? oscuro(color) : estado === 'mayor' ? tinta(color) : encendido ? color : 'var(--color-zinc-300)')
+  const texto = estado === 'oro' ? 'var(--color-negro)' : marca || suena || estado === 'elegida' ? 'var(--color-blanco)' : encendido ? tinta(color) : menor ? 'var(--color-zinc-600)' : 'var(--color-zinc-700)'
   const r = mini ? 30 : menor ? NODO.menor : NODO.mayor
-  const armadura = !menor && !mini ? textoArmadura(d.mayor) : null
+  const armadura = !menor && armaduras ? textoArmadura(d.mayor) : null
   const activo = !!onElegir
 
   return (
@@ -180,7 +192,7 @@ function Nodo({ id, x, y, menor, mini, color, estado, suena, onElegir }) {
             style={{
               fill: relleno,
               stroke: borde,
-              strokeWidth: estado === 'vecina' ? 3.5 : 2,
+              strokeWidth: estado === 'mayor' ? 5 : estado === 'vecina' ? 3.5 : 2,
               transition: suena ? 'fill 60ms, stroke 60ms' : 'fill 220ms, stroke 220ms, stroke-width 220ms',
             }}
           />
@@ -235,3 +247,15 @@ export function CentroNodos({ id, color }) {
   )
 }
 
+
+/** Centro con un modo: «Re dórico, notas de Do mayor»; sin modo todavía, la mayor. */
+export function CentroModo({ mayor, modo = null, color }) {
+  return (
+    <motion.div key={`${mayor}${modo}`} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={RESORTE.pulsar} className="flex flex-col items-center gap-0.5" data-centro-modo={modo ?? ''}>
+      <span className="font-titulo text-xl font-bold leading-tight" style={{ color: tinta(color) }}>
+        {modo === null ? `${es(mayor)} mayor` : nombreModo(mayor, modo)}
+      </span>
+      <span className="text-base leading-tight text-zinc-600">{modo === null ? 'sus siete notas' : `notas de ${es(mayor)} mayor`}</span>
+    </motion.div>
+  )
+}
