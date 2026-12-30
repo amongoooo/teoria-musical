@@ -1657,3 +1657,13 @@ Aprobada con lo recomendado: https://claude.ai/artifact/GkoD2ybPt9YGqF3UFCndUS. 
 - **Melodía en Oído, nivel 9** «¿Era este?»: vuelve igual, con otro ritmo o con otras notas; con más dificultad tarda más en volver y cambia menos.
 - **Qué es de estudio y qué es nuestro**: lo de «común, con algún giro» viene de Jakubowski y otros (2017), que solo se leyó en resumen. Las cuatro señas son reglas nuestras, para calificar.
 - **Pruebas**: `docs/pruebas/hook.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los atajos en FL Studio.
+
+## M3.5: «Tu hook» en la Caja de ritmos (2026-12-30)
+
+Segunda y última entrega de la M3.5.
+
+- **Una fila más en Quién toca**, «Tu hook», cuando ya hay un hook guardado y la canción tiene dos partes o más. Empieza prendido solo en el coro. No hizo falta otra pantalla; con un hook guardado, Quién toca sale aunque falte la P5.3, para poder apagarlo.
+- **Qué suena** (`pasosHook` de `theory/hook.js`): sus dos vueltas con los cuatro acordes de la lección, al tempo y con el swing del ritmo, desde el principio de cada parte. La Fuerza y los huecos son de la batería: el hook no baja.
+- **Se guarda dónde sí suena** (`partes.hook`), al revés que lo que se calla, para que una canción de antes no tenga que decir nada. La canción usa siempre el hook guardado más reciente.
+- **Exportar** lo incluye.
+- **Pruebas**: `docs/pruebas/partes-caja.mjs`, partes `datos` y `claro7` / `oscuro7`: mide cada nota en el WAV. No se probó de oído ni en un teléfono de verdad.

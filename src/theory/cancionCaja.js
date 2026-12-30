@@ -1,6 +1,6 @@
 // «PARTES» EN LA CAJA DE RITMOS (P5.1): hasta cuatro patrones con nombre y el orden en que suenan. En la Caja, `patron` es siempre el de la parte que se
 // ve; las demás esperan en `partes = { cual, otras: { C: patron }, mapa: [['V', 2], …], mano }`, o null si solo hay un ritmo. Un bloque del mapa son
-// cuatro compases, como en theory/forma.js; puede traer su fuerza y su hueco (P5.2): ['C', 2, 4, 1]. `callan` (P5.3) = quién no toca en cada parte: { V: ['hat', 'voz'] }; sus pasos siguen ahí. Sin dependencias del navegador.
+// cuatro compases, como en theory/forma.js; puede traer su fuerza y su hueco (P5.2): ['C', 2, 4, 1]. `callan` (P5.3) = quién no toca en cada parte: { V: ['hat', 'voz'] }; sus pasos siguen ahí. `hook` (M3.5) = en qué partes suena tu hook; sin él, solo en el coro. Sin dependencias del navegador.
 import { MAX, agregar, enBloque, pegar, total } from './forma.js'
 import { PARTE } from './partes.js'
 import { FILAS_CAJA, normalizar } from './rack.js'
@@ -26,8 +26,12 @@ export const hechas = (partes) => SUYAS.filter((p) => p === cualDe(partes) || pa
 export const patronDe = ({ patron, partes }, p) => (p === cualDe(partes) ? patron : (partes?.otras[p] ?? VACIO))
 /** Quién no toca en una parte (P5.3): filas del rack y 'voz'. */
 export const callados = (partes, p = cualDe(partes)) => partes?.callan?.[p] ?? []
+const conHook = (partes) => partes?.hook ?? ['C']
+/** Si alguien no suena en una parte. Tu hook (M3.5) guarda al revés: dónde sí. */
+export const callaEn = (partes, p, id) => (id === 'hook' ? !conHook(partes).includes(p) : callados(partes, p).includes(id))
 /** Callar a uno en una parte, o que vuelva. */
 export function callar(partes, p, id) {
+  if (id === 'hook') return { ...partes, hook: SUYAS.filter((q) => conHook(partes).includes(q) !== (q === p)) }
   const ya = callados(partes, p)
   return { ...partes, callan: juntar(partes.callan, p, ya.includes(id) ? ya.filter((x) => x !== id) : [...ya, id]) }
 }
@@ -84,7 +88,7 @@ export function nueva(datos, p, tuyo) {
   const otras = { ...partes?.otras, [cualDe(partes)]: patron }
   const mano = Boolean(partes?.mano)
   const mapa = mano ? (agregar(partes.mapa, partes.mapa.length - 1, p)?.mapa ?? partes.mapa) : mapaPara(SUYAS.filter((q) => q === p || otras[q]), tuyo)
-  return { ...datos, partes: { cual: p, otras, mapa, mano, callan: juntar(partes?.callan, p, callados(partes)) } }
+  return { ...datos, partes: { ...partes, cual: p, otras, mapa, mano, callan: juntar(partes?.callan, p, callados(partes)) } }
 }
 /** Borrar la parte que se ve (nunca la última). */
 export function borrar(datos, tuyo) {
@@ -94,7 +98,7 @@ export function borrar(datos, tuyo) {
   const [cual] = quedan
   const { [cual]: patron, ...otras } = partes.otras
   const suyo = partes.mano ? pegar(partes.mapa.filter(([p]) => p !== partes.cual), 0).mapa : []
-  return { ...datos, patron, partes: { cual, otras, mapa: suyo.length ? suyo : mapaPara(quedan, tuyo), mano: partes.mano && suyo.length > 0, callan: juntar(partes.callan, partes.cual, []) } }
+  return { ...datos, patron, partes: { ...partes, cual, otras, mapa: suyo.length ? suyo : mapaPara(quedan, tuyo), mano: partes.mano && suyo.length > 0, callan: juntar(partes.callan, partes.cual, []) } }
 }
 
 /** Lo guardado, revisado; null = un solo ritmo. */
@@ -105,5 +109,5 @@ export function limpiarPartes(x) {
   const mapa = (Array.isArray(x.mapa) ? x.mapa : []).filter((y) => Array.isArray(y) && ids.includes(y[0]) && Number.isInteger(y[1]) && y[1] > 0).map(([p, n, alto, hueco]) => bloque(p, n, FUERZAS[alto] ? alto : LLENA, HUECOS.includes(hueco) ? hueco : 0))
   const callan = ids.reduce((c, p) => juntar(c, p, Array.isArray(x.callan?.[p]) ? [...FILAS_CAJA, 'voz'].filter((f) => x.callan[p].includes(f)) : []), undefined)
   const sirve = mapa.length > 0 && total(mapa) <= MAX
-  return { cual: x.cual, otras, mapa: sirve ? pegar(mapa, 0).mapa : mapaPara(ids), mano: sirve && Boolean(x.mano), ...(callan ? { callan } : {}) }
+  return { cual: x.cual, otras, mapa: sirve ? pegar(mapa, 0).mapa : mapaPara(ids), mano: sirve && Boolean(x.mano), ...(callan ? { callan } : {}), ...(Array.isArray(x.hook) ? { hook: SUYAS.filter((p) => x.hook.includes(p)) } : {}) }
 }

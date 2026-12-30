@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { FILAS_MAPA, HUECOS, LLENA, SUYAS, callados, conFuerza, cualDe, hechas, patronDe } from '../theory/cancionCaja.js'
+import { FILAS_MAPA, HUECOS, LLENA, SUYAS, callaEn, conFuerza, cualDe, hechas, patronDe } from '../theory/cancionCaja.js'
 import { caeEn } from '../theory/cancionesCaja.js'
 import { NOMBRE, antesDe } from '../theory/forma.js'
 import Pulsable from '../ui/Pulsable.jsx'
@@ -147,13 +147,13 @@ export function MapaCaja({ partes, bpm, linea, sonando, onTocar, onParar, onVer,
 }
 
 /**
- * QUIÉN TOCA (P5.3), bajo el mapa: tus sonidos y tu voz en cada parte. Callar a uno no borra sus pasos.
+ * QUIÉN TOCA (P5.3), bajo el mapa: tus sonidos, tu voz y tu hook en cada parte. Callar a uno no borra sus pasos.
  *  - datos: { patron, partes } de la Caja · filas: [{ id, nombre }] · va: la parte que suena, o null · onCambio(p, id) · onParte(p)
  */
 export function QuienToca({ datos, filas, va, onCambio, onParte }) {
   const { partes } = datos
   const hay = hechas(partes)
-  const tiene = (p, id) => id === 'voz' || patronDe(datos, p)[id]?.length > 0
+  const tiene = (p, id) => id === 'voz' || id === 'hook' || patronDe(datos, p)[id]?.length > 0
   const suyas = filas.filter(({ id }) => hay.some((p) => tiene(p, id)))
   if (!suyas.length) return null
   return (
@@ -162,7 +162,7 @@ export function QuienToca({ datos, filas, va, onCambio, onParte }) {
       <LasCapas
         partes={hay}
         filas={suyas}
-        quien={hay.map((p) => suyas.map((f) => f.id).filter((id) => tiene(p, id) && !callados(partes, p).includes(id)))}
+        quien={hay.map((p) => suyas.map((f) => f.id).filter((id) => tiene(p, id) && !callaEn(partes, p, id)))}
         nada={(c, id) => !tiene(hay[c], id)}
         va={va === null ? null : hay.indexOf(va)}
         onParte={(c) => onParte(hay[c])}

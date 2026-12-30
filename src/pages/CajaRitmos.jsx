@@ -24,14 +24,16 @@ import { POR_ID, SAMPLE, colorDe, partesCancion } from '../content/historia.js'
 import { CAJA_REF, VOZ_CAJA, guardarAudio, limpiarAudios, nuevoAudio } from '../progress/audios.js'
 import { guardarCaja, guardarCanciones, leerCaja, leerCanciones } from '../progress/caja.js'
 import { leerMapa } from '../progress/forma.js'
+import { leerHook } from '../progress/melodia.js'
 import { pedirSample } from '../progress/historia.js'
 import { usarGeneros, dominado } from '../progress/generos.js'
 import { useOpciones } from '../progress/opciones.js'
 import { useProgreso } from '../progress/progreso.js'
-import { VACIO, LLENA, borrar, callados, callar, compases, cualDe, fuerzaEn, hechas, nueva, sonado, suenaEn, tieneFuerza, ver as verParte } from '../theory/cancionCaja.js'
+import { VACIO, LLENA, borrar, callaEn, callados, callar, compases, cualDe, fuerzaEn, hechas, nueva, sonado, suenaEn, tieneFuerza, ver as verParte } from '../theory/cancionCaja.js'
 import { MAX_CANCIONES, audiosDe, con, esSuya, nombreLibre, vacia } from '../theory/cancionesCaja.js'
 import { moverCaracter, regresar } from '../theory/caracter.js'
 import { NOMBRE } from '../theory/forma.js'
+import { pasosHook } from '../theory/hook.js'
 import { TRONCOS, estadoGenero, generoAbierto, nivelesDe } from '../theory/generos.js'
 import { BUS_CAJA } from '../theory/buses.js'
 import { COLAS_CAJA, GOLPES_CAJA, SEMIS_MAX, limpiarGolpes, textoGolpe } from '../theory/kit.js'
@@ -219,8 +221,9 @@ function Mesa({ breakId, inicial, otraVez, mias: guardadas, varias, onMias, onAb
     const bateria = [{ nota: 'fuerza', inst: 'fuerza', alto, recto: true }, ...(alto ? golpes : [])]
     const l = suya.current
     const parte = cancion.current ? suenaEn(datos, compasEn(n))?.id : cualDe(partes)
-    if (l?.bpm !== datos.bpm || callados(partes, parte).includes('voz')) return bateria
-    return [...bateria, { nota: 'voz', inst: 'toma', recto: true, duracion: dura, velocity: FUERZA, toma: { voz: () => suya.current?.d, paso: (n - salto.current + 16 * (cancion.current?.desde ?? 0) + PASOS_VOZ) % PASOS_VOZ, canal: 'voz', dura } }]
+    const conNotas = parte && suenaHook(parte) ? [...bateria, ...hook[(n - salto.current + 16 * (cancion.current?.desde ?? 0) + PASOS_VOZ) % PASOS_VOZ].map((e) => ({ ...e, duracion: e.duracion * dura * 0.94 }))] : bateria
+    if (l?.bpm !== datos.bpm || callados(partes, parte).includes('voz')) return conNotas
+    return [...conNotas, { nota: 'voz', inst: 'toma', recto: true, duracion: dura, velocity: FUERZA, toma: { voz: () => suya.current?.d, paso: (n - salto.current + 16 * (cancion.current?.desde ?? 0) + PASOS_VOZ) % PASOS_VOZ, canal: 'voz', dura } }]
   }
   const cancelar = () => {
     if (!cinta.current) return
@@ -270,9 +273,15 @@ function Mesa({ breakId, inicial, otraVez, mias: guardadas, varias, onMias, onAb
   const conPartes = Boolean(progreso?.lecciones?.['10.1']?.completada || datos.partes || admin)
   const { partes } = datos
   const conFuerza = Boolean(progreso?.lecciones?.['10.2']?.completada || tieneFuerza(partes) || admin)
+  // Tu hook (M3.5): suena con sus acordes en las partes que digas; al inicio, solo en el coro.
+  const [hook] = useState(() => {
+    const suyo = leerHook()
+    return suyo && pasosHook(suyo)
+  })
   // Quién toca en cada parte (P5.3): lo que se calla en la que se ve.
   const calladas = callados(partes)
-  const conCapas = Boolean(progreso?.lecciones?.['10.3']?.completada || partes?.callan || admin)
+  const conCapas = Boolean(progreso?.lecciones?.['10.3']?.completada || partes?.callan || hook || admin)
+  const suenaHook = (p) => Boolean(hook) && hechas(partes).length > 1 && !callaEn(partes, p, 'hook')
   useEffect(() => quitarFuerza, [])
   const cancion = useRef(null) // { desde }
   const [enCancion, setEnCancion] = useState(false)
@@ -408,7 +417,7 @@ function Mesa({ breakId, inicial, otraVez, mias: guardadas, varias, onMias, onAb
     master.setComo(null)
     setExporta(true)
   }
-  const sinGolpes = hechas(partes).every((p) => !Object.keys(golpesCaja(sonado(datos, p), mudas)).length && !(voz?.suena && !callados(partes, p).includes('voz')))
+  const sinGolpes = hechas(partes).every((p) => !Object.keys(golpesCaja(sonado(datos, p), mudas)).length && !(voz?.suena && !callados(partes, p).includes('voz')) && !suenaHook(p))
   const vistas = [['pasos', 'Pasos', 'pasos'], ...(conMezcla ? [['mezcla', 'Mezcla', 'mezcla']] : []), ...(conGolpes ? [['golpes', 'Golpes', 'golpes']] : []), ...(conVoz ? [['voz', 'Voz', 'voz']] : []), ...(conMaster ? [['master', 'Máster', 'master']] : [])]
 
   const tempo = (d) => {
@@ -706,7 +715,7 @@ function Mesa({ breakId, inicial, otraVez, mias: guardadas, varias, onMias, onAb
         {conPartes && conCapas && vista === 'pasos' && hechas(partes).length > 1 && (
           <QuienToca
             datos={datos}
-            filas={[...FILAS_CAJA.map((f) => ({ id: f, nombre: FILAS_RACK[f].fl })), ...(voz ? [{ id: 'voz', nombre: 'Tu voz' }] : [])]}
+            filas={[...FILAS_CAJA.map((f) => ({ id: f, nombre: FILAS_RACK[f].fl })), ...(voz ? [{ id: 'voz', nombre: 'Tu voz' }] : []), ...(hook ? [{ id: 'hook', nombre: 'Tu hook' }] : [])]}
             va={suenaRack ? partes.cual : null}
             onParte={(p) => {
               startAudio()
