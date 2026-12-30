@@ -1849,3 +1849,11 @@ Aprobada con lo recomendado: https://claude.ai/artifact/3B7af2quD6gRCUyyBNXVjc. 
 - **Funciones en Oído, nivel 8 «¿Cómo terminó?»**: auténtica, plagal, la subida o Picardía. La Picardía nunca llega por la subida, para que no haya dos respuestas buenas, y en la subida el bajo siempre sube de tono en tono.
 - **Canciones** (Hooktheory, solo sus acordes): «Lady Madonna», «P.S. I Love You» y el final de «And I Love Her», que cambia de tonalidad varias veces y así se dice. La fanfarria de Super Mario Bros., de Open Music Theory.
 - **Pruebas**: `docs/pruebas/picardia.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+**Segunda entrega, «Final» en la barra de acordes del Círculo de quintas** (`theory/finalCirculo.js`):
+
+- Se abre con la A4.4. Cada toque cambia cómo llega (V–I · IV–I · ♭VI–♭VII–I · sin final) y se oye desde el compás de antes. La progresión suena **una vez** y cierra con un compás más, la casa, que se queda sonando sin batería ni melodía.
+- Es una capa: solo cambia el último compás (con la subida, medio compás cada acorde) y al quitarla regresa lo que había. Tocar ese compás hace lo mismo que el botón.
+- En menor los números son V–i, iv–i y VI–VII–i, y tocar la casa le sube la tercera: «Picardía».
+- Va con «Séptimas», «Voces», «Toque», «Melodía», «Tocar encima», los modos y «Llevar a…». Los dos acordes de la subida se quedan en tríada.
+- La Rueda de acordes no cambió. **Pruebas**: `docs/pruebas/final-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.

@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-final-circulo',
+    fecha: '30 dic 2026',
+    titulo: 'Círculo de quintas: que tu progresión termine',
+    cosas: [
+      {
+        texto: 'Con **Final**, tu progresión suena una vez y acaba en la casa: por V, por IV o con la subida. En una tonalidad menor, toca esa casa y se vuelve mayor. Se abre con la A4.4.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-picardia',
     fecha: '30 dic 2026',
     titulo: 'A4.4: Dos finales que acaban en mayor',

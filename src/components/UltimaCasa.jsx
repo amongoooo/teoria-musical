@@ -59,7 +59,7 @@ export default function UltimaCasa({ luz, onLuz, voz, onVoz, va = null, tapada =
 }
 
 /** Las tres notas del acorde: solo se mueve la de en medio. */
-const Tercera = ({ arriba }) => (
+export const Tercera = ({ arriba }) => (
   <svg width="34" height="46" viewBox="0 0 34 46" className="shrink-0" aria-hidden>
     {[2, 37].map((y) => (
       <rect key={y} x={3} y={y} width={28} height={7} rx={3.5} style={{ fill: 'var(--color-zinc-400)' }} />
