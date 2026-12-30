@@ -104,6 +104,7 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R13** | Vístelo | Cuatro acordes girando, en columnas: solo se mueve la nota de arriba (octava, 7.ª o ♭7) y el cifrado cambia con ella. Sacarlo de oído, arreglar lo que se sale de la escala o le estorba a la melodía (puntúan; en arreglar vale cualquiera que cumpla) o el tuyo, que se guarda (A3.1) | `vistelo` |
 | **R14** | La nota quieta | Cuatro acordes girando y una nota arriba, la misma para todos (unida con una línea) o una por acorde. La pieza dice qué es para cada uno: 9, 3, 11… Explorar, sacarla de oído, moverla hasta que no roce (puntúan; vale cualquiera que cumpla) o la tuya, que se guarda (A3.2) | `quieta` |
 | **R15** | La espera | Cuatro acordes girando, cada uno en dos mitades. Solo se mueve la nota de en medio (4.ª, 3.ª o 2.ª) y el dedo la dibuja al pasar. Sacarla de oído, arreglar lo que no llega o se sale de la escala (puntúan; vale cualquiera que cumpla) o la tuya, con la 9.ª de cada acorde, que se guarda (A3.3) | `espera` |
+| **R16** | Los hilos | Cuatro acordes girando, unidos voz por voz: hilo grueso = se queda, delgado = un paso, de puntos = salta. Cada acorde sube o baja entero, con el dedo o con ▼ ▲. Que nadie salte, que la de arriba baje o que cante una melodía (puntúan; vale cualquiera que cumpla), o el tuyo, que se guarda (A3.4) | `hilos` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.
@@ -221,6 +222,7 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **P10** | La nota del sample | Suena un sample y se busca su nota en el piano, en cualquier octava. Puntúa. | P3.12 |
 | **P11** | La torre | Un acorde de Do en grande: la séptima, la quinta y la tercera suben y bajan cada una en su riel, y el nombre cambia. Explorar hasta hallar los cinco, o igualar uno de oído (puntúa). En la A3.3, con otras casillas (`juego: 'sus'`). | A3.1 |
 | **P12** | Los pisos | Un acorde de séptima con tres pisos encima (9, 11 y 13) que se prenden y se apagan. Explorar, uno a la vez, o armar el que suena (puntúa). | A3.2 |
+| **P13** | Mueve lo justo | Un acorde quieto y sus cuatro notas al lado, que se arrastran una por una hasta formar el siguiente con las menos posibles (puntúa). | A3.4 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 

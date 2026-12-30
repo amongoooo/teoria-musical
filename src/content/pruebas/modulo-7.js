@@ -73,4 +73,27 @@ export default {
       explicacion: 'La 4.ª de F es **Si♭**. El IV espera mejor desde la 2.ª.',
     },
   ],
+  '7.4': [
+    {
+      pregunta: 'De **Fmaj7** a **Dm7**, ¿cuántas notas se mueven, si mueves lo justo?',
+      opciones: ['Una', 'Dos', 'Tres'],
+      ordenFijo: true,
+      correcta: 0,
+      explicacion: 'Están a una tercera: solo **Mi** baja a Re.',
+    },
+    {
+      pregunta: 'Solo cambia una nota. ¿Cuál?',
+      sonidos: [{ notas: [['E4', 'G4', 'B4', 'C5'], ['E4', 'G4', 'A4', 'C5']], intervalo: 1.2, duracion: 1.3 }],
+      opciones: ['La de arriba', 'Una de en medio', 'La de abajo'],
+      ordenFijo: true,
+      correcta: 1,
+      explicacion: 'En medio, **Si** bajó a **La**. Arriba, Do se quedó quieto.',
+    },
+    {
+      pregunta: 'En **Do mayor**, ¿qué notas de **Am7** siguen en **G7**?',
+      opciones: ['Solo Sol', 'Sol y Mi', 'La y Do', 'Ninguna'],
+      correcta: 0,
+      explicacion: 'Son vecinos: comparten **una sola**.',
+    },
+  ],
 }

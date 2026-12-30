@@ -81,7 +81,7 @@ async function datos() {
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('melodia')
-  comprobar(r, 'Melodía: nivel 9, lo abre la M3.5', m.niveles === 9 && m.requiereNivel[9] === '6.5')
+  comprobar(r, 'Melodía: nivel 9, lo abre la M3.5', m.niveles >= 9 && m.requiereNivel[9] === '6.5')
   for (let dif = 1; dif <= 5; dif++) {
     const malos = []
     const vistos = new Set()

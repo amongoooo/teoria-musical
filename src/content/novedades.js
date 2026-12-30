@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-voces',
+    fecha: '30 dic 2026',
+    titulo: 'A3.4: Conducción de voces',
+    cosas: [
+      {
+        texto: 'Pasa de un acorde a otro **moviendo lo justo**: cuatro acordes unidos voz por voz, y tú decides cuál sube, cuál baja y qué se tararea arriba.',
+        donde: { etiqueta: 'Abrir la A3.4', href: '#/leccion/7.4' },
+      },
+      {
+        texto: 'Un nivel nuevo de **Melodía** en Oído: **¿qué voz se movió?** Se abre con la A3.4.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-espera-circulo',
     fecha: '30 dic 2026',
     titulo: 'Círculo de quintas: Espera',

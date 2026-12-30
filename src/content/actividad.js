@@ -72,6 +72,8 @@ export const INTERACCIONES = {
   R13: ['practicar', 'Vístelo'],
   R14: ['practicar', 'La nota quieta'],
   R15: ['practicar', 'La espera'],
+  P13: ['practicar', 'Mueve lo justo'],
+  R16: ['practicar', 'Los hilos'],
   T2: ['practicar', 'Tap tempo'],
   T3: ['practicar', 'Explorar tempos'],
   T4: ['practicar', 'Comparar versiones'],
@@ -234,6 +236,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'P12'
     case 'espera':
       return 'R15'
+    case 'justo':
+      return 'P13'
+    case 'hilos':
+      return 'R16'
     case 'quieta':
       return 'R14'
     case 'pulso':
@@ -415,6 +421,8 @@ const FALLAN = {
   pisos: ['oido'],
   quieta: ['oido', 'arreglar'],
   espera: ['oido', 'arreglar'],
+  justo: ['arreglar'],
+  hilos: ['arreglar'],
   pianoroll: ['copiar', 'velocity'],
   rack: ['copiar'],
   efecto: ['igualar'],
