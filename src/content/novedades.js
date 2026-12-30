@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-hook',
+    fecha: '30 dic 2026',
+    titulo: 'M3.5: Anatomía de un hook',
+    cosas: [
+      {
+        texto: 'Le **quitas notas** a un hook hasta que pegue, le pones palabras y compruebas si **todavía lo recuerdas**. Con esta, Melodía 3 está completa.',
+        donde: { etiqueta: 'Abrir la M3.5', href: '#/leccion/6.5' },
+      },
+      {
+        texto: 'Un nivel nuevo de **Melodía** en Oído: si un hook **vuelve igual** después de oír otra cosa. Se abre con la M3.5.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-contestar',
     fecha: '30 dic 2026',
     titulo: 'Círculo de quintas: Contestar',

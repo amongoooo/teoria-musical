@@ -2,7 +2,8 @@
 import { linea } from '../../theory/contorno.js'
 import { frase, larga } from '../../theory/sobreAcorde.js'
 import { PREGUNTA, RESPUESTA, acordesSola, compasesDe, con } from '../../theory/frases.js'
-import { IDEA, mover, suena, voltear } from '../../theory/motivo.js'
+import { ACORDES_HOOK, BPM_HOOK, HOOK } from '../../theory/hook.js'
+import { IDEA, enCompases, mover, suena, voltear } from '../../theory/motivo.js'
 
 export default {
   '6.1': [
@@ -96,6 +97,27 @@ export default {
       opciones: ['Terminar en Re, sobre G', 'Terminar en Do, sobre C', 'Terminar en Mi, sobre C', 'Terminar en Sol, sobre C'],
       correcta: 0,
       explicacion: 'Ni la nota ni el acorde están en casa. **Do sobre C** cierra; Mi y Sol, a medias.',
+    },
+  ],
+  '6.5': [
+    {
+      pregunta: 'Tu hook tiene quince notas seguidas y nadie lo puede cantar. **¿Qué pruebas primero?**',
+      opciones: ['Quitarle notas', 'Ponerle más saltos', 'Subirle el volumen', 'Hacerlo más rápido'],
+      correcta: 0,
+      explicacion: 'Muchas veces no le falta nada: **le sobra**. Sin aire no se puede cantar.',
+    },
+    {
+      pregunta: 'Oye este hook. **¿En qué nota pondrías el título de la canción?**',
+      sonidos: [suena({ compases: enCompases(HOOK), acordes: ACORDES_HOOK.slice(0, 2), bpm: BPM_HOOK })],
+      opciones: ['En una larga', 'En la primera, que es corta', 'En la más corta', 'Entre dos cortas'],
+      correcta: 0,
+      explicacion: 'La palabra importante necesita tiempo: **una nota larga**, la más alta o la del final.',
+    },
+    {
+      pregunta: 'Una melodía va **a puro paso** y no destaca. ¿Qué la hace más fácil de reconocer?',
+      opciones: ['Un solo salto', 'Que todo salte', 'Más notas', 'Quitarle los silencios'],
+      correcta: 0,
+      explicacion: 'Con **un salto** se sigue cantando fácil y ya se nota. Si todo salta, nada destaca.',
     },
   ],
 }
