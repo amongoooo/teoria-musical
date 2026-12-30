@@ -1681,3 +1681,14 @@ Aprobada con lo recomendado: https://claude.ai/artifact/7A6MWALutG5gULVfjmojHZ. 
 - **Acordes en Oído, nivel 6**: m7♭5 y °7, con la A3.1. La meta «maj7 y m7» de la ruta sigue siendo superar el nivel 5. Con más de cuatro respuestas, su letra baja un punto para que «Disminuido» quepa. En «Toca el acorde», los dos llevan a esta lección.
 - **Qué es nuestro**: «al menos tres con séptima» y las palabras de cómo se siente cada una.
 - **Pruebas**: `docs/pruebas/septimas.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los atajos en FL Studio.
+
+## A3.1: «Séptimas» en el Círculo de quintas (2026-12-30)
+
+Segunda y última entrega de la A3.1.
+
+- **El botón «Séptimas»** sale en la barra de acordes con la A3.1 hecha. Le pone a cada tríada de la tonalidad la suya (`vestir` de `theory/progresion.js`); otro toque las quita, sin parar el bucle. Con la barra vacía, trae la primera plantilla.
+- **Es una capa**: los acordes que pusiste no cambian, solo lo que se ve y suena encima. Por eso quitarlas siempre regresa a lo de antes, y las plantillas que toques después también salen vestidas.
+- **Quedan igual** los de fuera de la tonalidad, los que ya traen algo y los que llevan otro bajo. El que cambies a mano con «Séptimas» prendido se queda como lo pusiste, para poder quitársela a uno solo.
+- **En menor** también vale la sensible: E → E7 y G♯° → G♯°7 en La menor.
+- **La Rueda de acordes no cambia**, como se acordó.
+- **Pruebas**: `docs/pruebas/septimas-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.

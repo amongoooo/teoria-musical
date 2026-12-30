@@ -139,6 +139,19 @@ const SUFIJOS = {
 // Cifras de la inversión (la nota del bajo): tríada 6 · 6/4; con séptima 6/5 · 4/3 · 4/2.
 const CIFRAS = { 3: ['6', '64'], 4: ['65', '43', '42'] }
 
+// Las séptimas que puede llevar cada tríada; vale la primera que esté en la tonalidad.
+const VESTIDOS = { '': ['maj7', '7'], m: ['m7'], dim: ['m7b5', 'dim7'] }
+
+/**
+ * Una tríada de la tonalidad con su séptima (A3.1): vestir('F', { tonica: 'C' }) → 'Fmaj7'; 'G' → 'G7'; 'Bdim' → 'Bm7b5'.
+ * Lo demás (de fuera, ya con séptima, con otro bajo, silencio) queda igual.
+ */
+export function vestir(norm, tonalidad) {
+  const [, raiz, tipo] = /^([A-G][#b]*)(m|dim)?$/.exec(norm) ?? []
+  if (!raiz || !romanoEn(norm, tonalidad)?.dentro) return norm
+  return VESTIDOS[tipo ?? ''].map((x) => raiz + x).find((x) => romanoEn(x, tonalidad).dentro) ?? norm
+}
+
 /** Las 7 notas de una tonalidad y su tónica: { tonica: 'A', menor: true }. En menor también vale el 7.º que sube (V, vii°). */
 function cromasDe({ tonica, menor }) {
   const cromas = new Set(notasTonalidad(tonica, menor).map(Note.chroma))
