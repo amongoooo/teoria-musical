@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { playNotes } from '../../audio/engine.js'
 import { acentoLeccion } from '../../content/index.js'
 import { ENTRA_DERECHA } from '../../ui/movimiento.js'
@@ -40,7 +40,8 @@ export default function EligeEnCirculo({ paso, leccionId, setAccion, siguiente, 
   const ronda = rondas[r]
   const ultima = r === rondas.length - 1
   const respondida = resultado !== null
-  const correcta = datosCasilla(ronda.correcta)
+  // La misma mientras no cambie la ronda: si no, el botón se vuelve a armar en cada dibujo, sin fin.
+  const correcta = useMemo(() => datosCasilla(ronda.correcta), [ronda])
   const anillo = ronda.anillo ?? (correcta.menor ? 'menor' : 'mayor')
   const menores = ronda.menores ?? (anillo !== 'mayor' || correcta.menor)
 

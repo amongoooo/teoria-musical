@@ -171,6 +171,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `justo` | `components/exercises/JustoEjercicio.jsx` | Mueve lo justo (P13): llegar al acorde que sigue moviendo las menos notas, una por una |
 | `otroAcorde` | `components/exercises/OtroAcordeEjercicio.jsx` | Otro acorde abajo (R17): la melodía se queda y el acorde sube o baja por la escala; de oído, sin roces, de su familia o el tuyo |
 | `laMano` | `components/exercises/LaManoEjercicio.jsx` | La mano (R18): cuánto tarda un acorde y qué tan separadas caen sus notas; de oído, arreglar o la tuya |
+| `casa` | `components/exercises/CasaEjercicio.jsx` | La casa (R19): la melodía no cambia y la nota del bajo se muda por las teclas blancas; explorar, de oído, por su nombre o la tuya |
+| `suLugar` | `components/exercises/SuLugarEjercicio.jsx` | Su lugar (P14): el círculo con las siete notas de una mayor prendidas; se toca la casa de un modo |
 | `hilos` | `components/exercises/HilosEjercicio.jsx` | Los hilos (R16): cuatro acordes girando, unidos voz por voz; cada uno sube o baja entero; arreglar o el tuyo |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
@@ -1334,6 +1336,9 @@ En `suena`, `motivos` y `motivo`, un acorde puede ser una lista: `['G', 'C']` = 
 { tipo: 'otroAcorde', objetivo: { tipo: 'arreglar', rondas: [{ idea, t: 'C', mel: [37, 34, 33, 32], desde: [0, 5, 3, 4], es: [0, 2, 1, 4], fijos: [0, 3], bien, explicacion }] } }   // R17. PUNTÚA. Acordes = grados 0–6; mel = renglones de la escala (28 = la tónica). Sin `es`: `pide: 'cabe' | 'familia'` y `asi`
 { tipo: 'laMano', objetivo: { tipo: 'arreglar', rondas: [{ idea, desde: { tarde: 0, abre: 0 }, es: { tarde: 80, abre: 0 }, bien, explicacion }] } }   // R18. PUNTÚA. Milésimas, de 20 en 20; con `asi` en vez de `es`, vale cualquiera que suene a propósito
 // Los dos con { tipo: 'libre', tituloBien, mensaje } = el tuyo, que se guarda
+{ tipo: 'casa', objetivo: { tipo: 'buscar', rondas: [{ idea, desde: 0, es: 4, bien, explicacion }] } }   // R19. PUNTÚA. 0 = Do … 6 = Si. Con `nombre: true` y `pista`, por su nombre (sin original)
+{ tipo: 'casa', objetivo: { tipo: 'explorar' | 'libre', tituloBien, mensaje } }   // explorar pide oír las siete; la libre se guarda (`leerCasa` de progress/armonia.js)
+{ tipo: 'suLugar', objetivo: { tipo: 'encontrar', rondas: [{ mayor: 'Bb', modo: 3, pista }] } }   // P14. PUNTÚA. `modo` = posición en MODOS (theory/modos.js)
 ```
 
 `pide`: `'nadie'` (que nadie salte), `'baja'` (la de arriba nunca sube, y nadie salta) o `'canta'` (la de arriba dice `mel`; ahí sí se puede saltar). Vale cualquiera que cumpla.

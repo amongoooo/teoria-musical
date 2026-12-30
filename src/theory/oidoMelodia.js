@@ -7,6 +7,7 @@
 // · 8 ¿Cómo termina? (con la M3.4: una frase de dos compases; abierta, a medias o cerrada)
 // · 9 ¿Era este? (con la M3.5: un hook, otra cosa y vuelve; con más dificultad, tarda más en volver y cambia menos)
 // · 10 ¿Qué voz se movió? (con la A3.4: dos acordes de séptima y una sola nota distinta; con más dificultad, hay más cosas alrededor)
+// · 11 ¿Dónde está la casa? (con la A4.1: una frase en un modo y luego tres notas sueltas; con más dificultad, el bajo ayuda menos)
 // Dificultad = Compañía: del acorde solo, en Do, a un loop de cuatro acordes con bajo y batería en cualquier tonalidad. La pregunta es siempre por el
 // ÚLTIMO acorde, y la melodía solo suena ahí.
 // Se importa vía oido.js.
@@ -15,6 +16,7 @@ import { FORMAS, cimas, fraseDe } from './contorno.js'
 import { CIRCULO } from './escalas.js'
 import { HOOK, HOOK_2, otrasNotas, otroRitmo } from './hook.js'
 import { acortar, estirar, mover, otroFinal, voltear } from './motivo.js'
+import { MODOS, nombreModo } from './modos.js'
 import { midi, nombre, notaDesdeMidi } from './notas.js'
 import { ajusteAbsoluto, elegirPesado } from './oido.js'
 import { CASILLAS, enTono } from './sobreAcorde.js'
@@ -111,6 +113,14 @@ const NIVELES = [
       { id: 'voz-arriba', label: 'Arriba', enFila: true },
       { id: 'voz-medio', label: 'En medio' },
       { id: 'voz-abajo', label: 'Abajo' },
+    ],
+  },
+  {
+    nombre: '¿Dónde está la casa?',
+    respuestas: [
+      { id: 'casa-0', label: 'La 1.ª', enFila: true },
+      { id: 'casa-1', label: 'La 2.ª' },
+      { id: 'casa-2', label: 'La 3.ª' },
     ],
   },
 ]
@@ -284,6 +294,50 @@ function sonidoVoz(tonica, par, dif) {
 }
 const DONDE_VOZ = { 'voz-arriba': 'Arriba', 'voz-medio': 'En medio', 'voz-abajo': 'Abajo' }
 
+/**
+ * El nivel 11: una frase de ocho notas en un modo (todos menos el locrio), en escalones desde su casa: empieza y termina en ella, y la repite en una larga.
+ * `sueltas`: la casa y otras dos de la frase, revueltas; nunca la 5.ª, que también suena a descanso.
+ */
+const RITMO_CASA = [[0, 4], [4, 2], [6, 2], [8, 8], [16, 4], [20, 2], [22, 2], [24, 8]]
+function casa(donde) {
+  for (;;) {
+    const gs = [0]
+    while (gs.length < 6) gs.push(gs.length === 3 ? 0 : gs.at(-1) + azarDe([1, -1, 2, -2, 3]))
+    gs.push(azarDe([1, -1]), 0)
+    const otras = [...new Set(gs)].filter((g) => g && g !== 4 && g !== -3)
+    if (gs.some((g) => g < -1 || g > 6) || otras.length < 2 || gs.some((g, i) => i && g === gs[i - 1])) continue
+    const sueltas = otras.sort(() => Math.random() - 0.5).slice(0, 2)
+    sueltas.splice(donde, 0, 0)
+    return { gs, sueltas, pasea: [0, azarDe([1, 3, 5]), azarDe([2, 3, 6]), 0] }
+  }
+}
+/** Debajo, según la Compañía: el acorde de la casa, el bajo en ella, el bajo solo al empezar con batería, y un bajo que se pasea. */
+function sonidoCasa(tonica, m, { gs, sueltas, pasea }, dif) {
+  const baja = midi(enTono(tonica, m)) > 67 ? 7 : 0
+  const n = (g) => enTono(tonica, g + m - baja)
+  const abajo = (g) => {
+    let x = midi(n(g)) - 12
+    while (x > 51) x -= 12
+    return notaDesdeMidi(x)
+  }
+  const veces = dif > 4 ? 2 : 1
+  const compases = 2 * veces
+  const bajo = dif < 2 ? [] : dif < 4 ? [0, 0] : dif < 5 ? [0] : pasea
+  return {
+    bpm: 92,
+    compases: 1,
+    tiempos: 4 * compases + 8,
+    porTiempo: 4,
+    groove: [
+      ...(dif < 2 ? [0, 1].map((c) => ({ nota: [abajo(0), notaDesdeMidi(midi(abajo(0)) + 7)], inicio: 16 * c, duracion: 16, velocity: 0.45 })) : []),
+      ...bajo.map((g, c) => ({ nota: abajo(g), inicio: 16 * c, duracion: 14, velocity: 0.55 })),
+      ...(dif > 3 ? Array.from({ length: compases }, (_, c) => GROOVES.basico.map((e) => ({ ...e, inicio: 16 * c + 2 * e.inicio, velocity: e.velocity * 0.5 }))).flat() : []),
+      ...Array.from({ length: veces }, (_, v) => gs.map((g, i) => ({ nota: n(g), inicio: 32 * v + RITMO_CASA[i][0], duracion: RITMO_CASA[i][1], velocity: 0.8, inst: 'melodia' }))).flat(),
+      ...sueltas.map((g, i) => ({ nota: n(g), inicio: 16 * compases + 8 + 8 * i, duracion: 6, velocity: 0.8, inst: 'melodia' })),
+    ],
+  }
+}
+
 /** Lo que suena para cada respuesta: { rn, notas: [[p, d, g]] } sobre el último acorde, y su porqué. */
 function pregunta(nivel, n) {
   const rn = azarDe(Object.keys(ACORDES))
@@ -362,7 +416,7 @@ export const modoMelodia = {
   descripcion: '¿Esa nota descansa o pide moverse?',
   info:
     'Suena un acorde y una nota encima. Primero, si **descansa o pide moverse**; luego, **hacia dónde** quiere ir, si pasa **de largo o se apoya**, y ' +
-    '**qué nota del acorde** está cantando. Pregunta siempre por el **último acorde**. Con la M3.2, además, **qué forma** dibuja una frase y **dónde está su cima**; con la M3.3, **qué le cambió** a una idea al volver; con la M3.4, **cómo termina** una frase; con la M3.5, **si un hook vuelve igual** después de otra cosa; con la A3.4, **cuál de cuatro voces** se movió. La rueda **Compañía** suma bajo, otras tonalidades, batería y, al final, un loop entero.',
+    '**qué nota del acorde** está cantando. Pregunta siempre por el **último acorde**. Con la M3.2, además, **qué forma** dibuja una frase y **dónde está su cima**; con la M3.3, **qué le cambió** a una idea al volver; con la M3.4, **cómo termina** una frase; con la M3.5, **si un hook vuelve igual** después de otra cosa; con la A3.4, **cuál de cuatro voces** se movió; con la A4.1, **dónde está la casa** de una frase. La rueda **Compañía** suma bajo, otras tonalidades, batería y, al final, un loop entero.',
   pregunta: '¿Descansa o pide moverse?',
   requiere: '6.1',
   sinTeclado: true,
@@ -372,7 +426,7 @@ export const modoMelodia = {
   puntosDificultad: (d) => ({ encendidos: DIFICULTADES.map((_, i) => i < d), etiquetas: DIFICULTADES }),
   puntosNivel: (nivel) => ({ encendidos: NIVELES.map((_, i) => i < nivel), etiquetas: NIVELES.map((n) => n.nombre) }),
   niveles: NIVELES.length,
-  requiereNivel: { 5: '6.2', 6: '6.2', 7: '6.3', 8: '6.4', 9: '6.5', 10: '7.4' },
+  requiereNivel: { 5: '6.2', 6: '6.2', 7: '6.3', 8: '6.4', 9: '6.5', 10: '7.4', 11: '8.1' },
   nuevosEnNivel: (nivel) => [NIVELES[nivel - 1]?.nombre].filter(Boolean),
   elementosNuevos: (nivel) => (NIVELES[nivel - 1]?.respuestas ?? []).map((r) => r.id),
   preguntaNivel: (nivel) => nivelDe(nivel).nombre,
@@ -384,6 +438,23 @@ export const modoMelodia = {
     const item = elegirPesado(nivelDe(n).respuestas.map((r) => r.id), contexto)
     const tonica = tonicaDe(dif < 3 ? 'C' : azarDe(CIRCULO))
     const nom = (g) => nombre(enTono(tonica, g), { octava: false })
+    if (n > 10) {
+      const m = entero(0, 5)
+      const donde = Number(item.slice(5))
+      const son = casa(donde)
+      const { gs, sueltas } = son
+      // Al comparar una respuesta, la frase y solo esa nota: ¿ahí descansa?
+      const sonidoDe = (id) => sonidoCasa(tonica, m, { ...son, sueltas: [sueltas[Number(id.slice(5))]] }, dif)
+      const pc = tonica.replace(/\d+$/, '')
+      return {
+        item,
+        sonido: sonidoCasa(tonica, m, son, dif),
+        notas: [],
+        sonidoDe,
+        mezcla: { frase: { notas: gs.map((g, i) => [...RITMO_CASA[i], g]), casa: true } },
+        explicacion: `La casa es **${nom(m)}**: la frase empieza ahí, vuelve y termina ahí. Es **${nombreModo(pc, m)}**, ${MODOS[m].apodo}.`,
+      }
+    }
     if (n > 9) {
       const son = voz()
       const sonidoDe = (id) => sonidoVoz(tonica, son[id].par, dif)

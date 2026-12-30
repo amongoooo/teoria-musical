@@ -1775,3 +1775,16 @@ Aprobada con lo recomendado: https://claude.ai/artifact/AGD36y5bVqwMuT3JH2PwFX. 
 - Es una capa: va con «Séptimas», «Novenas», «Voces», «Melodía» y «Tocar encima». En un silencio sigue la batería. Con «Espera», el acorde llega justo a la mitad: el golpe que cruza se parte ahí (`conLlegada`).
 - «Vaciar» lo quita; una plantilla lo deja. No se guarda, como el resto de la barra. La Rueda y la Caja no cambian.
 - **Pruebas**: `docs/pruebas/toque-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## A4.1 «Los modos» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/Lc8jzBJ2pMXVYaDhUooJkW. En dos entregas; la segunda, abajo. Abre Armonía 4.
+
+- **Reparto con la A4.2**: aquí, las mismas siete notas con otra casa, los nombres, la fórmula corrida, su lugar en el círculo y cómo se fija una casa. Allá, la casa quieta y la nota que cambia, de claro a oscuro, los vaivenes, las canciones y nombrar un modo de oído.
+- **Los modos** (`theory/modos.js`): un modo es el grado de la mayor donde vive su casa (0 jónico … 6 locrio). Notas y nombres con Tonal; `modoEn` y `casillaDe` lo llevan al círculo. Los apodos son nuestros.
+- **La casa (R19)** (`components/LaCasa.jsx`, paso `casa`): la melodía no cambia y el bajo se muda. Explorar las siete, de oído (dos rondas), por su nombre (dos rondas; un paso más que en la lista de la propuesta, como en su maqueta) o la tuya, con la melodía de la M3.1 si hay. Se guarda en `teoria-musical:armonia:v1` → `casa`.
+- **Su lugar (P14)** (paso `suLugar`): `CirculoNodos` acepta `casa`, `marcas`, `menores` y `armaduras`; con ellos lo usará también el Círculo.
+- **El locrio** se explica y nunca se pregunta de oído: su 5.ª es corta.
+- **Melodía en Oído, nivel 11 «¿Dónde está la casa?»**: una frase y tres notas sueltas. La casa abre, cierra y se repite en una larga; la 5.ª nunca es opción. Con más Compañía, el bajo ayuda menos.
+- **De paso**: «Encuentra en el círculo» (O7) se volvía a dibujar sin fin («Maximum update depth»); arreglado.
+- **Pruebas**: `docs/pruebas/modos.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
