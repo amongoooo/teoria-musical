@@ -37,7 +37,7 @@ async function datos() {
   const puntuan = pasos.flatMap((p, i) => (puedeFallar(p) ? [i] : [])).join()
   comprobar(r, 'puntúan los que deben', puntuan === '0,3,5,6,7,8,10,11,12', puntuan)
   const { ORDEN, VERSIONES } = await import('../../src/progress/codigoCamino.js')
-  comprobar(r, 'código de tu camino', ORDEN.indexOf('7.1') === 122 && VERSIONES.includes(123) && VERSIONES.at(-1) === ORDEN.length)
+  comprobar(r, 'código de tu camino', ORDEN.indexOf('7.1') === 122 && VERSIONES.includes(123) && ORDEN.length >= 123)
 
   // La séptima de cada grado sale de su escala, en las doce
   const GRADOS = ['Imaj7', 'ii7', 'iii7', 'IVmaj7', 'V7', 'vi7', 'viiø7']
@@ -85,7 +85,7 @@ async function datos() {
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('acordes')
-  comprobar(r, 'Acordes: nivel 6, lo abre la A3.1', m.niveles === 6 && m.requiereNivel[6] === '7.1' && m.requiereNivel[5] === '5.5', `${m.niveles}`)
+  comprobar(r, 'Acordes: nivel 6, lo abre la A3.1', m.niveles >= 6 && m.requiereNivel[6] === '7.1' && m.requiereNivel[5] === '5.5', `${m.niveles}`)
   for (let dif = 1; dif <= 5; dif++) {
     const vistos = new Set()
     const malos = []

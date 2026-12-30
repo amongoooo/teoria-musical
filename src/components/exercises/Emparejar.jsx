@@ -200,12 +200,12 @@ export default function Emparejar({ paso, setAccion, siguiente, completar, fallo
                 <Pulsable
                   onClick={() => escuchar(fila)}
                   aria-label={`Escuchar ${pareja.rotulo ?? `el sonido ${LETRAS[fila]}`}`}
-                  className={`flex ${pareja.rotulo ? 'w-32' : 'w-[4.75rem]'} shrink-0 items-center justify-center gap-2 rounded-2xl border-2 transition-colors duration-200 ${
+                  className={`flex ${pareja.rotulo ? (ronda.parejas.some((p) => p.rotulo?.length > 6) ? 'w-36' : 'w-32') : 'w-[4.75rem]'} shrink-0 items-center justify-center gap-2 rounded-2xl border-2 transition-colors duration-200 ${
                     sonando === fila ? 'border-sky-300 bg-sky-50 text-sky-900' : 'border-zinc-200 bg-white text-zinc-900'
                   }`}
                 >
                   <IconoPlay sonando={sonando === fila} />
-                  {pareja.rotulo ? <span className="font-dato text-base font-medium">{pareja.rotulo}</span> : <span className="text-lg font-bold">{LETRAS[fila]}</span>}
+                  {pareja.rotulo ? <span className={`font-dato font-medium ${pareja.rotulo.length > 8 ? 'text-sm tracking-tighter' : 'text-base'}`}>{pareja.rotulo}</span> : <span className="text-lg font-bold">{LETRAS[fila]}</span>}
                 </Pulsable>
 
                 <Pulsable

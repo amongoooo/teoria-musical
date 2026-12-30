@@ -26,4 +26,27 @@ export default {
       explicacion: 'Fa · La · Do · Mi: **Fmaj7**. La tríada empieza una tercera arriba del bajo.',
     },
   ],
+  '7.2': [
+    {
+      pregunta: '¿Cuál es la **9** de Am?',
+      opciones: ['Si', 'Sol', 'Do', 'Re'],
+      correcta: 0,
+      piano: { acorde: 'A3', tipo: 'm9' },
+      explicacion: 'La 9 es la 2.ª, una octava arriba: La, **Si**.',
+    },
+    {
+      pregunta: '¿Qué nota **roza** arriba de Cmaj7?',
+      opciones: ['Fa', 'Re', 'La', 'Sol'],
+      correcta: 0,
+      piano: { notas: ['C4', 'E4', 'G4', 'B4', 'F5'], raiz: 'C4' },
+      explicacion: '**Fa** queda medio tono arriba de Mi, su tercera. Re y La son su 9 y su 13.',
+    },
+    {
+      pregunta: 'Tocas **Em7** y el bajo toca **Do**. ¿Qué suena?',
+      opciones: ['Cmaj9', 'C9', 'Em9', 'Am9'],
+      correcta: 0,
+      piano: { acorde: 'C4', tipo: 'maj9' },
+      explicacion: 'Do · Mi · Sol · Si · Re: **Cmaj9**.',
+    },
+  ],
 }

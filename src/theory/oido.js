@@ -152,10 +152,13 @@ export const ACORDES = {
   m7: { nombre: 'Menor con 7.ª', corto: 'm7', semitonos: [0, 3, 7, 10], siente: 'menor pero relajado, sin drama' },
   semidis: { nombre: 'Semidisminuido', corto: 'm7♭5', semitonos: [0, 3, 6, 10], siente: 'oscuro, a medio camino' },
   dis7: { nombre: 'Disminuido con 7.ª', corto: '°7', semitonos: [0, 3, 6, 9], siente: 'a suspenso puro' },
+  maj9: { nombre: 'Mayor con 9.ª', corto: 'Maj9', semitonos: [0, 4, 7, 11, 14], siente: 'suave y con aire: es el Maj7 con una nota más arriba' },
+  m9: { nombre: 'Menor con 9.ª', corto: 'm9', semitonos: [0, 3, 7, 10, 14], siente: 'cálido y con espacio: es el m7 con una nota más arriba' },
+  nueve: { nombre: 'Novena de dominante', corto: '9', semitonos: [0, 4, 7, 10, 14], siente: 'a tensión con brillo: es el 7 con una nota más arriba' },
 }
 
 /** Lo que se suma en cada nivel; las séptimas se abren con su lección (`requiereNivel`). */
-const NUEVOS_ACORDES = [['mayor', 'menor'], ['dis'], ['aum'], ['dom7'], ['maj7', 'm7'], ['semidis', 'dis7']]
+const NUEVOS_ACORDES = [['mayor', 'menor'], ['dis'], ['aum'], ['dom7'], ['maj7', 'm7'], ['semidis', 'dis7'], ['maj9', 'm9', 'nueve']]
 const ORDEN_ACORDES = NUEVOS_ACORDES.flat()
 
 function acordesDelNivel(nivel) {
@@ -167,9 +170,14 @@ const DIFICULTADES_ACORDES = ['Arpegio y acorde', 'Solo el acorde', '+ Inversion
 
 function notasAcorde(raiz, tipo, { inversion = 0, abierto = false } = {}) {
   const m = ACORDES[tipo].semitonos.map((s) => raiz + s)
+  const novena = m.length > 4 ? m.pop() : null
   for (let i = 0; i < inversion; i++) m.push(m.shift() + 12)
   // Abierto: la segunda voz sube una octava (1 · 5 · 3 en una tríada), como en la lección 4.5.
   if (abierto) m.push(m.splice(1, 1)[0] + 12)
+  // La 9 va siempre arriba, se voltee lo que se voltee: ahí es donde se reconoce.
+  if (novena) m.push(novena > Math.max(...m) ? novena : novena + 12)
+  // Lo muy agudo baja una octava entero.
+  if (novena && m.at(-1) > 96) return m.map((x) => notaDesdeMidi(x - 12))
   return m.map(notaDesdeMidi)
 }
 
@@ -185,7 +193,7 @@ export const modoAcordes = {
   descripcion: 'Escucha un acorde y elige qué tipo es.',
   info:
     'El acorde **mayor** suena luminoso y el **menor** íntimo; solo cambia la nota del medio (la 3.ª). En cada nivel ' +
-    'entra un tipo más: disminuido, aumentado y, con sus lecciones, las séptimas. Subes al acertar **8 de las ' +
+    'entra un tipo más: disminuido, aumentado y, con sus lecciones, las séptimas y las novenas. Subes al acertar **8 de las ' +
     'últimas 10**, con el tipo nuevo bien **2 veces**. La dificultad cambia cómo suena: primero el arpegio, luego solo ' +
     'el acorde, invertido, en otros registros y abierto.',
   pregunta: '¿Qué acorde es?',
@@ -193,14 +201,14 @@ export const modoAcordes = {
   claveDificultad: 'dificultad',
   nombreDificultad: 'Sonido',
   puntosDificultad: (d) => ({ encendidos: DIFICULTADES_ACORDES.map((_, i) => i < d), etiquetas: DIFICULTADES_ACORDES }),
-  // Puntitos del arranque: los 9 tipos (mayor abajo), encendidos los del nivel.
+  // Puntitos del arranque: los 12 tipos (mayor abajo), encendidos los del nivel.
   puntosNivel: (nivel) => {
     const ids = new Set(acordesDelNivel(nivel))
     return { encendidos: ORDEN_ACORDES.map((id) => ids.has(id)), etiquetas: ORDEN_ACORDES.map((id) => ACORDES[id].nombre) }
   },
   niveles: NUEVOS_ACORDES.length,
-  // Las séptimas, con candado hasta su lección: la 5.2 trae el V7, la 5.5 el ii–V–I (m7 y maj7) y la 7.1, m7♭5 y °7.
-  requiereNivel: { 4: '5.2', 5: '5.5', 6: '7.1' },
+  // Las séptimas, con candado hasta su lección: la 5.2 trae el V7, la 5.5 el ii–V–I (m7 y maj7) la 7.1, m7♭5 y °7, y la 7.2, las novenas.
+  requiereNivel: { 4: '5.2', 5: '5.5', 6: '7.1', 7: '7.2' },
   nuevosEnNivel: (nivel) => (NUEVOS_ACORDES[nivel - 1] ?? []).map((id) => ACORDES[id].nombre),
   elementosNuevos: (nivel) => NUEVOS_ACORDES[nivel - 1] ?? [],
   nombreItem: (id) => ACORDES[id]?.nombre ?? id,
@@ -212,7 +220,7 @@ export const modoAcordes = {
     // Registro: Do4–La4; desde la dificultad 4, de Do3 a La5.
     const o = dif >= 4 ? azar([3, 4, 5]) : 4
     const raiz = entre(midi(`C${o}`), midi(`A${o}`))
-    const tam = ACORDES[item].semitonos.length
+    const tam = Math.min(4, ACORDES[item].semitonos.length)
     const inversion = dif >= 3 ? entre(0, tam - 1) : 0
     const abierto = dif >= 5 && Math.random() < 0.5
     const forma = { inversion, abierto }
@@ -222,7 +230,7 @@ export const modoAcordes = {
       item,
       sonido: sonidoAcorde(notas, dif),
       notas,
-      sonidoDe: (id) => sonidoAcorde(notasAcorde(raiz, id, { ...forma, inversion: Math.min(inversion, ACORDES[id].semitonos.length - 1) }), dif),
+      sonidoDe: (id) => sonidoAcorde(notasAcorde(raiz, id, { ...forma, inversion: Math.min(inversion, ACORDES[id].semitonos.length - 1, 3) }), dif),
       explicacion: `${nombreRaiz} ${ACORDES[item].nombre.toLowerCase()}: ${notas.map((n) => nombre(n, { octava: false })).join(' – ')}. Suena ${ACORDES[item].siente}.`,
     }
   },

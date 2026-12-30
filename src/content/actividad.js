@@ -68,7 +68,9 @@ export const INTERACCIONES = {
   R11: ['practicar', 'Púlelo'],
   R12: ['oido', '¿Cuál era?'],
   P11: ['practicar', 'La torre'],
+  P12: ['practicar', 'Los pisos'],
   R13: ['practicar', 'Vístelo'],
+  R14: ['practicar', 'La nota quieta'],
   T2: ['practicar', 'Tap tempo'],
   T3: ['practicar', 'Explorar tempos'],
   T4: ['practicar', 'Comparar versiones'],
@@ -227,6 +229,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'P11'
     case 'vistelo':
       return 'R13'
+    case 'pisos':
+      return 'P12'
+    case 'quieta':
+      return 'R14'
     case 'pulso':
       // `explorar` con opciones con nombre (p. ej. cuánto swing) compara versiones, no tempos.
       if (paso.objetivo?.tipo === 'explorar' && paso.objetivo.tempos?.some((t) => t.titulo)) return 'T4'
@@ -403,6 +409,8 @@ const FALLAN = {
   cualEra: ['oido'],
   torre: ['oido'],
   vistelo: ['oido', 'arreglar'],
+  pisos: ['oido'],
+  quieta: ['oido', 'arreglar'],
   pianoroll: ['copiar', 'velocity'],
   rack: ['copiar'],
   efecto: ['igualar'],

@@ -1692,3 +1692,17 @@ Segunda y última entrega de la A3.1.
 - **En menor** también vale la sensible: E → E7 y G♯° → G♯°7 en La menor.
 - **La Rueda de acordes no cambia**, como se acordó.
 - **Pruebas**: `docs/pruebas/septimas-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## A3.2 «Extensiones 9, 11 y 13» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/LoVzxzSbRQCSwv1FtV1R9o. Primera entrega de dos; falta la tercera posición del botón «Séptimas» en el Círculo de quintas.
+
+- **La regla** (`theory/extensiones.js`): roza lo que queda **medio tono arriba** de la fundamental, la 3.ª o la 7.ª, en cualquier octava. Medio tono abajo no cuenta (Mi sobre el Fa de Dm9). El 13 sobre m7 no roza con esta regla y aun así se usa menos: la lección lo dice aparte.
+- **Los pisos (P12)** (`components/Pisos.jsx`, `exercises/PisosEjercicio.jsx`, paso `pisos`): en el de oído, el original no enciende sus notas; sería la respuesta.
+- **La nota quieta (R14)** (`components/NotaQuieta.jsx`, `exercises/QuietaEjercicio.jsx`, paso `quieta`): debajo suenan solo la 3.ª, la 7.ª y el bajo. La nota vuelve a entrar en la y del 3, para oír pronto lo que se movió.
+- **Novenas en el piano** (P8): `NOVENAS` en `theory/acordes.js` y una quinta casilla. Vale la 9 en cualquier octava.
+- **Emparéjalos**: el botón se ensancha con rótulos largos («Bm7♭5/Sol»).
+- **Tu loop, con su color**: parte del loop de la A3.1 y se guarda aparte (`color` en `teoria-musical:armonia:v1`).
+- **Acordes en Oído, nivel 7**: Maj9, m9 y 9. Al voltear o abrir el acorde, la 9 se queda arriba. En «Toca el acorde», nueve tipos llevan a esta lección.
+- **Cambio frente a la propuesta**: la ronda «Dale a cada uno su 9» de la maqueta no entró; no estaba en los 15 pasos y «Constrúyelas» practica lo mismo.
+- **Pruebas**: `docs/pruebas/extensiones.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

@@ -1006,11 +1006,11 @@ function CasillaFormula({ hecha, ahora, salta, suena, sacude, dada = false, mal 
 
 /** Semitonos hacia arriba de `a` a `b` sin contar octavas (0…11). */
 const haciaArriba = (a, b) => (((midi(b) - midi(a)) % 12) + 12) % 12
-const PARTES = ['fundamental', '3.ª', '5.ª', '7.ª']
-const GRADO_PARTE = [1, 3, 5, 7]
+const PARTES = ['fundamental', '3.ª', '5.ª', '7.ª', '9.ª']
+const GRADO_PARTE = [1, 3, 5, 7, 9]
 /** «la 3.ª y la 5.ª» / «la 3.ª, la 5.ª y la 7.ª». */
 const yLista = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`)
-const CUANTAS = ['', 'una', 'las dos', 'las tres', 'las cuatro']
+const CUANTAS = ['', 'una', 'las dos', 'las tres', 'las cuatro', 'las cinco']
 const Mayus = (t) => `${t[0].toUpperCase()}${t.slice(1)}`
 /** «Do mayor» de una tonalidad ('C4' → 'Do mayor'; con `menor`, 'La menor'). */
 const nombreTonalidad = (t, menor = false) => `${nombre(/\d/.test(t) ? t : `${t}4`, { octava: false })} ${menor ? 'menor' : 'mayor'}`
