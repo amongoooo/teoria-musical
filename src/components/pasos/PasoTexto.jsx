@@ -11,6 +11,7 @@ import PianoRoll, { conIds } from '../PianoRoll.jsx'
 import { EjemplosSobre } from '../SobreAcorde.jsx'
 import { TarjetasLinea } from '../LaLinea.jsx'
 import { TarjetasMotivo } from '../Motivo.jsx'
+import { EscenaSuena } from '../LaEscena.jsx'
 import Rejilla from '../Rejilla.jsx'
 import Rich from '../Rich.jsx'
 import Nota from './Nota.jsx'
@@ -100,6 +101,7 @@ export default function PasoTexto({ paso, leccionId }) {
           ))}
         </div>
       )}
+      {paso.escena && <EscenaSuena {...paso.escena} />}
       {paso.encimadas && <RecetasEncimadas color={color} />}
       {paso.llave && <QuienEscucha color={color} />}
 

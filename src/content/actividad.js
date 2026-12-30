@@ -84,6 +84,8 @@ export const INTERACCIONES = {
   R23: ['practicar', 'También baja'],
   R24: ['practicar', 'La subida'],
   R25: ['practicar', 'La última casa'],
+  R26: ['practicar', 'El mapa'],
+  R27: ['practicar', 'La escena'],
   T2: ['practicar', 'Tap tempo'],
   T3: ['practicar', 'Explorar tempos'],
   T4: ['practicar', 'Comparar versiones'],
@@ -189,7 +191,7 @@ export function codigoPaso(paso, indice = -1) {
       if (paso.relojes) return 'L30'
       if (paso.puntos) return 'L31'
       if (paso.escalones) return 'L32'
-      if (paso.mapas || paso.arcos || paso.lineas || paso.motivos) return 'L2'
+      if (paso.escena || paso.mapas || paso.arcos || paso.lineas || paso.motivos) return 'L2'
       if (paso.quita) return 'L23'
       return paso.roll || paso.sobre ? 'L3' : paso.sonidos?.length || paso.fichas?.filas?.length ? 'L2' : 'L1'
     case 'siente':
@@ -268,6 +270,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'R24'
     case 'ultimaCasa':
       return 'R25'
+    case 'mundo':
+      return 'R26'
+    case 'escena':
+      return 'R27'
     case 'suLugar':
       return 'P14'
     case 'quieta':
@@ -462,6 +468,7 @@ const FALLAN = {
   tambienBaja: ['arreglar'],
   llegada: ['igualar'],
   ultimaCasa: ['prender', 'voz'],
+  mundo: ['repartir'],
   suLugar: ['encontrar'],
   pianoroll: ['copiar', 'velocity'],
   rack: ['copiar'],
@@ -510,7 +517,7 @@ const FALLAN = {
   clima: ['oido'],
   seis: ['llegar'],
 }
-const SIEMPRE_FALLAN = new Set(['elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia', 'hueco', 'notas', 'encuentra', 'cinta'])
+const SIEMPRE_FALLAN = new Set(['escena', 'elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia', 'hueco', 'notas', 'encuentra', 'cinta'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA

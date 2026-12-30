@@ -7,10 +7,12 @@ import Rich from '../Rich.jsx'
 /**
  * Lista de fichas que suenan (p. ej. los intervalos con su canción de referencia).
  * fichas: { nombre: 'Intervalo', dato: 'Semitonos', filas: [{ nombre, texto, dato, sonido }] }
+ * `enlace: { etiqueta, href }` (A4.5): debajo, un botón a la original en otra página.
  * Cada fila entera es un botón: toca su sonido. El dato va a la derecha en DM Mono.
  */
 export default function Fichas({ fichas }) {
   const [sonando, setSonando] = useState(null)
+  const datoLargo = fichas.filas.some((f) => String(f.dato ?? '').length > 8)
 
   const tocar = (i, sonido) => {
     setSonando(i)
@@ -46,9 +48,14 @@ export default function Fichas({ fichas }) {
                 )}
               </span>
               {f.dato != null && (
-                <span className="shrink-0 font-dato text-2xl font-medium tabular-nums text-zinc-700">{f.dato}</span>
+                <span className={`shrink-0 font-dato font-medium tabular-nums text-zinc-700 ${datoLargo ? 'text-base' : 'text-2xl'}`}>{f.dato}</span>
               )}
             </Pulsable>
+            {f.enlace && (
+              <a href={f.enlace.href} target="_blank" rel="noopener noreferrer" data-enlace className="flex min-h-11 items-center px-4 pb-2 pl-16 text-base font-semibold text-zinc-700 underline decoration-zinc-300 underline-offset-4">
+                {f.enlace.etiqueta}
+              </a>
+            )}
           </li>
         ))}
       </ul>

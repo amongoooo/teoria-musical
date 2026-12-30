@@ -1857,3 +1857,15 @@ Aprobada con lo recomendado: https://claude.ai/artifact/3B7af2quD6gRCUyyBNXVjc. 
 - En menor los números son V–i, iv–i y VI–VII–i, y tocar la casa le sube la tercera: «Picardía».
 - Va con «Séptimas», «Voces», «Toque», «Melodía», «Tocar encima», los modos y «Llevar a…». Los dos acordes de la subida se quedan en tríada.
 - La Rueda de acordes no cambió. **Pruebas**: `docs/pruebas/final-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## A4.5 «Modos para cine y videojuegos» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/D4qHKDLXpFzsm81kh2G8De. En dos entregas: la lección y luego el Círculo de quintas. Con ella se completa Armonía 4 (módulo 8).
+
+- **La idea**: la casa se queda en Do y el modo cambia con lo que pasa (`theory/cine.js`). «Más oscuro» cuenta notas bajas y es regla nuestra; no se califica qué emoción es cada modo.
+- **El mapa (R26)** (`components/ElMundo.jsx`, paso `mundo`): pueblo, bosque y cueva, con un personaje que se arrastra, camina al tocar una zona o con las flechas. El modo se lee al empezar cada compás, así que el cambio espera. El enemigo es una capa: bombo y bajo encima. Repartir los modos tiene tres reglas y vale todo lo que las cumpla.
+- **La escena (R27)** (`components/LaEscena.jsx`, paso `escena`): 12 segundos y una puerta. Los compases se dibujan a la misma escala que los segundos y se estiran con el dedo (70 a 140 BPM); el margen es ±0,15 s. Cada ronda tiene varias salidas buenas.
+- **Tu mapa**: tres zonas con su nombre y su modo, sobre tu motivo de la M3.3 si lo guardaste. Va en `teoria-musical:armonia:v1` → `mapa`.
+- **Melodía en Oído, nivel 13 «¿A qué modo pasó?»**: la frase sale en mayor o en menor y a la mitad cambia. Con más compañía, no siempre sale de su parecida, y siempre canta alguna nota que cambió.
+- **Ejemplos** (modo leído en Hooktheory): Yoda, Good Egg Galaxy, el Mundo Oscuro y el Castillo de Hyrule. En la app suena un ejemplo nuestro en ese modo y un botón lleva a la original.
+- **Pruebas**: `docs/pruebas/cine.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

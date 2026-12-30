@@ -119,6 +119,8 @@ import CasasEjercicio from '../components/exercises/CasasEjercicio.jsx'
 import TambienBajaEjercicio from '../components/exercises/TambienBajaEjercicio.jsx'
 import LlegadaEjercicio from '../components/exercises/LlegadaEjercicio.jsx'
 import UltimaCasaEjercicio from '../components/exercises/UltimaCasaEjercicio.jsx'
+import MundoEjercicio from '../components/exercises/MundoEjercicio.jsx'
+import EscenaEjercicio from '../components/exercises/EscenaEjercicio.jsx'
 import { LoopChico } from '../components/LasDosCasas.jsx'
 import SuLugarEjercicio from '../components/exercises/SuLugarEjercicio.jsx'
 import OtroAcordeEjercicio from '../components/exercises/OtroAcordeEjercicio.jsx'
@@ -265,6 +267,8 @@ export const PASOS = {
   tambienBaja: TambienBajaEjercicio,
   llegada: LlegadaEjercicio,
   ultimaCasa: UltimaCasaEjercicio,
+  mundo: MundoEjercicio,
+  escena: EscenaEjercicio,
   suLugar: SuLugarEjercicio,
   preset: PresetEjercicio,
   habla: HablaEjercicio,

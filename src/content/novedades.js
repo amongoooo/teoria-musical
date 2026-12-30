@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-cine',
+    fecha: '30 dic 2026',
+    titulo: 'A4.5: Música para un juego y una escena',
+    cosas: [
+      {
+        texto: 'Camina por **un mapa** y la música te sigue, haz que el cambio **caiga justo** cuando se abre una puerta y guarda tu propio mundo. Con ella terminas **Armonía 4**.',
+        donde: { etiqueta: 'Abrir la A4.5', href: '#/leccion/8.5' },
+      },
+      {
+        texto: 'Nivel nuevo de **Melodía** en Oído: **¿A qué modo pasó?** Se abre con la A4.5.',
+        donde: { etiqueta: 'Ir a Melodía', href: '#/oido/melodia' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-final-circulo',
     fecha: '30 dic 2026',
     titulo: 'Círculo de quintas: que tu progresión termine',
