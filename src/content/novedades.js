@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-vaivenes-circulo',
+    fecha: '30 dic 2026',
+    titulo: 'Los modos, en tu progresión',
+    cosas: [
+      {
+        texto: 'En el **Círculo de quintas**, cuatro plantillas nuevas: dórico, frigio, lidio y mixolidio. «Melodía» y «Tocar encima» pasan a ese modo, con su nota en oro. Se abren con la A4.2.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-color-modos',
     fecha: '30 dic 2026',
     titulo: 'A4.2: El color de cada modo',

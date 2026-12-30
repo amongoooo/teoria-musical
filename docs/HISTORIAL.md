@@ -1808,3 +1808,11 @@ Aprobada con lo recomendado: https://claude.ai/artifact/5Lof34vFV2nFxzGr2b7u8e. 
 - **Melodía en Oído, nivel 12 «¿Qué modo es?»**: una frase sobre el vaivén de un modo, en ocho casas. La nota del color cae en una larga y en el segundo acorde; en la respuesta va en oro, y se puede oír la misma frase en el modo que elegiste.
 - **Canciones**: «Oye cómo va», «Royals» y «New Person, Same Old Mistakes» (Hooktheory) y el principio de «Sara» (Open Music Theory). Solo sus acordes.
 - **Pruebas**: `docs/pruebas/color-modos.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+### Segunda entrega: los vaivenes en el Círculo de quintas (2026-12-30)
+
+- Cuatro plantillas junto a las de siempre, con la A4.2: **i–IV dórico, i–♭II frigio, I–II lidio y I–♭VII mixolidio**, en cualquier tonalidad; con «Modos» prendido empiezan en la casa que se eligió.
+- **Un modo es una tonalidad más** (`theory/vaivenCirculo.js`, `enCasaDe(tonica, id)`): la de su mayor, con otra casa. Por eso sirven igual los números (sin T · S · D), la hoja de acordes, «Séptimas», «Espera», «Voces», «Toque», «Contestar» y «Llevar a…» («Llevar a Sol frigio»). Se quita con otra plantilla o con «Vaciar».
+- **La nota del color en oro**: en «Melodía», su fila y sus puntos; en «Tocar encima», su tecla, y en gris las que no son del modo (`apagadas` de `Piano.jsx`). Ahí las demás notas fuera del acorde ya no se ponen de oro.
+- **La melodía conserva su lugar desde la casa** al pasar de un modo a otro o a una plantilla de siempre (`mudarMelodia`).
+- La Rueda de acordes no cambió. **Pruebas**: `docs/pruebas/vaiven-circulo.mjs`.

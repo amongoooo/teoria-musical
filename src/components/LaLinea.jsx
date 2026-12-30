@@ -59,7 +59,7 @@ const DE_DO = (g) => ({ nombre: nomFila(g), casa: g % 7 === 0 })
  * Continua = paso, de puntos = salto.
  *  - gs: la fila de cada nota · onPuntos([[i, g]]): sin él, solo se ve · fija: cuántas del principio no se mueven · calladas: [i]
  *  - va: la que suena · estado: 'bien' | 'rojo' · oro: { p: [notas], t: [tramos] } · otra: la original, en gris
- *  - Sobre tus acordes (el Círculo): un `null` en `gs` = silencio · onQuitar(i): tocar un punto sin moverlo lo calla · fila(g) → { nombre, casa } · cada: una raya cada tantas notas
+ *  - Sobre tus acordes (el Círculo): un `null` en `gs` = silencio · onQuitar(i): tocar un punto sin moverlo lo calla · fila(g) → { nombre, casa, color? } (color: la nota del color de un modo, en oro) · cada: una raya cada tantas notas
  *  - letra: una sílaba por nota, con `fuertes: [i]` · alto: lo que mide el dibujo
  */
 export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = null, estado = null, oro = {}, otra, letra, fuertes = [], etiqueta = 'La línea', onQuitar, fila = DE_DO, cada, children }) {
@@ -114,8 +114,9 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
           })}
         {Array.from({ length: N_FILAS }, (_, g) => (
           <g key={g} aria-hidden>
-            <path d={`M${IZQ - 4} ${y(g)}H${W}`} strokeWidth={fila(g).casa ? 2 : 1} style={{ stroke: fila(g).casa ? 'var(--color-zinc-300)' : 'var(--color-zinc-200)' }} />
-            <text x="2" y={y(g) + 4.5} fontSize="13" fontWeight="500" style={{ fill: 'var(--color-zinc-600)' }}>
+            <path d={`M${IZQ - 4} ${y(g)}H${W}`} strokeWidth={fila(g).color ? 3 : fila(g).casa ? 2 : 1} style={{ stroke: fila(g).color ? 'var(--color-fijate)' : fila(g).casa ? 'var(--color-zinc-300)' : 'var(--color-zinc-200)' }} data-fila-color={fila(g).color || undefined} />
+            {fila(g).color && <rect x="0" y={y(g) - 9} width={IZQ - 3} height="18" rx="5" style={{ fill: 'var(--color-fijate)' }} />}
+            <text x="2" y={y(g) + 4.5} fontSize="13" fontWeight={fila(g).color ? 700 : 500} style={{ fill: fila(g).color ? 'var(--color-negro)' : 'var(--color-zinc-600)' }}>
               {fila(g).nombre}
             </text>
           </g>
@@ -154,7 +155,7 @@ export default function LaLinea({ gs, onPuntos, fija = 0, calladas = [], va = nu
                 r={vacia ? 0 : va === i ? r + 3 : r}
                 strokeWidth="3"
                 style={{
-                  fill: callada ? 'var(--color-white)' : va === i ? 'var(--color-sky-500)' : deOro ? 'var(--color-fijate)' : quieta && !estado ? 'var(--color-zinc-500)' : color,
+                  fill: callada ? 'var(--color-white)' : va === i ? 'var(--color-sky-500)' : deOro || (!vacia && fila(g).color) ? 'var(--color-fijate)' : quieta && !estado ? 'var(--color-zinc-500)' : color,
                   stroke: deOro ? 'var(--color-zinc-900)' : callada ? 'var(--color-zinc-400)' : 'var(--color-white)',
                 }}
               />

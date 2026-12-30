@@ -28,7 +28,7 @@ const BRILLO_MS = 380
  * teclado, su armadura sale en fichas (en orden) y abajo están sus vecinas y su relativa con la nota que cambia.
  * Pasar a otra: la línea gira, la tecla nueva salta en oro y la que se va deja un contorno que se apaga.
  * «Modos» (A4.1; https://claude.ai/artifact/Lc8jzBJ2pMXVYaDhUooJkW): prendido, tocar una de las 7 notas la vuelve la casa (Re dórico); al
- * cambiar de tonalidad, el modo se conserva. La barra de acordes sigue en la tonalidad de siempre.
+ * cambiar de tonalidad, el modo se conserva. La barra de acordes sigue en la tonalidad de siempre; sus vaivenes (A4.2) empiezan en la casa.
  * Sin textos de instrucciones: lo dicen el color y el movimiento.
  */
 export default function Circulo() {
@@ -156,7 +156,7 @@ export default function Circulo() {
       </motion.div>
 
       <motion.div variants={itemLista} className="pt-4">
-        <BarraAcordes t={t} color={COLOR} onSuena={prender} />
+        <BarraAcordes t={t} casa={enModo ? notas[0] : t.tonica} color={COLOR} onSuena={prender} />
       </motion.div>
     </motion.main>
   )
