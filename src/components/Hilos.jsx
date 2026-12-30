@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { Note } from 'tonal'
+import { nombre } from '../theory/notas.js'
 import { RANGO, alturaMedia, cercaDe, hilo, lugares, nom, notaRenglon, renglon, todas } from '../theory/voces.js'
 import Pulsable from '../ui/Pulsable.jsx'
 
@@ -40,9 +41,9 @@ export function Pieza({ x, y, ancho = PILA, alto = FILA - 1, letra = 12.5, texto
  *  - ac: [acorde de theory/voces.js] · pos: [altura de la nota de abajo] · onPoner(c, m) · onSoltar()
  *  - va: el que suena · mel: la nota que pide cada uno (aros) · quieto: no se mueve (se ve «Antes»)
  *  - oro: { hilos: [[c, voz]], altas: [c] } · estado: 'bien' | 'rojo', con `corregidos: [c]`
- * Un acorde null es un silencio (la barra del Círculo).
+ * Para la barra del Círculo: un acorde null es un silencio · vecinos: [voces de antes, voces de después], media línea en cada orilla · copiar: con su octava y su bajo
  */
-export default function Hilos({ ac, pos, onPoner, onSoltar, va = null, mel, quieto = false, oro = null, estado = null, corregidos = [], rango = RANGO }) {
+export default function Hilos({ ac, pos, onPoner, onSoltar, va = null, mel, quieto = false, oro = null, estado = null, corregidos = [], rango = RANGO, vecinos, copiar = false }) {
   const jala = useRef(null)
   const [abajo, arriba] = [renglon(notaSuelta(rango[0])), renglon(notaSuelta(rango[1]))]
   const [W, H] = [COL * ac.length, (arriba - abajo + 1) * FILA + 6]
@@ -89,8 +90,15 @@ export default function Hilos({ ac, pos, onPoner, onSoltar, va = null, mel, quie
         {vs.slice(1).map((l, c) =>
           l.slice(0, vs[c].length).map((n, v) => <Hilo key={`${c},${v}`} tipo={hilo(vs[c][v], n)} oro={deOro(c, v)} x1={x(c) + PILA / 2} y1={y(vs[c][v])} x2={x(c + 1) - PILA / 2} y2={y(n)} />),
         )}
+        {vecinos?.map((otras, lado) => {
+          const [c, s] = lado ? [ac.length - 1, 1] : [0, -1]
+          return vs[c].slice(0, otras.length).map((n, v) => {
+            const [de, a] = [y(n), y(otras[v])]
+            return <Hilo key={`${lado},${v}`} tipo={hilo(n, otras[v])} x1={x(c) + (s * PILA) / 2} y1={de} x2={x(c) + (s * COL) / 2} y2={(de + a) / 2} />
+          })
+        })}
         {mel?.map((n, c) => <rect key={c} x={x(c) - PILA / 2 - 5} y={y(n) - 11} width={PILA + 10} height={22} rx={11} fill="none" strokeWidth="2.5" data-aro={n} style={{ stroke: 'var(--color-melodia)' }} />)}
-        {vs.map((l, c) => l.map((n, v) => <Pieza key={`${c},${v}`} x={x(c)} y={y(n)} texto={nom(n)} pinta={pinta(c, v)} />))}
+        {vs.map((l, c) => l.map((n, v) => <Pieza key={`${c},${v}`} x={x(c)} y={y(n)} texto={copiar ? nombre(n) : nom(n)} pinta={pinta(c, v)} />))}
       </svg>
       <div className="grid pt-1.5" style={{ gridTemplateColumns: `repeat(${ac.length}, minmax(0, 1fr))` }}>
         {ac.map((a, c) => {
@@ -99,6 +107,7 @@ export default function Hilos({ ac, pos, onPoner, onSoltar, va = null, mel, quie
           return (
             <div key={c} className="flex min-w-0 flex-col items-center">
               <span className={`whitespace-nowrap font-dato font-medium leading-6 text-zinc-900 ${a?.cifrado.length > 7 ? 'text-xs tracking-tighter' : a?.cifrado.length > 5 ? 'text-sm tracking-tight' : 'text-base'}`}>{a?.cifrado ?? '·'}</span>
+              {copiar && a && <span className="whitespace-nowrap font-dato text-xs leading-none text-zinc-600">Bajo {nombre(a.bajo)}</span>}
               {onPoner && a && (
                 <div className="flex">
                   {[

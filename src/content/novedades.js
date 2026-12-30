@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-voces-circulo',
+    fecha: '30 dic 2026',
+    titulo: 'Círculo de quintas: Voces',
+    cosas: [
+      {
+        texto: 'Toca **Voces** en tu progresión: sube o baja cada acorde mientras suena y copia sus notas en FL. Se abre con la A3.4.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-voces',
     fecha: '30 dic 2026',
     titulo: 'A3.4: Conducción de voces',
