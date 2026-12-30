@@ -1788,3 +1788,11 @@ Aprobada con lo recomendado: https://claude.ai/artifact/Lc8jzBJ2pMXVYaDhUooJkW. 
 - **Melodía en Oído, nivel 11 «¿Dónde está la casa?»**: una frase y tres notas sueltas. La casa abre, cierra y se repite en una larga; la 5.ª nunca es opción. Con más Compañía, el bajo ayuda menos.
 - **De paso**: «Encuentra en el círculo» (O7) se volvía a dibujar sin fin («Maximum update depth»); arreglado.
 - **Pruebas**: `docs/pruebas/modos.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+### Segunda entrega: Modos en el Círculo de quintas (2026-12-30)
+
+- **Modos**: un interruptor debajo del círculo (con la 8.1 hecha). Prendido, tocar una de las siete notas la vuelve la casa: el centro dice «Re dórico», el teclado la marca y Escuchar toca la escala desde ahí con su bajo (`suenaModo`). Se guarda en `teoria-musical:circulo:v1` → `modo`.
+- **El modo se conserva** al cambiar de tonalidad: con las tarjetas (subdominante y dominante dicen el modo) o tocando una nota apagada, que se vuelve la casa (`mayorDe`). La tarjeta de en medio lleva a su mayor; en el jónico, a su menor.
+- Empieza en jónico o eólico, según la tonalidad. Se esconde el anillo de las menores. Apagado, todo queda como antes; la barra de acordes y la Rueda no cambian.
+- **De paso**: «Escuchar» se cortaba en la primera nota (el sonido era un objeto nuevo en cada dibujo); arreglado con `useMemo`.
+- **Pruebas**: `docs/pruebas/modos-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.

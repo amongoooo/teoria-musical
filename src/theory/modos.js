@@ -35,6 +35,8 @@ export function modoEn(mayor, n) {
 }
 /** La casilla donde vive el modo `i` de `mayor`. */
 export const casillaDe = (mayor, i) => CIRCULO[(CIRCULO.indexOf(mayor) + LUGAR_DE[i] + 12) % 12]
+/** La mayor cuyo modo `i` tiene su casa en la casilla `n`. */
+export const mayorDe = (n, i) => CIRCULO[(CIRCULO.indexOf(n) - LUGAR_DE[i] + 12) % 12]
 const CUENTA = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco']
 export function dondeQueda(i) {
   const d = LUGAR_DE[i]
