@@ -1869,3 +1869,11 @@ Aprobada con lo recomendado: https://claude.ai/artifact/D4qHKDLXpFzsm81kh2G8De. 
 - **Melodía en Oído, nivel 13 «¿A qué modo pasó?»**: la frase sale en mayor o en menor y a la mitad cambia. Con más compañía, no siempre sale de su parecida, y siempre canta alguna nota que cambió.
 - **Ejemplos** (modo leído en Hooktheory): Yoda, Good Egg Galaxy, el Mundo Oscuro y el Castillo de Hyrule. En la app suena un ejemplo nuestro en ese modo y un botón lleva a la original.
 - **Pruebas**: `docs/pruebas/cine.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+**Segunda entrega, «Escenas» en la barra de acordes del Círculo de quintas** (`theory/escenasCirculo.js`):
+
+- Se abre con la A4.5. Tres botones, **1 · 2 · 3**, arriba de los compases, cada uno con su tonalidad o su modo. La que no se ha usado empieza como copia de la que se ve.
+- Mientras suena, tocar otra la deja pedida (con borde, latiendo) y **entra en el siguiente compás, donde iba la progresión**; tocar la que suena lo cancela, y si se calla antes, queda puesta. Si tienen distinto largo, el compás da la vuelta en la nueva.
+- Cada escena lleva sus acordes, compases, modo, séptimas, esperas, voces, melodía y final. El tempo y el toque son de todas. «Llevar a…» y «Vaciar» solo tocan la que se ve; una vacía vuelve a empezar como copia.
+- Si al volver a una escena el círculo está en otra tonalidad, sus acordes se quedan y se ofrece «Llevar a…». No se guarda, como toda la barra. La Rueda de acordes no cambió.
+- **Pruebas**: `docs/pruebas/escenas-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
