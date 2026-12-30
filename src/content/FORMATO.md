@@ -104,7 +104,7 @@ Acordes de la tonalidad e inversiones (lecciones 4.3 y 4.4, Tonal `Key`): `diato
 `inversion(['C4', 'E4', 'G4'], 1)` → `['E4', 'G4', 'C5']`, `cifradoInversion('G3', 'mayor', 1)` → «G/B», `INVERSIONES` y
 `APILADO` (3 → 3m, 4 → 3M, 5 → 4J; 7 → 5J, 8 → 6m, 9 → 6M). Voicings (lección 4.5): `abierto(['C3', 'E3', 'G3'])` →
 `['C3', 'G3', 'E4']` (la 3.ª sube una octava); en P8, la ronda `{ raiz: 'C3', tipo: 'mayor', voicing: 'abierto' }` pide esas notas con su octava.
-Séptimas y resolución (lección 5.2): `SEPTIMAS` (`dom7` = mayor + 7.ª menor, cifrado «7»; `maj7` = mayor + 7.ª mayor y `m7` = menor + 7.ª menor, de la 5.5) y
+Séptimas y resolución (lección 5.2): `SEPTIMAS` (`dom7` = mayor + 7.ª menor, cifrado «7»; `maj7` = mayor + 7.ª mayor y `m7` = menor + 7.ª menor, de la 5.5; `semidis` = «m7♭5» y `dis7` = «°7», de la 7.1: `'viiø7'` → Bm7♭5) y
 `TIPOS_ACORDE` (tríadas + séptimas): `triada('G3', 'dom7')` → `['G3', 'B3', 'D4', 'F4']`, `cifrado('G3', 'dom7')` → «G7»,
 `nombreAcorde` → «Sol séptima», `acordeDeGrado('F4', 'V7')` → C7 (en menor, `{ menor: true }`, también mayor con 7.ª: E7 en La menor); con cualquier grado + '7' o 'maj7'
 (5.5): `'ii7'` → Dm7, `'Imaj7'` → Cmaj7, `'I7'` / `'IV7'` → C7 / F7 (sobre mayor, '7' = de dominante; sobre menor, m7),
@@ -163,6 +163,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `cinta` | `components/exercises/CintaEjercicio.jsx` | Corta la cinta (R10): cortar de oído donde termina cada frase |
 | `pule` | `components/exercises/PuleEjercicio.jsx` | Púlelo (R11): callar y mover notas de un hook; explorar, arreglar, hacer el tuyo o ponerle letra |
 | `cualEra` | `components/exercises/CualEraEjercicio.jsx` | ¿Cuál era? (R12): reconocer un hook después de oír otra cosa |
+| `torre` | `components/exercises/TorreEjercicio.jsx` | La torre (P11): mover la 3.ª, la 5.ª y la 7.ª de un acorde; explorar o de oído |
+| `vistelo` | `components/exercises/VisteloEjercicio.jsx` | Vístelo (R13): la nota de arriba de cuatro acordes; de oído, arreglar o el tuyo |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -307,7 +309,7 @@ ni en progresiones). `docs/pruebas/mini-piano.mjs` revisa que cada uno exista y 
 
 Cada sonido es una fila (A, B…) con su botón de escuchar y un hueco; abajo, los nombres. Tocar un nombre lo lleva al
 hueco activo (el que se acaba de escuchar o el primero vacío); tocar un hueco lleno lo devuelve. Al comprobar, cada
-fila dice si está bien (✓) o cuál era (bombilla) y muestra su `detalle`. Puntúa una pareja por acierto.
+fila dice si está bien (✓) o cuál era (bombilla) y muestra su `detalle`. Puntúa una pareja por acierto. `rotulo: 'Em/Do'` en una pareja va en el botón del sonido en vez de su letra (A3.1).
 
 ### `clasificar`
 
@@ -1269,3 +1271,15 @@ En `suena`, `motivos` y `motivo`, un acorde puede ser una lista: `['G', 'C']` = 
 ```
 
 `otroRitmo(notas)` y `otrasNotas(notas)` hacen copias parecidas. En `motivos`, `letra: ['si', 'me', '*lla', …]` pone una sílaba bajo cada nota (con `*`, fuerte).
+
+## Las séptimas (A3.1)
+
+`theory/septimas.js`: la nota de arriba se dice en semitonos desde la fundamental: 12 = octava (sin séptima), 11 = 7.ª mayor, 10 = ♭7, 9 = °7. `LOOPS` (`do`, `sol`, `pop`, `noche`) son las progresiones; `suyas`, la séptima que le toca a cada acorde. `suenaViste('do', [11, 10, 11, 10])` es un sonido.
+
+```js
+{ tipo: 'torre', objetivo: { tipo: 'explorar', instruccion, desde: { ter: 4, qui: 7, sep: 12 }, tituloBien, mensaje } }   // P11: acaba al hallar los cinco
+{ tipo: 'torre', objetivo: { tipo: 'oido', rondas: [{ idea, desde, es, bien, explicacion }] } }                            // PUNTÚA
+{ tipo: 'vistelo', objetivo: { tipo: 'oido', rondas: [{ idea, loop, desde, es, pista, bien, explicacion }] } }             // R13. PUNTÚA
+{ tipo: 'vistelo', objetivo: { tipo: 'arreglar', rondas: [{ idea, loop, desde, sol, mel?, bien, explicacion }] } }         // PUNTÚA: vale cualquiera en la escala, sin medio tono con `mel` y con tres séptimas o más
+{ tipo: 'vistelo', objetivo: { tipo: 'libre', instruccion, tituloBien, mensaje } }                                         // el tuyo: `leerSeptimas` de progress/armonia.js
+```
