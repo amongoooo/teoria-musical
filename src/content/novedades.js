@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-hook-caja',
+    fecha: '30 dic 2026',
+    titulo: 'Tu hook en la Caja de ritmos',
+    cosas: [
+      {
+        texto: 'El hook que guardas en la **M3.5** suena en tu canción, con sus acordes y a tu tempo. Empieza **solo en el coro**; en Quién toca eliges dónde más, y también sale en el archivo al exportar.',
+        donde: { etiqueta: 'Abrir la Caja de ritmos', href: '#/caja' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-hook',
     fecha: '30 dic 2026',
     titulo: 'M3.5: Anatomía de un hook',

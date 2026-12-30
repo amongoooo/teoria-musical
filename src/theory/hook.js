@@ -4,7 +4,7 @@
 // Las cuatro señas (corto, aire, un salto, descansa) son reglas nuestras, para calificar: muchos hooks famosos rompen alguna.
 import { analizar } from '../letras/analisis.js'
 import { silabasFlow } from '../letras/flow.js'
-import { COMPAS, enCompases } from './motivo.js'
+import { COMPAS, enCompases, suena } from './motivo.js'
 import { nom } from './sobreAcorde.js'
 
 export const LARGO_HOOK = 2 * COMPAS
@@ -135,4 +135,13 @@ export function limpiarHook(x) {
   const callan = Array.isArray(x.callan) ? [...new Set(x.callan)].filter((i) => Number.isInteger(i) && l[i]) : []
   if (l.length - callan.length < MINIMAS) return null
   return { notas: l, callan, letra: typeof x.letra === 'string' ? x.letra.slice(0, MAX_LETRA) : '' }
+}
+
+// ——— En la Caja de ritmos ———
+
+/** Lo que suena de tu hook en cada uno de sus 64 pasos: sus dos vueltas con los cuatro acordes, sin batería (la pone la Caja). */
+export function pasosHook(x) {
+  const l = Array.from({ length: 2 * LARGO_HOOK }, () => [])
+  for (const { inicio, ...e } of suena({ ...fraseHook(x), bateria: false }).groove) l[inicio].push(e)
+  return l
 }
