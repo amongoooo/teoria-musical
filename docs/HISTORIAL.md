@@ -1767,3 +1767,11 @@ Aprobada con lo recomendado: https://claude.ai/artifact/AGD36y5bVqwMuT3JH2PwFX. 
 - **Lo tuyo**: empieza con el último loop de Armonía 3 y se guarda aparte (`rearmonia` y `toque` en `teoria-musical:armonia:v1`).
 - **Funciones en Oído, nivel 6 «Con séptima o novena»**: la misma pregunta con acordes vestidos. La novena no sale en iii ni en vii°, porque ahí roza.
 - **Pruebas**: `docs/pruebas/toques.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+### Segunda entrega: Toque en el Círculo de quintas (2026-12-30)
+
+- **Toque**, en la barra de acordes: un botón que pasa por Sostenido, Lo-fi, Neo-soul y R&B. Cambia cuándo caen los acordes, su sonido y su batería; no cambia los acordes ni el tempo, ni para el loop (se oye desde el tiempo que sigue).
+- `toqueEnBarra` (`theory/toques.js`) da lo que suena en cada tiempo del compás. Los milisegundos de la mano son los mismos a cualquier tempo.
+- Es una capa: va con «Séptimas», «Novenas», «Voces», «Melodía» y «Tocar encima». En un silencio sigue la batería. Con «Espera», el acorde llega justo a la mitad: el golpe que cruza se parte ahí (`conLlegada`).
+- «Vaciar» lo quita; una plantilla lo deja. No se guarda, como el resto de la barra. La Rueda y la Caja no cambian.
+- **Pruebas**: `docs/pruebas/toque-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.

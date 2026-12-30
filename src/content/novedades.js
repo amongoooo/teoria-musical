@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-toque-circulo',
+    fecha: '30 dic 2026',
+    titulo: 'Círculo de quintas: Toque',
+    cosas: [
+      {
+        texto: 'Tu progresión en **lo-fi, neo-soul o R&B**: toca **Toque** y cambia la mano, el sonido y la batería; los acordes son los mismos. Se abre con la A3.5.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-generos-armonia',
     fecha: '30 dic 2026',
     titulo: 'A3.5: Lo-fi, neo-soul y R&B',
