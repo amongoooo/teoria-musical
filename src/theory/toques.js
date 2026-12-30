@@ -98,6 +98,18 @@ export const capaToque = (q, acordes) => (golpes, n, paso) => {
   ]
 }
 
+/** Un compás que espera (A3.3) llega a la mitad: lo que cruza el paso 8 se parte ahí y lo que caía justo antes, cae ahí. */
+export const conLlegada = (caen) => caen.flatMap(([p, d]) => (p >= 8 || p + d <= 8 ? [[p, d]] : p >= 6 ? [[8, d]] : [[p, 8 - p], [8, p + d - 8]]))
+/**
+ * La barra de acordes del Círculo: lo que suena en el tiempo `k` de un compás con el toque `q`, a su tempo. `c` = { bajo, notas } o null (silencio: sigue la batería);
+ * `antes` = el acorde con el que espera su primera mitad.
+ */
+export function toqueEnBarra(q, c, k, bpm, antes = null) {
+  const suyos = !c ? [] : acordesDe(antes ? { ...q, caen: conLlegada(q.caen) } : q, c)
+  const mano = antes ? [...acordesDe({ ...q, caen: conLlegada(q.caen) }, antes).filter((z) => z.p < 8), ...suyos.filter((z) => z.p >= 8)] : suyos
+  return enTiempo([...mano, ...bateriaDe(q, bpm)], k, bpm)
+}
+
 // ——— La mano (R18) ———
 
 export const MANO_MAX = 120

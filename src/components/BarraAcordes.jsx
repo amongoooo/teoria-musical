@@ -6,6 +6,7 @@ import { conPuntos } from '../theory/contorno.js'
 import { TIEMPOS, contestar, notaDe, sinMelodia } from '../theory/melodiaCirculo.js'
 import { mudarVoces, sonarVoces } from '../theory/vocesCirculo.js'
 import { PLANTILLAS, conNovena, llenarConPlantilla, mostrarCifrado, puedeEsperar, romanoEn, sonarCifrado, suspender, transportar, vestir } from '../theory/progresion.js'
+import { GENEROS_TOQUE, TOQUES, toqueEnBarra } from '../theory/toques.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import { Bombilla } from '../ui/Iconos.jsx'
 import { RESORTE, SUBE } from '../ui/movimiento.js'
@@ -38,6 +39,7 @@ const DE_MELODIA = 'flex min-h-12 min-w-fit flex-1 items-center justify-center g
  * Con la A3.2, el mismo botón sigue a las novenas: nada → séptimas → novenas → nada.
  * «Espera» (con la A3.3), en la hoja de cada compás: empieza en sus4 o sus2 y a la mitad llega a su acorde. Va encima de «Séptimas» y se muda con «Llevar a…».
  * «Voces» (con la A3.4): los hilos entre tus acordes; cada uno sube o baja mientras suena (VocesCirculo.jsx). También es una capa: al cerrarla suenan como antes.
+ * «Toque» (con la A3.5): los mismos acordes con la mano, el sonido y la batería de lo-fi, neo-soul o R&B (theory/toques.js). No cambia los acordes ni el tempo.
  * No se guarda: es para escuchar ideas en el momento (pedido del usuario).
  *  - t: la tonalidad del círculo (`tonalidad(id)` de CirculoNodos)
  *  - onSuena(cromas, ms): prender esas notas en el círculo y el teclado
@@ -56,6 +58,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
   const [esperas, setEsperas] = useState({}) // { compás: 'sus4' | 'sus2' }
   const [conHilos, setConHilos] = useState(false)
   const [pos, setPos] = useState({}) // la altura de los acordes que se movieron en «Voces»
+  const [toque, setToque] = useState(0) // 0 = sostenido; 1–3, GENEROS_TOQUE
   const [encima, setEncima] = useState(false)
   const [linea, setLinea] = useState(false)
   const [melodia, setMelodia] = useState(sinMelodia)
@@ -70,6 +73,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
   const conNovenas = Boolean(progreso?.lecciones?.['7.2']?.completada || admin)
   const conEsperas = Boolean(progreso?.lecciones?.['7.3']?.completada || admin)
   const conVoces = Boolean(progreso?.lecciones?.['7.4']?.completada || admin)
+  const conToque = Boolean(progreso?.lecciones?.['7.5']?.completada || admin)
   const conRespuesta = Boolean(progreso?.lecciones?.['6.4']?.completada || admin)
   // La melodía vive en la tonalidad de los acordes: con «Llevar a…» se mudan juntos.
   const suya = origen ?? t
@@ -82,7 +86,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
   const bucle = useRef(null)
   const reloj = useRef(0)
   const actual = useRef(null)
-  actual.current = { acordes: puestos, esperaDe, n, onSuena, encima, melodia: linea ? melodia : null, pos: conHilos ? pos : null, mayor: suya.mayor }
+  actual.current = { acordes: puestos, esperaDe, n, onSuena, encima, melodia: linea ? melodia : null, pos: conHilos ? pos : null, mayor: suya.mayor, toque: TOQUES[GENEROS_TOQUE[toque - 1]] }
 
   // Al elegir otra tonalidad en el círculo, los acordes se quedan (cambian sus números); si sus notas son otras,
   // aparece «Llevar a…» (desde la tonalidad en la que se escribieron).
@@ -115,16 +119,25 @@ export default function BarraAcordes({ t, color, onSuena }) {
     return espera(i) ? { ...(p ? c : suspender(c, a[i], espera(i))), dura: mitad } : { ...c, dura: TIEMPOS }
   }
 
+  /** Lo mismo con un toque: los golpes de su mano y su batería. */
+  const conSuToque = (q, k) => {
+    const { acordes: a, n: m, esperaDe: espera, pos: alturas } = actual.current
+    const i = Math.floor(k / TIEMPOS) % m
+    const c = alturas ? sonarVoces(a[i], alturas[i]) : sonarCifrado(a[i])
+    return toqueEnBarra(q, c, k % TIEMPOS, bpm, c && espera(i) ? suspender(c, a[i], espera(i)) : null)
+  }
+
   const empezar = () => {
     cancelAnimationFrame(reloj.current)
     const compas = (60 / bpm) * 4
     const b = bucleCompases(
       // Tiempo por tiempo: lo que se dibuja se oye enseguida. El acorde entra en el 1 de su compás; si espera, llega en el 3.
       (k) => {
-        const { n: m, encima: debajo, melodia: canta, mayor } = actual.current
-        const c = entra(k)
+        const { n: m, encima: debajo, melodia: canta, mayor, toque: q } = actual.current
+        const c = q ? null : entra(k)
         const g = canta?.[k % (m * TIEMPOS)] ?? null
         return [
+          ...(q ? conSuToque(q, k) : []),
           ...(c ? [{ nota: [c.bajo, ...c.notas], t: 0, duracion: ((compas * c.dura) / TIEMPOS) * 0.95, velocity: debajo || canta ? 0.35 : 0.7 }] : []),
           ...(g === null ? [] : [{ nota: notaDe(mayor, g), t: 0, duracion: (compas / TIEMPOS) * 0.94, velocity: 0.8, inst: 'melodia' }]),
         ]
@@ -187,6 +200,11 @@ export default function BarraAcordes({ t, color, onSuena }) {
     if (sigue !== 2) setPropios({})
     if (!bucle.current) empezar()
   }
+  const alternarToque = () => {
+    conAcordes()
+    setToque((toque + 1) % (GENEROS_TOQUE.length + 1))
+    if (!bucle.current) empezar()
+  }
   const plantilla = (p) => {
     setAcordes(() => {
       const nuevos = llenarConPlantilla(p, n, tonalidad)
@@ -246,6 +264,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
   const vaciar = () => {
     setAcordes(vacia())
     setVestido(0)
+    setToque(0)
     setEsperas({})
     setPos({})
     setOrigen(null)
@@ -330,7 +349,7 @@ export default function BarraAcordes({ t, color, onSuena }) {
 
         <Linea numeros={numeros} />
 
-        {(conSeptimas || conNovenas || conVoces || conLinea || (conEncima && !encima)) && (
+        {(conSeptimas || conNovenas || conVoces || conToque || conLinea || (conEncima && !encima)) && (
           <div className="flex flex-wrap gap-2">
             {(conSeptimas || conNovenas) && (
               <Pulsable onClick={alternarSeptimas} data-septimas={vestido} aria-pressed={vestido > 0} className={`${DE_MELODIA} ${vestido ? 'bg-armonia-relleno text-blanco' : 'bg-armonia-suave text-armonia-tinta'}`}>
@@ -348,6 +367,22 @@ export default function BarraAcordes({ t, color, onSuena }) {
               <Pulsable onClick={abrirHilos} data-voces aria-pressed={conHilos} className={`${DE_MELODIA} ${conHilos ? 'bg-armonia-relleno text-blanco' : 'bg-armonia-suave text-armonia-tinta'}`}>
                 <IconoHilos className="size-6 shrink-0" />
                 Voces
+              </Pulsable>
+            )}
+            {conToque && (
+              <Pulsable
+                onClick={alternarToque}
+                data-toque={toque}
+                aria-pressed={toque > 0}
+                aria-label={toque ? `Toque: ${TOQUES[GENEROS_TOQUE[toque - 1]].nombre}` : 'Toque'}
+                className={`${DE_MELODIA} ${toque ? 'bg-armonia-relleno text-blanco' : 'bg-armonia-suave text-armonia-tinta'}`}
+              >
+                {toque ? TOQUES[GENEROS_TOQUE[toque - 1]].nombre : 'Toque'}
+                <span className="flex flex-col-reverse gap-1" aria-hidden>
+                  {GENEROS_TOQUE.map((id, i) => (
+                    <span key={id} className={`size-1.5 rounded-full bg-current ${toque > i ? '' : 'opacity-35'}`} />
+                  ))}
+                </span>
               </Pulsable>
             )}
             {conLinea && (
