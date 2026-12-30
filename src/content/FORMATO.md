@@ -104,7 +104,7 @@ Acordes de la tonalidad e inversiones (lecciones 4.3 y 4.4, Tonal `Key`): `diato
 `inversion(['C4', 'E4', 'G4'], 1)` → `['E4', 'G4', 'C5']`, `cifradoInversion('G3', 'mayor', 1)` → «G/B», `INVERSIONES` y
 `APILADO` (3 → 3m, 4 → 3M, 5 → 4J; 7 → 5J, 8 → 6m, 9 → 6M). Voicings (lección 4.5): `abierto(['C3', 'E3', 'G3'])` →
 `['C3', 'G3', 'E4']` (la 3.ª sube una octava); en P8, la ronda `{ raiz: 'C3', tipo: 'mayor', voicing: 'abierto' }` pide esas notas con su octava.
-Séptimas y resolución (lección 5.2): `SEPTIMAS` (`dom7` = mayor + 7.ª menor, cifrado «7»; `maj7` = mayor + 7.ª mayor y `m7` = menor + 7.ª menor, de la 5.5; `semidis` = «m7♭5» y `dis7` = «°7», de la 7.1: `'viiø7'` → Bm7♭5) y
+Séptimas y resolución (lección 5.2): `SEPTIMAS` (`dom7` = mayor + 7.ª menor, cifrado «7»; `maj7` = mayor + 7.ª mayor y `m7` = menor + 7.ª menor, de la 5.5; `semidis` = «m7♭5» y `dis7` = «°7», de la 7.1: `'viiø7'` → Bm7♭5; `NOVENAS`: `nueve`, `maj9` y `m9`, de la 7.2, cinco notas en P8 con `raiz` y `tipo`) y
 `TIPOS_ACORDE` (tríadas + séptimas): `triada('G3', 'dom7')` → `['G3', 'B3', 'D4', 'F4']`, `cifrado('G3', 'dom7')` → «G7»,
 `nombreAcorde` → «Sol séptima», `acordeDeGrado('F4', 'V7')` → C7 (en menor, `{ menor: true }`, también mayor con 7.ª: E7 en La menor); con cualquier grado + '7' o 'maj7'
 (5.5): `'ii7'` → Dm7, `'Imaj7'` → Cmaj7, `'I7'` / `'IV7'` → C7 / F7 (sobre mayor, '7' = de dominante; sobre menor, m7),
@@ -165,6 +165,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `cualEra` | `components/exercises/CualEraEjercicio.jsx` | ¿Cuál era? (R12): reconocer un hook después de oír otra cosa |
 | `torre` | `components/exercises/TorreEjercicio.jsx` | La torre (P11): mover la 3.ª, la 5.ª y la 7.ª de un acorde; explorar o de oído |
 | `vistelo` | `components/exercises/VisteloEjercicio.jsx` | Vístelo (R13): la nota de arriba de cuatro acordes; de oído, arreglar o el tuyo |
+| `pisos` | `components/exercises/PisosEjercicio.jsx` | Los pisos (P12): prender 9, 11 y 13 sobre una séptima; explorar o de oído |
+| `quieta` | `components/exercises/QuietaEjercicio.jsx` | La nota quieta (R14): una nota arriba de cuatro acordes; explorar, de oído, arreglar o la tuya |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
 | `efecto` | `components/exercises/EfectoEjercicio.jsx` | Panel de efecto (S3 explorar, S4 ajustar al medidor, S5 barrer y cortar, S7 iguala de oído, S8 golpe y cola, S9 cierra la puerta): un loop pasa por efectos y se giran sus perillas |
@@ -1283,3 +1285,18 @@ En `suena`, `motivos` y `motivo`, un acorde puede ser una lista: `['G', 'C']` = 
 { tipo: 'vistelo', objetivo: { tipo: 'arreglar', rondas: [{ idea, loop, desde, sol, mel?, bien, explicacion }] } }         // PUNTÚA: vale cualquiera en la escala, sin medio tono con `mel` y con tres séptimas o más
 { tipo: 'vistelo', objetivo: { tipo: 'libre', instruccion, tituloBien, mensaje } }                                         // el tuyo: `leerSeptimas` de progress/armonia.js
 ```
+
+## Las extensiones (A3.2)
+
+`theory/extensiones.js`. La regla: una nota **roza** si queda medio tono arriba, en cualquier octava, de la fundamental, la 3.ª o la 7.ª (`roza(x, c, fila)`). La nota de arriba se dice por su fila: 0 = la tónica … 6 = la 7.ª de la escala. `x` = `{ loop, septimas? }`, con los `LOOPS` de `septimas.js`.
+
+```js
+{ tipo: 'pisos', objetivo: { tipo: 'explorar', acordes: [{ acorde: 'C' | 'D' | 'G', idea, cada: { 9, 11, 13 } }], tituloBien, mensaje } }  // P12: uno a la vez; acaba al oír los tres de cada acorde
+{ tipo: 'pisos', objetivo: { tipo: 'oido', rondas: [{ idea, acorde, es: [9, 11], explicacion }] } }                                    // PUNTÚA
+{ tipo: 'quieta', objetivo: { tipo: 'explorar', instruccion, loop, desde, tituloBien, mensaje } }                                      // R14: acaba al hallar la que es 9, 11 y 13
+{ tipo: 'quieta', objetivo: { tipo: 'oido', rondas: [{ idea, loop, desde, es, bien, explicacion }] } }                                 // PUNTÚA
+{ tipo: 'quieta', objetivo: { tipo: 'arreglar', rondas: [{ idea, loop, desde, sol, bien, explicacion }] } }                            // PUNTÚA: vale cualquiera que no roce
+{ tipo: 'quieta', objetivo: { tipo: 'libre', instruccion, tituloBien, mensaje } }                                                      // la tuya: `leerColor` de progress/armonia.js
+```
+
+`suenaQuieta({ loop, notas?, dentro? })` es un sonido: sin `notas`, solo las séptimas; con `dentro`, la toca el piano.

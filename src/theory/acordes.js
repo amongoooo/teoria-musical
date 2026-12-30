@@ -26,8 +26,15 @@ export const SEPTIMAS = {
   dis7: { tonal: 'dim7', nombre: 'disminuido séptima', terceras: [3, 3, 3], cifrado: '°7', siente: 'suspenso puro' },
 }
 
-/** Todos los tipos de acorde (tríadas y séptimas): lo que aceptan `triada`, `nombreAcorde` y `cifrado`. */
-export const TIPOS_ACORDE = { ...TRIADAS, ...SEPTIMAS }
+/** Novenas (7.2): una séptima con otra 3.ª encima. El «9» solo sale del 7 de dominante. */
+export const NOVENAS = {
+  nueve: { tonal: '9', nombre: 'novena', terceras: [4, 3, 3, 4], cifrado: '9', siente: 'tensión con aire' },
+  maj9: { tonal: 'maj9', nombre: 'novena mayor', terceras: [4, 3, 4, 3], cifrado: 'maj9', siente: 'suave, con espacio' },
+  m9: { tonal: 'm9', nombre: 'menor novena', terceras: [3, 4, 3, 4], cifrado: 'm9', siente: 'cálido, con espacio' },
+}
+
+/** Todos los tipos de acorde (tríadas, séptimas y novenas): lo que aceptan `triada`, `nombreAcorde` y `cifrado`. */
+export const TIPOS_ACORDE = { ...TRIADAS, ...SEPTIMAS, ...NOVENAS }
 
 /** Nombre de una 3.ª por sus semitonos. */
 export const TERCERA = { 3: { corto: '3m', nombre: '3.ª menor' }, 4: { corto: '3M', nombre: '3.ª mayor' } }

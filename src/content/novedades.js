@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-extensiones',
+    fecha: '30 dic 2026',
+    titulo: 'A3.2: Extensiones 9, 11 y 13',
+    cosas: [
+      {
+        texto: 'Más pisos encima de la séptima, cuál le queda a cada acorde y cuál **roza**. Y una nota que no se mueve, pero cambia de color con cada acorde.',
+        donde: { etiqueta: 'Abrir la A3.2', href: '#/leccion/7.2' },
+      },
+      {
+        texto: 'Un nivel nuevo de **Acordes** en Oído, con las novenas: **Maj9**, **m9** y **9**. Se abre con la A3.2.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-septimas-circulo',
     fecha: '30 dic 2026',
     titulo: 'Círculo de quintas: Séptimas',

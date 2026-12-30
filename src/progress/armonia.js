@@ -1,4 +1,5 @@
-// Tu loop con séptimas de la A3.1 (R13 «Vístelo a tu gusto»). SOLO en este dispositivo (localStorage).
+// Tu loop con séptimas de la A3.1 (R13 «Vístelo a tu gusto») y con su color de la A3.2 (R14), cada uno aparte. SOLO en este dispositivo (localStorage).
+import { limpiarColor } from '../theory/extensiones.js'
 import { limpiarSeptimas } from '../theory/septimas.js'
 
 const CLAVE = 'teoria-musical:armonia:v1'
@@ -13,9 +14,15 @@ function leer() {
 
 /** { loop, altos: [12 | 11 | 10 por acorde] } o null si no hay (theory/septimas.js). */
 export const leerSeptimas = () => limpiarSeptimas(leer().septimas)
-export function guardarSeptimas({ loop, altos }) {
+export const guardarSeptimas = ({ loop, altos }) => guardar({ septimas: { loop, altos } })
+
+/** { loop, septimas, notas: [fila por acorde], una } o null si no hay (theory/extensiones.js). */
+export const leerColor = () => limpiarColor(leer().color)
+export const guardarColor = ({ loop, septimas, notas, una }) => guardar({ color: { loop, septimas, notas, una } })
+
+function guardar(x) {
   try {
-    localStorage.setItem(CLAVE, JSON.stringify({ ...leer(), septimas: { loop, altos } }))
+    localStorage.setItem(CLAVE, JSON.stringify({ ...leer(), ...x }))
   } catch {
     // Sin almacenamiento (modo privado): vive mientras el paso esté abierto.
   }
