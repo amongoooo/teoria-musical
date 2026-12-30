@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-contestar',
+    fecha: '30 dic 2026',
+    titulo: 'Círculo de quintas: Contestar',
+    cosas: [
+      {
+        texto: 'Dibuja una melodía de cuatro compases y toca **Contestar**: la repite en los cuatro que siguen, con **un final que descansa**. Luego la cambias como quieras. Se abre con la M3.4.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-frases',
     fecha: '30 dic 2026',
     titulo: 'M3.4: Pregunta–respuesta y frases',

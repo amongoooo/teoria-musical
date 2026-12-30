@@ -8,8 +8,9 @@ import LaLinea from './LaLinea.jsx'
  * «MELODÍA» sobre la barra de acordes del Círculo (M3.2; propuesta aprobada: https://claude.ai/artifact/C72S7AShNt27b1Uzb4Rauu): un punto por
  * tiempo, siempre en notas de la tonalidad; se dibuja con el dedo mientras suena y tocar un punto lo calla. De cuatro en cuatro compases.
  *  - t: la tonalidad de los acordes · tiempo: el que suena (0 … 4n − 1) o null
+ *  - onContestar(compás): copia esos cuatro en los que siguen, con otro final (M3.4); sin él, el botón no sale · onDeshacer: si se puede regresar
  */
-export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, onPuntos, onQuitar, onBorrar }) {
+export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, onPuntos, onQuitar, onBorrar, onContestar, onDeshacer }) {
   const [vista, setVista] = useState(0)
   const paginas = n / VISTA
   useEffect(() => {
@@ -18,6 +19,8 @@ export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, onPunto
   const fila = useMemo(() => filasDe(t), [t])
   const largo = VISTA * TIEMPOS
   const desde = Math.min(vista, paginas - 1) * largo
+  // La pregunta son los compases 1–4 (o 9–12), aunque estés viendo su respuesta.
+  const pregunta = Math.min(vista, paginas - 1) & ~1
   const suena = tiempo === null ? null : Math.floor(tiempo / largo)
   const va = suena === vista ? tiempo - desde : null
   return (
@@ -39,9 +42,9 @@ export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, onPunto
           ))}
         </div>
       </LaLinea>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {paginas > 1 && (
-          <div className="grid flex-1 auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-zinc-100 p-1" role="group" aria-label="Compases">
+          <div className={`grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-zinc-100 p-1 ${paginas > 2 && onContestar ? 'basis-full' : 'flex-1'}`} role="group" aria-label="Compases">
             {Array.from({ length: paginas }, (_, k) => (
               <Pulsable
                 key={k}
@@ -56,7 +59,20 @@ export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, onPunto
             ))}
           </div>
         )}
-        <Pulsable onClick={onBorrar} disabled={melodia.every((g) => g === null)} className="ml-auto min-h-11 rounded-2xl border border-zinc-200 bg-white px-4 text-base font-semibold text-zinc-800 disabled:opacity-40">
+        {onContestar && (
+          <Pulsable
+            onClick={() => {
+              ;(onDeshacer ?? (() => onContestar(pregunta * VISTA)))()
+              setVista(onDeshacer ? pregunta : pregunta + 1)
+            }}
+            disabled={!onDeshacer && melodia.slice(pregunta * largo, (pregunta + 1) * largo).every((g) => g === null)}
+            data-contestar={onDeshacer ? 'deshacer' : 'contestar'}
+            className="ml-auto min-h-11 rounded-2xl bg-melodia-suave px-3 text-base font-semibold text-melodia-tinta disabled:opacity-40"
+          >
+            {onDeshacer ? 'Deshacer' : 'Contestar'}
+          </Pulsable>
+        )}
+        <Pulsable onClick={onBorrar} disabled={melodia.every((g) => g === null)} className={`min-h-11 rounded-2xl border border-zinc-200 bg-white px-3 ${onContestar ? '' : 'ml-auto'} text-base font-semibold text-zinc-800 disabled:opacity-40`}>
           Borrar
         </Pulsable>
       </div>

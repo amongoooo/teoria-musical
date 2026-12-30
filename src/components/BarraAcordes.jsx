@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Note } from 'tonal'
 import { bucleCompases, latenciaAudio, melodiaAhora, playNotes, tiempoAudio } from '../audio/engine.js'
 import { conPuntos } from '../theory/contorno.js'
-import { TIEMPOS, notaDe, sinMelodia } from '../theory/melodiaCirculo.js'
+import { TIEMPOS, contestar, notaDe, sinMelodia } from '../theory/melodiaCirculo.js'
 import { PLANTILLAS, llenarConPlantilla, mostrarCifrado, notasDeCifrado, romanoEn, transportar } from '../theory/progresion.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import { Bombilla } from '../ui/Iconos.jsx'
@@ -30,6 +30,7 @@ const DE_MELODIA = 'flex min-h-12 items-center justify-center gap-2 rounded-2xl 
  * Suena en bucle con un cabezal; lo que cambias se oye en el compás siguiente. Plantillas de un toque y tempo.
  * «Tocar encima» (con la M3.1): un teclado sube desde abajo mientras la progresión da vueltas (TocarEncima.jsx).
  * «Melodía» (con la M3.2): una línea que se dibuja con el dedo sobre los acordes (MelodiaCirculo.jsx); suena mientras está a la vista.
+ * «Contestar» (con la M3.4): repite cuatro compases de esa línea en los cuatro que siguen, con un final que cierra.
  * No se guarda: es para escuchar ideas en el momento (pedido del usuario).
  *  - t: la tonalidad del círculo (`tonalidad(id)` de CirculoNodos)
  *  - onSuena(cromas, ms): prender esas notas en el círculo y el teclado
@@ -47,11 +48,13 @@ export default function BarraAcordes({ t, color, onSuena }) {
   const [linea, setLinea] = useState(false)
   const [melodia, setMelodia] = useState(sinMelodia)
   const [tiempo, setTiempo] = useState(null)
+  const [previo, setPrevio] = useState(null) // lo que había antes de «Contestar», mientras no se cambie nada
   const mesa = useRef(null)
   const { admin } = useOpciones()
   const progreso = useProgreso()
   const conEncima = Boolean(progreso?.lecciones?.['6.1']?.completada || admin)
   const conLinea = Boolean(progreso?.lecciones?.['6.2']?.completada || admin)
+  const conRespuesta = Boolean(progreso?.lecciones?.['6.4']?.completada || admin)
   // La melodía vive en la tonalidad de los acordes: con «Llevar a…» se mudan juntos.
   const suya = origen ?? t
   const tonalidad = { tonica: t.tonica, menor: t.menor }
@@ -156,6 +159,21 @@ export default function BarraAcordes({ t, color, onSuena }) {
       empezar()
     }
   }
+  const poner = (x) => {
+    setMelodia(x.melodia)
+    setAcordes(x.acordes)
+    setN(x.n)
+  }
+  const responder = (desde) => {
+    const antes = { melodia, acordes, n }
+    const despues = contestar({ ...antes, desde }, suya)
+    if (!despues) return
+    poner(despues)
+    setPrevio({ antes, despues })
+    if (!bucle.current) empezar()
+  }
+  const { antes, despues } = previo ?? {}
+  const sinCambios = despues?.melodia === melodia && despues.acordes === acordes && despues.n === n
   /** El teclado sube y la progresión suena. */
   const abrirEncima = () => {
     conAcordes()
@@ -221,6 +239,8 @@ export default function BarraAcordes({ t, color, onSuena }) {
             onPuntos={dibujar}
             onQuitar={(i) => setMelodia((l) => conPuntos(l, [[i, null]]))}
             onBorrar={() => setMelodia(sinMelodia())}
+            onContestar={conRespuesta ? responder : null}
+            onDeshacer={sinCambios ? () => poner(antes) : null}
           />
         )}
 
