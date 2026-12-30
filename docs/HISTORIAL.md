@@ -1726,3 +1726,11 @@ Aprobada con lo recomendado: https://claude.ai/artifact/Rbdjr18pebZmk4exFvxqTJ. 
 - **Acordes en Oído, nivel 8 «¿está la tercera?»**: solo cinco respuestas; no suma a los de antes. Nunca se voltean (Csus2 con Sol abajo es Gsus4): ahí la dificultad 3 abre una octava más. En «Toca el acorde», sus2, sus4, add9 y m(add9) llevan a esta lección.
 - **Tu loop**: se guarda aparte (`espera` en `teoria-musical:armonia:v1`).
 - **Pruebas**: `docs/pruebas/suspendidos.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+### Segunda entrega: Espera y add9 en el Círculo de quintas (2026-12-30)
+
+- **Espera** (no · sus4 · sus2), en la hoja de cada acorde: el compás empieza suspendido y en el tercer tiempo llega. La hoja dice qué nota espera y a cuál llega; si no es de la tonalidad, con bombilla.
+- Es una capa aparte del acorde: va encima de «Séptimas» y «Novenas», se muda con «Llevar a…», «Contestar» la repite y una plantilla o «Vaciar» la quitan. En «Tocar encima», las teclas siguen al sus y luego a su acorde.
+- `suspender` (`theory/progresion.js`) mueve solo la tercera de lo que ya suena, porque Tonal no conoce Cmaj7sus4 ni Am7sus4. No se ofrece si el acorde no tiene tercera y 5.ª justa, ni si su bajo es la tercera (C/E).
+- **add9** entre los tipos de acorde, siempre abierto (también en el Piano libre). En la barra, su 9 va arriba y conserva la 5.ª.
+- **Pruebas**: `docs/pruebas/espera-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.

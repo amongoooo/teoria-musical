@@ -109,9 +109,9 @@ export function mostrarCifrado(norm) {
 /** El acorde normalizado para tocarlo: { bajo, notas } (voicing de leerAcorde) o null. */
 export const notasDeCifrado = (norm) => (norm ? leerAcorde(norm) : null)
 
-/** ¿Esa nota (en cualquier octava) es del acorde, bajo incluido? Sin acorde (silencio), nada está fuera. */
-export function enAcorde(norm, nota) {
-  const c = notasDeCifrado(norm)
+/** ¿Esa nota (en cualquier octava) es del acorde, bajo incluido? Con `espera`, de su sus. Sin acorde (silencio), nada está fuera. */
+export function enAcorde(norm, nota, espera) {
+  const c = suspender(notasDeCifrado(norm), norm, espera)
   return !c || [c.bajo, ...c.notas].some((n) => Note.chroma(n) === Note.chroma(nota))
 }
 
@@ -166,15 +166,45 @@ export function conNovena(norm, tonalidad) {
   return romanoEn(novena, tonalidad).dentro ? novena : septima
 }
 
-/** Lo que suena en la barra: el acorde de siempre; si lleva 9, va una octava arriba de las demás y sin la 5.ª, que es la que sobra. */
+/** Lo que suena en la barra: el acorde de siempre; si lleva 9, va una octava arriba de las demás. Con séptima, además, sin la 5.ª, que es la que sobra. */
 export function sonarCifrado(norm) {
   const c = notasDeCifrado(norm)
   const { tonic, intervals } = Chord.get(norm ?? '')
-  if (!c || !intervals.includes('9M') || !intervals.some((i) => /^7/.test(i))) return c
+  if (!c || !intervals.includes('9M')) return c
+  const conSeptima = intervals.some((i) => /^7/.test(i))
   const [nueve, quinta] = ['9M', '5P'].map((i) => Note.chroma(Note.transpose(tonic, i)))
-  const abajo = c.notas.filter((n) => ![nueve, quinta].includes(Note.chroma(n)))
+  const abajo = c.notas.filter((n) => Note.chroma(n) !== nueve && !(conSeptima && Note.chroma(n) === quinta))
   return { ...c, notas: [...abajo, notaDesdeMidi(enOctava(Note.fromMidi(nueve + 60), 72))] }
 }
+
+// ——— «Espera» (A3.3): el compás empieza en sus4 o sus2 y a la mitad llega a su acorde ———
+
+const LUGAR = { sus4: 5, sus2: 2 }
+/** Los semitonos de la tercera de un acorde que puede esperar, o null: tiene tercera y 5.ª justa, y el bajo no es la tercera. */
+function terceraDe(norm) {
+  const [solo, bajo] = (norm || '').split(/\/(?=[A-G])/) // con bajo, Tonal reordena los intervalos
+  const ch = solo ? Chord.get(solo) : null
+  const tercera = ch && !ch.empty && ch.intervals.includes('5P') && (ch.intervals.includes('3M') ? 4 : ch.intervals.includes('3m') ? 3 : null)
+  if (!tercera) return null
+  return bajo && (Note.chroma(bajo) - Note.chroma(ch.tonic) + 12) % 12 === tercera ? null : tercera
+}
+export const puedeEsperar = (norm) => terceraDe(norm) != null
+/** El mismo { bajo, notas } con la tercera fuera de su lugar: solo se mueve esa voz. Si no puede esperar, queda igual. */
+export function suspender(c, norm, espera) {
+  const tercera = espera && c ? terceraDe(norm) : null
+  if (!tercera) return c
+  const donde = (Note.chroma(Chord.get(norm).tonic) + tercera) % 12
+  return { ...c, notas: c.notas.map((n) => (Note.chroma(n) === donde ? notaDesdeMidi(Note.midi(n) + LUGAR[espera] - tercera) : n)) }
+}
+/** La nota que ocupa el lugar de la tercera y a cuál llega, bien escritas, y si es de la tonalidad: notaEspera('F', 'sus4', { tonica: 'C' }) → { nota: 'Bb', llega: 'A', dentro: false }. */
+export function notaEspera(norm, espera, tonalidad) {
+  const { tonic } = Chord.get(norm)
+  const nota = Note.transpose(tonic, espera === 'sus4' ? '4P' : '2M')
+  return { nota, llega: Note.transpose(tonic, terceraDe(norm) === 4 ? '3M' : '3m'), dentro: cromasDe(tonalidad).has(Note.chroma(nota)) }
+}
+/** Cómo se lee mientras espera: 'G7' → 'G7sus4'; 'Am7' → 'A7sus4' (sin tercera ya no es menor); 'Cmaj7' → 'Cmaj7sus4'. */
+export const mostrarEspera = (norm, espera) =>
+  espera && puedeEsperar(norm) ? mostrarCifrado(norm).replace(/^([A-G][♯♭]*)(?:m(?!aj)|M(?!aj))?([^/]*)/, (_, letra, resto) => (resto === 'add9' ? `${letra}${espera}${espera === 'sus2' ? '' : resto}` : `${letra}${resto}${espera}`)) : mostrarCifrado(norm)
 
 /** Las 7 notas de una tonalidad y su tónica: { tonica: 'A', menor: true }. En menor también vale el 7.º que sube (V, vii°). */
 function cromasDe({ tonica, menor }) {

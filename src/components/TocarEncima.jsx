@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { createPortal } from 'react-dom'
 import { Note } from 'tonal'
 import { vozMelodia } from '../audio/engine.js'
-import { enAcorde, mostrarCifrado, notasDeCifrado } from '../theory/progresion.js'
+import { enAcorde, mostrarCifrado, mostrarEspera, notasDeCifrado } from '../theory/progresion.js'
 import { Cerrar } from '../ui/Iconos.jsx'
 import { RESORTE } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
@@ -13,15 +13,15 @@ import Piano from './Piano.jsx'
 const TECLAS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'].flatMap((x) => [`${x}4`, `${x}5`])
 
 /** Las teclas de los acordes (dos octavas) que se prenden: todas las que son del acorde. */
-export const teclasDe = (acorde) => (notasDeCifrado(acorde) ? TECLAS.filter((k) => enAcorde(acorde, k)) : [])
+export const teclasDe = (acorde, espera) => (notasDeCifrado(acorde) ? TECLAS.filter((k) => enAcorde(acorde, k, espera)) : [])
 
 /**
  * «TOCAR ENCIMA» (M3.1; propuesta aprobada: https://claude.ai/artifact/RFrKBxh3PUnRZkVFXUJH9o): un teclado que sube desde
  * abajo mientras la progresión del círculo da vueltas. Las teclas del acorde que suena van prendidas en turquesa y la que tocas
  * fuera de él, en oro. No graba ni califica. Suena con el sinte de la melodía, así soltar una tecla no corta el acorde.
- *  - acorde, sigue: el cifrado del compás que suena y el del siguiente ('' = silencio o parado)
+ *  - acorde, sigue: el cifrado del compás que suena y el del siguiente ('' = silencio o parado) · espera: 'sus4' | 'sus2' mientras el acorde no llega (A3.3)
  */
-export default function TocarEncima({ abierto, acorde, sigue, sonando, onPlay, onCerrar }) {
+export default function TocarEncima({ abierto, acorde, espera, sigue, sonando, onPlay, onCerrar }) {
   return createPortal(
     <AnimatePresence>
       {abierto && (
@@ -40,14 +40,14 @@ export default function TocarEncima({ abierto, acorde, sigue, sonando, onPlay, o
               <IconoPlay sonando={sonando} />
             </Pulsable>
             <p className="flex min-w-0 flex-1 items-baseline justify-center gap-3 whitespace-nowrap font-titulo font-extrabold leading-none" aria-live="off">
-              <span className="text-3xl text-melodia-tinta" data-encima-acorde>{mostrarCifrado(acorde) || '·'}</span>
+              <span className="text-3xl text-melodia-tinta" data-encima-acorde>{mostrarEspera(acorde, espera) || '·'}</span>
               {sigue && <span className="truncate text-lg text-zinc-500" data-encima-sigue aria-label={`Sigue ${mostrarCifrado(sigue)}`}>{mostrarCifrado(sigue)}</span>}
             </p>
             <Pulsable onClick={onCerrar} data-encima-cerrar aria-label="Cerrar" className="grid size-12 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-700">
               <Cerrar className="size-5" />
             </Pulsable>
           </div>
-          <Piano startOctave={4} octaves={2} todas compacto sinEstado tecladoArriba voz={vozMelodia} suaves={teclasDe(acorde)} fuera={(nota) => !enAcorde(acorde, nota)} />
+          <Piano startOctave={4} octaves={2} todas compacto sinEstado tecladoArriba voz={vozMelodia} suaves={teclasDe(acorde, espera)} fuera={(nota) => !enAcorde(acorde, nota, espera)} />
         </motion.section>
       )}
     </AnimatePresence>,

@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Note } from 'tonal'
-import { acordesDeTonalidad, mostrarCifrado, normalizarCifrado, romanoEn } from '../theory/progresion.js'
+import { acordesDeTonalidad, mostrarCifrado, normalizarCifrado, notaEspera, puedeEsperar, romanoEn } from '../theory/progresion.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import Hoja from '../ui/Hoja.jsx'
 import { Bombilla } from '../ui/Iconos.jsx'
@@ -23,7 +23,10 @@ const TIPOS = [
   ['dim7', '°7'],
   ['sus2', 'sus2'],
   ['sus4', 'sus4'],
+  ['add9', 'add9'],
 ]
+/** Cómo empieza el compás antes de llegar a su acorde (A3.3). */
+const ESPERAS = [undefined, 'sus4', 'sus2']
 const SOSTENIDOS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const BEMOLES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
 const NEUTRAS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
@@ -45,8 +48,9 @@ const partes = (norm) => {
  * Cada cambio va directo a quien la abrió y suena.
  *  - En la barra de acordes: `indice` (el compás, o null = cerrada), `n` y `onIr` (‹ › pasan al compás de al lado).
  *  - Suelta (Piano libre): `abierta` y sin `onIr` (sin flechas ni «Compás N»).
+ *  - `espera` y `onEspera(undefined | 'sus4' | 'sus2')` (con la A3.3): el compás empieza suspendido y a la mitad llega. Solo si el acorde tiene tercera.
  */
-export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, onCambiar, onIr, onCerrar }) {
+export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, espera, onEspera, onCambiar, onIr, onCerrar }) {
   const abierta = abiertaProp ?? indice != null
   const tonalidad = { tonica: t.tonica, menor: t.menor }
   const [texto, setTexto] = useState(acorde)
@@ -146,6 +150,35 @@ export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, aco
           })}
         </div>
       </Grupo>
+
+      {onEspera && puedeEsperar(acorde) && (
+        <Grupo titulo="Espera">
+          <div className="grid grid-cols-3 gap-1.5" data-esperas>
+            {ESPERAS.map((x) => {
+              const activo = espera === x
+              const suya = x && notaEspera(acorde, x, tonalidad)
+              return (
+                <Pulsable
+                  key={x ?? 'no'}
+                  onClick={() => onEspera(x)}
+                  aria-pressed={activo}
+                  data-espera-opcion={x ?? 'no'}
+                  className={`flex min-h-14 flex-col items-center justify-center rounded-2xl px-1 ${activo ? 'text-blanco' : 'bg-zinc-100 text-zinc-800'}`}
+                  style={activo ? { background: oscuro(color) } : undefined}
+                >
+                  <span className="font-dato text-base font-medium leading-tight">{x ?? 'No'}</span>
+                  {suya && (
+                    <span className={`flex items-center gap-1 text-sm font-semibold ${activo ? '' : suya.dentro ? 'text-zinc-600' : 'text-fijate-tinta'}`}>
+                      {!suya.dentro && <Bombilla className="size-3.5" aria-label="Fuera de la tonalidad" />}
+                      {es(suya.nota)} → {es(suya.llega)}
+                    </span>
+                  )}
+                </Pulsable>
+              )
+            })}
+          </div>
+        </Grupo>
+      )}
 
       <Grupo titulo="Nota">
         <div className="grid grid-cols-6 gap-1.5" data-raices>
