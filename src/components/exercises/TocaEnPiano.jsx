@@ -1008,6 +1008,9 @@ function CasillaFormula({ hecha, ahora, salta, suena, sacude, dada = false, mal 
 const haciaArriba = (a, b) => (((midi(b) - midi(a)) % 12) + 12) % 12
 const PARTES = ['fundamental', '3.ª', '5.ª', '7.ª', '9.ª']
 const GRADO_PARTE = [1, 3, 5, 7, 9]
+/** Qué grado es cada nota de un tipo de acorde: un sus4 es 1 · 4 · 5 (7.3); los demás, por terceras. */
+const gradosDe = (tipo) => TIPOS_ACORDE[tipo].grados ?? GRADO_PARTE
+const nombreParte = (tipo, p) => (p ? `${gradosDe(tipo)[p]}.ª` : PARTES[0])
 /** «la 3.ª y la 5.ª» / «la 3.ª, la 5.ª y la 7.ª». */
 const yLista = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`)
 const CUANTAS = ['', 'una', 'las dos', 'las tres', 'las cuatro', 'las cinco']
@@ -1140,6 +1143,8 @@ function Acorde({ paso, setAccion, siguiente, completar, fallo }) {
             ? `${notasEs(orden)}: la 3.ª subió una octava y dejó aire en medio.`
             : inv
             ? `${notasEs(orden)}: ${Mayus(nombreDelAcorde)} con la ${PARTES[inv]} en el bajo.`
+            : !terceras
+              ? `${notasEs(notas)}.`
             : terceras.length > 2
               ? `${notasEs(notas)}: ${yLista(terceras.map((t) => TERCERA[t].nombre))}, una encima de otra.`
               : `${notasEs(notas)}: ${TERCERA[terceras[0]].nombre} y encima ${TERCERA[terceras[1]].nombre}.`),
@@ -1185,11 +1190,13 @@ function Acorde({ paso, setAccion, siguiente, completar, fallo }) {
           : `${Mayus(tocada)} no está en ${tonalidad}: usa solo sus notas.`
       } else {
         const terceras = TIPOS_ACORDE[tipo].terceras
-        const [abajo, arriba] = terceras
+        const [abajo, arriba] = terceras ?? []
         const hasta = (p) => terceras.slice(0, p).reduce((a, b) => a + b, 0)
         const falta = porTocar.filter((j) => !tocadas[j])
         const busca = escuchar
           ? 'Escucha otra vez: la del medio decide si es mayor o menor.'
+          : !terceras
+            ? yLista(falta.map((j) => `la **${nombreParte(tipo, partes[j])}** está a ${plural(midi(orden[j]) - midi(bajo))}`))
           : yLista(falta
               .map((j) =>
                 abierto
@@ -1220,8 +1227,8 @@ function Acorde({ paso, setAccion, siguiente, completar, fallo }) {
             : inv
               ? `Toca las otras dos encima del bajo ${faltan}`
               : escuchar
-                ? `Toca ${yLista(porTocar.map((j) => `la ${PARTES[partes[j]]}`))} que oíste ${faltan}`
-                : `Toca ${yLista(porTocar.map((j) => `la ${PARTES[partes[j]]}`))} ${faltan}`,
+                ? `Toca ${yLista(porTocar.map((j) => `la ${nombreParte(tipo, partes[j])}`))} que oíste ${faltan}`
+                : `Toca ${yLista(porTocar.map((j) => `la ${nombreParte(tipo, partes[j])}`))} ${faltan}`,
       feedback,
       onClick: () => {
         if (ultima) return siguiente()
@@ -1287,6 +1294,7 @@ function Acorde({ paso, setAccion, siguiente, completar, fallo }) {
         key={`fila-${r}`}
         orden={orden}
         partes={partes}
+        tipo={tipo}
         dada={dada}
         tocadas={tocadas}
         rojas={rojas}
@@ -1324,7 +1332,7 @@ const GRADOS_CORTOS = ['1.er', '2.º', '3.er', '4.º', '5.º', '6.º', '7.º']
  * pareja el intervalo que la separa (3M / 3m / 4J), que aparece con un pop si llega al final (`revelar`).
  * Debajo, qué parte es cada una: 1 · 3 · 5, 3 · 5 · 1 o 5 · 1 · 3.
  */
-function FilaAcorde({ orden, partes, dada, tocadas, rojas = [], guia, revelada = false, senal, sacudidas = {}, alTocar }) {
+function FilaAcorde({ orden, partes, tipo, dada, tocadas, rojas = [], guia, revelada = false, senal, sacudidas = {}, alTocar }) {
   const columnas = { gridTemplateColumns: `repeat(${orden.length}, minmax(0, 1fr))` }
   const saltos = orden.slice(1).map((n, j) => APILADO[midi(n) - midi(orden[j])])
   return (
@@ -1361,7 +1369,7 @@ function FilaAcorde({ orden, partes, dada, tocadas, rojas = [], guia, revelada =
               suena={Boolean(senal?.activa && senal.i === i)}
               sacude={sacudidas[i] ?? 0}
               onTocar={alTocar && hecha ? () => alTocar(n, i) : undefined}
-              etiqueta={hecha ? `${PARTES[partes[i]]}: escuchar ${nombre(n)}` : `${PARTES[partes[i]]}: por descubrir`}
+              etiqueta={hecha ? `${nombreParte(tipo, partes[i])}: escuchar ${nombre(n)}` : `${nombreParte(tipo, partes[i])}: por descubrir`}
             >
               {hecha ? nombre(n, { octava: false }) : <Candado className="size-[18px] text-zinc-400" />}
             </CasillaFormula>
@@ -1371,7 +1379,7 @@ function FilaAcorde({ orden, partes, dada, tocadas, rojas = [], guia, revelada =
       <div className="grid gap-1.5" style={columnas} aria-hidden data-partes-acorde>
         {partes.map((p, i) => (
           <span key={i} className="text-center font-dato text-sm font-medium tabular-nums text-zinc-500">
-            {GRADO_PARTE[p]}
+            {gradosDe(tipo)[p]}
           </span>
         ))}
       </div>

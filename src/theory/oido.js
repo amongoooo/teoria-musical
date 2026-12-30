@@ -154,14 +154,22 @@ export const ACORDES = {
   dis7: { nombre: 'Disminuido con 7.ª', corto: '°7', semitonos: [0, 3, 6, 9], siente: 'a suspenso puro' },
   maj9: { nombre: 'Mayor con 9.ª', corto: 'Maj9', semitonos: [0, 4, 7, 11, 14], siente: 'suave y con aire: es el Maj7 con una nota más arriba' },
   m9: { nombre: 'Menor con 9.ª', corto: 'm9', semitonos: [0, 3, 7, 10, 14], siente: 'cálido y con espacio: es el m7 con una nota más arriba' },
+  sus2: { nombre: 'Suspendido 2', corto: 'sus2', semitonos: [0, 2, 7], siente: 'abierto, sin decidirse: no hay tercera' },
+  sus4: { nombre: 'Suspendido 4', corto: 'sus4', semitonos: [0, 5, 7], siente: 'a espera: la 4.ª quiere bajar a la tercera' },
+  add9: { nombre: 'Mayor con 9.ª añadida', corto: 'add9', semitonos: [0, 4, 7, 14], siente: 'mayor y con aire: la tercera sigue ahí' },
   nueve: { nombre: 'Novena de dominante', corto: '9', semitonos: [0, 4, 7, 10, 14], siente: 'a tensión con brillo: es el 7 con una nota más arriba' },
 }
 
+/** El nivel de la 7.3 «¿Está la tercera?»: no suma a los de antes; solo estas cinco respuestas. */
+const NIVEL_SUS = 8
+const CINCO_SUS = ['mayor', 'menor', 'sus2', 'sus4', 'add9']
+
 /** Lo que se suma en cada nivel; las séptimas se abren con su lección (`requiereNivel`). */
-const NUEVOS_ACORDES = [['mayor', 'menor'], ['dis'], ['aum'], ['dom7'], ['maj7', 'm7'], ['semidis', 'dis7'], ['maj9', 'm9', 'nueve']]
+const NUEVOS_ACORDES = [['mayor', 'menor'], ['dis'], ['aum'], ['dom7'], ['maj7', 'm7'], ['semidis', 'dis7'], ['maj9', 'm9', 'nueve'], ['sus2', 'sus4', 'add9']]
 const ORDEN_ACORDES = NUEVOS_ACORDES.flat()
 
 function acordesDelNivel(nivel) {
+  if (nivel === NIVEL_SUS) return CINCO_SUS
   return NUEVOS_ACORDES.slice(0, Math.max(1, nivel)).flat()
 }
 
@@ -170,7 +178,7 @@ const DIFICULTADES_ACORDES = ['Arpegio y acorde', 'Solo el acorde', '+ Inversion
 
 function notasAcorde(raiz, tipo, { inversion = 0, abierto = false } = {}) {
   const m = ACORDES[tipo].semitonos.map((s) => raiz + s)
-  const novena = m.length > 4 ? m.pop() : null
+  const novena = m.at(-1) > 12 ? m.pop() : null
   for (let i = 0; i < inversion; i++) m.push(m.shift() + 12)
   // Abierto: la segunda voz sube una octava (1 · 5 · 3 en una tríada), como en la lección 4.5.
   if (abierto) m.push(m.splice(1, 1)[0] + 12)
@@ -193,7 +201,7 @@ export const modoAcordes = {
   descripcion: 'Escucha un acorde y elige qué tipo es.',
   info:
     'El acorde **mayor** suena luminoso y el **menor** íntimo; solo cambia la nota del medio (la 3.ª). En cada nivel ' +
-    'entra un tipo más: disminuido, aumentado y, con sus lecciones, las séptimas y las novenas. Subes al acertar **8 de las ' +
+    'entra un tipo más: disminuido, aumentado y, con sus lecciones, las séptimas y las novenas. El último solo pregunta **si está la tercera**: mayor, menor, sus2, sus4 o add9, siempre con su nota abajo (un Csus2 volteado es un Gsus4). Subes al acertar **8 de las ' +
     'últimas 10**, con el tipo nuevo bien **2 veces**. La dificultad cambia cómo suena: primero el arpegio, luego solo ' +
     'el acorde, invertido, en otros registros y abierto.',
   pregunta: '¿Qué acorde es?',
@@ -201,14 +209,14 @@ export const modoAcordes = {
   claveDificultad: 'dificultad',
   nombreDificultad: 'Sonido',
   puntosDificultad: (d) => ({ encendidos: DIFICULTADES_ACORDES.map((_, i) => i < d), etiquetas: DIFICULTADES_ACORDES }),
-  // Puntitos del arranque: los 12 tipos (mayor abajo), encendidos los del nivel.
+  // Puntitos del arranque: todos los tipos (mayor abajo), encendidos los del nivel.
   puntosNivel: (nivel) => {
     const ids = new Set(acordesDelNivel(nivel))
     return { encendidos: ORDEN_ACORDES.map((id) => ids.has(id)), etiquetas: ORDEN_ACORDES.map((id) => ACORDES[id].nombre) }
   },
   niveles: NUEVOS_ACORDES.length,
-  // Las séptimas, con candado hasta su lección: la 5.2 trae el V7, la 5.5 el ii–V–I (m7 y maj7) la 7.1, m7♭5 y °7, y la 7.2, las novenas.
-  requiereNivel: { 4: '5.2', 5: '5.5', 6: '7.1', 7: '7.2' },
+  // Las séptimas, con candado hasta su lección: la 5.2 trae el V7, la 5.5 el ii–V–I (m7 y maj7) la 7.1, m7♭5 y °7, la 7.2, las novenas, y la 7.3, los sus y el add9.
+  requiereNivel: { 4: '5.2', 5: '5.5', 6: '7.1', 7: '7.2', [NIVEL_SUS]: '7.3' },
   nuevosEnNivel: (nivel) => (NUEVOS_ACORDES[nivel - 1] ?? []).map((id) => ACORDES[id].nombre),
   elementosNuevos: (nivel) => NUEVOS_ACORDES[nivel - 1] ?? [],
   nombreItem: (id) => ACORDES[id]?.nombre ?? id,
@@ -218,10 +226,12 @@ export const modoAcordes = {
     const item = elegirPesado(acordesDelNivel(nivel), contexto)
     const dif = ajusteAbsoluto(ajustes, 'dificultad')
     // Registro: Do4–La4; desde la dificultad 4, de Do3 a La5.
-    const o = dif >= 4 ? azar([3, 4, 5]) : 4
+    // Un sus no se voltea (Csus2 con Sol abajo es Gsus4): en su nivel, la dificultad 3 abre una octava más en vez de invertir.
+    const sus = nivel === NIVEL_SUS
+    const o = dif >= 4 ? azar([3, 4, 5]) : sus && dif === 3 ? azar([3, 4]) : 4
     const raiz = entre(midi(`C${o}`), midi(`A${o}`))
     const tam = Math.min(4, ACORDES[item].semitonos.length)
-    const inversion = dif >= 3 ? entre(0, tam - 1) : 0
+    const inversion = dif >= 3 && !sus ? entre(0, tam - 1) : 0
     const abierto = dif >= 5 && Math.random() < 0.5
     const forma = { inversion, abierto }
     const notas = notasAcorde(raiz, item, forma)

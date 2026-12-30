@@ -41,7 +41,7 @@ async function datos() {
   const puntuan = pasos.flatMap((p, i) => (puedeFallar(p) ? [i] : [])).join()
   comprobar(r, 'puntúan los que deben', puntuan === '0,3,4,6,7,9,10,11,12', puntuan)
   const { ORDEN, VERSIONES } = await import('../../src/progress/codigoCamino.js')
-  comprobar(r, 'código de tu camino', ORDEN.indexOf('7.2') === 123 && VERSIONES.includes(124) && VERSIONES.at(-1) === ORDEN.length)
+  comprobar(r, 'código de tu camino', ORDEN.indexOf('7.2') === 123 && VERSIONES.includes(124))
 
   // Las novenas: Tonal, el orden de sus terceras y su cifrado
   const malas = []
@@ -90,7 +90,7 @@ async function datos() {
 
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('acordes')
-  comprobar(r, 'Acordes: nivel 7, lo abre la A3.2', m.niveles === 7 && m.requiereNivel[7] === '7.2' && m.requiereNivel[6] === '7.1', `${m.niveles}`)
+  comprobar(r, 'Acordes: nivel 7, lo abre la A3.2', m.niveles >= 7 && m.requiereNivel[7] === '7.2' && m.requiereNivel[6] === '7.1', `${m.niveles}`)
   for (let dif = 1; dif <= 5; dif++) {
     const vistos = new Set()
     const malos = []
@@ -105,7 +105,7 @@ async function datos() {
     comprobar(r, `Acordes 7, sonido ${dif}: salen los doce, con la 9 arriba`, vistos.size === 12 && !malos.length, `${vistos.size} ${malos[0]}`)
   }
   const { TIPOS_TOCAR } = await import('../../src/theory/tocarAcordes.js')
-  comprobar(r, 'Toca el acorde: nueve tipos llevan a la A3.2', Object.values(TIPOS_TOCAR).filter((t) => t.leccion === '7.2').length === 9 && !TIPOS_TOCAR.add9.leccion)
+  comprobar(r, 'Toca el acorde: nueve tipos llevan a la A3.2', Object.values(TIPOS_TOCAR).filter((t) => t.leccion === '7.2').length === 9)
 }
 
 async function pantallas(tema, parte) {

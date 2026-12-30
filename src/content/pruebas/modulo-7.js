@@ -49,4 +49,28 @@ export default {
       explicacion: 'Do · Mi · Sol · Si · Re: **Cmaj9**.',
     },
   ],
+  '7.3': [
+    {
+      pregunta: '¿Qué acorde es?',
+      sonidos: [{ notas: arpegioYAcorde(triada('D4', 'sus4')), intervalo: 0.4, duracion: 1.2 }],
+      opciones: ['sus4', 'mayor', 'menor', 'add9'],
+      correcta: 0,
+      piano: { acorde: 'D4', tipo: 'sus4' },
+      explicacion: '**Dsus4**: la 4.ª ocupa el lugar de la tercera.',
+    },
+    {
+      pregunta: '¿Qué notas trae **Gadd9**?',
+      opciones: ['Sol · Si · Re · La', 'Sol · La · Re', 'Sol · Si · Re · Fa · La', 'Sol · Do · Re'],
+      correcta: 0,
+      piano: { acorde: 'G4', tipo: 'add9' },
+      explicacion: 'La tríada completa y su 9.ª, **sin séptima**.',
+    },
+    {
+      pregunta: 'En **Do mayor**, ¿a cuál le queda fuera de la escala su sus4?',
+      opciones: ['F', 'C', 'G', 'Am'],
+      correcta: 0,
+      piano: { acorde: 'F4', tipo: 'sus4' },
+      explicacion: 'La 4.ª de F es **Si♭**. El IV espera mejor desde la 2.ª.',
+    },
+  ],
 }

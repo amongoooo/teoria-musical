@@ -12,15 +12,18 @@ const INTENTOS = 2
 const n = (m) => nombre(notaDesdeMidi(m), { octava: false })
 const VACIO = { fallos: 0, dice: null, fue: null }
 
+/** Lo que toca el piano debajo. En un sus (7.3) la ronda trae las suyas, sin la tercera: es a donde se llega. */
+const vocesDe = ({ acorde, voces }) => voces ?? VOCES[acorde]
+
 /** El acorde con la nota tensa encima y, si se da, a dónde va. */
-const sonidoDe = (acorde, nota, va = null) => ({
+const sonidoDe = (ronda, va = null) => ({
   bpm: 60,
   compases: 1,
   tiempos: 3,
   porTiempo: 1,
   groove: [
-    { nota: VOCES[acorde], inicio: 0, duracion: va ? 2.9 : 2, velocity: 0.42 },
-    { nota, inicio: 0, duracion: va ? 1 : 2, velocity: 0.8, inst: 'melodia' },
+    { nota: vocesDe(ronda), inicio: 0, duracion: va ? 2.9 : 2, velocity: 0.42 },
+    { nota: ronda.nota, inicio: 0, duracion: va ? 1 : 2, velocity: 0.8, inst: 'melodia' },
     ...(va ? [{ nota: va, inicio: 1, duracion: 1.9, velocity: 0.8, inst: 'melodia' }] : []),
   ],
 })
@@ -28,6 +31,7 @@ const sonidoDe = (acorde, nota, va = null) => ({
 /**
  * «¿A dónde va?» (P9 con cualquier acorde, M3.1): una nota sobre un acorde y se toca la tecla más cercana donde descansa, o «Ya descansa».
  * paso.objetivo { tipo: 'descansar', rondas: [{ acorde: 'C', nota: 'F4', bien, explicacion }] }. Dos intentos.
+ * Con `voces` y `va` (A3.3), cualquier acorde: lo que suena debajo, sin su tercera, y la nota a la que llega.
  */
 export default function Descansar({ paso, setAccion, siguiente, completar, fallo }) {
   const { rondas } = paso.objetivo
@@ -45,10 +49,10 @@ export default function Descansar({ paso, setAccion, siguiente, completar, fallo
       if (fue) return
       const m = midi(nota)
       const tensa = midi(ronda.nota)
-      const van = descansosDe(ronda.acorde, ronda.nota)
-      const suya = VOCES[ronda.acorde].some((x) => midi(x) % 12 === m % 12)
+      const van = ronda.va ? [midi(ronda.va)] : descansosDe(ronda.acorde, ronda.nota)
+      const suya = vocesDe(ronda).some((x) => midi(x) % 12 === m % 12)
       const resuelve = (final) => {
-        const b = sonidoDe(ronda.acorde, ronda.nota, notaDesdeMidi(final)).groove
+        const b = sonidoDe(ronda, notaDesdeMidi(final)).groove
         clearTimeout(espera.current)
         espera.current = setTimeout(() => programar(b.map((e) => ({ ...e, t: e.inicio, duracion: e.duracion * 0.95, velocidad: e.velocity }))), 350)
       }
@@ -100,7 +104,7 @@ export default function Descansar({ paso, setAccion, siguiente, completar, fallo
     })
   }, [fue, dice, ronda, r, ultima, setAccion, siguiente])
 
-  const clase = VOCES[ronda.acorde].map((x) => midi(x) % 12)
+  const clase = vocesDe(ronda).map((x) => midi(x) % 12)
   const suaves = Array.from({ length: 24 }, (_, i) => 60 + i).filter((m) => clase.includes(m % 12) && m !== midi(ronda.nota)).map(notaDesdeMidi)
   return (
     <div className="flex flex-col gap-4" data-descansar={fue ? (fue.ok ? 'bien' : 'rojo') : dice ? 'aviso' : 'jugando'} data-ronda={r}>
@@ -109,7 +113,7 @@ export default function Descansar({ paso, setAccion, siguiente, completar, fallo
         <p className="text-xl font-semibold leading-snug">
           <span className="rounded-md bg-fijate-claro px-1.5 text-zinc-900 dark:text-fijate-tinta">{nombre(ronda.nota, { octava: false })}</span> sobre <span className="font-dato font-medium">{ronda.acorde}</span>
         </p>
-        <BotonSonido key={r} sonido={{ ...sonidoDe(ronda.acorde, ronda.nota, fue && fue.m !== midi(ronda.nota) ? notaDesdeMidi(fue.m) : null), etiqueta: 'Escuchar' }} className="min-h-12 shrink-0 py-1.5 pl-2 pr-4" />
+        <BotonSonido key={r} sonido={{ ...sonidoDe(ronda, fue && fue.m !== midi(ronda.nota) ? notaDesdeMidi(fue.m) : null), etiqueta: 'Escuchar' }} className="min-h-12 shrink-0 py-1.5 pl-2 pr-4" />
       </div>
       <Piano startOctave={4} octaves={2} todas compacto sinEstado showLabels={false} marcadas={[ronda.nota]} suaves={suaves} estados={fue ? { [notaDesdeMidi(fue.m)]: fue.ok ? 'bien' : 'mal' } : undefined} onNoteOn={responde} />
       <Pulsable disabled={Boolean(fue)} onClick={() => responde(ronda.nota)} data-ya-descansa className="min-h-12 self-start rounded-2xl border border-zinc-200 bg-white px-5 text-base font-semibold text-zinc-800 disabled:opacity-40">

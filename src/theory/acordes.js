@@ -33,8 +33,16 @@ export const NOVENAS = {
   m9: { tonal: 'm9', nombre: 'menor novena', terceras: [3, 4, 3, 4], cifrado: 'm9', siente: 'cálido, con espacio' },
 }
 
-/** Todos los tipos de acorde (tríadas, séptimas y novenas): lo que aceptan `triada`, `nombreAcorde` y `cifrado`. */
-export const TIPOS_ACORDE = { ...TRIADAS, ...SEPTIMAS, ...NOVENAS }
+/** Suspendidos y con 9.ª añadida (7.3): no se apilan por terceras. `grados` = qué parte es cada nota. */
+export const SUSPENDIDOS = {
+  sus4: { tonal: 'sus4', nombre: 'suspendido 4', grados: [1, 4, 5], cifrado: 'sus4', siente: 'espera: quiere bajar' },
+  sus2: { tonal: 'sus2', nombre: 'suspendido 2', grados: [1, 2, 5], cifrado: 'sus2', siente: 'abierto, sin decidirse' },
+  add9: { tonal: 'add9', nombre: 'mayor con 9.ª', grados: [1, 3, 5, 9], cifrado: 'add9', siente: 'luminoso, con más aire' },
+  madd9: { tonal: 'madd9', nombre: 'menor con 9.ª', grados: [1, 3, 5, 9], cifrado: 'm(add9)', siente: 'triste, pero con brillo' },
+}
+
+/** Todos los tipos de acorde (tríadas, séptimas, novenas y suspendidos): lo que aceptan `triada`, `nombreAcorde` y `cifrado`. */
+export const TIPOS_ACORDE = { ...TRIADAS, ...SEPTIMAS, ...NOVENAS, ...SUSPENDIDOS }
 
 /** Nombre de una 3.ª por sus semitonos. */
 export const TERCERA = { 3: { corto: '3m', nombre: '3.ª menor' }, 4: { corto: '3M', nombre: '3.ª mayor' } }
@@ -144,6 +152,7 @@ export function cifradoInversion(raiz, tipo = 'mayor', n = 0) {
 /** Nombre corto de los intervalos que se apilan en un acorde (por semitonos): 3 → '3m', 4 → '3M', 5 → '4J'. */
 // 7, 8 y 9 (5J, 6m, 6M) son los saltos de un voicing abierto (lección 4.5): 1 · 5 · 3 una octava arriba.
 export const APILADO = {
+  2: { corto: '2M', nombre: '2.ª mayor' }, // en un sus (7.3)
   3: { corto: '3m', nombre: '3.ª menor' },
   4: { corto: '3M', nombre: '3.ª mayor' },
   5: { corto: '4J', nombre: '4.ª justa' },
