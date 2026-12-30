@@ -178,6 +178,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `tambienBaja` | `components/exercises/TambienBajaEjercicio.jsx` | También baja (R23): bajar medio tono las notas de la melodía que chocan con el acorde prestado, y solo esas |
 | `llegada` | `components/exercises/LlegadaEjercicio.jsx` | La subida (R24): una casa, dos acordes que suben o bajan y la casa de arriba; la altura es el bajo. Explorar, igualar (de oído o en otra tonalidad) o tu final |
 | `ultimaCasa` | `components/exercises/UltimaCasaEjercicio.jsx` | La última casa (R25): una canción menor que llega tres veces a casa; se prende o se apaga la tercera de cada una, o se cambia la última nota de la voz |
+| `mundo` | `components/exercises/MundoEjercicio.jsx` | El mapa (R26): tres zonas con su modo y un personaje que camina; el modo cambia en el siguiente compás. Explorar (también con el enemigo), repartir los modos o el tuyo |
+| `escena` | `components/exercises/EscenaEjercicio.jsx` | La escena (R27): los compases se estiran hasta que uno empieza en el segundo exacto en que se abre una puerta |
 | `suLugar` | `components/exercises/SuLugarEjercicio.jsx` | Su lugar (P14): el círculo con las siete notas de una mayor prendidas; se toca la casa de un modo |
 | `hilos` | `components/exercises/HilosEjercicio.jsx` | Los hilos (R16): cuatro acordes girando, unidos voz por voz; cada uno sube o baja entero; arreglar o el tuyo |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
@@ -1393,3 +1395,18 @@ Sonidos: `suenaPrestamo(['C', 'F', 'Fm', 'C'], { etiqueta?, mel?, bateria? })`; 
 ```
 
 Sonidos: `suenaLlegada({ va: [8, 10], tonica?, deMenor?, luz?, loop? }, etiqueta)` y `suenaCasas({ luz: [false, false, true], voz? }, etiqueta)`.
+
+## Modos para cine y videojuegos (A4.5)
+
+`theory/cine.js`. Modos por su id, de claro a oscuro: `lidio`, `mayor`, `mixolidio`, `dorico`, `menor`, `frigio`; siempre con la casa en Do.
+
+```js
+{ tipo: 'mundo', objetivo: { tipo: 'explorar', modos: ['lidio', 'dorico', 'frigio'], enemigo?: true, tituloBien, mensaje } }                 // R26: visitar las tres o, con `enemigo`, prenderlo y quitarlo
+{ tipo: 'mundo', objetivo: { tipo: 'repartir', rondas: [{ idea, de: [id × 3], es: [id × 3], regla: 'oscurece' | 'respira' | 'baja', bien, explicacion }] } }  // PUNTÚA. Vale todo lo que cumpla su regla (`REGLAS`)
+{ tipo: 'mundo', objetivo: { tipo: 'libre', mensaje } }                                                                 // el tuyo: `leerMapa` de progress/armonia.js, con tu motivo de la M3.3
+{ tipo: 'escena', objetivo: { rondas: [{ idea, t: 8, hay: 'jardin' | 'ojos' | 'salida', va, viene, min?, max?, es: [120, 4], bien, explicacion }] } }  // R27. PUNTÚA. `t` = segundo en que se abre; `es` = [BPM, compás desde 0]
+{ tipo: 'texto', escena: { t, hay, va, viene, bpm, versiones: [['Antes', 3], ['Justo', 4]] } }                           // la misma escena con el cambio en otro compás
+{ tipo: 'siente', escena: 'puerta', … }                                                                               // una puerta cerrada arriba
+```
+
+Sonidos: `suenaMundo([[modo, compases, { capa?, golpe? }]], { etiqueta?, bpm?, tema?, corte? })`; `corte` = la semicorchea en que la segunda parte interrumpe. En `fichas`, `enlace: { etiqueta, href }` pone un botón a la original.

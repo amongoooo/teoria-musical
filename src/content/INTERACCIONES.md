@@ -114,6 +114,8 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R23** | También baja | La melodía sobre un loop con un acorde prestado: se tocan las notas que chocan y bajan medio tono (puntúa) (A4.3) | `tambienBaja` |
 | **R24** | La subida | De una casa a la de arriba pasando por dos acordes que se tocan o se arrastran; la altura es el bajo y se lee cuánto sube cada paso. Hallar la subida pareja, igualar una de oído o armarla en otra tonalidad (puntúan), o tu final, que se guarda (A4.4) | `llegada` |
 | **R25** | La última casa | Una canción menor de tres frases: tocar una casa sube o baja su tercera. Hallar de oído cuál se prendió, dejar una sola, o cambiar la última nota de la voz para que no roce (puntúan) (A4.4) | `ultimaCasa` |
+| **R26** | El mapa | Tres zonas con su modo y un personaje que camina: la música cambia en el siguiente compás sin mover la casa. Explorar (o llamar al enemigo, que entra como capa), repartir los modos para que cumplan algo que se cuenta (puntúa), o tu mapa, que se guarda (A4.5) | `mundo` |
+| **R27** | La escena | Alguien camina hacia una puerta que se abre en un segundo exacto; se estiran los compases y se elige en cuál cambia el modo hasta que caiga justo (puntúa) (A4.5) | `escena` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.

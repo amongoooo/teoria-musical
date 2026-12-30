@@ -1,4 +1,5 @@
 // Prueba rápida: preguntas del Módulo 8 (Armonía 4). Ver index.js de esta carpeta.
+import { suenaMundo } from '../../theory/cine.js'
 import { suenaVaiven } from '../../theory/colorModos.js'
 import { suenaLlegada } from '../../theory/llegada.js'
 import { suenaCasa } from '../../theory/modos.js'
@@ -89,6 +90,27 @@ export default {
       opciones: ['Mi♭', 'Mi', 'Sol', 'Do'],
       correcta: 0,
       explicacion: 'C trae **Mi**, a medio tono de Mi♭. Súbela a Mi, o canta Do o Sol.',
+    },
+  ],
+  '8.5': [
+    {
+      pregunta: 'En un juego pasas del pueblo a la cueva y la música cambia de modo. ¿**Cuándo** debe entrar el cambio?',
+      opciones: ['En el siguiente compás', 'En ese mismo instante', 'Cuando acabe la canción', 'Tras un silencio'],
+      correcta: 0,
+      explicacion: 'Si espera al compás, el pulso sigue y **no se siente cortado**.',
+    },
+    {
+      pregunta: 'A **100 BPM**, algo pasa en el segundo **12**. ¿Con qué compás de cuatro tiempos cae?',
+      opciones: ['El 6', 'El 5', 'El 10', 'El 12'],
+      correcta: 0,
+      explicacion: 'Cada compás dura **2,4 segundos** (240 ÷ 100). Pasan cinco enteros y empieza el **6**.',
+    },
+    {
+      pregunta: 'El tema suena dos veces con la misma casa. ¿A qué modo **pasó**?',
+      sonidos: [suenaMundo([['menor', 2], ['frigio', 2]])],
+      opciones: ['Frigio', 'Dórico', 'Lidio', 'Mixolidio'],
+      correcta: 0,
+      explicacion: 'De menor a **frigio**: bajó el Re a **Re♭**, y con él su acorde.',
     },
   ],
 }

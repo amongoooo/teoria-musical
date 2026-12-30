@@ -4,16 +4,18 @@ import { pedirGenero } from '../../progress/historia.js'
 import { rutas } from '../../router.js'
 import { tinta } from '../../ui/color.js'
 import Pulsable from '../../ui/Pulsable.jsx'
+import { Pasillo } from '../LaEscena.jsx'
 import { LineaSuena } from '../LaLinea.jsx'
 import { MotivoSuena } from '../Motivo.jsx'
 import { MapaSuena } from '../Silueta.jsx'
 import Nota from './Nota.jsx'
 
-/** Tarjeta "¿Qué se siente?": conecta el concepto con la emoción que produce. Un lado con `mapa` (P5.1) suena por partes, con su silueta; con `linea` (M3.2), con el dibujo de su melodía; con `motivo` (M3.3), sus compases. `frase` (P5.5): de qué trata lo que suena, arriba. `historia: { genero, texto }` (P3.12): botón a la ficha de ese género. */
+/** Tarjeta "¿Qué se siente?": conecta el concepto con la emoción que produce. Un lado con `mapa` (P5.1) suena por partes, con su silueta; con `linea` (M3.2), con el dibujo de su melodía; con `motivo` (M3.3), sus compases. `escena: 'puerta'` (A4.5): el dibujo de una puerta cerrada, arriba. `frase` (P5.5): de qué trata lo que suena, arriba. `historia: { genero, texto }` (P3.12): botón a la ficha de ese género. */
 export default function PasoSiente({ paso, leccionId }) {
   const color = acentoLeccion(leccionId)
   return (
     <div className="flex flex-col gap-6">
+      {paso.escena === 'puerta' && <Pasillo cerrada />}
       {paso.frase && <p className="text-2xl font-bold leading-snug">{paso.frase}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         {paso.lados.map((lado) => (
