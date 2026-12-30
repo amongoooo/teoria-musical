@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { guardarMelodia, leerMelodia } from '../../progress/melodia.js'
+import { guardarIdea, leerIdea } from '../../progress/armonia.js'
+import { guardarMelodia, leerMelodia, leerMotivo } from '../../progress/melodia.js'
+import { COLORES, TRES, acordesModo, deMotivo, fallaColor, notaColor, seOyeColor } from '../../theory/colorModos.js'
 import { acordeEn, conRespuesta, descansa, fallaSobre, notasDe, quieta } from '../../theory/sobreAcorde.js'
 import Pulsable from '../../ui/Pulsable.jsx'
 import SobreAcorde, { BotonesNota, useSobre } from '../SobreAcorde.jsx'
-import { Instruccion } from './PuntoFiltro.jsx'
+import { Instruccion, Segmentado } from './PuntoFiltro.jsx'
 import Rondas from './Rondas.jsx'
 import { BotonBucle } from './SubidaEjercicio.jsx'
 import { useJuicio } from './useJuicio.js'
@@ -13,11 +15,14 @@ import { useJuicio } from './useJuicio.js'
  *  - objetivo { rondas: [{ idea, acordes, notas: [[p, d, g, mia]], pide: 'descansa' | 'une' | 'apoya', sol: [g], pista, bien, explicacion }] }: PUNTÚA
  *  - { tipo: 'explorar', instruccion, acordes, desde: g, tituloBien, mensaje }: una sola nota mientras pasan los acordes; acaba al descansar en todos
  *  - { tipo: 'libre', instruccion, acordes, notas, tituloBien, mensaje }: la tuya (progress/melodia.js); no puntúa
+ *  - Con `modo: 'dorico'` en una ronda (A4.2): las filas de ese modo de Do y `pide: 'color'` = su nota en una larga y terminar en casa. PUNTÚA
+ *  - { tipo: 'modos', notas, tituloBien, mensaje }: tu idea en tres modos, desde tu motivo de la M3.3 si hay (progress/armonia.js); no puntúa
  */
 export default function SobreEjercicio({ paso, ...visor }) {
   const { tipo } = paso.objetivo
   if (tipo === 'explorar') return <Explorar paso={paso} {...visor} />
   if (tipo === 'libre') return <Libre paso={paso} {...visor} />
+  if (tipo === 'modos') return <EnModos paso={paso} {...visor} />
   return <Arreglar paso={paso} {...visor} />
 }
 
@@ -32,14 +37,15 @@ function Arreglar({ paso, ...visor }) {
   const linea = useRef(null)
   // Los acordes de la ronda que se ve (el bucle los necesita antes que `useJuicio`).
   const [acordes, setAcordes] = useState(rondas[0].acordes)
-  const suena = useSobre({ acordes, notas, linea })
+  const [modo, setModo] = useState(rondas[0].modo ?? null)
+  const suena = useSobre({ acordes, notas, linea, modo })
   const { r, ronda, resultado, aviso, limpiar } = useJuicio({
     ...visor,
     rondas,
     listo: movido,
     ayuda: 'Arrastra una nota con borde',
-    falla: (y) => fallaSobre(y.pide, y.acordes, notas),
-    aviso: (f, y) => (f === 'quieta' ? ['Esa todavía descansa.', 'Aquí la quieres **en oro**.'] : y.pide === 'apoya' ? ['Está tensa, pero le queda lejos.', 'Ponla **a un escalón** de la que sigue.'] : [y.pide === 'une' ? 'Alguna repite o salta.' : 'Alguna larga sigue en oro.', y.pista]),
+    falla: (y) => (y.pide === 'color' ? fallaColor(y.modo, notas) : fallaSobre(y.pide, y.acordes, notas)),
+    aviso: (f, y) => (f === 'casa' ? ['El color ya se oye.', 'Falta que la última **vuelva a Do**.'] : f === 'color' ? [`Nadie nota ese ${notaColor(y.modo)}.`, y.pista] : f === 'quieta' ? ['Esa todavía descansa.', 'Aquí la quieres **en oro**.'] : y.pide === 'apoya' ? ['Está tensa, pero le queda lejos.', 'Ponla **a un escalón** de la que sigue.'] : [y.pide === 'une' ? 'Alguna repite o salta.' : 'Alguna larga sigue en oro.', y.pista]),
     respuesta: (res, y) => [res === 'bien' ? y.bien : 'Una salida:', y.explicacion],
     resolver: ({ sol }) => {
       const nuevas = conRespuesta(notas, sol)
@@ -50,6 +56,7 @@ function Arreglar({ paso, ...visor }) {
       suena.parar()
       const nuevas = notasDe(y.notas)
       setAcordes(y.acordes)
+      setModo(y.modo ?? null)
       setNotas(nuevas)
       setElegida(primera(nuevas))
       setCorregidas([])
@@ -66,7 +73,7 @@ function Arreglar({ paso, ...visor }) {
     <div className="flex flex-col gap-3" data-sobre-paso={resultado ?? (aviso ? 'aviso' : 'jugando')} data-ronda={r}>
       <Rondas total={rondas.length} actual={r} hecha={Boolean(resultado)} />
       <Instruccion texto={ronda.idea} />
-      <SobreAcorde acordes={acordes} notas={notas} linea={linea} elegida={elegida} onElegir={setElegida} onMover={resultado ? undefined : mover} corregidas={corregidas} />
+      <SobreAcorde acordes={acordes} notas={notas} linea={linea} elegida={elegida} onElegir={setElegida} onMover={resultado ? undefined : mover} corregidas={corregidas} modo={modo} />
       {resultado ? <BotonBucle sonando={suena.sonando} onClick={suena.alternar} /> : <BotonesNota g={notas[elegida].g} suena={suena} onMover={(g) => mover(elegida, g)} />}
     </div>
   )
@@ -152,6 +159,69 @@ function Libre({ paso, setAccion, siguiente }) {
       <SobreAcorde acordes={acordes} notas={notas} linea={linea} elegida={elegida} onElegir={setElegida} onMover={(i, g) => cambiar(i, { g, callada: false })} etiqueta="Tu melodía" />
       <BotonesNota g={z.g} suena={suena} disabled={z.callada} onMover={(g) => cambiar(elegida, { g })}>
         <Pulsable onClick={() => cambiar(elegida, { callada: !z.callada })} className="min-h-11 rounded-2xl border border-zinc-200 bg-white px-3 text-base font-semibold text-zinc-800">
+          {z.callada ? 'Poner' : 'Quitar'}
+        </Pulsable>
+      </BotonesNota>
+    </div>
+  )
+}
+
+/** «Tu idea en tres modos» (A4.2): las mismas alturas escritas, y tres colores que elegir. */
+function EnModos({ paso, setAccion, siguiente }) {
+  const { objetivo } = paso
+  const [previa] = useState(leerIdea)
+  const [notas, setNotas] = useState(() => {
+    const suyo = previa ? null : leerMotivo()
+    return previa?.notas ?? (suyo ? deMotivo(suyo.idea) : notasDe(objetivo.notas))
+  })
+  const [modo, setModo] = useState(previa?.modo ?? TRES[0])
+  const [oidos, setOidos] = useState(() => new Set(previa ? TRES : []))
+  const [elegida, setElegida] = useState(0)
+  const linea = useRef(null)
+  const acordes = acordesModo(modo)
+  const suena = useSobre({ acordes, notas, linea, modo })
+  useEffect(() => {
+    if (suena.sonando) setOidos((l) => (l.has(modo) ? l : new Set([...l, modo])))
+  }, [suena.sonando, modo])
+  const listo = oidos.size === TRES.length
+  useEffect(() => {
+    if (listo) guardarIdea({ modo, notas })
+  }, [listo, modo, notas])
+  const suya = seOyeColor(modo, notas)
+  useEffect(() => {
+    const nota = notaColor(modo)
+    const nombre = COLORES[modo].nombre.toLowerCase()
+    setAccion({
+      label: 'Continuar',
+      avanza: true,
+      disabled: !listo,
+      ayuda: listo ? null : `Óyela en los tres (${oidos.size}/${TRES.length})`,
+      feedback: listo ? { tipo: suya ? 'bien' : 'mal', titulo: suya ? objetivo.tituloBien : `Aquí no se nota el ${nota}.`, texto: suya ? `Tu **${nota}** se queda: se oye ${nombre}. ${objetivo.mensaje}` : `Llévalo a una **nota larga** y sonará ${nombre}. ${objetivo.mensaje}`, plegable: true } : null,
+      onClick: siguiente,
+    })
+  }, [listo, suya, modo, oidos, objetivo, setAccion, siguiente])
+  const mover = (i, g) => {
+    setNotas(notas.map((z, j) => (j === i ? { ...z, g, callada: false } : z)))
+    suena.oir(acordeEn(acordes, notas[i].p), g)
+  }
+  const callar = () => setNotas(notas.map((z, j) => (j === elegida ? { ...z, callada: !z.callada } : z)))
+  const z = notas[elegida]
+  const quedan = notas.filter((x) => !x.callada).length
+  return (
+    <div className="flex flex-col gap-3" data-sobre-paso={listo ? 'listo' : 'jugando'} data-modo={modo} data-se-oye={suya || undefined}>
+      <Segmentado
+        nombre="En qué modo"
+        columnas={3}
+        opciones={TRES.map((id) => [id, COLORES[id].nombre, id])}
+        elegido={modo}
+        onElegir={(id) => {
+          setModo(id)
+          suena.empezar()
+        }}
+      />
+      <SobreAcorde acordes={acordes} notas={notas} linea={linea} elegida={elegida} onElegir={setElegida} onMover={mover} modo={modo} etiqueta="Tu idea" />
+      <BotonesNota g={z.g} suena={suena} disabled={z.callada} onMover={(g) => mover(elegida, g)}>
+        <Pulsable disabled={!z.callada && quedan < 2} onClick={callar} className="min-h-11 rounded-2xl border border-zinc-200 bg-white px-3 text-base font-semibold text-zinc-800 disabled:opacity-40">
           {z.callada ? 'Poner' : 'Quitar'}
         </Pulsable>
       </BotonesNota>

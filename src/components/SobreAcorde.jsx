@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { bucleCompases, latenciaAudio, melodiaAhora, tiempoAudio } from '../audio/engine.js'
 import { quitarCadenas } from '../audio/efectos.js'
 import { reproducir } from '../audio/sonido.js'
-import { BPM_SOBRE, CASILLAS, FILAS, acordeEn, descansa, eventosCompas, larga, nom, quieta } from '../theory/sobreAcorde.js'
+import { esColor } from '../theory/colorModos.js'
+import { BPM_SOBRE, CASILLAS, FILAS, acordeEn, descansa, eventosCompas, filaDe, larga, nom, quieta } from '../theory/sobreAcorde.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { IconoPlay } from './BotonSonido.jsx'
 import { ponerLinea } from './Silueta.jsx'
@@ -13,20 +14,20 @@ const N = FILAS.length
 
 /**
  * El bucle de unos acordes con su melodía: cada compás pregunta qué hay, así lo que se mueve se oye en la vuelta que sigue.
- * `linea` = ref de la línea azul · `alCompas(i | null)` al entrar a cada compás.
+ * `modo` = en un modo de Do (A4.2) · `linea` = ref de la línea azul · `alCompas(i | null)` al entrar a cada compás.
  */
-export function useSobre({ acordes, notas, linea, alCompas }) {
+export function useSobre({ acordes, notas, linea, alCompas, modo = null }) {
   const [sonando, setSonando] = useState(false)
   const bucle = useRef(null)
   const vivo = useRef(null)
-  vivo.current = { acordes, notas, alCompas }
+  vivo.current = { acordes, notas, alCompas, modo }
   useEffect(() => () => bucle.current?.parar(), [])
   const alternar = () => {
     if (bucle.current) return bucle.current.parar()
     quitarCadenas()
     let reloj = 0
     let antes = null
-    const b = bucleCompases((k) => eventosCompas(vivo.current.acordes, vivo.current.notas, k), {
+    const b = bucleCompases((k) => eventosCompas(vivo.current.acordes, vivo.current.notas, k, { modo: vivo.current.modo }), {
       bpm: BPM_SOBRE,
       alParar: () => {
         if (bucle.current === b) bucle.current = null
@@ -57,7 +58,7 @@ export function useSobre({ acordes, notas, linea, alCompas }) {
     parar: () => bucle.current?.parar(),
     empezar: () => bucle.current || alternar(),
     /** La nota que se mueve suena ya: con su acorde si el bucle está callado, sola si no. */
-    oir: (acorde, g) => (bucle.current ? melodiaAhora(FILAS[g], 0.5) : reproducir({ ...larga(acorde, g), bpm: 150 })),
+    oir: (acorde, g) => (bucle.current ? melodiaAhora(filaDe(g, modo), 0.5) : reproducir({ ...larga(acorde, g, undefined, modo), bpm: 150 })),
   }
 }
 
@@ -81,8 +82,9 @@ function Franjas({ acordes, suena }) {
  * descansa (turquesa); fuera, pide moverse (oro).
  *  - acordes, notas (theory/sobreAcorde.js) · linea: ref de la línea azul · suena: el compás que suena
  *  - onMover(i, g) y elegida, onElegir(i): sin `onMover`, solo se ve · corregidas: [i] en rojo · hechos: { compás: true } con ✓
+ *  - modo: 'dorico'… = las filas de ese modo, con la nota del color en oro (A4.2); ahí el oro ya no dice «pide moverse»
  */
-export default function SobreAcorde({ acordes, notas, linea, suena = null, elegida = null, onElegir, onMover, corregidas = [], hechos = null, etiqueta = 'Melodía' }) {
+export default function SobreAcorde({ acordes, notas, linea, suena = null, elegida = null, onElegir, onMover, corregidas = [], hechos = null, modo = null, etiqueta = 'Melodía' }) {
   const area = useRef(null)
   const jala = useRef(null)
   const total = acordes.length * CASILLAS
@@ -136,8 +138,8 @@ export default function SobreAcorde({ acordes, notas, linea, suena = null, elegi
       <div className="flex">
         <div className="flex w-9 shrink-0 flex-col-reverse" aria-hidden>
           {FILAS.map((f, g) => (
-            <span key={f} className="grid flex-1 place-items-center text-xs font-medium text-zinc-600">
-              {nom(g)}
+            <span key={f} data-fila-color={(modo && esColor(modo, g)) || undefined} className={`grid flex-1 place-items-center text-xs ${modo && esColor(modo, g) ? 'rounded-md bg-fijate font-bold text-negro' : 'font-medium text-zinc-600'}`}>
+              {nom(g, modo)}
             </span>
           ))}
         </div>
@@ -158,13 +160,13 @@ export default function SobreAcorde({ acordes, notas, linea, suena = null, elegi
           {notas.map((z, i) => {
             const mia = Boolean(z.mia && onMover)
             const Tipo = mia ? 'button' : 'span'
-            const bien = quieta(acordes, z)
+            const bien = modo ? !esColor(modo, z.g) : quieta(acordes, z)
             const roja = corregidas.includes(i)
             return (
               <Tipo
                 key={i}
                 {...(mia ? { type: 'button', onFocus: () => onElegir?.(i), 'aria-pressed': elegida === i } : {})}
-                aria-label={`${nom(z.g)} sobre ${acordeEn(acordes, z.p)}${z.callada ? ', callada' : bien ? ', descansa' : ', pide moverse'}`}
+                aria-label={`${nom(z.g, modo)} sobre ${acordeEn(acordes, z.p)}${z.callada ? ', callada' : modo ? (bien ? '' : ', la nota del color') : bien ? ', descansa' : ', pide moverse'}`}
                 data-nota={i}
                 data-descansa={bien || undefined}
                 className={`absolute rounded-md transition-[bottom,background-color] duration-100 ${z.callada ? 'border-2 border-dashed border-zinc-400 bg-transparent' : roja ? 'bg-mal-relleno' : bien ? 'bg-melodia-relleno' : 'bg-fijate'} ${

@@ -1,4 +1,5 @@
 // Prueba rápida: preguntas del Módulo 8 (Armonía 4). Ver index.js de esta carpeta.
+import { suenaVaiven } from '../../theory/colorModos.js'
 import { suenaCasa } from '../../theory/modos.js'
 
 export default {
@@ -22,6 +23,27 @@ export default {
       ordenFijo: true,
       correcta: 2,
       explicacion: 'Era **Mi**: empieza ahí, vuelve y termina ahí. Es Mi **frigio**.',
+    },
+  ],
+  '8.2': [
+    {
+      pregunta: '¿Qué nota vuelve **dórica** a Do menor?',
+      opciones: ['La', 'Re♭', 'Si', 'Mi'],
+      correcta: 0,
+      explicacion: 'El dórico es la menor con la **6.ª arriba**: La en vez de La♭.',
+    },
+    {
+      pregunta: 'La casa es **C**. ¿Con qué acorde suena **lidio**?',
+      opciones: ['D', 'F', 'G', 'B♭'],
+      correcta: 0,
+      explicacion: 'D lleva **Fa♯**, la nota que hace distinto al lidio. Con B♭ sería mixolidio.',
+    },
+    {
+      pregunta: '¿Qué **modo** es?',
+      sonidos: [suenaVaiven('frigio', { mel: [[0, 4, 0], [4, 4, 2], [8, 8, 4], [16, 4, 3], [20, 4, 2], [24, 8, 1]] })],
+      opciones: ['Frigio', 'Dórico', 'Lidio', 'Mixolidio'],
+      correcta: 0,
+      explicacion: 'Casa menor y **Re♭** pegado a ella: frigio.',
     },
   ],
 }

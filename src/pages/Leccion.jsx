@@ -113,6 +113,8 @@ import EsperaEjercicio from '../components/exercises/EsperaEjercicio.jsx'
 import HilosEjercicio from '../components/exercises/HilosEjercicio.jsx'
 import LaManoEjercicio from '../components/exercises/LaManoEjercicio.jsx'
 import CasaEjercicio from '../components/exercises/CasaEjercicio.jsx'
+import ColorEjercicio from '../components/exercises/ColorEjercicio.jsx'
+import VaivenEjercicio from '../components/exercises/VaivenEjercicio.jsx'
 import SuLugarEjercicio from '../components/exercises/SuLugarEjercicio.jsx'
 import OtroAcordeEjercicio from '../components/exercises/OtroAcordeEjercicio.jsx'
 import JustoEjercicio from '../components/exercises/JustoEjercicio.jsx'
@@ -252,6 +254,8 @@ export const PASOS = {
   otroAcorde: OtroAcordeEjercicio,
   laMano: LaManoEjercicio,
   casa: CasaEjercicio,
+  colorModo: ColorEjercicio,
+  vaiven: VaivenEjercicio,
   suLugar: SuLugarEjercicio,
   preset: PresetEjercicio,
   habla: HablaEjercicio,

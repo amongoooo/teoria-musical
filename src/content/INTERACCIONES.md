@@ -92,7 +92,7 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R1** | Dibujar libre | Dibuja N notas como quiera | `libre` (`cantidad`) |
 | **R2** | Copiar un patrón | Dibuja exactamente unas notas (con guía punteada o sin ella); explica fallos y tras 2 ofrece la solución. **Dictado**: con `escuchar`, un botón «Escuchar el original» y se saca de oído (el bajo de un loop, 5.7) | `copiar` (`notas`, `fantasma`, `escuchar`) |
 | **R3** | Dar acentos (velocity) | Sube la fuerza de unas notas y baja la de otras | `velocity` (`fuertes`) |
-| **R4** | La melodía sobre el acorde | Arrastra notas de altura sobre franjas que cambian con cada acorde: en su franja descansan (turquesa), fuera piden moverse (oro). Buscar, arreglar o unir (puntúan los dos últimos) o la tuya (M3.1) | `sobre` |
+| **R4** | La melodía sobre el acorde | Arrastra notas de altura sobre franjas que cambian con cada acorde: en su franja descansan (turquesa), fuera piden moverse (oro). Buscar, arreglar o unir (puntúan los dos últimos) o la tuya (M3.1). En un modo, su nota en oro: que caiga en una larga y termine en casa, o tu idea en tres modos (A4.2) | `sobre` |
 | **R5** | La línea | Ocho notas sobre las filas de la escala: se dibujan pasando el dedo mientras suena; continua = paso, de puntos = salto. Explorar, sacarla de oído (cuenta la forma, no la nota), arreglarla —una cima, un salto que regresa, la cima en una sílaba— (puntúan; vale cualquiera que cumpla) o la tuya, que se guarda (M3.2) | `linea` |
 | **R6** | El elástico | Una forma que se estira de una sola nota a puro salto. Explorar, o igualar de oído cuánto se movía la original (puntúa) (M3.2) | `elastico` |
 | **R7** | Cuatro veces | Una idea en cuatro compases, uno por acorde: se toca un compás y se le cambia la forma (igual, volteada, otro final, más corta) o se arrastra por escalones. El primero no se toca. Explorar, sacarla de oído (cuenta la forma), arreglarla (vale cualquiera que cumpla; puntúan las dos) o la tuya, que se guarda (M3.3) | `veces` |
@@ -108,6 +108,8 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R17** | Otro acorde abajo | Cuatro compases con una melodía quieta; el acorde de cada uno sube y baja por los siete de la escala y la nota dice qué es para él (3.ª, 7.ª, 9.ª). De oído, que no roce o de su misma función (puntúan), o el tuyo en tres géneros, que se guarda (A3.5) | `otroAcorde` |
 | **R18** | La mano | Las notas de un acorde en una línea de tiempo muy ampliada, del bombo al siguiente hi-hat: abajo se mueve cuánto tarda y arriba, qué tan separadas caen. De oído y arreglar puntúan; la tuya se guarda (A3.5) | `laMano` |
 | **R19** | La casa | Dos octavas de teclas blancas y una casa que se arrastra, se toca o se mueve con ◀ ▶. La melodía nunca cambia: cambia la nota del bajo, y con ella el modo. Explorar las siete, sacarla de oído o por su nombre (puntúan), o la tuya, que se guarda (A4.1) | `casa` |
+| **R20** | El color | Las siete notas de una escala como escalera, con la casa quieta; se sube o se baja una, medio tono, mientras la melodía sigue. Hallar los cuatro modos, o igualar uno de oído (puntúa) (A4.2) | `colorModo` |
+| **R21** | El vaivén | La casa y otro acorde que van y vienen, con el bajo quieto: se elige el segundo para que se oiga el modo. Vale cualquiera que lleve la nota del color (puntúa) (A4.2) | `vaiven` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.
