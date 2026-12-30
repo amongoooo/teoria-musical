@@ -1633,3 +1633,13 @@ Aprobada con lo recomendado: https://claude.ai/artifact/HaGDYkpPfx7UGSSmtTL8pj. 
 - **Melodía en Oído, nivel 8** «¿Cómo termina?»: desde la dificultad 2, la abierta a veces ya tiene el I debajo.
 - **Qué es de libro y qué es nuestro**: que la segunda frase cierre más que la primera sale de Open Music Theory. Que la respuesta tenga que empezar igual es regla nuestra, para calificar, y la lección dice que hay otras.
 - **Pruebas**: `docs/pruebas/frases.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los atajos en FL Studio.
+
+## M3.4: «Contestar» en el Círculo de quintas (2026-12-30)
+
+Segunda y última entrega de la M3.4.
+
+- **El botón «Contestar»** sale en la Melodía del Círculo con la M3.4 hecha. Copia los compases 1 a 4 en los 5 a 8 y les cambia el final (`contestar` de `theory/melodiaCirculo.js`); con dieciséis compases, también los 9 a 12 en los 13 a 16.
+- **A dónde llega**: a la tónica si está en el último acorde; si no, a la nota más cercana de ese acorde. Si la pregunta ya terminaba ahí, cambia también la penúltima, para que no sea una copia.
+- **Con cuatro compases** crece a ocho y repite los acordes. También los repite si los de la respuesta estaban vacíos.
+- **Deshacer** ocupa el lugar del botón hasta que se cambie algo: regresa la melodía, los acordes y los compases.
+- **Pruebas**: `docs/pruebas/melodia-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
