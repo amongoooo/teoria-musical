@@ -5,6 +5,18 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-modos-circulo',
+    fecha: '30 dic 2026',
+    titulo: 'Círculo de quintas: Modos',
+    cosas: [
+      {
+        texto: 'Prende **Modos** y toca una de las siete notas encendidas: esa se vuelve la casa. Al cambiar de tonalidad, el modo se queda. Se abre con la A4.1.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+      { texto: 'Arreglado: **Escuchar** en el Círculo se cortaba en la primera nota; ahora toca la escala entera.' },
+    ],
+  },
+  {
     id: '2026-12-30-modos',
     fecha: '30 dic 2026',
     titulo: 'A4.1: Los modos',
