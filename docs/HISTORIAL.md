@@ -1695,7 +1695,7 @@ Segunda y última entrega de la A3.1.
 
 ## A3.2 «Extensiones 9, 11 y 13» (2026-12-30)
 
-Aprobada con lo recomendado: https://claude.ai/artifact/LoVzxzSbRQCSwv1FtV1R9o. Primera entrega de dos; falta la tercera posición del botón «Séptimas» en el Círculo de quintas.
+Aprobada con lo recomendado: https://claude.ai/artifact/LoVzxzSbRQCSwv1FtV1R9o. En dos entregas; la segunda, abajo.
 
 - **La regla** (`theory/extensiones.js`): roza lo que queda **medio tono arriba** de la fundamental, la 3.ª o la 7.ª, en cualquier octava. Medio tono abajo no cuenta (Mi sobre el Fa de Dm9). El 13 sobre m7 no roza con esta regla y aun así se usa menos: la lección lo dice aparte.
 - **Los pisos (P12)** (`components/Pisos.jsx`, `exercises/PisosEjercicio.jsx`, paso `pisos`): en el de oído, el original no enciende sus notas; sería la respuesta.
@@ -1706,3 +1706,11 @@ Aprobada con lo recomendado: https://claude.ai/artifact/LoVzxzSbRQCSwv1FtV1R9o. 
 - **Acordes en Oído, nivel 7**: Maj9, m9 y 9. Al voltear o abrir el acorde, la 9 se queda arriba. En «Toca el acorde», nueve tipos llevan a esta lección.
 - **Cambio frente a la propuesta**: la ronda «Dale a cada uno su 9» de la maqueta no entró; no estaba en los 15 pasos y «Constrúyelas» practica lo mismo.
 - **Pruebas**: `docs/pruebas/extensiones.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+### Segunda entrega: Novenas en el Círculo de quintas (2026-12-30)
+
+- El botón «Séptimas» de la barra de acordes sigue: nada → séptimas → novenas → nada, sin parar el bucle. Dos puntitos dicen en cuál va. La tercera posición se abre con la A3.2.
+- `conNovena` (`theory/progresion.js`): la 9 solo donde está en la escala. En mayor, iii y vii se quedan en su séptima; en menor, ii°, v y V. También viste a los que ya traían séptima (la plantilla ii7 – V7 – Imaj7).
+- `sonarCifrado`: con 9, va una octava arriba y sin la 5.ª, como enseña la lección. En el Piano libre y en Gigantes nada cambia.
+- Lo elegido a mano se queda al pasar de séptimas a novenas; al quitarlas todas, se olvida.
+- **Pruebas**: `docs/pruebas/septimas-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.

@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-novenas-circulo',
+    fecha: '30 dic 2026',
+    titulo: 'Círculo de quintas: Novenas',
+    cosas: [
+      {
+        texto: 'Otro toque en **Séptimas** y tus acordes pasan a **novenas**, sin parar de sonar. Donde la 9 roza, ese acorde se queda en su séptima. Se abre con la A3.2.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-extensiones',
     fecha: '30 dic 2026',
     titulo: 'A3.2: Extensiones 9, 11 y 13',

@@ -1,11 +1,11 @@
-// Prueba «Séptimas» en la barra de acordes del Círculo de quintas (#/circulo; segunda entrega de la A3.1), a 375 px en claro y oscuro:
+// Prueba «Séptimas» en la barra de acordes del Círculo de quintas (#/circulo; segunda entrega de la A3.1) y sus novenas (segunda entrega de la A3.2), a 375 px en claro y oscuro:
 //  - node (`datos`): la séptima de cada tríada en las tonalidades mayores y menores; lo de fuera, lo ya escrito y los bajos quedan igual;
 //  - pantalla: sale con la A3.1, pone y quita sin parar el bucle, respeta lo elegido a mano, «Llevar a…» y «Contestar».
 // Uso: npm run dev -- --port 5199   y   node docs/pruebas/septimas-circulo.mjs [carpeta-de-capturas]   (SOLO=datos | claro | oscuro)
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const { Chord, Note, Scale } = await import('tonal')
-const { acordesDeTonalidad, mostrarCifrado, vestir } = await import('../../src/theory/progresion.js')
+const { acordesDeTonalidad, conNovena, mostrarCifrado, sonarCifrado, vestir } = await import('../../src/theory/progresion.js')
 
 const BASE = process.env.BASE || 'http://localhost:5199/teoria-musical/'
 const carpeta = process.argv[2] || null
@@ -37,6 +37,19 @@ function datos() {
       }
     }
   comprobar(r, 'las 24 tonalidades: siete acordes de cuatro notas de su escala', !malas.length, malas.join(' | '))
+  const n = (l, t) => l.map((x) => conNovena(x, t)).join(' ')
+  comprobar(r, 'novenas en Do: iii y vii se quedan en su séptima', n(acordesDeTonalidad(C), C) === 'Cmaj9 Dm9 Em7 Fmaj9 G9 Am9 Bm7b5', n(acordesDeTonalidad(C), C))
+  comprobar(r, 'novenas en La menor', n([...acordesDeTonalidad(Am), 'E', 'E7'], Am) === 'Am9 Bm7b5 Cmaj9 Dm9 Em7 Fmaj9 G9 E7 E7', n([...acordesDeTonalidad(Am), 'E', 'E7'], Am))
+  comprobar(r, 'novenas: también lo que ya traía séptima; lo de fuera, igual', n(['Dm7', 'G7', 'Cmaj7', 'C7', 'Bb', 'C/E', ''], C) === 'Dm9 G9 Cmaj9 C7 Bb C/E ', n(['Dm7', 'G7', 'Cmaj7', 'C7', 'Bb', 'C/E', ''], C))
+  const raras = []
+  for (const tonica of ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'])
+    for (const a of acordesDeTonalidad({ tonica, menor: false }).map((x) => conNovena(x, { tonica, menor: false })).filter((x) => /9$/.test(x))) {
+      const m = sonarCifrado(a).notas.map(Note.midi)
+      const nueve = (Note.chroma(Chord.get(a).tonic) + 2) % 12
+      if (m.length !== 4 || m.at(-1) % 12 !== nueve || m.at(-1) !== Math.max(...m) || m.at(-1) < 72) raras.push(`${a}: ${m}`)
+    }
+  comprobar(r, 'la 9 suena arriba, sin la quinta', !raras.length, raras.join(' | '))
+  comprobar(r, 'lo demás suena como antes', sonarCifrado('Cmaj7').notas.length === 4 && sonarCifrado('') === null && sonarCifrado('Cadd9').notas.length === 4)
   comprobar(r, 'se lee Bø7', mostrarCifrado('Bm7b5') === 'Bø7')
 }
 
@@ -106,6 +119,33 @@ async function pantallas(tema) {
   comprobar(r, '«Llevar a Sol mayor» las muda', (await acordes()) === 'G D7 Em7 Cmaj7', await acordes())
   await boton.click()
   comprobar(r, 'y al quitarlas quedan las tríadas', (await acordes()) === 'G D Em C', await acordes())
+
+  // Con la A3.2, el mismo botón sigue a las novenas.
+  await entrar(['6.1', '6.2', '7.1', '7.2'])
+  await boton.scrollIntoViewIfNeeded()
+  await page.click('[data-compases="4"]')
+  await boton.click()
+  comprobar(r, 'novenas: primero, séptimas', (await acordes()) === 'Cmaj7 G7 Am7 Fmaj7' && /Séptimas/.test(await boton.textContent()), await acordes())
+  await page.locator('[data-compas="1"]').click()
+  await espera(500)
+  await page.locator('[role="dialog"]').locator('input').first().fill('C')
+  await page.keyboard.press('Enter')
+  await espera(300)
+  await page.keyboard.press('Escape')
+  await espera(500)
+  await boton.click()
+  comprobar(r, 'novenas: otro toque, sin parar, y lo elegido a mano se queda', (await acordes()) === 'C G9 Am9 Fmaj9' && (await suena()) === 'true' && /Novenas/.test(await boton.textContent()), await acordes())
+  await espera(400)
+  await foto('novenas')
+  comprobar(r, 'novenas: los nombres se leen enteros', await page.$$eval('[data-compas] .truncate', (l) => l.length === 4 && l.every((x) => x.scrollWidth <= x.clientWidth)))
+  comprobar(r, 'novenas: los botones no se cortan', await page.$$eval('[data-septimas], [data-melodia], [data-tocar-encima]', (bs) => bs.length === 3 && bs.every((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().height < 60)))
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.getByRole('button', { name: /^Sol mayor/ }).first().click()
+  await espera(500)
+  await page.locator('[data-llevar]').click()
+  comprobar(r, 'novenas: «Llevar a Sol mayor» las muda', (await acordes()) === 'G D9 Em9 Cmaj9', await acordes())
+  await boton.click()
+  comprobar(r, 'novenas: el tercer toque las quita', (await acordes()) === 'G D Em C' && (await suena()) === 'true', await acordes())
   comprobar(r, 'sin errores de página', !errores.length, errores.join(' | '))
   await browser.close()
 }
