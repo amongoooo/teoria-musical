@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { mostrarCifrado } from '../theory/progresion.js'
 import { TIEMPOS, VISTA, filasDe } from '../theory/melodiaCirculo.js'
+import { nombreDe } from '../theory/prestadosCirculo.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import LaLinea from './LaLinea.jsx'
 import Paginas from './Paginas.jsx'
@@ -9,9 +10,10 @@ import Paginas from './Paginas.jsx'
  * «MELODÍA» sobre la barra de acordes del Círculo (M3.2; propuesta aprobada: https://claude.ai/artifact/C72S7AShNt27b1Uzb4Rauu): un punto por
  * tiempo, siempre en notas de la tonalidad; se dibuja con el dedo mientras suena y tocar un punto lo calla. De cuatro en cuatro compases.
  *  - t: la tonalidad de los acordes · tiempo: el que suena (0 … 4n − 1) o null
+ *  - cantaEn(g, k) → { nota, baja }: con un acorde prestado (A4.3), el punto que choca baja medio tono y va en oro
  *  - onContestar(compás): copia esos cuatro en los que siguen, con otro final (M3.4); sin él, el botón no sale · onDeshacer: si se puede regresar
  */
-export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, onPuntos, onQuitar, onBorrar, onContestar, onDeshacer }) {
+export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, cantaEn, onPuntos, onQuitar, onBorrar, onContestar, onDeshacer }) {
   const [vista, setVista] = useState(0)
   const paginas = n / VISTA
   useEffect(() => {
@@ -24,6 +26,12 @@ export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, onPunto
   const pregunta = Math.min(vista, paginas - 1) & ~1
   const suena = tiempo === null ? null : Math.floor(tiempo / largo)
   const va = suena === vista ? tiempo - desde : null
+  const bajas = Object.fromEntries(
+    melodia.slice(desde, desde + largo).flatMap((g, i) => {
+      const x = g === null ? null : cantaEn(g, i + desde)
+      return x?.baja ? [[i, nombreDe(x.nota)]] : []
+    }),
+  )
   return (
     <div className="flex flex-col gap-2" data-melodia-circulo={melodia.slice(0, n * TIEMPOS).map((g) => g ?? '-').join('')}>
       <LaLinea
@@ -31,6 +39,7 @@ export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, onPunto
         cada={TIEMPOS}
         fila={fila}
         va={va}
+        bajas={bajas}
         etiqueta="Tu melodía, un punto por tiempo"
         onPuntos={(p) => onPuntos(p.map(([i, g]) => [i + desde, g]))}
         onQuitar={(i) => onQuitar(i + desde)}

@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-prestados-circulo',
+    fecha: '30 dic 2026',
+    titulo: 'Acordes prestados, en tu progresión',
+    cosas: [
+      {
+        texto: 'En el **Círculo de quintas**, los acordes de la menor de tu misma casa a un toque, y dos progresiones con uno prestado. En **Melodía**, la nota que choca baja sola. Con la A4.3.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-prestamo',
     fecha: '30 dic 2026',
     titulo: 'A4.3: Préstamo modal',

@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Note } from 'tonal'
 import { acordesDeTonalidad, mostrarCifrado, normalizarCifrado, notaEspera, puedeEsperar, romanoEn } from '../theory/progresion.js'
+import { esPrestado, prestados } from '../theory/prestadosCirculo.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import Hoja from '../ui/Hoja.jsx'
 import { Bombilla } from '../ui/Iconos.jsx'
@@ -49,8 +50,9 @@ const partes = (norm) => {
  *  - En la barra de acordes: `indice` (el compás, o null = cerrada), `n` y `onIr` (‹ › pasan al compás de al lado).
  *  - Suelta (Piano libre): `abierta` y sin `onIr` (sin flechas ni «Compás N»).
  *  - `espera` y `onEspera(undefined | 'sus4' | 'sus2')` (con la A3.3): el compás empieza suspendido y a la mitad llega. Solo si el acorde tiene tercera.
+ *  - `conPrestados` (con la A4.3): en una tonalidad mayor, también los de la menor de su misma casa, en oro.
  */
-export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, espera, onEspera, onCambiar, onIr, onCerrar }) {
+export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, espera, onEspera, conPrestados, onCambiar, onIr, onCerrar }) {
   const abierta = abiertaProp ?? indice != null
   const tonalidad = t // también un modo (theory/vaivenCirculo.js)
   const [texto, setTexto] = useState(acorde)
@@ -87,6 +89,8 @@ export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, aco
 
   const numero = romanoEn(acorde, tonalidad)
   const fuera = numero && !numero.dentro
+  const deMenor = conPrestados ? prestados(t) : []
+  const menor = `De ${es(t.tonica)} menor`
 
   return (
     <Hoja abierta={abierta} onCerrar={onCerrar} etiqueta={indice != null ? `Compás ${indice + 1}` : 'Acorde'}>
@@ -114,6 +118,11 @@ export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, aco
                 <span className="flex items-center gap-1.5">
                   <Romano numero={numero} className="text-lg" />
                   {fuera ? <Bombilla className="size-4" aria-label="Fuera de la tonalidad" /> : <span className="text-sm font-bold text-zinc-500">{numero?.funcion}</span>}
+                  {conPrestados && esPrestado(acorde, t) && (
+                    <span className="text-sm font-bold" data-de-menor>
+                      {menor}
+                    </span>
+                  )}
                 </span>
               </>
             ) : (
@@ -150,6 +159,28 @@ export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, aco
           })}
         </div>
       </Grupo>
+
+      {deMenor.length > 0 && (
+        <Grupo titulo={menor}>
+          <div className="grid grid-cols-5 gap-1.5" data-prestados>
+            {deMenor.map((d) => {
+              const activo = d === acorde
+              return (
+                <Pulsable
+                  key={d}
+                  onClick={() => elegir(d)}
+                  aria-pressed={activo}
+                  data-prestado={d}
+                  className={`flex min-h-14 flex-col items-center justify-center rounded-2xl border-2 px-0.5 text-fijate-tinta ${activo ? 'border-fijate-tinta bg-fijate-suave' : 'border-transparent bg-fijate-suave'}`}
+                >
+                  <span className={`font-dato font-medium leading-tight ${mostrarCifrado(d).length > 4 ? 'text-sm tracking-tighter' : 'text-lg'}`}>{mostrarCifrado(d)}</span>
+                  <Romano numero={romanoEn(d, tonalidad)} className="text-sm" />
+                </Pulsable>
+              )
+            })}
+          </div>
+        </Grupo>
+      )}
 
       {onEspera && puedeEsperar(acorde) && (
         <Grupo titulo="Espera">
