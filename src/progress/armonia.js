@@ -1,4 +1,5 @@
-// Tu loop con séptimas de la A3.1 (R13 «Vístelo a tu gusto») su color de la A3.2 (R14) sus esperas de la A3.3 (R15) y sus voces de la A3.4 (R16), sus otros acordes (R17) y su mano (R18) de la A3.5, y tu casa (R19) de la A4.1, cada uno aparte. SOLO en este dispositivo (localStorage).
+// Tu loop con séptimas de la A3.1 (R13 «Vístelo a tu gusto») su color de la A3.2 (R14) sus esperas de la A3.3 (R15) y sus voces de la A3.4 (R16), sus otros acordes (R17) y su mano (R18) de la A3.5, tu casa (R19) de la A4.1 y tu idea en tres modos de la A4.2, cada uno aparte. SOLO en este dispositivo (localStorage).
+import { limpiarIdea } from '../theory/colorModos.js'
 import { limpiarColor } from '../theory/extensiones.js'
 import { limpiarCasa } from '../theory/modos.js'
 import { limpiarRearmonia } from '../theory/rearmoniza.js'
@@ -44,6 +45,10 @@ export const guardarToque = ({ genero, tarde, abre }) => guardar({ toque: { gene
 /** { casa: 0 (Do) … 6 (Si), tuya: con tu melodía de la M3.1 } o null si no hay (theory/modos.js). */
 export const leerCasa = () => limpiarCasa(leer().casa)
 export const guardarCasa = ({ casa, tuya }) => guardar({ casa: { casa, tuya } })
+
+/** { modo: 'dorico' | 'lidio' | 'frigio', notas: [{ p, d, g, mia, callada? }] } o null si no hay (theory/colorModos.js). */
+export const leerIdea = () => limpiarIdea(leer().idea)
+export const guardarIdea = ({ modo, notas }) => guardar({ idea: { modo, notas: notas.map(({ p, d, g, callada }) => ({ p, d, g, ...(callada ? { callada } : {}) })) } })
 
 function guardar(x) {
   try {

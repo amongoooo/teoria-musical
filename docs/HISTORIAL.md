@@ -1796,3 +1796,15 @@ Aprobada con lo recomendado: https://claude.ai/artifact/Lc8jzBJ2pMXVYaDhUooJkW. 
 - Empieza en jónico o eólico, según la tonalidad. Se esconde el anillo de las menores. Apagado, todo queda como antes; la barra de acordes y la Rueda no cambian.
 - **De paso**: «Escuchar» se cortaba en la primera nota (el sonido era un objeto nuevo en cada dibujo); arreglado con `useMemo`.
 - **Pruebas**: `docs/pruebas/modos-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## A4.2 «El color de cada modo» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/5Lof34vFV2nFxzGr2b7u8e. En dos entregas; la segunda, abajo.
+
+- **La idea**: la casa se queda en Do y cambia una sola nota. Lidio y mixolidio salen de la mayor; dórico y frigio, de la menor (`theory/colorModos.js`). El locrio se nombra y no se pregunta.
+- **El color (R20)** (`components/ElColor.jsx`, paso `colorModo`): las siete notas en escalera; se arrastra una medio tono (o se toca arriba o abajo) y la que se había movido regresa. Explorar hasta hallar los cuatro, o igualar de oído en tres rondas; en el primer error, la columna en oro.
+- **El vaivén (R21)** (paso `vaiven`): la casa y el segundo acorde, con el bajo quieto en Do. Vale cualquiera que lleve la nota del color (en mixolidio, B♭ y Gm).
+- **R4 en un modo** (`modo` en `SobreAcorde`, `useSobre` y `sobreAcorde.js`): las filas de ese modo de Do y su nota en oro. `pide: 'color'`: en una nota de tres corcheas o más, y terminar en casa (es regla nuestra). «Tu idea en tres modos» empieza con el motivo de la M3.3 y se guarda en `teoria-musical:armonia:v1` → `idea`.
+- **Melodía en Oído, nivel 12 «¿Qué modo es?»**: una frase sobre el vaivén de un modo, en ocho casas. La nota del color cae en una larga y en el segundo acorde; en la respuesta va en oro, y se puede oír la misma frase en el modo que elegiste.
+- **Canciones**: «Oye cómo va», «Royals» y «New Person, Same Old Mistakes» (Hooktheory) y el principio de «Sara» (Open Music Theory). Solo sus acordes.
+- **Pruebas**: `docs/pruebas/color-modos.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

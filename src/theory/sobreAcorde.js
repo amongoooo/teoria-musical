@@ -2,6 +2,7 @@
 // Una fila `g` = escalones de la escala mayor desde la tónica (0 = Do4 … 8 = Re5). Un compás = 8 corcheas y un acorde por compás.
 // Una nota: { p: corchea donde empieza, d: corcheas que dura, g: fila, mia: se puede mover, callada }.
 // «Descansa» = la nota es del acorde que suena. Fuera de él «pide moverse»: nunca «está mal».
+import { ACORDES, VOCES_MODO, escalaDe, notaDo } from './colorModos.js'
 import { escalaMayor } from './escalas.js'
 import { midi, nombre } from './notas.js'
 
@@ -14,8 +15,12 @@ export const FILAS = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5']
 export const CASILLAS = 8
 export const BPM_SOBRE = 92
 
-export const nom = (g) => nombre(FILAS[g], { octava: false })
-export const descansa = (acorde, g) => GRADOS_DE[acorde].includes(g % 7)
+/** La nota de una fila; con `modo` (A4.2, theory/colorModos.js), en ese modo de Do. */
+export const filaDe = (g, modo = null) => (modo ? notaDo(escalaDe(modo), g) : FILAS[g])
+export const nom = (g, modo = null) => nombre(filaDe(g, modo), { octava: false })
+/** Los de los vaivenes de la A4.2, por la letra de sus notas. */
+const GRADOS = { ...Object.fromEntries(Object.entries(ACORDES).map(([a, l]) => [a, l.map((n) => 'CDEFGAB'.indexOf(n[0]))])), ...GRADOS_DE }
+export const descansa = (acorde, g) => GRADOS[acorde].includes(g % 7)
 /** El acorde que suena donde empieza una nota. */
 export const acordeEn = (acordes, p) => acordes[Math.floor(p / CASILLAS) % acordes.length]
 export const quieta = (acordes, z) => descansa(acordeEn(acordes, z.p), z.g)
@@ -44,19 +49,19 @@ export function conRespuesta(notas, sol) {
 }
 
 /** Lo que suena en el compás `c` (tiempos desde su 1), para `bucleCompases`. */
-export function eventosCompas(acordes, notas, c, { bpm = BPM_SOBRE } = {}) {
+export function eventosCompas(acordes, notas, c, { bpm = BPM_SOBRE, modo = null } = {}) {
   const n = c % acordes.length
   const seg = 60 / bpm
   return [
-    { nota: VOCES[acordes[n]], t: 0, duracion: 3.9 * seg, velocity: 0.42 },
+    { nota: (modo ? VOCES_MODO : VOCES)[acordes[n]], t: 0, duracion: 3.9 * seg, velocity: 0.42 },
     ...notas
       .filter((z) => !z.callada && Math.floor(z.p / CASILLAS) === n)
-      .map((z) => ({ nota: FILAS[z.g], t: (z.p % CASILLAS) / 2, duracion: (z.d / 2) * seg * 0.94, velocity: 0.8, inst: 'melodia' })),
+      .map((z) => ({ nota: filaDe(z.g, modo), t: (z.p % CASILLAS) / 2, duracion: (z.d / 2) * seg * 0.94, velocity: 0.8, inst: 'melodia' })),
   ]
 }
 
 /** Lo mismo como un sonido (`groove`) para preguntas y textos. notas = [[p, d, g]]. `melodia: false` = solo los acordes. */
-export function frase(acordes, notas, etiqueta = 'Escuchar') {
+export function frase(acordes, notas, etiqueta = 'Escuchar', modo = null) {
   return {
     etiqueta,
     bpm: BPM_SOBRE,
@@ -64,14 +69,14 @@ export function frase(acordes, notas, etiqueta = 'Escuchar') {
     tiempos: 4 * acordes.length,
     porTiempo: 2,
     groove: [
-      ...acordes.map((a, i) => ({ nota: VOCES[a], inicio: i * CASILLAS, duracion: CASILLAS, velocity: 0.42 })),
-      ...notas.map(([p, d, g]) => ({ nota: FILAS[g], inicio: p, duracion: d, velocity: 0.8, inst: 'melodia' })),
+      ...acordes.map((a, i) => ({ nota: (modo ? VOCES_MODO : VOCES)[a], inicio: i * CASILLAS, duracion: CASILLAS, velocity: 0.42 })),
+      ...notas.map(([p, d, g]) => ({ nota: filaDe(g, modo), inicio: p, duracion: d, velocity: 0.8, inst: 'melodia' })),
     ],
   }
 }
 
 /** Una nota sola sobre un acorde. */
-export const larga = (acorde, g, etiqueta) => frase([acorde], [[0, 8, g]], etiqueta)
+export const larga = (acorde, g, etiqueta, modo) => frase([acorde], [[0, 8, g]], etiqueta, modo)
 
 /** A dónde puede ir una nota sobre un acorde: las del acorde que le quedan más cerca (o ella misma si ya descansa), en semitonos. */
 export function descansosDe(acorde, nota) {

@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-color-modos',
+    fecha: '30 dic 2026',
+    titulo: 'A4.2: El color de cada modo',
+    cosas: [
+      {
+        texto: 'Mueve **una sola nota** de la mayor o de la menor y halla los cuatro modos. Luego, el acorde que los enseña y tu idea en tres de ellos.',
+        donde: { etiqueta: 'Abrir la A4.2', href: '#/leccion/8.2' },
+      },
+      {
+        texto: 'Un nivel nuevo de **Melodía** en Oído: **¿Qué modo es?** Se abre con la A4.2.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-modos-circulo',
     fecha: '30 dic 2026',
     titulo: 'Círculo de quintas: Modos',

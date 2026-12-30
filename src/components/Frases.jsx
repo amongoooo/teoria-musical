@@ -162,12 +162,12 @@ function Papel({ f, notas, ultimo, partida, mueve, cambia, alto, ver, oro, estad
   )
 }
 
-/** Una frase en chiquito: en respuestas (con `casa`, la tónica como franja y la última nota resaltada) y al Emparejar. */
-export function FraseChica({ notas, casa = false, alto = 76 }) {
+/** Una frase en chiquito: en respuestas (con `casa`, la tónica como franja y la última nota resaltada; `color` = el escalón que va en oro) y al Emparejar. */
+export function FraseChica({ notas, casa = false, color = null, largo = LARGO, alto = 76 }) {
   return (
     <div className="relative w-full overflow-hidden rounded-lg bg-zinc-100" style={{ height: alto }} role="img" aria-label={casa ? 'La frase y dónde termina' : 'El dibujo de la frase'} data-frase-chica>
       {casa && [0, 7].map((e) => <span key={e} className="absolute inset-x-0 h-2 -translate-y-1/2 bg-melodia/30" style={{ top: arribaDe(e) }} />)}
-      <Notas notas={notas} abajo={ABAJO_FRASE} arriba={ARRIBA_FRASE} largo={LARGO} alto={5} clase={(i) => (casa && i < notas.length - 1 ? 'bg-zinc-500' : 'bg-melodia-relleno')} />
+      <Notas notas={notas} abajo={ABAJO_FRASE} arriba={ARRIBA_FRASE} largo={largo} alto={5} clase={(i) => (color !== null && (((notas[i][2] - color) % 7) + 7) % 7 === 0 ? 'bg-fijate' : casa && i < notas.length - 1 ? 'bg-zinc-500' : 'bg-melodia-relleno')} />
     </div>
   )
 }

@@ -172,6 +172,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `otroAcorde` | `components/exercises/OtroAcordeEjercicio.jsx` | Otro acorde abajo (R17): la melodía se queda y el acorde sube o baja por la escala; de oído, sin roces, de su familia o el tuyo |
 | `laMano` | `components/exercises/LaManoEjercicio.jsx` | La mano (R18): cuánto tarda un acorde y qué tan separadas caen sus notas; de oído, arreglar o la tuya |
 | `casa` | `components/exercises/CasaEjercicio.jsx` | La casa (R19): la melodía no cambia y la nota del bajo se muda por las teclas blancas; explorar, de oído, por su nombre o la tuya |
+| `colorModo` | `components/exercises/ColorEjercicio.jsx` | El color (R20): las siete notas como escalera, con Do quieto; una sola se mueve medio tono. Explorar los cuatro modos o igualar uno de oído |
+| `vaiven` | `components/exercises/VaivenEjercicio.jsx` | El vaivén (R21): la casa puesta y el segundo acorde que se elige, con el bajo quieto; vale cualquiera que lleve la nota del color |
 | `suLugar` | `components/exercises/SuLugarEjercicio.jsx` | Su lugar (P14): el círculo con las siete notas de una mayor prendidas; se toca la casa de un modo |
 | `hilos` | `components/exercises/HilosEjercicio.jsx` | Los hilos (R16): cuatro acordes girando, unidos voz por voz; cada uno sube o baja entero; arreglar o el tuyo |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
@@ -1343,3 +1345,17 @@ En `suena`, `motivos` y `motivo`, un acorde puede ser una lista: `['G', 'C']` = 
 
 `pide`: `'nadie'` (que nadie salte), `'baja'` (la de arriba nunca sube, y nadie salta) o `'canta'` (la de arriba dice `mel`; ahí sí se puede saltar). Vale cualquiera que cumpla.
 Sonidos: `suenaVoces('Cmaj7 Am7', 'C4 C4', { etiqueta, solo: 'voces' | 'bajo' })` y `deUnoAOtro(notas, notas)`.
+
+## El color de cada modo (A4.2)
+
+`theory/colorModos.js`. Un modo es la mayor o la menor de Do con una nota movida medio tono, su **nota del color**: `'lidio'` (4.ª arriba), `'mixolidio'` (7.ª abajo), `'dorico'` (6.ª arriba) y `'frigio'` (2.ª abajo). Escalones: 0 = Do4.
+
+```js
+{ tipo: 'colorModo', objetivo: { tipo: 'explorar', tituloBien, mensaje } }                                              // R20: acaba al hallar los cuatro
+{ tipo: 'colorModo', objetivo: { tipo: 'igualar', rondas: [{ idea, es: 'dorico', bien, explicacion }] } }              // PUNTÚA. De oído
+{ tipo: 'vaiven', objetivo: { tipo: 'elegir', rondas: [{ es: 'dorico', opciones: ['Fm', 'E♭', 'F', 'B♭'], explicacion }] } }   // R21. PUNTÚA. Acordes: los de `ACORDES`
+{ tipo: 'sobre', objetivo: { tipo: 'arreglar', rondas: [{ modo: 'dorico', pide: 'color', acordes: ['Cm', 'F', 'F', 'Cm'], … }] } }   // R4 en un modo: su nota en una larga (3 corcheas o más) y terminar en casa
+{ tipo: 'sobre', objetivo: { tipo: 'modos', notas, tituloBien, mensaje } }                                             // tu idea en tres modos: `leerIdea` de progress/armonia.js
+```
+
+Sonidos: `suenaColor({ esc, mel, acordes?, bajo? })` y `suenaVaiven('dorico', { mel? })`. `mel` = `[[semicorchea, cuánto dura, escalón]]`.
