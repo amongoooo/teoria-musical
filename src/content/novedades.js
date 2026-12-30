@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-septimas-circulo',
+    fecha: '30 dic 2026',
+    titulo: 'Círculo de quintas: Séptimas',
+    cosas: [
+      {
+        texto: 'Un toque en **Séptimas** y cada acorde de tu progresión lleva la suya, sin parar de sonar. Otro toque y se quitan. El que cambies a mano se queda como lo pusiste. Se abre con la A3.1.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-septimas',
     fecha: '30 dic 2026',
     titulo: 'A3.1: Acordes de séptima',
