@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-generos-armonia',
+    fecha: '30 dic 2026',
+    titulo: 'A3.5: Lo-fi, neo-soul y R&B',
+    cosas: [
+      {
+        texto: 'Los mismos acordes en **tres géneros**: cambia el acorde bajo una melodía quieta y decide **cuánto tarda** en caer. Con ella, Armonía 3 queda completa.',
+        donde: { etiqueta: 'Abrir la A3.5', href: '#/leccion/7.5' },
+      },
+      {
+        texto: 'Un nivel nuevo de **Funciones** en Oído: tónica, subdominante o dominante, ahora con **séptimas y novenas**. Se abre con la A3.5.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-voces-circulo',
     fecha: '30 dic 2026',
     titulo: 'Círculo de quintas: Voces',

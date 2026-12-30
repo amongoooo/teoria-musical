@@ -96,4 +96,24 @@ export default {
       explicacion: 'Son vecinos: comparten **una sola**.',
     },
   ],
+  '7.5': [
+    {
+      pregunta: 'La melodía canta **Mi**. ¿En qué acorde es la **7.ª**?',
+      opciones: ['Fmaj7', 'Cmaj7', 'Am7', 'Dm7'],
+      correcta: 0,
+      explicacion: 'Fa · La · Do · **Mi**. En Am7 es la 5.ª; en Dm7, la 9.ª.',
+    },
+    {
+      pregunta: 'En **Do mayor**, ¿cuál puede tomar el lugar de **Fmaj7** sin cambiar de función?',
+      opciones: ['Dm7', 'Em7', 'G7', 'Am7'],
+      correcta: 0,
+      explicacion: 'Los dos son **S** y comparten tres notas: Fa, La y Do.',
+    },
+    {
+      pregunta: 'Atrasas el acorde a propósito. ¿Qué **no** se mueve?',
+      opciones: ['La batería', 'La nota de arriba', 'El piano eléctrico'],
+      correcta: 0,
+      explicacion: 'Se oye tarde **porque la batería sigue a tiempo**. Si se atrasa todo, no cambia nada.',
+    },
+  ],
 }

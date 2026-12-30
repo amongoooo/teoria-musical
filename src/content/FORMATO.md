@@ -169,6 +169,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `quieta` | `components/exercises/QuietaEjercicio.jsx` | La nota quieta (R14): una nota arriba de cuatro acordes; explorar, de oído, arreglar o la tuya |
 | `espera` | `components/exercises/EsperaEjercicio.jsx` | La espera (R15): la de en medio en la 4.ª, la 3.ª o la 2.ª en cada mitad de cuatro acordes; de oído, arreglar o la tuya |
 | `justo` | `components/exercises/JustoEjercicio.jsx` | Mueve lo justo (P13): llegar al acorde que sigue moviendo las menos notas, una por una |
+| `otroAcorde` | `components/exercises/OtroAcordeEjercicio.jsx` | Otro acorde abajo (R17): la melodía se queda y el acorde sube o baja por la escala; de oído, sin roces, de su familia o el tuyo |
+| `laMano` | `components/exercises/LaManoEjercicio.jsx` | La mano (R18): cuánto tarda un acorde y qué tan separadas caen sus notas; de oído, arreglar o la tuya |
 | `hilos` | `components/exercises/HilosEjercicio.jsx` | Los hilos (R16): cuatro acordes girando, unidos voz por voz; cada uno sube o baja entero; arreglar o el tuyo |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
 | `generos` | `components/pasos/PasoGeneros.jsx` | Rack que cambia de género (L11): fichas de géneros sobre el Channel rack; se sigue al escuchar `minimo` |
@@ -537,6 +539,9 @@ objetivo: { tipo: 'explorar', groove: 'basico', minimo: 3, tempos: [{ bpm: 90, g
 { tipo: 'generos', titulo: 'Cinco géneros, un kit', intro: '…', generos: ['pop', 'boomBap', 'trap', 'house', 'dembow'],
   minimo: 3, tituloBien: '¡Mismo kit, otro género!', mensaje: 'Cambian tres cosas: …' }
 ```
+
+Con `acordes: [{ notas, bajo }]` (un compás cada uno), los `generos` son **toques** (`theory/toques.js`: lofi, soul, rnb): cambian
+juntas la batería, la mano y el sonido, sin regla de tempo (A3.5).
 
 Los géneros viven en `theory/rack.js` → **`GENEROS`** (`{ id, nombre, bpm, rango, patron, huella, padre? }`): los troncos del
 árbol de géneros (pop, boom bap, house, dembow) más el trap (`padre: 'boomBap'`). Ayudas: `sonidoGenero(id, { etiqueta })`
@@ -1326,6 +1331,9 @@ En `suena`, `motivos` y `motivo`, un acorde puede ser una lista: `['G', 'C']` = 
 { tipo: 'justo', objetivo: { tipo: 'arreglar', rondas: [{ de: 'Cmaj7', a: 'Am7', desde: 'C4 E4 G4 B4', asi: 'C4 E4 G4 A4', min: 1, explicacion }] } }   // P13. PUNTÚA. Solo teclas blancas, de Si3 a Do5
 { tipo: 'hilos', objetivo: { tipo: 'arreglar', rondas: [{ idea, acordes: 'Cmaj7 Am7 Fmaj7 G7', pide, mel, desde: 'C4 A3 F4 G3', asi, bien, explicacion }] } }   // R16. PUNTÚA
 { tipo: 'hilos', objetivo: { tipo: 'libre', tituloBien, mensaje } }   // el tuyo: empieza con el de la A3.1; `leerVoces` de progress/armonia.js
+{ tipo: 'otroAcorde', objetivo: { tipo: 'arreglar', rondas: [{ idea, t: 'C', mel: [37, 34, 33, 32], desde: [0, 5, 3, 4], es: [0, 2, 1, 4], fijos: [0, 3], bien, explicacion }] } }   // R17. PUNTÚA. Acordes = grados 0–6; mel = renglones de la escala (28 = la tónica). Sin `es`: `pide: 'cabe' | 'familia'` y `asi`
+{ tipo: 'laMano', objetivo: { tipo: 'arreglar', rondas: [{ idea, desde: { tarde: 0, abre: 0 }, es: { tarde: 80, abre: 0 }, bien, explicacion }] } }   // R18. PUNTÚA. Milésimas, de 20 en 20; con `asi` en vez de `es`, vale cualquiera que suene a propósito
+// Los dos con { tipo: 'libre', tituloBien, mensaje } = el tuyo, que se guarda
 ```
 
 `pide`: `'nadie'` (que nadie salte), `'baja'` (la de arriba nunca sube, y nadie salta) o `'canta'` (la de arriba dice `mel`; ahí sí se puede saltar). Vale cualquiera que cumpla.

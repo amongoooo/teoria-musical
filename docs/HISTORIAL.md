@@ -1754,3 +1754,16 @@ Aprobada con lo recomendado: https://claude.ai/artifact/1uqLANbHY5m2YsUd3cy6a7. 
 - `voces` (`theory/voces.js`) pone tantas voces como notas tenga el acorde (mínimo cuatro; tres si solo son dos notas, como C5). `components/Paginas.jsx` = el «1–4 · 5–8» que ya usaba «Melodía».
 - La Rueda de acordes no cambia.
 - **Pruebas**: `docs/pruebas/voces-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## A3.5 «Lo-fi, neo-soul y R&B» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/AGD36y5bVqwMuT3JH2PwFX. En dos entregas; la segunda, abajo. Con ella, Armonía 3 queda completa (5 de 5).
+
+- **Tres decisiones**, no progresiones por género: qué acorde, cuándo cae y con qué sonido. La lección dice que ningún género es una receta.
+- **Los toques** (`theory/toques.js`): lo-fi (tapado, 40 ms tarde), neo-soul (piano eléctrico, sus notas en 80 ms) y R&B (un pad a tiempo), más el llano. Cada uno trae su batería, su mano y su sonido; los timbres salen del Sintetizador (`ondaSinte`). Los toques y sus milisegundos son nuestros. Se emparejaron midiendo: quedan a menos de 3 dB.
+- **Un loop, tres géneros**: el rack que cambia de género (L11) acepta `acordes`; van encima de la batería por la `capa` del Channel rack, sin tocarlo.
+- **Otro acorde abajo (R17)** (`theory/rearmoniza.js`, `components/OtroAcorde.jsx`, paso `otroAcorde`): la melodía se queda y el acorde sube o baja por los siete de la escala, en Do o en Sol. La nota dice qué es para su acorde. De oído, sin roces o de la misma función; vale cualquiera que cumpla.
+- **La mano (R18)** (`components/LaMano.jsx`, paso `laMano`): cuánto tarda un acorde y qué tan separadas caen sus notas, de 20 en 20 ms. De oído vale a un paso. «Suena a error» = más de 80 ms, o la última nota pasados los 160: son reglas nuestras, para calificar.
+- **Lo tuyo**: empieza con el último loop de Armonía 3 y se guarda aparte (`rearmonia` y `toque` en `teoria-musical:armonia:v1`).
+- **Funciones en Oído, nivel 6 «Con séptima o novena»**: la misma pregunta con acordes vestidos. La novena no sale en iii ni en vii°, porque ahí roza.
+- **Pruebas**: `docs/pruebas/toques.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

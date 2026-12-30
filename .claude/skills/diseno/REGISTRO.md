@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2026-12-30: (A3.5, propuesta https://claude.ai/artifact/AGD36y5bVqwMuT3JH2PwFX) **Lo que se mueve va relleno; lo que no, en blanco con borde**, también en un acorde completo: en La mano solo la nota de abajo y la de arriba llevan color. El tiempo se amplía hasta que 20 ms se ven y se arrastran. La melodía va en turquesa aunque la lección sea de Armonía: el color dice el área de cada cosa.
 - 2026-12-30: (A3.4, propuesta https://claude.ai/artifact/1uqLANbHY5m2YsUd3cy6a7) **Las voces se unen con hilos**: grueso = la nota se queda, delgado = un paso, de puntos = salta (como en La línea). La de arriba va rellena, porque es la que se oye. Los botones ▼ ▲ van bajo cada acorde, con el arrastre como atajo. Un dibujo que se arrastra debe quedar entero encima de la tarjeta de aviso a 375 × 740.
 - 2026-12-30: (A3.4, Voces en el Círculo) **Lo que no cabe se asoma**: con la progresión en páginas de cuatro, los hilos del compás de junto salen a medias por la orilla. Cada capa de la barra (Séptimas, Voces, Melodía) es un botón que se rellena con el color de su área.
 - 2026-12-29: (M3.3, propuesta https://claude.ai/artifact/WwTMY7YQMPg8XWfkeD8oMC) **Una idea y sus versiones**: la original siempre en gris y lo que le cambias en el color del área. Un compás se elige tocándolo (borde negro) y se arrastra completo. El dibujo mide 144 de alto para que sus cuatro formas queden a la vista. En lo libre, el aviso va plegado: así no tapa los controles.
