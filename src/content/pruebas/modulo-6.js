@@ -1,6 +1,7 @@
 // Banco de «¿Ya lo sabes?» del módulo 6 (se ve como Melodía 3): 3 preguntas por lección.
 import { linea } from '../../theory/contorno.js'
 import { frase, larga } from '../../theory/sobreAcorde.js'
+import { PREGUNTA, RESPUESTA, acordesSola, compasesDe, con } from '../../theory/frases.js'
 import { IDEA, mover, suena, voltear } from '../../theory/motivo.js'
 
 export default {
@@ -72,6 +73,29 @@ export default {
       opciones: ['La muevo un escalón, completa', 'Escribo otra idea', 'La toco más fuerte', 'La hago más rápida'],
       correcta: 0,
       explicacion: 'Un escalón abajo, Do se vuelve **Si**, que sí es de G. Y sigue siendo la misma idea.',
+    },
+  ],
+  '6.4': [
+    {
+      pregunta: 'Oye la frase completa. **¿Cómo termina?**',
+      sonidos: [suena({ compases: compasesDe(con(RESPUESTA, { 6: 2 })), acordes: acordesSola('C') })],
+      opciones: ['A medias', 'Cerrada del todo', 'Abierta'],
+      correcta: 0,
+      mezcla: { frase: { notas: con(RESPUESTA, { 6: 2 }), casa: true } },
+      explicacion: 'El acorde llega al I, pero la melodía se queda en **Mi**, la 3.ª. Para cerrar del todo faltaría **Do**.',
+    },
+    {
+      pregunta: 'Tienes una frase que **deja la duda**. ¿Cuál es una respuesta muy usada?',
+      opciones: ['La misma, con otro final', 'La misma, más fuerte', 'La misma, igualita', 'Un acorde largo'],
+      correcta: 0,
+      explicacion: '**Empieza igual**, para que se note de qué habla, y termina en la tónica.',
+    },
+    {
+      pregunta: 'Esta frase quiere **preguntar**. En Do mayor, ¿qué la dejaría más abierta?',
+      sonidos: [suena({ compases: compasesDe(PREGUNTA), acordes: ['C', 'G'] })],
+      opciones: ['Terminar en Re, sobre G', 'Terminar en Do, sobre C', 'Terminar en Mi, sobre C', 'Terminar en Sol, sobre C'],
+      correcta: 0,
+      explicacion: 'Ni la nota ni el acorde están en casa. **Do sobre C** cierra; Mi y Sol, a medias.',
     },
   ],
 }

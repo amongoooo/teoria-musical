@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2026-12-30-frases',
+    fecha: '30 dic 2026',
+    titulo: 'M3.4: Pregunta–respuesta y frases',
+    cosas: [
+      {
+        texto: 'Una frase **deja la duda** y la otra **la contesta**. Cortas una melodía donde toma aire, le mueves el final y escribes tu pregunta y tu respuesta.',
+        donde: { etiqueta: 'Abrir la M3.4', href: '#/leccion/6.4' },
+      },
+      {
+        texto: 'Un nivel nuevo de **Melodía** en Oído: **cómo termina** una frase. Se abre con la M3.4.',
+        donde: { etiqueta: 'Ir a Oído', href: '#/entrenar' },
+      },
+    ],
+  },
+  {
     id: '2026-12-29-tu-motivo',
     fecha: '29 dic 2026',
     titulo: 'Tu motivo, en el Sintetizador',

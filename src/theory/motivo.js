@@ -71,10 +71,11 @@ export const fallaMarcas = (marcas, es) => {
 // ——— Lo que suena ———
 
 const GOLPES = [['kick', 0, 0.55], ['hat', 4, 0.3], ['kick', 8, 0.5], ['hat', 12, 0.3]]
-/** Un compás completo: [{ nota, p, d, velocity, inst? }]. `acorde` null = la melodía sola. */
+/** Un compás completo: [{ nota, p, d, velocity, inst? }]. `acorde` null = la melodía sola; ['G', 'C'] = medio compás cada uno (M3.4). */
 function compas(notas, acorde, { tonica = 'C4', bateria = false } = {}) {
+  const debajo = [acorde ?? []].flat()
   return [
-    ...(acorde ? [{ nota: VOCES[acorde], p: 0, d: COMPAS, velocity: 0.42 }] : []),
+    ...debajo.map((a, i) => ({ nota: VOCES[a], p: (i * COMPAS) / debajo.length, d: COMPAS / debajo.length, velocity: 0.42 })),
     ...(bateria ? GOLPES.map(([nota, p, velocity]) => ({ nota, p, d: 1, velocity })) : []),
     ...notas.map(([p, d, e]) => ({ nota: enTono(tonica, e), p, d, velocity: 0.8, inst: 'melodia' })),
   ]

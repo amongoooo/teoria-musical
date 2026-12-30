@@ -1619,3 +1619,17 @@ Segunda y última entrega de la M3.3.
 - **La frase** (`fraseMotivo` de `theory/sinte.js`): los cuatro compases de la lección, a su tempo. Si alguien acompaña, un acorde por compás, los mismos cuatro. Con glide, cada compás es una nota que se desliza.
 - **Sigue puesto al cambiar de sonido**, para comparar con lo tuyo. Sin motivo guardado, un sonido que lo pedía toca la melodía.
 - **Pruebas**: `docs/pruebas/sintetizador.mjs`, partes `datos` y `claro10` / `oscuro10`. No se probó de oído.
+
+## M3.4 «Pregunta–respuesta y frases» (2026-12-30)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/HaGDYkpPfx7UGSSmtTL8pj. Primera entrega de dos; falta «Contestar» en el Círculo de quintas.
+
+- **Las cuentas** (`theory/frases.js`): una frase son dos compases de notas, como en los motivos. Cómo termina lo dicen la nota y el último acorde juntos (`termina`: abierta, a medias, cerrada).
+- **Contéstale (R9)** (`components/Frases.jsx`, `exercises/ContestaEjercicio.jsx`, paso `contesta`): la pregunta arriba y la respuesta abajo. Al arrastrar suena la nota; al soltar, su frase. Vale cualquiera que cumpla.
+- **Corta la cinta (R10)** (`exercises/CintaEjercicio.jsx`, paso `cinta`): ocho compases sin dibujo; las notas salen con la respuesta.
+- **Medio compás por acorde**: en `motivo.js` un acorde puede ser una lista, `['G', 'C']`. Así la respuesta pasa por el V antes de llegar.
+- **Emparejar** aprendió nombres que suenan (`suena`) y se dibujan (`frase`). **`useJuicio`** acepta una tarjeta plegada (tercer dato en `true`), para no tapar las dos frases a 740 px de alto.
+- **Tu pregunta y tu respuesta** parten del motivo de la M3.3 si lo hay, y se guardan aparte (`frase` en `teoria-musical:melodia:v1`).
+- **Melodía en Oído, nivel 8** «¿Cómo termina?»: desde la dificultad 2, la abierta a veces ya tiene el I debajo.
+- **Qué es de libro y qué es nuestro**: que la segunda frase cierre más que la primera sale de Open Music Theory. Que la respuesta tenga que empezar igual es regla nuestra, para calificar, y la lección dice que hay otras.
+- **Pruebas**: `docs/pruebas/frases.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los atajos en FL Studio.

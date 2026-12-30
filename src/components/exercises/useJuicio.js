@@ -6,7 +6,8 @@ import { useAvisarRonda } from './rondaActual.js'
  * respuesta en rojo y al repaso.
  *  - listo / ayuda: si ya se puede comprobar, y qué falta
  *  - falla(ronda): null si está bien, o el nombre de lo que falla
- *  - aviso(falla, ronda): [título, texto] en oro · respuesta(resultado, ronda): [título, texto]
+ *  - aviso(falla, ronda): [título, texto] en oro · respuesta(resultado, ronda): [título, texto]; con un tercero en true,
+ *    la tarjeta sale plegada (dibujos altos que no debe tapar)
  *  - resolver(ronda): pone la respuesta (tras el 2.º error) · pasar(ronda): prepara la siguiente
  *  - unico: un solo intento (dos opciones)
  * Devuelve { r, ronda, aviso, resultado, limpiar }.
@@ -26,11 +27,11 @@ export function useJuicio({ rondas, listo, ayuda, unico = false, setAccion, sigu
   useEffect(() => {
     if (resultado) {
       const ultima = r === rondas.length - 1
-      const [titulo, texto] = f.current.respuesta(resultado, ronda)
+      const [titulo, texto, plegable] = f.current.respuesta(resultado, ronda)
       return setAccion({
         label: 'Continuar',
         avanza: ultima,
-        feedback: { tipo: resultado === 'bien' ? 'bien' : 'error', titulo, texto },
+        feedback: { tipo: resultado === 'bien' ? 'bien' : 'error', titulo, texto, plegable },
         onClick: () => {
           if (ultima) {
             completar?.({ aciertos, total: rondas.length })
@@ -43,13 +44,13 @@ export function useJuicio({ rondas, listo, ayuda, unico = false, setAccion, sigu
         },
       })
     }
-    const [titulo, texto] = aviso ? f.current.aviso(aviso, ronda) : []
+    const [titulo, texto, plegable] = aviso ? f.current.aviso(aviso, ronda) : []
     setAccion({
       label: 'Comprobar',
       disabled: !listo,
       ayuda: listo || aviso ? null : ayuda,
       flotante: listo && !aviso,
-      feedback: aviso ? { tipo: 'mal', titulo, texto } : null,
+      feedback: aviso ? { tipo: 'mal', titulo, texto, plegable } : null,
       onClick: () => {
         const falla = f.current.falla(ronda)
         setIntentos(intentos + 1)
