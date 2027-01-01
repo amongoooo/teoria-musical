@@ -13,13 +13,16 @@ import { rutas } from '../router.js'
 import { RESORTE } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { tinta } from '../ui/color.js'
-import { Candado } from '../ui/Iconos.jsx'
+import { Candado, Mas } from '../ui/Iconos.jsx'
 import { HERRAMIENTAS } from '../content/rutas.js'
 import { useRuta } from './rutaModulo.js'
 import { ultimaTonalidad } from '../progress/circulo.js'
 import { ultimaRueda } from '../progress/rueda.js'
 import { tonalidadRueda } from '../theory/rueda.js'
 import { MiniRueda } from './RuedaAcordes.jsx'
+import Jarron from './Jarron.jsx'
+import { useBeats } from '../progress/jarron.js'
+import { POR_JARRON } from '../theory/arena.js'
 import CirculoNodos, { tonalidad } from './CirculoNodos.jsx'
 import { datosCasilla } from './CirculoQuintas.jsx'
 import { COLOR_CIRCULO } from '../pages/Circulo.jsx'
@@ -401,6 +404,28 @@ export function TarjetaHoy({ href = null }) {
         ›
       </span>
     </Pulsable>
+  )
+}
+
+/** «Tu jarrón» en Inicio: el jarrón de ahora y cuántos beats llevas; el + abre directo la hoja para anotar uno. */
+export function TarjetaJarron() {
+  const beats = useBeats()
+  const n = beats.length
+  return (
+    <div className="flex items-center gap-2 rounded-[1.75rem] bg-white pr-4" data-tarjeta-jarron>
+      <Pulsable href={rutas.jarron()} tipo="tarjeta" className="flex min-w-0 flex-1 items-center gap-4 py-3 pl-4">
+        <span className="flex w-14 shrink-0 justify-center">
+          <Jarron beats={n ? beats.slice(Math.floor((n - 1) / POR_JARRON) * POR_JARRON) : beats} className="w-12" />
+        </span>
+        <span className="flex flex-col">
+          <span className="font-titulo text-xl font-bold text-zinc-900">Tu jarrón</span>
+          <span className="text-base text-zinc-500">{n === 1 ? '1 beat' : `${n} beats`}</span>
+        </span>
+      </Pulsable>
+      <Pulsable href={rutas.jarron(true)} aria-label="Terminé un beat" data-nuevo-beat className="grid size-12 shrink-0 place-items-center rounded-full bg-produccion-relleno text-blanco">
+        <Mas className="size-6" />
+      </Pulsable>
+    </div>
   )
 }
 

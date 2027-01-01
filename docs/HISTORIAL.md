@@ -1877,3 +1877,16 @@ Aprobada con lo recomendado: https://claude.ai/artifact/D4qHKDLXpFzsm81kh2G8De. 
 - Cada escena lleva sus acordes, compases, modo, séptimas, esperas, voces, melodía y final. El tempo y el toque son de todas. «Llevar a…» y «Vaciar» solo tocan la que se ve; una vacía vuelve a empezar como copia.
 - Si al volver a una escena el círculo está en otra tonalidad, sus acordes se quedan y se ofrece «Llevar a…». No se guarda, como toda la barra. La Rueda de acordes no cambió.
 - **Pruebas**: `docs/pruebas/escenas-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## «Tu jarrón»: un puñito de arena por beat (2027-01-01)
+
+Idea de Jorge para compararse consigo mismo y no con otros productores. Aprobada con lo recomendado: https://claude.ai/artifact/8Br1iytp7TN5vHzx2YHjgX. No cuenta como lección.
+
+- **Qué guarda**: el nombre del archivo y su fecha, nada más (pedido suyo: «nada de música» por ahora). `teoria-musical:jarron:v1`, solo en el dispositivo; no va en el código de tu camino.
+- **La página** (`#/jarron`, `pages/Jarron.jsx`): «Terminé un beat» → nombre y fecha → cae la arena. Tocar la arena dice de qué beat es; flechas, corregir, quitar con «Deshacer». Sin racha, sin meta, sin XP, sin avisos.
+- **La arena** (`theory/arena.js`): malla de 100 × 130. Cada puñito cae siempre igual y no mueve a los de abajo, así que la malla de 50 se calcula una sola vez y un jarrón con menos es la misma sin los que siguen. Los beats van en orden de fecha: uno con fecha vieja entra en su capa sin caer.
+- **Jarrones de 50**: al llenarse se tapa y pasa a la repisa; el siguiente beat empieza otro. Un color por mes (`COLOR_MES`).
+- **La lista** (`progress/jarron.js`): «Copiar mi lista» (una línea por beat, `2026-12-30 nombre.flp`) y «Pegar una lista» (también `30/12/2026`; no repite los que ya están y avisa de las líneas sin fecha). Es el respaldo y la forma de traer los beats de antes.
+- **Inicio**: tarjeta debajo de «Hoy» con un **+** que abre directo la hoja (`#/jarron/nuevo`).
+- **Para después**: oír un beat viejo junto a uno nuevo, o la página «Antes y ahora», solo si Jorge lo pide.
+- **Pruebas**: `docs/pruebas/jarron.mjs`. El sonido de la arena no se probó de oído, ni la página en un teléfono de verdad.
