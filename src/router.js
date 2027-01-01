@@ -15,6 +15,8 @@ function parse(hash) {
   if (partes[0] === 'letras' && partes[1] === 'vocabulario') return { pagina: 'vocabulario', id: partes[2] ?? null }
   if (partes[0] === 'circulo') return { pagina: 'circulo' }
   if (partes[0] === 'rueda') return { pagina: 'rueda' }
+  // Tu jarrón; #/jarron/nuevo = con la hoja para anotar un beat ya abierta (el + de Inicio).
+  if (partes[0] === 'jarron') return { pagina: 'jarron', id: partes[1] === 'nuevo' ? 'nuevo' : null }
   if (partes[0] === 'piano') return { pagina: 'piano' }
   // #/caja/amen = la Caja con un break de la Historia de la música (theory/rack.js → BREAKS).
   if (partes[0] === 'sintetizador') return { pagina: 'sintetizador' }
@@ -86,6 +88,8 @@ export const rutas = {
   circulo: () => '#/circulo',
   /** Rueda de acordes: el disco que se gira (siempre abierta). */
   rueda: () => '#/rueda',
+  /** Tu jarrón: un puñito de arena por beat; con `nuevo`, abre la hoja para anotarlo. */
+  jarron: (nuevo) => (nuevo ? '#/jarron/nuevo' : '#/jarron'),
   /** Piano libre (antes estaba al final de Inicio). */
   piano: () => '#/piano',
   /** Caja de ritmos: el Channel rack libre (se abre con la P1.1); con id, abre un break de la Historia (BREAKS). */

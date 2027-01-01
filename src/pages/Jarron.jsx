@@ -1,0 +1,233 @@
+import { motion } from 'motion/react'
+import { useCallback, useMemo, useState } from 'react'
+import { sonarArena } from '../audio/arena.js'
+import { HojaBeat, HojaLista, Mes } from '../components/HojasJarron.jsx'
+import Jarron from '../components/Jarron.jsx'
+import { conBeat, conCambio, conLista, guardarBeats, hoy, useBeats } from '../progress/jarron.js'
+import { rutas } from '../router.js'
+import { POR_JARRON } from '../theory/arena.js'
+import { Atras, Lapiz } from '../ui/Iconos.jsx'
+import { itemLista, lista } from '../ui/movimiento.js'
+import Pulsable from '../ui/Pulsable.jsx'
+import { VIDRIO } from '../ui/vidrio.js'
+import { BotonInicio } from '../ui/Volver.jsx'
+
+/** '14 de marzo' (con el año si no es este). */
+function fechaLarga(f) {
+  const [a, m, d] = f.split('-').map(Number)
+  return new Date(a, m - 1, d).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', ...(f.slice(0, 4) !== hoy().slice(0, 4) && { year: 'numeric' }) })
+}
+
+/** Los jarrones: de 50 en 50, en orden de fecha (siempre hay uno, aunque esté vacío). */
+const enJarrones = (beats) => Array.from({ length: Math.max(1, Math.ceil(beats.length / POR_JARRON)) }, (_, i) => beats.slice(i * POR_JARRON, (i + 1) * POR_JARRON))
+
+/**
+ * TU JARRÓN (#/jarron; propuesta aprobada: https://claude.ai/artifact/8Br1iytp7TN5vHzx2YHjgX): cada beat que terminas en
+ * FL es un puñito de arena del color de su mes. Sin racha, sin meta y sin XP: solo crece. Con `nuevo` (#/jarron/nuevo, el
+ * + de Inicio) abre directo la hoja para anotarlo.
+ */
+export default function PaginaJarron({ nuevo = false }) {
+  const beats = useBeats()
+  const jarrones = useMemo(() => enJarrones(beats), [beats])
+  const [viendo, setViendo] = useState(Infinity)
+  const [elegido, setElegido] = useState(null)
+  // Cada puñito que cae lleva una clave nueva; cualquier otra cosa que toques la quita.
+  const [cae, setCae] = useState(null)
+  const [hoja, setHoja] = useState(nuevo ? 'nuevo' : null)
+  const [pegando, setPegando] = useState(false)
+  // Lo último que se puede deshacer: { texto, antes: beats }.
+  const [deshacer, setDeshacer] = useState(null)
+
+  const j = Math.min(viendo, jarrones.length - 1)
+  const jarron = jarrones[j]
+  const i = beats.findIndex((b) => b.id === elegido)
+  const beat = beats[i]
+
+  const cerrar = useCallback(() => {
+    setHoja(null)
+    // El + de Inicio ya cumplió: al recargar no vuelve a abrir la hoja.
+    if (window.location.hash !== rutas.jarron()) window.history.replaceState(window.history.state, '', rutas.jarron())
+  }, [])
+  const ver = (id, todos = beats) => {
+    const k = todos.findIndex((b) => b.id === id)
+    setElegido(k < 0 ? null : id)
+    if (k >= 0) setViendo(Math.floor(k / POR_JARRON))
+    setCae(null)
+    setDeshacer(null)
+  }
+  const guardar = (dato) => {
+    cerrar()
+    if (hoja === 'editar') {
+      const otros = conCambio(beats, beat.id, dato)
+      guardarBeats(otros)
+      ver(beat.id, otros)
+      return
+    }
+    const otros = conBeat(beats, dato)
+    const id = Math.max(...otros.map((b) => b.id))
+    guardarBeats(otros)
+    ver(id, otros)
+    // Con fecha vieja entra en su capa, sin caer: lo de arriba se acomoda.
+    if (otros.at(-1).id !== id) return
+    setCae(id)
+    sonarArena()
+  }
+  const cambiar = (otros, texto) => {
+    cerrar()
+    guardarBeats(otros)
+    ver(null)
+    setDeshacer({ texto, antes: beats })
+  }
+
+  return (
+    <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pt-4 pb-10 sm:pt-8" data-pagina-jarron>
+      <motion.header variants={itemLista} className="flex items-center gap-3">
+        <BotonInicio />
+        <h1 className="flex-1 font-titulo text-3xl font-bold tracking-tight">Tu jarrón</h1>
+        <Pulsable
+          onClick={() => {
+            setPegando(false)
+            setHoja('lista')
+          }}
+          data-ver-lista
+          className={`min-h-11 rounded-full px-4 text-base font-medium text-zinc-700 ${VIDRIO}`}
+        >
+          Lista
+        </Pulsable>
+      </motion.header>
+
+      <motion.div variants={itemLista} className={`mx-auto ${jarrones.length > 1 ? 'w-[min(58vw,14rem,36dvh)]' : 'w-[min(72vw,17rem,48dvh)]'}`}>
+        <Jarron
+          beats={jarron}
+          elegido={beat && cae === null ? i - j * POR_JARRON + 1 : 0}
+          cae={cae}
+          onTocar={(n) => ver(n && jarron[n - 1].id !== elegido ? jarron[n - 1].id : null)}
+          etiqueta={`Jarrón con ${jarron.length} de ${POR_JARRON} puñitos de arena`}
+        />
+      </motion.div>
+
+      <motion.div variants={itemLista} className="flex h-22 items-center rounded-3xl bg-white px-1.5" aria-live="polite" data-ficha>
+        {deshacer ? (
+          <>
+            <span className="flex-1 pl-3 font-titulo text-lg font-bold text-zinc-900">{deshacer.texto}</span>
+            <Pulsable
+              onClick={() => {
+                guardarBeats(deshacer.antes)
+                ver(null)
+              }}
+              data-deshacer
+              className="min-h-11 px-3 text-base font-semibold text-produccion-tinta"
+            >
+              Deshacer
+            </Pulsable>
+          </>
+        ) : beat ? (
+          <>
+            <Flecha etiqueta="El beat de antes" a={beats[i - 1]} ver={ver} />
+            <span className="flex min-w-0 flex-1 flex-col items-center">
+              <span className="max-w-full truncate font-titulo text-lg font-bold text-zinc-900" data-nombre>
+                {beat.n || 'Sin nombre'}
+              </span>
+              <span className="flex items-center gap-2 font-dato text-sm font-medium text-zinc-500">
+                <Mes fecha={beat.f} />
+                {fechaLarga(beat.f)}
+              </span>
+            </span>
+            <Pulsable onClick={() => setHoja('editar')} aria-label="Corregir este beat" data-editar className="grid size-11 shrink-0 place-items-center text-zinc-500">
+              <Lapiz className="size-5" />
+            </Pulsable>
+            <Flecha etiqueta="El beat de después" a={beats[i + 1]} ver={ver} gira />
+          </>
+        ) : beats.length ? (
+          <span className="flex flex-1 flex-col items-center">
+            <span className="font-titulo text-4xl leading-tight font-extrabold text-zinc-900 tabular-nums" data-total>
+              {beats.length}
+            </span>
+            <span className="font-dato text-sm font-medium text-zinc-500">
+              {beats.length === 1 ? 'beat' : 'beats'} desde el {fechaLarga(beats[0].f)}
+            </span>
+          </span>
+        ) : (
+          <Pulsable
+            tipo="tarjeta"
+            onClick={() => {
+              setPegando(true)
+              setHoja('lista')
+            }}
+            data-traer
+            className="min-h-16 flex-1 text-center text-base text-zinc-600"
+          >
+            ¿Ya tenías beats? <span className="font-semibold text-produccion-tinta">Pega tu lista</span>
+          </Pulsable>
+        )}
+      </motion.div>
+
+      {jarrones.length > 1 && (
+        <motion.div variants={itemLista} className="overflow-x-auto border-b-6 border-tierra" role="group" aria-label="Tus jarrones" data-repisa>
+          <div className="mx-auto flex w-max gap-3 px-3 pt-1">
+            {jarrones.map((x, k) => (
+              <Pulsable
+                key={k}
+                onClick={() => {
+                  ver(null)
+                  setViendo(k)
+                }}
+                aria-pressed={k === j}
+                aria-label={`Jarrón ${k + 1}, ${x.length} de ${POR_JARRON}`}
+                className={`transition-opacity ${k === j ? '' : 'opacity-50'}`}
+              >
+                <Jarron beats={x} className="w-13" />
+              </Pulsable>
+            ))}
+          </div>
+        </motion.div>
+      )}
+
+      <motion.div variants={itemLista}>
+        <Pulsable
+          onClick={() => setHoja('nuevo')}
+          data-termine
+          className="min-h-15 w-full rounded-2xl bg-produccion-relleno text-xl font-semibold text-blanco"
+          style={{ boxShadow: '0 5px 0 color-mix(in srgb, var(--color-produccion-relleno), black 28%)' }}
+        >
+          Terminé un beat
+        </Pulsable>
+      </motion.div>
+
+      <HojaBeat
+        abierta={hoja === 'nuevo' || (hoja === 'editar' && Boolean(beat))}
+        onCerrar={cerrar}
+        beat={hoja === 'editar' ? beat : null}
+        onGuardar={guardar}
+        onQuitar={() => cambiar(beats.filter((b) => b.id !== beat.id), 'Quitado')}
+      />
+      <HojaLista
+        abierta={hoja === 'lista'}
+        onCerrar={cerrar}
+        beats={beats}
+        pegando={pegando}
+        setPegando={setPegando}
+        onElegir={(id) => {
+          cerrar()
+          ver(id)
+        }}
+        onPegar={(l) => {
+          const r = conLista(beats, l)
+          if (!r.nuevos) {
+            cerrar()
+            return
+          }
+          cambiar(r.beats, r.nuevos === 1 ? '1 beat nuevo' : `${r.nuevos} beats nuevos`)
+        }}
+      />
+    </motion.main>
+  )
+}
+
+function Flecha({ etiqueta, a, ver, gira = false }) {
+  return (
+    <Pulsable disabled={!a} onClick={() => ver(a.id)} aria-label={etiqueta} data-flecha={gira ? 'luego' : 'antes'} className="grid size-11 shrink-0 place-items-center text-zinc-700 disabled:opacity-25">
+      <Atras className={`size-6 ${gira ? 'rotate-180' : ''}`} />
+    </Pulsable>
+  )
+}

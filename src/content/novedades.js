@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-01-jarron',
+    fecha: '1 ene 2027',
+    titulo: 'Tu jarrón',
+    cosas: [
+      {
+        texto: 'Cada beat que terminas en FL es **un puñito de arena** del color de su mes. Anotas el nombre del archivo y su fecha, y ves crecer tus capas. Si ya tenías beats, pega tu lista.',
+        donde: { etiqueta: 'Abrir tu jarrón', href: '#/jarron' },
+      },
+    ],
+  },
+  {
     id: '2026-12-30-escenas-circulo',
     fecha: '30 dic 2026',
     titulo: 'Círculo de quintas: tres escenas',
