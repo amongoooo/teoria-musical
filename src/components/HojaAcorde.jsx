@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Note } from 'tonal'
 import { acordesDeTonalidad, mostrarCifrado, normalizarCifrado, notaEspera, puedeEsperar, romanoEn } from '../theory/progresion.js'
 import { esEmpujonDe } from '../theory/empujonCirculo.js'
+import { esElMismo, mediantesDe, triadaDe } from '../theory/medianteCirculo.js'
 import { esPrestado, prestados } from '../theory/prestadosCirculo.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import Hoja from '../ui/Hoja.jsx'
@@ -54,8 +55,9 @@ const partes = (norm) => {
  *  - `sigue` (con la A5.1): el acorde del compás siguiente; si este, de fuera, es su V7, lo dice.
  *  - `cadena` = { hacia, acorde, cuantas, caben, desde } y `onCadena(compás, n)` (con la A5.2): cuántas fichas de ii–V llevan a él; en un compás de la cadena, la misma.
  *  - `conPrestados` (con la A4.3): en una tonalidad mayor, también los de la menor de su misma casa, en oro.
+ *  - `antes` (con la A5.4): el acorde del compás anterior; salen sus cuatro mediantes y `onTercera(norm)` pone una.
  */
-export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, espera, onEspera, cadena, onCadena, conPrestados, sigue, onCambiar, onIr, onCerrar }) {
+export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, espera, onEspera, cadena, onCadena, conPrestados, sigue, antes, onTercera, onCambiar, onIr, onCerrar }) {
   const abierta = abiertaProp ?? indice != null
   const tonalidad = t // también un modo (theory/vaivenCirculo.js)
   const [texto, setTexto] = useState(acorde)
@@ -93,6 +95,8 @@ export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, aco
   const numero = romanoEn(acorde, tonalidad)
   const fuera = numero && !numero.dentro
   const deMenor = conPrestados ? prestados(t) : []
+  const terceras = mediantesDe(antes)
+  const suTriada = terceras.length ? triadaDe(antes) : null
   const menor = `De ${es(t.tonica)} menor`
 
   return (
@@ -183,6 +187,33 @@ export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, aco
                 >
                   <span className={`font-dato font-medium leading-tight ${mostrarCifrado(d).length > 4 ? 'text-sm tracking-tighter' : 'text-lg'}`}>{mostrarCifrado(d)}</span>
                   <Romano numero={romanoEn(d, tonalidad)} className="text-sm" />
+                </Pulsable>
+              )
+            })}
+          </div>
+        </Grupo>
+      )}
+
+      {suTriada && (
+        <Grupo titulo={<>A una tercera de <span className="normal-case">{mostrarCifrado(suTriada.raiz + suTriada.tipo)}</span></>}>
+          <div className="grid grid-cols-4 gap-1.5" data-terceras={suTriada.raiz + suTriada.tipo}>
+            {terceras.map(({ acorde: d, queda }) => {
+              const activo = esElMismo(d, acorde)
+              const dentro = romanoEn(d, tonalidad)?.dentro
+              return (
+                <Pulsable
+                  key={d}
+                  onClick={() => {
+                    setTexto(d)
+                    setMalo(false)
+                    onTercera(d)
+                  }}
+                  aria-pressed={activo}
+                  data-tercera={d}
+                  className={`flex min-h-14 flex-col items-center justify-center rounded-2xl border-2 px-0.5 ${dentro ? 'bg-armonia-suave text-armonia-tinta' : 'bg-fijate-suave text-fijate-tinta'} ${!activo ? 'border-transparent' : dentro ? 'border-armonia-tinta' : 'border-fijate-tinta'}`}
+                >
+                  <span className="font-dato text-lg font-medium leading-tight">{mostrarCifrado(d)}</span>
+                  <span className="text-[13px] font-semibold leading-tight">queda {queda}</span>
                 </Pulsable>
               )
             })}

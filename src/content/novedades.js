@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-terceras-circulo',
+    fecha: '2 ene 2027',
+    titulo: 'Círculo de quintas: a una tercera',
+    cosas: [
+      {
+        texto: 'Toca un compás y pon un acorde **a una tercera** del anterior: cada uno dice qué nota se queda. También hay dos plantillas nuevas. Se abre con la A5.4.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2027-01-02-mediantes',
     fecha: '2 ene 2027',
     titulo: 'A5.4: salta lejos sin soltar una nota',

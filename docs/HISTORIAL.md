@@ -2004,3 +2004,12 @@ Aprobada con lo recomendado: https://claude.ai/artifact/QJiLZTVDX6J4Vg1jxkbcf2. 
 - **Canciones** (solo sus acordes, con enlace a Hooktheory): «(Sittin' On) The Dock of the Bay», «Peggy Sue», «Lithium» y la Marcha Imperial.
 - **Quedó fuera**: los nombres P, L y R, el Tonnetz, «Giant Steps» y quedarse en la tonalidad nueva (A5.6).
 - **Pruebas**: `docs/pruebas/mediantes.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+## «A una tercera» en el Círculo de quintas (2027-01-02)
+
+Segunda entrega de la A5.4. Se abre con la lección.
+
+- En la hoja de cada compás, las cuatro mediantes del acorde del compás anterior (`theory/medianteCirculo.js`), cada una con la nota que se queda. Un toque la pone y suenan los dos acordes seguidos. El primer compás mira al último, porque la barra da vueltas.
+- Salen de su tríada: después de Cmaj7 son las mismas que después de C; después de un menor, las cuatro son menores. Tras un silencio, un disminuido, un aumentado o un sus, la fila no sale.
+- Dos plantillas más en mayor: I–♭VI–I–III y I–III–♭VI–I. La Rueda de acordes y el Piano libre no cambiaron.
+- **Pruebas**: `docs/pruebas/terceras-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
