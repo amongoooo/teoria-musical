@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2027-01-02: (Bingo, propuesta https://claude.ai/artifact/VCxBqx2W8MFyckZ18ZGDVd) **Casillas que se cumplen**: pendiente = superficie con un punto del color del área (o su cuenta, «1/3»); cumplida = relleno del área con ✓; en una línea completa, aro de oro. La raya de oro se traza y se borra: nunca se queda encima del texto. **Bingo | Jarrón** usa la píldora de Curso | Rutas | Módulos, a 44 px, entre la casita y «Lista».
 - 2027-01-02: (A5.1, Empujón en el Círculo) **Una capa que cambia lo que hace tocar** se nota en las casillas: punteadas las que se pueden tocar, apagadas las que no. En media casilla, el tipo del acorde va debajo de su nota.
 - 2027-01-02: (A5.1, propuesta https://claude.ai/artifact/8WD3FF5QcgSkknicHEvmKg) **Un compás partido en dos**: la mitad nueva va rellena del color del área y, vacía, punteada. **La flecha de oro** sale de ella hacia el que sigue y dice qué nota sube; en gris, si ya era de casa. La del último compás sale por la orilla: el loop da la vuelta.
 - 2027-01-01: (Tu jarrón, propuesta https://claude.ai/artifact/8Br1iytp7TN5vHzx2YHjgX) **Un color por mes** (`COLOR_MES` de `theory/arena.js`): la única paleta que dice cuándo, no área ni estado; solo en la arena y en la pastilla junto a la fecha. Lo elegido se queda con su color y lo demás se apaga. Nada que reclame: sin racha, meta ni aviso.

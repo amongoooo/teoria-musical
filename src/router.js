@@ -17,6 +17,8 @@ function parse(hash) {
   if (partes[0] === 'rueda') return { pagina: 'rueda' }
   // Tu jarrón; #/jarron/nuevo = con la hoja para anotar un beat ya abierta (el + de Inicio).
   if (partes[0] === 'jarron') return { pagina: 'jarron', id: partes[1] === 'nuevo' ? 'nuevo' : null }
+  // El bingo de tu año (propósitos de beats), junto a Tu jarrón.
+  if (partes[0] === 'bingo') return { pagina: 'bingo' }
   if (partes[0] === 'piano') return { pagina: 'piano' }
   // #/caja/amen = la Caja con un break de la Historia de la música (theory/rack.js → BREAKS).
   if (partes[0] === 'sintetizador') return { pagina: 'sintetizador' }
@@ -90,6 +92,8 @@ export const rutas = {
   rueda: () => '#/rueda',
   /** Tu jarrón: un puñito de arena por beat; con `nuevo`, abre la hoja para anotarlo. */
   jarron: (nuevo) => (nuevo ? '#/jarron/nuevo' : '#/jarron'),
+  /** Bingo del año: 24 propósitos de beats (pages/Bingo.jsx). */
+  bingo: () => '#/bingo',
   /** Piano libre (antes estaba al final de Inicio). */
   piano: () => '#/piano',
   /** Caja de ritmos: el Channel rack libre (se abre con la P1.1); con id, abre un break de la Historia (BREAKS). */
