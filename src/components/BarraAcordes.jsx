@@ -8,6 +8,7 @@ import { TIEMPOS, contestar, notaDe, sinMelodia } from '../theory/melodiaCirculo
 import { mudarVoces, sonarVoces } from '../theory/vocesCirculo.js'
 import { PLANTILLAS, conNovena, llenarConPlantilla, mostrarCifrado, puedeEsperar, romanoEn, sonarCifrado, suspender, transportar, vestir } from '../theory/progresion.js'
 import { VAIVENES, acordesVaiven, casaEn, enCasaDe, mudarMelodia, nombreCorto, numerosVaiven } from '../theory/vaivenCirculo.js'
+import { PLANTILLAS_TERCERA } from '../theory/medianteCirculo.js'
 import { PLANTILLAS_PRESTADO, conPrestamo } from '../theory/prestadosCirculo.js'
 import { N_FINALES, enElFinal, finalDe, nombreFinal } from '../theory/finalCirculo.js'
 import { GENEROS_TOQUE, TOQUES, toqueEnBarra } from '../theory/toques.js'
@@ -54,6 +55,7 @@ const DE_MELODIA = 'flex min-h-12 min-w-fit flex-1 items-center justify-center g
  * «Escenas» (con la A4.5; theory/escenasCirculo.js): hasta tres versiones, 1 · 2 · 3; la nueva empieza como copia y, si suena, entra en el siguiente compás. El tempo y el toque son de todas.
  * «Empujón» (con la A5.1; theory/empujonCirculo.js): prendido, tocar un compás vuelve su segunda mitad el V7 del que sigue. Es una capa: si cambia el que sigue, cambia el empujón. En esa mitad la melodía que choca se mueve medio tono. Gana a «Espera». Con la A5.3, otro toque lo cambia: desde arriba (un 7), desde abajo (un °7) y nada.
  * «Cadena» (con la A5.2; theory/cadenaCirculo.js), en la hoja de cada compás: 1, 2 o 3 fichas de ii–V llenan los compases de antes, hasta llegar a él. Es una capa: al quitarla regresa lo escrito; el que se cambia a mano se queda. La melodía que choca se mueve sola, como con «Empujón».
+ * «A una tercera» (con la A5.4; theory/medianteCirculo.js), en la hoja: las cuatro mediantes del acorde del compás anterior, cada una con la nota que se queda; y dos plantillas más en mayor.
  * No se guarda: es para escuchar ideas en el momento (pedido del usuario).
  *  - t: la tonalidad del círculo (`tonalidad(id)` de CirculoNodos)
  *  - casa: la nota donde empiezan los vaivenes (con «Modos», la casa que se eligió; si no, la tónica)
@@ -106,6 +108,7 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
   const conEscenas = Boolean(progreso?.lecciones?.['8.5']?.completada || admin)
   const conEmpujones = Boolean(progreso?.lecciones?.['9.1']?.completada || admin)
   const conCaminos = Boolean(progreso?.lecciones?.['9.3']?.completada || admin)
+  const conTerceras = Boolean(progreso?.lecciones?.['9.4']?.completada || admin)
   const conCadena = Boolean(progreso?.lecciones?.['9.2']?.completada || admin)
   // La melodía vive en la tonalidad de los acordes: con «Llevar a…» se mudan juntos.
   const suya = modal ?? origen ?? t
@@ -307,6 +310,12 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
     if (espera && puedeEsperar(norm)) return playNotes([suspender(c, norm, espera), c].map((x) => [x.bajo, ...x.notas]), { intervalo: 0.8, duracion: 1, velocidad: 0.75 })
     playNotes([c.bajo, ...c.notas], { modo: 'acorde', duracion: 1.4, velocidad: 0.75 })
     onSuena?.([c.bajo, ...c.notas].map(Note.chroma), 700)
+  }
+
+  /** El de antes y luego este: así se oye el salto. */
+  const unoYOtro = (a, b) => {
+    if (bucle.current) return
+    playNotes([a, b].map(sonarCifrado).map((c) => [c.bajo, ...c.notas]), { intervalo: 0.9, duracion: 1.2, velocidad: 0.75 })
   }
 
   const cambiar = (i, norm) => {
@@ -682,7 +691,7 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
       </AnimatePresence>
 
       <div className="flex flex-wrap gap-2" data-plantillas>
-        {[...PLANTILLAS[t.menor ? 'menor' : 'mayor'], ...(conPrestados && !t.menor ? PLANTILLAS_PRESTADO : [])].map((p) => (
+        {[...PLANTILLAS[t.menor ? 'menor' : 'mayor'], ...(conPrestados && !t.menor ? PLANTILLAS_PRESTADO : []), ...(conTerceras && !t.menor ? PLANTILLAS_TERCERA : [])].map((p) => (
           <Pulsable
             key={p}
             onClick={() => plantilla(p)}
@@ -736,6 +745,11 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
         color={color}
         conPrestados={conPrestados}
         sigue={conEmpujones && editando != null ? oidos[(editando + 1) % n] : ''}
+        antes={conTerceras && editando != null ? puestos[(editando - 1 + n) % n] : ''}
+        onTercera={(norm) => {
+          cambiar(editando, norm)
+          unoYOtro(puestos[(editando - 1 + n) % n], norm)
+        }}
         espera={esperas[editando]}
         cadena={conCadena && editando != null ? cadenaDe(editando) : null}
         onCadena={encadenar}
