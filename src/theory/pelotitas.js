@@ -54,6 +54,25 @@ export const vidrioDe = (id) => VIDRIOS.find((v) => v.id === id) ?? VIDRIOS[0]
 /** Todo lo que se abre con puntos, en orden. */
 export const PREMIOS = [...FORMAS, ...VIDRIOS].filter((p) => p.puntos).sort((a, b) => a.puntos - b.puntos)
 
+/** Medio ancho de una forma a cierta altura. */
+function anchoEn(forma, y) {
+  const l = forma.lado
+  const i = Math.max(1, l.findIndex((p) => p[1] >= y))
+  const [[ax, ay], [bx, by]] = [l[i - 1], l[i]]
+  return ax + (bx - ax) * Math.max(0, Math.min(1, (y - ay) / (by - ay || 1)))
+}
+/** ¿El punto cae en el vidrio (o por fuera)? Por ahí se agarra toda la jarra. */
+export const enElBorde = (forma, x, y) => y < forma.lado[0][1] + 3 || y > ALTO - 2.5 || Math.abs(x) > anchoEn(forma, y) - 3.5
+/** Las pelotitas de una forma, cada una en su lugar parecido de otra: [[id, [x, y]]]. La física las termina de acomodar. */
+export function mudar(sitios, de, a) {
+  const [b0, b1] = [de.lado[0][1], a.lado[0][1]]
+  return sitios.map(([id, [x, y]]) => {
+    const r = a.radio
+    const v = Math.min(ALTO - r, b1 + r + ((y - b0) / (ALTO - b0)) * (ALTO - b1 - r))
+    return [id, [(x / anchoEn(de, y)) * Math.max(1, anchoEn(a, v) - r * 0.5), v]]
+  })
+}
+
 // ——— La física ———
 const azar = (n) => {
   const x = Math.sin(n * 127.1 + 11.7) * 43758.5453
@@ -89,6 +108,7 @@ function lejosDe(forma, lado) {
  * Un mundo de pelotitas dentro de una forma.
  *  - poner(id, sitio?): con sitio, ya está ahí; sin él, espera su turno y cae por la boca
  *  - jalar(x, y, id): el dedo; con id lleva esa pelotita, sin él empuja a las que toque · soltar()
+ *  - mover(vx, vy): la jarra entera va a esa velocidad (por cuadro); a las pelotitas les llega el jalón
  *  - paso(alChocar?): un cuadro de 1/60 s; devuelve si algo se sigue moviendo
  */
 export function crearMundo(idForma) {
@@ -103,6 +123,8 @@ export function crearMundo(idForma) {
   let quietas = 0
   let calma = 0 // cuadros sin dedo ni pelotitas nuevas
   let choca = null
+  let va = [0, 0]
+  let jalon = null
 
   const nueva = (id, x, y, dentro) => ({ id, x, y, ox: x, oy: y, vx: 0, vy: 0, r: radioDe(forma, id), dentro })
 
@@ -146,7 +168,11 @@ export function crearMundo(idForma) {
   function medio() {
     const todas = dedo && !dedo.bola ? [...bolas, dedo.punta] : bolas
     const llevada = dedo?.bola ?? dedo?.punta
+    const [jx, jy] = jalon ?? [0, 0]
+    jalon = null
     for (const b of todas) {
+      b.vx -= jx
+      b.vy -= jy
       b.ox = b.x
       b.oy = b.y
       if (b === llevada) {
@@ -247,6 +273,12 @@ export function crearMundo(idForma) {
       }
       dedo.x = x
       dedo.y = y
+      quietas = calma = 0
+    },
+    mover(vx, vy) {
+      if (vx === va[0] && vy === va[1]) return
+      jalon = [(vx - va[0]) / 3, (vy - va[1]) / 3]
+      va = [vx, vy]
       quietas = calma = 0
     },
     soltar() {

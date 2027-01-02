@@ -138,54 +138,73 @@ function Pegar({ onPegar }) {
   )
 }
 
-/** Tus jarras: 1 beat = 1 punto; los puntos no se gastan, abren formas y vidrios. Tocar uno viste la jarra que ves. */
-export function HojaJarras({ abierta, onCerrar, puntos, jarra, onCambiar }) {
-  const sigue = PREMIOS.find((p) => p.puntos > puntos)
-  const antes = PREMIOS.filter((p) => p.puntos <= puntos).at(-1)?.puntos ?? 0
+/**
+ * Tus jarras: 1 beat = 1 punto; los puntos no se gastan, abren formas y vidrios. Tocar uno lo enseña arriba con tus
+ * pelotitas; si ya es tuyo, también viste la jarra que ves. Lo cerrado se puede ver, pero no se pone.
+ */
+export function HojaJarras({ abierta, onCerrar, ...resto }) {
   return (
     <Hoja abierta={abierta} onCerrar={onCerrar} etiqueta="Tus jarras">
-      {abierta && (
-        <div className="flex flex-col gap-5" data-jarras>
-          <div className="flex flex-col gap-2">
-            <h2 className="font-titulo text-2xl font-bold tracking-tight" data-puntos={puntos}>
-              {puntos} {puntos === 1 ? 'punto' : 'puntos'}
-            </h2>
-            {sigue && <BarraProgreso valor={(puntos - antes) / (sigue.puntos - antes)} color="var(--color-produccion)" fondo="bg-zinc-100" alto="h-3" />}
-            <p className="text-base text-zinc-500">Cada beat es un punto.{sigue && ` Te faltan ${sigue.puntos - puntos} para estrenar «${sigue.nombre}».`}</p>
-          </div>
-          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Forma">
-            {FORMAS.map((f) => (
-              <Opcion key={f.id} de={f} puntos={puntos} puesta={jarra.forma === f.id} onElegir={() => onCambiar({ forma: f.id })}>
-                <Jarron beats={[]} jarra={{ ...jarra, forma: f.id }} className="w-14" />
-              </Opcion>
-            ))}
-          </div>
-          <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Vidrio">
-            {VIDRIOS.map((v) => (
-              <Opcion key={v.id} de={v} puntos={puntos} puesta={jarra.vidrio === v.id} onElegir={() => onCambiar({ vidrio: v.id })}>
-                <span className="block size-9 rounded-full border-4" style={{ borderColor: v.color, backgroundColor: `color-mix(in srgb, ${v.color} 20%, var(--color-white))` }} />
-              </Opcion>
-            ))}
-          </div>
-        </div>
-      )}
+      {abierta && <Jarras {...resto} />}
     </Hoja>
   )
 }
 
-function Opcion({ de, puntos, puesta, onElegir, children }) {
+function Jarras({ puntos, beats, jarra, onCambiar }) {
+  const [vista, setVista] = useState(jarra)
+  // Lo último que tocaste y sigue cerrado: de eso habla el texto.
+  const cerradas = [FORMAS.find((f) => f.id === vista.forma), VIDRIOS.find((v) => v.id === vista.vidrio)].filter((x) => x.puntos > puntos && x.id !== jarra.forma && x.id !== jarra.vidrio)
+  const sigue = cerradas.sort((a, b) => b.puntos - a.puntos)[0] ?? PREMIOS.find((p) => p.puntos > puntos)
+  const antes = cerradas.length ? 0 : (PREMIOS.filter((p) => p.puntos <= puntos).at(-1)?.puntos ?? 0)
+  const elegir = (cambio, de) => {
+    setVista({ ...vista, ...cambio })
+    if (de.puntos <= puntos) onCambiar(cambio)
+  }
+  return (
+    <div className="flex flex-col gap-4" data-jarras>
+      <h2 className="font-titulo text-2xl font-bold tracking-tight" data-puntos={puntos}>
+        {puntos} {puntos === 1 ? 'punto' : 'puntos'}
+      </h2>
+      <div className="flex justify-center" data-vista-previa>
+        <Jarron prueba beats={beats} jarra={vista} className="w-[min(46vw,11rem,26dvh)]" etiqueta={`Vista previa: ${vista.forma}, vidrio ${vista.vidrio}`} />
+      </div>
+      <div className="flex flex-col gap-2" aria-live="polite">
+        {sigue && <BarraProgreso valor={(puntos - antes) / (sigue.puntos - antes)} color="var(--color-produccion)" fondo="bg-zinc-100" alto="h-3" />}
+        <p className="text-base text-zinc-500" data-falta={sigue?.id}>
+          {sigue ? `«${sigue.nombre}» se abre con ${sigue.puntos} puntos: te ${sigue.puntos - puntos === 1 ? 'falta 1 beat' : `faltan ${sigue.puntos - puntos} beats`}.` : 'Ya abriste todas.'}
+        </p>
+      </div>
+      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Forma">
+        {FORMAS.map((f) => (
+          <Opcion key={f.id} de={f} puntos={puntos} vista={vista.forma === f.id} puesta={jarra.forma === f.id} onElegir={() => elegir({ forma: f.id }, f)}>
+            <Jarron beats={[]} jarra={{ forma: f.id, vidrio: vista.vidrio }} className="w-10" />
+          </Opcion>
+        ))}
+      </div>
+      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Vidrio">
+        {VIDRIOS.map((v) => (
+          <Opcion key={v.id} de={v} puntos={puntos} vista={vista.vidrio === v.id} puesta={jarra.vidrio === v.id} onElegir={() => elegir({ vidrio: v.id }, v)}>
+            <span className="block size-9 rounded-full border-4" style={{ borderColor: v.color, backgroundColor: `color-mix(in srgb, ${v.color} 20%, var(--color-white))` }} />
+          </Opcion>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Opcion({ de, puntos, vista, puesta, onElegir, children }) {
   const cerrada = de.puntos > puntos && !puesta
   return (
     <Pulsable
       tipo="tarjeta"
-      disabled={cerrada}
       onClick={onElegir}
-      aria-pressed={puesta}
+      aria-pressed={vista}
       aria-label={cerrada ? `${de.nombre}: se abre con ${de.puntos} puntos` : de.nombre}
       data-opcion={de.id}
-      className={`flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border-2 py-2.5 ${puesta ? 'border-zinc-900' : 'border-zinc-200'}`}
+      data-cerrada={cerrada || undefined}
+      className={`flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border-2 py-2 ${vista ? 'border-zinc-900' : 'border-zinc-200'}`}
     >
-      <span className={cerrada ? 'opacity-35' : ''}>{children}</span>
+      <span className={cerrada ? 'opacity-50' : ''}>{children}</span>
       {cerrada ? (
         <span className="flex items-center gap-1 font-dato text-sm font-medium text-zinc-500">
           <Candado className="size-4" />

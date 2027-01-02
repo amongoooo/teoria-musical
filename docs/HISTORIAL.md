@@ -1982,3 +1982,12 @@ Pedidos de Jorge: una racha diaria, cambiar los granitos de arena por pelotitas 
 - **Jarras** (`HojaJarras`): 1 beat = 1 punto; no se gastan. Formas: Frasco 10, Pecera 25, Matraz 50, Ánfora 100. Vidrios: Mar 5, Rosa 15, Ámbar 35, Noche 75. Se viste la jarra que ves; la siguiente sale como la de antes. Puntito de oro cuando hay algo por estrenar.
 - **Sonido** (`audio/pelotitas.js`): un clic de canica calculado en cada choque fuerte.
 - **Pruebas**: `docs/pruebas/jarron.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## Tu jarrón: sacudir y vista previa de las jarras (2027-01-02)
+
+Pedidos de Jorge: ver el objeto en la tienda de jarras y sacudir todo al agarrar el contorno del recipiente. No cuenta como lección.
+
+- **Sacudir** (`components/Jarron.jsx`, `mover` y `enElBorde` de `theory/pelotitas.js`): arrastrar desde el vidrio, o un poco por fuera, lleva la jarra entera (hasta 36 px, con goma) y a las pelotitas les llega el jalón contrario. Al soltar regresa con un resorte. Ninguna se sale, aunque la jarra esté abierta.
+- **Vista previa** (`HojaJarras`, `Jarron` con `prueba`): arriba de las opciones, con las pelotitas de la jarra que estabas viendo. Lo cerrado también se puede ver (con cuántos beats le faltan), pero no se pone. No guarda nada.
+- Al cambiar de forma, las mismas pelotitas pasan a la otra y se acomodan a la vista (`mudar`), en lugar de volver a caer.
+- **Pruebas**: `docs/pruebas/jarron.mjs`. No se probó en un teléfono de verdad.

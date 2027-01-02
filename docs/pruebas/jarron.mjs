@@ -5,7 +5,7 @@
 //    flechas, corregir, quitar y deshacer, pegar la lista, llenar el jarrón, la repisa y recargar.
 // Uso: npm run dev -- --port 5199   y   node docs/pruebas/jarron.mjs [carpeta-de-capturas]   (SOLO=datos,claro,oscuro,quieto,ancho)
 import { createRequire } from 'node:module'
-import { ALTO, FORMAS, POR_JARRON, PREMIOS, acomodar, crearMundo } from '../../src/theory/pelotitas.js'
+import { ALTO, FORMAS, POR_JARRON, PREMIOS, acomodar, crearMundo, mudar } from '../../src/theory/pelotitas.js'
 import { conBeat, conJarra, conLista, hoy, leerLista, limpiarBeats, porEstrenar, rachaDe, textoLista } from '../../src/progress/jarron.js'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
@@ -43,6 +43,21 @@ if (va('datos')) {
     comprobar('node', `${f.id}: revueltas, ninguna se sale y se aquietan`, m.bolas.length === 50 && !fuera.length && n <= 180, `${fuera.length} fuera, ${n} cuadros`)
     const movidas = m.sitios().filter(([id, [x, y]]) => Math.hypot(x - sitios[id][0], y - sitios[id][1]) > f.radio).length
     comprobar('node', `${f.id}: sí se revuelven`, movidas > 25, `${movidas}`)
+  }
+
+  for (const f of FORMAS) {
+    const ids = Array.from({ length: 50 }, (_, i) => i + 1)
+    const de = FORMAS[(FORMAS.indexOf(f) + 1) % FORMAS.length]
+    const m = crearMundo(f.id)
+    mudar(Object.entries(acomodar(ids, {}, de.id)).map(([id, s]) => [Number(id), s]), de, f).forEach(([id, s]) => m.poner(id, s))
+    const bien = () => m.bolas.length === 50 && m.bolas.every((q) => q.y > f.lado[0][1] && q.y < ALTO && !(Math.abs(q.x) > 50))
+    for (let c = 0; c < 200 && m.paso(); c++);
+    comprobar('node', `${de.id} → ${f.id}: pasan las 50`, bien())
+    for (let c = 0; c < 200; c++) {
+      m.mover(Math.sin(c) * 12, Math.cos(c * 1.7) * 9)
+      m.paso()
+    }
+    comprobar('node', `${f.id}: sacudida, ninguna se sale`, bien())
   }
 
   const dias = (...l) => l.map((f, id) => ({ id, n: '', f }))
@@ -135,10 +150,30 @@ async function parte(navegador, donde, { tema = 'claro', ancho = 375, alto = 740
   await page.waitForSelector('[data-jarron]')
   es('siguen revueltas al volver', JSON.stringify(await sitios()) === JSON.stringify(luego))
 
+  // Agarrar el vidrio y sacudir: la jarra sigue al dedo, las pelotitas brincan y todo regresa a su lugar.
+  await page.waitForTimeout(600)
+  const canto = [caja.x + (caja.width * (52 + 48)) / 104, caja.y + (caja.height * (12 + 57)) / 146]
+  await page.mouse.move(...canto)
+  await page.mouse.down()
+  await page.mouse.move(canto[0] + 30, canto[1], { steps: 4 })
+  const corrida = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('[data-caja]')).transform).e)
+  await page.waitForTimeout(150)
+  const fue = await corrida()
+  for (let k = 0; k < 8; k++) await page.mouse.move(canto[0] + (k % 2 ? 40 : -40), canto[1] - (k % 3) * 20, { steps: 5 })
+  es('la jarra sigue al dedo', fue > 15 && fue < 36, `${fue}`)
+  es('sacudir no ensancha la página', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await foto('sacudida')
+  await page.mouse.up()
+  await page.waitForFunction((a) => a !== localStorage.getItem('teoria-musical:jarron-sitios:v1'), JSON.stringify(luego), { timeout: 30000 })
+  const final = await sitios()
+  const brincaron = Object.keys(final).filter((k) => Math.hypot(final[k][0] - luego[k][0], final[k][1] - luego[k][1]) > 3).length
+  es('sacudir mueve muchas y no pierde ninguna', Object.keys(final).length === 49 && brincaron > 15, `${brincaron}`)
+  es('la jarra regresa', (await corrida()) === 0 && (await page.locator('[data-nombre]').count()) === 0)
+
   // Tocar una pelotita, flechas y corregir. (La de un beat de en medio, donde haya quedado.)
   const ids = await page.evaluate(() => JSON.parse(localStorage.getItem('teoria-musical:jarron:v1')).beats)
   const cual = ids[9]
-  const toca = async (b) => page.mouse.click(...en((52 + luego[b.id][0]) / 104, (12 + luego[b.id][1]) / 146))
+  const toca = async (b) => page.mouse.click(...en((52 + final[b.id][0]) / 104, (12 + final[b.id][1]) / 146))
   await page.waitForTimeout(500)
   await toca(cual)
   const abajo = await page.locator('[data-nombre]').innerText()
@@ -172,11 +207,21 @@ async function parte(navegador, donde, { tema = 'claro', ancho = 375, alto = 740
   es('avisa que hay jarras', (await page.locator('[data-por-estrenar]').count()) === 1)
   await page.click('[data-abrir-jarras]')
   await page.waitForTimeout(500)
-  es('50 puntos', (await page.locator('[data-puntos="50"]').count()) === 1 && (await page.locator('[data-opcion]:disabled').count()) === 2)
+  es('50 puntos', (await page.locator('[data-puntos="50"]').count()) === 1 && (await page.locator('[data-cerrada]').count()) === 2)
   await foto('jarras')
+  // Lo cerrado se ve con tus pelotitas, pero no se pone.
+  const previa = page.locator('[data-vista-previa] [data-jarron]')
+  await page.click('[data-opcion=anfora]')
+  await page.click('[data-opcion=noche]')
+  await page.waitForTimeout(3500)
+  es('vista previa de lo cerrado', (await previa.getAttribute('data-forma')) === 'anfora' && (await previa.getAttribute('data-vidrio')) === 'noche' && (await grande.getAttribute('data-forma')) === 'jarron' && (await grande.getAttribute('data-vidrio')) === 'claro')
+  es('dice cuánto falta', (await page.locator('[data-falta=anfora]').innerText()).includes('te faltan 50 beats'))
+  es('la vista previa no guarda', Object.values(await sitios()).every((x) => x[2] === 'jarron'))
+  await foto('previa')
   for (const f of ['frasco', 'matraz', 'pecera']) {
     await page.click(`[data-opcion=${f}]`)
-    es(`se pone: ${f}`, (await grande.getAttribute('data-forma')) === f && Object.values(await sitios()).filter((x) => x[2] === f).length === 50)
+    es(`se pone: ${f}`, (await grande.getAttribute('data-forma')) === f && (await previa.getAttribute('data-forma')) === f)
+    await page.waitForFunction((x) => Object.values(JSON.parse(localStorage.getItem('teoria-musical:jarron-sitios:v1'))).filter((s) => s[2] === x).length === 50, f, { timeout: 30000 })
   }
   await page.click('[data-opcion=mar]')
   await page.keyboard.press('Escape')
