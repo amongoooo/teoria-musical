@@ -122,6 +122,8 @@ import DominoEjercicio from '../components/exercises/DominoEjercicio.jsx'
 import BajadaEjercicio from '../components/exercises/BajadaEjercicio.jsx'
 import ParejaEjercicio from '../components/exercises/ParejaEjercicio.jsx'
 import BajoCaminaEjercicio from '../components/exercises/BajoCaminaEjercicio.jsx'
+import SeQuedaEjercicio from '../components/exercises/SeQuedaEjercicio.jsx'
+import ViajeEjercicio from '../components/exercises/ViajeEjercicio.jsx'
 import { BajoChico } from '../components/ElBajo.jsx'
 import TambienBajaEjercicio from '../components/exercises/TambienBajaEjercicio.jsx'
 import LlegadaEjercicio from '../components/exercises/LlegadaEjercicio.jsx'
@@ -278,6 +280,8 @@ export const PASOS = {
   bajada: BajadaEjercicio,
   pareja: ParejaEjercicio,
   bajoCamina: BajoCaminaEjercicio,
+  seQueda: SeQuedaEjercicio,
+  viaje: ViajeEjercicio,
   llegada: LlegadaEjercicio,
   ultimaCasa: UltimaCasaEjercicio,
   mundo: MundoEjercicio,

@@ -22,15 +22,15 @@ export default function ParejaEjercicio(props) {
 
 const siete = (pc) => `${letra(pc)}7`
 const oir = (...l) => reproducir(suenaAcordes(...l))
-const useCallar = () => useEffect(() => () => pararProgramado(), [])
+export const useCallar = () => useEffect(() => () => pararProgramado(), [])
 
-const Dice = ({ children }) => (
+export const Dice = ({ children }) => (
   <p className="min-h-12 text-center text-base leading-6 text-zinc-700" aria-live="polite" data-dice>
     <Rich>{children}</Rich>
   </p>
 )
-/** Los acordes que ya salieron: se tocan para oírlos. [{ id, texto, debajo, oir }]; sin `oir`, todavía no. */
-function Fichas({ fichas }) {
+/** Los acordes que ya salieron: se tocan para oírlos. [{ id, texto, debajo, oir }]; sin `oir`, todavía no. `columna`: lo de debajo, en su renglón. */
+export function Fichas({ fichas, columna = false }) {
   return (
     <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${fichas.length}, minmax(0, 1fr))` }}>
       {fichas.map(({ id, texto, debajo, oir: suena }) => (
@@ -39,7 +39,7 @@ function Fichas({ fichas }) {
           disabled={!suena}
           onClick={suena}
           data-ficha={texto}
-          className={`flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 px-1 font-dato text-lg font-medium leading-tight ${suena ? 'border-armonia-relleno bg-white text-zinc-900' : 'border-dashed border-zinc-300 text-zinc-500'}`}
+          className={`flex items-center justify-center rounded-2xl ${columna ? 'min-h-13 flex-col' : 'min-h-11 gap-2'} border-2 px-1 font-dato text-lg font-medium leading-tight ${suena ? 'border-armonia-relleno bg-white text-zinc-900' : 'border-dashed border-zinc-300 text-zinc-500'}`}
         >
           {texto}
           {debajo && <small className="font-sans text-sm font-medium text-zinc-600">{debajo}</small>}
@@ -49,7 +49,7 @@ function Fichas({ fichas }) {
   )
 }
 
-function useLibre({ listo, ayuda, objetivo, setAccion, siguiente }) {
+export function useLibre({ listo, ayuda, objetivo, setAccion, siguiente }) {
   useEffect(() => {
     setAccion({
       label: 'Continuar',

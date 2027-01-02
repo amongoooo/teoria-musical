@@ -1,5 +1,5 @@
 // Prueba rápida: preguntas del Módulo 9 (Armonía 5). Ver index.js de esta carpeta.
-import { suenaCamino } from '../../theory/dePaso.js'
+import { suenaAcordes, suenaCamino } from '../../theory/dePaso.js'
 import { suenaCadena } from '../../theory/cadenas.js'
 import { suenaEmpujon } from '../../theory/dominantes.js'
 
@@ -65,6 +65,28 @@ export default {
       opciones: ['3', '4', '7', '12'],
       correcta: 0,
       explicacion: 'Cada uno tiene **cuatro nombres**: 12 entre 4 son 3.',
+    },
+  ],
+  '9.4': [
+    {
+      pregunta: '¿Cuál es una **mediante cromática** de C?',
+      opciones: ['A♭', 'F', 'Am', 'B♭'],
+      correcta: 0,
+      explicacion: 'Es mayor como C, está a 4 semitonos y **Do** se queda. Am es de casa, y B♭ no comparte ninguna.',
+    },
+    {
+      pregunta: 'De C saltó y regresó. ¿Cuántas notas se quedaron?',
+      sonidos: [suenaAcordes('C', 'E♭m', 'C')],
+      opciones: ['Dos', 'Una', 'Ninguna'],
+      correcta: 2,
+      explicacion: 'Fue **E♭m**: se mueven las tres, por eso suena a otro mundo.',
+      piano: { de: { acorde: 'C4', tipo: 'mayor' }, a: { acorde: 'Eb4', tipo: 'menor' } },
+    },
+    {
+      pregunta: 'En **C – E – C**, ¿qué hace E?',
+      opciones: ['Salta: es color', 'Empuja: es un V7', 'Es el IV de C'],
+      correcta: 0,
+      explicacion: 'Empujaría si fuera a **Am**. Aquí regresa, con **Mi** quieto.',
     },
   ],
 }

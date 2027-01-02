@@ -184,6 +184,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `unaNota` | `components/exercises/UnaNotaEjercicio.jsx` | Una nota basta (P15): mover una sola nota de un acorde de séptima para que empuje al que sigue |
 | `pareja` | `components/exercises/ParejaEjercicio.jsx` | La pareja (P16): un acorde que gira en un reloj de 12 notas; hallar al 7 que comparte la 3.ª y la 7.ª |
 | `bajoCamina` | `components/exercises/BajoCaminaEjercicio.jsx` | El bajo camina (R31): acordes de paso para que el bajo vaya de medio en medio tono |
+| `seQueda` | `components/exercises/SeQuedaEjercicio.jsx` | Una se queda (P17): un acorde que se desliza entero junto al de donde sale; la nota que no se mueve, en oro |
+| `viaje` | `components/exercises/ViajeEjercicio.jsx` | El viaje (R32): una ruta de saltos de tercera en un reloj de doce acordes. Llegar o la tuya |
 | `suLugar` | `components/exercises/SuLugarEjercicio.jsx` | Su lugar (P14): el círculo con las siete notas de una mayor prendidas; se toca la casa de un modo |
 | `hilos` | `components/exercises/HilosEjercicio.jsx` | Los hilos (R16): cuatro acordes girando, unidos voz por voz; cada uno sube o baja entero; arreglar o el tuyo |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
@@ -1453,3 +1455,14 @@ Sonidos: `suenaCadena(['Dm7 G7', 'Cmaj7'], { etiqueta?, bateria?, guias? })` (`g
 
 - Sonidos de `theory/dePaso.js`: `suenaCamino(['C C♯°7', 'Dm'], { etiqueta })` (un texto por compás; el bajo, siempre cerca del anterior) y `suenaAcordes('D♭7', 'C')` (sin batería).
 - En `elegir`, `mezcla: caminoChico(['Dm7 D♭7', 'C'], [1])` dibuja el camino del bajo en la respuesta, con esos acordes en oro.
+
+## Una se queda y El viaje (A5.4)
+
+```js
+{ tipo: 'seQueda', objetivo: { tipo: 'explorar', raiz: 'C', tituloBien, mensaje } }                                       // P17. Hallar los cuatro a 3 o 4 semitonos. No puntúa
+{ tipo: 'seQueda', objetivo: { tipo: 'quieta', rondas: [{ raiz: 'G', menor?, fija: 1, va: 4, idea, bien, explicacion }] } }   // PUNTÚA. `fija`: qué nota no se mueve (0 = fundamental, 1 = 3.ª, 2 = 5.ª); `va`: semitonos, con su lado; la idea dice si sube o baja
+{ tipo: 'viaje', objetivo: { tipo: 'llegar', rondas: [{ idea, saltos: 2, meta: 6, mezcla?, sol: [3, 6], bien, explicacion }] } }   // R32. PUNTÚA. Sale de Do; vale cualquier ruta que llegue. `mezcla`: no todos los saltos iguales
+{ tipo: 'viaje', objetivo: { tipo: 'libre', mensaje } }                                                                    // el tuyo: `leerViaje` de progress/armonia.js
+```
+
+- Los sonidos, con `suenaAcordes('C', 'A♭', 'C')` de `theory/dePaso.js`. En una pregunta, `piano: { de: { acorde: 'C4', tipo: 'mayor' }, a: { acorde: 'Ab3', tipo: 'mayor' } }` enseña qué se quedó.
