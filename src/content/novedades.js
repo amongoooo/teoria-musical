@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-empujon-circulo',
+    fecha: '2 ene 2027',
+    titulo: 'Círculo de quintas: Empujón',
+    cosas: [
+      {
+        texto: 'Prende **Empujón** y toca un compás de tu progresión: su segunda mitad te lleva al que sigue, en cualquier tonalidad. Se abre con la A5.1.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2027-01-02-dominantes',
     fecha: '2 ene 2027',
     titulo: 'A5.1: dominantes secundarias',

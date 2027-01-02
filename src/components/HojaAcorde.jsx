@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Note } from 'tonal'
 import { acordesDeTonalidad, mostrarCifrado, normalizarCifrado, notaEspera, puedeEsperar, romanoEn } from '../theory/progresion.js'
+import { esEmpujonDe } from '../theory/empujonCirculo.js'
 import { esPrestado, prestados } from '../theory/prestadosCirculo.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
 import Hoja from '../ui/Hoja.jsx'
@@ -50,9 +51,10 @@ const partes = (norm) => {
  *  - En la barra de acordes: `indice` (el compás, o null = cerrada), `n` y `onIr` (‹ › pasan al compás de al lado).
  *  - Suelta (Piano libre): `abierta` y sin `onIr` (sin flechas ni «Compás N»).
  *  - `espera` y `onEspera(undefined | 'sus4' | 'sus2')` (con la A3.3): el compás empieza suspendido y a la mitad llega. Solo si el acorde tiene tercera.
+ *  - `sigue` (con la A5.1): el acorde del compás siguiente; si este, de fuera, es su V7, lo dice.
  *  - `conPrestados` (con la A4.3): en una tonalidad mayor, también los de la menor de su misma casa, en oro.
  */
-export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, espera, onEspera, conPrestados, onCambiar, onIr, onCerrar }) {
+export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, espera, onEspera, conPrestados, sigue, onCambiar, onIr, onCerrar }) {
   const abierta = abiertaProp ?? indice != null
   const tonalidad = t // también un modo (theory/vaivenCirculo.js)
   const [texto, setTexto] = useState(acorde)
@@ -118,6 +120,11 @@ export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, aco
                 <span className="flex items-center gap-1.5">
                   <Romano numero={numero} className="text-lg" />
                   {fuera ? <Bombilla className="size-4" aria-label="Fuera de la tonalidad" /> : <span className="text-sm font-bold text-zinc-500">{numero?.funcion}</span>}
+                  {fuera && sigue && esEmpujonDe(acorde, sigue) && (
+                    <span className="text-sm font-bold" data-es-empujon>
+                      El V7 de {mostrarCifrado(sigue)}
+                    </span>
+                  )}
                   {conPrestados && esPrestado(acorde, t) && (
                     <span className="text-sm font-bold" data-de-menor>
                       {menor}

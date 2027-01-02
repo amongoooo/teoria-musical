@@ -1904,3 +1904,13 @@ Aprobada con lo recomendado: https://claude.ai/artifact/8WD3FF5QcgSkknicHEvmKg. 
 - **Funciones en Oído, nivel 9 «¿A quién empujó?»**: la casa, una frase de cuatro acordes y a lo más un empujón. Con «Ninguno» se oye la misma frase sin él.
 - **Canciones** (acordes leídos en Hooktheory, con enlace): «Hallelujah», «Hey Jude», «Don’t Look Back in Anger» y «Creep».
 - **Pruebas**: `docs/pruebas/empujon.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+**Segunda entrega, «Empujón» en la barra de acordes del Círculo de quintas** (`theory/empujonCirculo.js`):
+
+- Se abre con la A5.1. Con «Empujón» prendido, tocar un compás vuelve su segunda mitad el V7 del que sigue; tocarlo otra vez lo quita. Los que pueden llevarlo van punteados y los que no, apagados: hacia un silencio, un disminuido o un aumentado, o si su acorde ya es ese V7. El último empuja al primero.
+- Es una capa: al apagarla regresan los acordes, y ahí se cambian como siempre. Al prenderla otra vez, cada empujón es el del acorde que ahora sigue.
+- En la línea de números va como V7/ii; hacia la casa, V7. En oro si es de fuera de la tonalidad.
+- La melodía que choca se mueve medio tono sola, solo en esa mitad: casi siempre sube (♯) y con C7 baja (♭). Una nota que regresa a natural lleva ♮.
+- Convive con Séptimas, Voces, Toque, Tocar encima, Final, Escenas, Contestar y «Llevar a…». Gana a «Espera» en su compás. Los hilos de «Voces» dibujan solo el acorde del compás, no su empujón.
+- En la hoja, un dominante de fuera que lleva al que sigue dice de quién es: «El V7 de Dm». La Rueda de acordes no cambió.
+- **Pruebas**: `docs/pruebas/empujon-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
