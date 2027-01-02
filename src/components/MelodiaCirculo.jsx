@@ -11,6 +11,7 @@ import Paginas from './Paginas.jsx'
  * tiempo, siempre en notas de la tonalidad; se dibuja con el dedo mientras suena y tocar un punto lo calla. De cuatro en cuatro compases.
  *  - t: la tonalidad de los acordes · tiempo: el que suena (0 … 4n − 1) o null
  *  - cantaEn(g, k) → { nota, baja }: con un acorde prestado (A4.3), el punto que choca baja medio tono y va en oro
+ *    Con un empujón (A5.1), { sube } es lo mismo hacia arriba.
  *  - onContestar(compás): copia esos cuatro en los que siguen, con otro final (M3.4); sin él, el botón no sale · onDeshacer: si se puede regresar
  */
 export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, cantaEn, onPuntos, onQuitar, onBorrar, onContestar, onDeshacer }) {
@@ -26,12 +27,13 @@ export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, cantaEn
   const pregunta = Math.min(vista, paginas - 1) & ~1
   const suena = tiempo === null ? null : Math.floor(tiempo / largo)
   const va = suena === vista ? tiempo - desde : null
-  const bajas = Object.fromEntries(
-    melodia.slice(desde, desde + largo).flatMap((g, i) => {
-      const x = g === null ? null : cantaEn(g, i + desde)
-      return x?.baja ? [[i, nombreDe(x.nota)]] : []
-    }),
-  )
+  const movidas = (como) =>
+    Object.fromEntries(
+      melodia.slice(desde, desde + largo).flatMap((g, i) => {
+        const x = g === null ? null : cantaEn(g, i + desde)
+        return x?.[como] ? [[i, nombreDe(x.nota)]] : []
+      }),
+    )
   return (
     <div className="flex flex-col gap-2" data-melodia-circulo={melodia.slice(0, n * TIEMPOS).map((g) => g ?? '-').join('')}>
       <LaLinea
@@ -39,7 +41,8 @@ export default function MelodiaCirculo({ t, n, acordes, melodia, tiempo, cantaEn
         cada={TIEMPOS}
         fila={fila}
         va={va}
-        bajas={bajas}
+        bajas={movidas('baja')}
+        altas={movidas('sube')}
         etiqueta="Tu melodía, un punto por tiempo"
         onPuntos={(p) => onPuntos(p.map(([i, g]) => [i + desde, g]))}
         onQuitar={(i) => onQuitar(i + desde)}
