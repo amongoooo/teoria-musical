@@ -117,6 +117,8 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R26** | El mapa | Tres zonas con su modo y un personaje que camina: la música cambia en el siguiente compás sin mover la casa. Explorar (o llamar al enemigo, que entra como capa), repartir los modos para que cumplan algo que se cuenta (puntúa), o tu mapa, que se guarda (A4.5) | `mundo` |
 | **R27** | La escena | Alguien camina hacia una puerta que se abre en un segundo exacto; se estiran los compases y se elige en cuál cambia el modo hasta que caiga justo (puntúa) (A4.5) | `escena` |
 | **R28** | El empujón | Cuatro compases partidos en dos: tocar uno pone en su segunda mitad el V7 del que sigue, con una flecha y la nota que sube. Explorar, hallarlos de oído comparando con la original (puntúa) o los tuyos, que se guardan (A5.1) | `empujon` |
+| **R29** | El dominó | Fichas con un ii–V cada una y una fila que termina en una casa: una pega si la siguiente empieza donde quería ir su V7. Se tocan o se arrastran; suena desde que pones la primera. Armar (puntúa) o la tuya, que se guarda (A5.2) | `domino` |
+| **R30** | La bajada | La 3.ª y la 7.ª de una cadena como dos líneas que bajan: se dibuja una, o las dos, pasando el dedo (puntúa) (A5.2) | `bajada` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.

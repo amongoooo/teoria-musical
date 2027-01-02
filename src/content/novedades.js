@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-cadenas',
+    fecha: '2 ene 2027',
+    titulo: 'A5.2: cadenas de ii–V',
+    cosas: [
+      {
+        texto: 'Dos acordes que van juntos son una **ficha**. Pégalas como dominó hasta llegar a casa, dibuja las dos voces que bajan y arma tu cadena.',
+        donde: { etiqueta: 'Abrir la A5.2', href: '#/leccion/9.2' },
+      },
+      {
+        texto: 'En Entrenar › Oído, **Funciones** tiene el nivel 10: «¿Llegó o siguió?». Se abre con la A5.2.',
+        donde: { etiqueta: 'Abrir Funciones', href: '#/oido/funciones' },
+      },
+    ],
+  },
+  {
     id: '2027-01-02-empujon-circulo',
     fecha: '2 ene 2027',
     titulo: 'Círculo de quintas: Empujón',
