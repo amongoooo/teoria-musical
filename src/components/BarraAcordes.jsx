@@ -11,7 +11,7 @@ import { VAIVENES, acordesVaiven, casaEn, enCasaDe, mudarMelodia, nombreCorto, n
 import { PLANTILLAS_PRESTADO, conPrestamo } from '../theory/prestadosCirculo.js'
 import { N_FINALES, enElFinal, finalDe, nombreFinal } from '../theory/finalCirculo.js'
 import { GENEROS_TOQUE, TOQUES, toqueEnBarra } from '../theory/toques.js'
-import { conEmpujon, empujonEn, numeroEmpujon } from '../theory/empujonCirculo.js'
+import { CAMINOS, bajoJunto, caminoEn, conEmpujon, numeroEmpujon, siguienteCamino } from '../theory/empujonCirculo.js'
 import { caben, conCadenas, fichasA } from '../theory/cadenaCirculo.js'
 import { N_ESCENAS, alVolver, entraEn, tieneAlgo } from '../theory/escenasCirculo.js'
 import { claro, oscuro, tinta } from '../ui/color.js'
@@ -52,7 +52,7 @@ const DE_MELODIA = 'flex min-h-12 min-w-fit flex-1 items-center justify-center g
  * Los prestados (con la A4.3; theory/prestadosCirculo.js): en la hoja, los de la menor de la misma casa; dos plantillas más; y en «Melodía», la nota que choca con el prestado baja sola, solo en ese compás.
  * «Final» (con la A4.4; theory/finalCirculo.js): suena una vez y acaba en un compás más, la casa. Cada toque cambia cómo llega (solo el último compás); en menor, tocar la casa le sube la tercera. También es una capa.
  * «Escenas» (con la A4.5; theory/escenasCirculo.js): hasta tres versiones, 1 · 2 · 3; la nueva empieza como copia y, si suena, entra en el siguiente compás. El tempo y el toque son de todas.
- * «Empujón» (con la A5.1; theory/empujonCirculo.js): prendido, tocar un compás vuelve su segunda mitad el V7 del que sigue. Es una capa: si cambia el que sigue, cambia el empujón. En esa mitad la melodía que choca se mueve medio tono. Gana a «Espera».
+ * «Empujón» (con la A5.1; theory/empujonCirculo.js): prendido, tocar un compás vuelve su segunda mitad el V7 del que sigue. Es una capa: si cambia el que sigue, cambia el empujón. En esa mitad la melodía que choca se mueve medio tono. Gana a «Espera». Con la A5.3, otro toque lo cambia: desde arriba (un 7), desde abajo (un °7) y nada.
  * «Cadena» (con la A5.2; theory/cadenaCirculo.js), en la hoja de cada compás: 1, 2 o 3 fichas de ii–V llenan los compases de antes, hasta llegar a él. Es una capa: al quitarla regresa lo escrito; el que se cambia a mano se queda. La melodía que choca se mueve sola, como con «Empujón».
  * No se guarda: es para escuchar ideas en el momento (pedido del usuario).
  *  - t: la tonalidad del círculo (`tonalidad(id)` de CirculoNodos)
@@ -73,7 +73,7 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
   const [propios, setPropios] = useState({}) // con «Séptimas», los que se eligieron uno por uno: se quedan como están
   const [esperas, setEsperas] = useState({}) // { compás: 'sus4' | 'sus2' }
   const [empuja, setEmpuja] = useState(false)
-  const [empujones, setEmpujones] = useState({}) // { compás: true }
+  const [empujones, setEmpujones] = useState({}) // { compás: 'v7' | 'arriba' | 'abajo' }
   const [cadenas, setCadenas] = useState({}) // { compás de llegada: cuántas fichas }
   const [sueltos, setSueltos] = useState({}) // los que se cambiaron a mano dentro de una cadena
   const [conHilos, setConHilos] = useState(false)
@@ -105,6 +105,7 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
   const conFinal = Boolean(progreso?.lecciones?.['8.4']?.completada || admin)
   const conEscenas = Boolean(progreso?.lecciones?.['8.5']?.completada || admin)
   const conEmpujones = Boolean(progreso?.lecciones?.['9.1']?.completada || admin)
+  const conCaminos = Boolean(progreso?.lecciones?.['9.3']?.completada || admin)
   const conCadena = Boolean(progreso?.lecciones?.['9.2']?.completada || admin)
   // La melodía vive en la tonalidad de los acordes: con «Llevar a…» se mudan juntos.
   const suya = modal ?? origen ?? t
@@ -120,9 +121,11 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
   /** Lo que se oye en cada compás: con «Final», el último cambia. */
   const oidos = final ? puestos.map((a, i) => (i === n - 1 ? final.va.at(-1) : a)) : puestos
   const alturas = final ? { ...pos, [n - 1]: pos.fin } : pos
-  /** El V7 que puede llevar el compás `i` en su segunda mitad, o null; y el que lleva, con «Empujón» prendido. */
-  const empujonDe = (i) => (final && i >= n - 1 ? null : empujonEn(oidos, i, n))
-  const empujaDe = (i) => (empuja && empujones[i] ? empujonDe(i) : null)
+  /** El acorde que puede llevar el compás `i` en su segunda mitad por ese camino, o null; y el que lleva, con «Empujón» prendido. */
+  const porAhi = (i, por) => (final && i >= n - 1 ? null : caminoEn(oidos, i, n, por))
+  const caminos = conCaminos ? CAMINOS : ['v7']
+  const puedeEmpujar = (i) => caminos.some((por) => porAhi(i, por))
+  const empujaDe = (i) => (empuja && empujones[i] ? porAhi(i, empujones[i]) : null)
   /** El acorde que suena en el tiempo `k`, contando el compás de la casa. */
   const acordeEn = (k) => {
     const i = Math.floor(k / TIEMPOS)
@@ -144,7 +147,7 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
   const reinicia = useRef(false)
   const reloj = useRef(0)
   const actual = useRef(null)
-  actual.current = { acordes: puestos, final, acordeEn, modal, esperaDe, empujaDe, n, onSuena, encima, melodia: linea ? melodia : null, pos: conHilos ? alturas : null, cantaEn, toque: TOQUES[GENEROS_TOQUE[toque - 1]], pide, irAEscena }
+  actual.current = { acordes: puestos, final, acordeEn, modal, esperaDe, empujaDe, n, onSuena, encima, melodia: linea ? melodia : null, pos: conHilos ? alturas : null, cantaEn, toque: TOQUES[GENEROS_TOQUE[toque - 1]], pide, irAEscena, oidos, empujones }
 
   /** Deja guardada la escena de ahora y pone la `j`; si no tenía nada, empieza como copia de esta. */
   function irAEscena(j) {
@@ -193,9 +196,12 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
     if (bucle.current) empezar()
   }, [bpm]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** ¿El de ese compás llega a medio tono? Entonces su bajo va junto al que sigue. */
+  const camina = (i) => actual.current.empujones[i] !== 'v7'
+
   /** Lo que entra en el tiempo `k` (de los 4 de cada compás) y cuántos tiempos dura: { bajo, notas, dura } o null. */
   const entra = (k) => {
-    const { acordes: a, n: m, final: f, acordeEn: suyo, esperaDe: espera, empujaDe: empujon, pos: alturas } = actual.current
+    const { acordes: a, n: m, final: f, acordeEn: suyo, esperaDe: espera, empujaDe: empujon, pos: alturas, oidos: oye } = actual.current
     const mitad = TIEMPOS / 2
     const p = k % TIEMPOS
     const i = f ? Math.floor(k / TIEMPOS) : Math.floor(k / TIEMPOS) % m
@@ -207,7 +213,8 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
     const v7 = empujon(i)
     if (v7) {
       const x = p === 0 ? a[i] : p === mitad ? v7 : null
-      return x && { ...(alturas ? sonarVoces(x, alturas[i]) : sonarCifrado(x)), dura: mitad }
+      const c = x && (alturas ? sonarVoces(x, alturas[i]) : sonarCifrado(x))
+      return c && { ...(p && camina(i) ? bajoJunto(c, oye[(i + 1) % m]) : c), dura: mitad }
     }
     const c = p === 0 || (p === mitad && espera(i)) ? (alturas ? sonarVoces(a[i], alturas[i]) : sonarCifrado(a[i])) : null
     if (!c) return null
@@ -216,11 +223,11 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
 
   /** Lo mismo con un toque: los golpes de su mano y su batería. */
   const conSuToque = (q, k) => {
-    const { acordes: a, n: m, final: f, esperaDe: espera, empujaDe: empujon, pos: alturas } = actual.current
+    const { acordes: a, n: m, final: f, esperaDe: espera, empujaDe: empujon, pos: alturas, oidos: oye } = actual.current
     const i = f ? Math.floor(k / TIEMPOS) : Math.floor(k / TIEMPOS) % m
     const suena = (x) => (alturas ? sonarVoces(x, alturas[i]) : sonarCifrado(x))
     if (f && i === m - 1) return toqueEnBarra(q, suena(f.va.at(-1)), k % TIEMPOS, bpm, f.va.length > 1 ? suena(f.va[0]) : null)
-    if (empujon(i)) return toqueEnBarra(q, suena(empujon(i)), k % TIEMPOS, bpm, suena(a[i]))
+    if (empujon(i)) return toqueEnBarra(q, camina(i) ? bajoJunto(suena(empujon(i)), oye[(i + 1) % m]) : suena(empujon(i)), k % TIEMPOS, bpm, suena(a[i]))
     const c = suena(a[i])
     return toqueEnBarra(q, c, k % TIEMPOS, bpm, c && espera(i) ? suspender(c, a[i], espera(i)) : null)
   }
@@ -330,9 +337,9 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
     conAcordes()
     setEmpuja(!empuja)
   }
-  /** Poner o quitar el de un compás; si no suena nada, empieza ahí, para oír cómo llega. */
+  /** Poner, cambiar o quitar el de un compás; si no suena nada, empieza ahí, para oír cómo llega. */
   const empujar = (i) => {
-    flushSync(() => setEmpujones((l) => ({ ...l, [i]: !l[i] })))
+    flushSync(() => setEmpujones((l) => ({ ...l, [i]: siguienteCamino(empujaDe(i) ? l[i] : null, (por) => caminos.includes(por) && porAhi(i, por)) })))
     if (!bucle.current) empezar(i)
   }
   const alternarSeptimas = () => {
@@ -475,7 +482,7 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
     // En una cadena, los V7 caen siempre a un número impar de compases de la llegada.
     return deCadena(i) && !x.dentro && !sueltos[i + 1] && (enCadena[i] - i) % 2 ? numeroEmpujon(a, sigue, tonalidad) : x
   })
-  const numeros2 = visibles.map((_, i) => empujaDe(i) && numeroEmpujon(empujaDe(i), oidos[(i + 1) % n], tonalidad))
+  const numeros2 = visibles.map((_, i) => empujaDe(i) && numeroEmpujon(empujaDe(i), oidos[(i + 1) % n], tonalidad, empujones[i]))
   /** La progresión en números: cada acorde y, si lleva, su empujón. */
   const enLinea = numeros.flatMap((x, i) => (numeros2[i] ? [x, numeros2[i]] : [x]))
   const numerosFinal = final && [...final.va, final.casa].map((a) => romanoEn(a, tonalidad))
@@ -573,9 +580,9 @@ export default function BarraAcordes({ t, casa = t.tonica, color, onSuena }) {
               final && i === n - 1 ? (
                 <CasillaFinal key={i} i={i} va={final.va} numeros={numerosFinal} cual={cabezal === i ? (tiempo % TIEMPOS < TIEMPOS / 2 || final.va.length < 2 ? 0 : 1) : null} color={color} onTocar={alternarFinal} />
               ) : empujaDe(i) ? (
-                <CasillaEmpujon key={i} i={i} acorde={a} v7={empujaDe(i)} sigue={oidos[(i + 1) % n]} numeros={[numeros[i], numeros2[i]]} cual={cabezal === i ? (tiempo % TIEMPOS < TIEMPOS / 2 ? 0 : 1) : null} color={color} onTocar={() => empujar(i)} />
+                <CasillaEmpujon key={i} i={i} por={empujones[i]} cambia={conCaminos} acorde={a} v7={empujaDe(i)} sigue={oidos[(i + 1) % n]} numeros={[numeros[i], numeros2[i]]} cual={cabezal === i ? (tiempo % TIEMPOS < TIEMPOS / 2 ? 0 : 1) : null} color={color} onTocar={() => empujar(i)} />
               ) : (
-                <Casilla key={i} i={i} acorde={a} espera={esperaDe(i)} numero={numeros[i]} suena={cabezal === i} color={color} cadena={deCadena(i)} empuja={empuja ? Boolean(empujonDe(i)) : null} onTocar={() => (empuja ? empujar(i) : setEditando(i))} />
+                <Casilla key={i} i={i} acorde={a} espera={esperaDe(i)} numero={numeros[i]} suena={cabezal === i} color={color} cadena={deCadena(i)} empuja={empuja ? puedeEmpujar(i) : null} onTocar={() => (empuja ? empujar(i) : setEditando(i))} />
               ),
             )}
           </AnimatePresence>
@@ -815,14 +822,14 @@ const Flecha = ({ className }) => (
   </svg>
 )
 
-/** Un compás con empujón: su acorde y, en la segunda mitad, el V7 del que sigue. Tocarlo lo quita. */
-function CasillaEmpujon({ i, acorde, v7, sigue, numeros, cual, color, onTocar }) {
+/** Un compás con empujón: su acorde y, en la segunda mitad, el que empuja al que sigue. La flecha baja si llega desde arriba y sube si llega desde abajo. Tocarlo lo quita o (`cambia`) pasa al otro camino. */
+function CasillaEmpujon({ i, por, cambia, acorde, v7, sigue, numeros, cual, color, onTocar }) {
   // En media casilla no cabe entero: «C» y debajo «maj7»; «Am» y debajo «7».
   const [, nota, tipo] = /^([A-G][♯♭]?(?:m(?!aj))?)(.*)$/.exec(mostrarCifrado(acorde))
   const abajo = tipo && nota.length + tipo.length > 2
   return (
     <motion.div role="listitem" layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={RESORTE.suave} className="min-w-0">
-      <Pulsable tipo="tarjeta" onClick={onTocar} aria-pressed aria-label={`Compás ${i + 1}: ${mostrarCifrado(acorde)}, y ${mostrarCifrado(v7)} empuja a ${mostrarCifrado(sigue)}. Quitar`} data-compas={i + 1} data-acorde={acorde} data-empuja={v7} className="w-full">
+      <Pulsable tipo="tarjeta" onClick={onTocar} aria-pressed aria-label={`Compás ${i + 1}: ${mostrarCifrado(acorde)}, y ${mostrarCifrado(v7)} empuja a ${mostrarCifrado(sigue)}. ${cambia ? 'Cambiar' : 'Quitar'}`} data-compas={i + 1} data-acorde={acorde} data-empuja={v7} data-por={por} className="w-full">
         <span className="relative flex min-h-[4.75rem] items-stretch gap-0.5 overflow-hidden rounded-2xl border-2 border-armonia-relleno">
           <span className={`absolute left-1.5 top-1 font-dato text-xs leading-none ${cual === 0 ? 'text-blanco' : 'text-zinc-500'}`}>{i + 1}</span>
           {numeros.map((x, k) => {
@@ -834,8 +841,8 @@ function CasillaEmpujon({ i, acorde, v7, sigue, numeros, cual, color, onTocar })
                 className={`flex min-w-0 flex-1 flex-col items-center justify-center overflow-hidden pt-2.5 transition-colors duration-150 ${suena ? 'text-blanco' : fuera ? 'text-fijate-tinta' : ''}`}
                 style={{ background: suena ? oscuro(color) : fuera ? 'var(--color-fijate-suave)' : fondoFuncion(color, x?.funcion), color: suena || fuera ? undefined : tinta(color) }}
               >
-                <span className="font-titulo text-base font-extrabold leading-tight tracking-tight">{k ? mostrarCifrado(v7) : abajo ? nota : nota + tipo}</span>
-                {k ? <Flecha className="w-5" /> : abajo ? <span className="max-w-full truncate font-dato text-[13px] font-medium leading-tight tracking-tighter">{tipo}</span> : <Romano numero={{ ...x, cifras: '' }} className="text-xs" />}
+                <span className={`font-titulo font-extrabold leading-tight ${k && mostrarCifrado(v7).length > 3 ? 'text-sm tracking-tighter' : 'text-base tracking-tight'}`}>{k ? mostrarCifrado(v7) : abajo ? nota : nota + tipo}</span>
+                {k ? <Flecha className={`w-5 transition-transform duration-150 ${{ arriba: 'rotate-[35deg]', abajo: '-rotate-[35deg]' }[por] ?? ''}`} /> : abajo ? <span className="max-w-full truncate font-dato text-[13px] font-medium leading-tight tracking-tighter">{tipo}</span> : <Romano numero={{ ...x, cifras: '' }} className="text-xs" />}
               </span>
             )
           })}

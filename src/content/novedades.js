@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-empujon-caminos',
+    fecha: '2 ene 2027',
+    titulo: 'Círculo de quintas: más Empujón',
+    cosas: [
+      {
+        texto: 'Con **Empujón** prendido, toca otra vez un compás y el bajo llega **desde arriba** o **desde abajo**, a medio tono. Se abre con la A5.3.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2027-01-02-de-paso',
     fecha: '2 ene 2027',
     titulo: 'A5.3: un bajo que camina',

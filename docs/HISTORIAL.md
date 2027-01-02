@@ -1951,3 +1951,11 @@ Aprobada con lo recomendado: https://claude.ai/artifact/Fa8zPZf6M8gcqw6HGukCGU. 
 - **Canciones** (solo sus acordes, con enlace): «The Girl from Ipanema», «Toxic», «Till There Was You» y «If I Fell».
 - **Quedó fuera**: qué escala va con cada acorde, los disminuidos que vuelven al mismo acorde, y el °7 para cambiar de tonalidad (A5.6).
 - **Pruebas**: `docs/pruebas/de-paso.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+**Segunda entrega, los tres caminos de «Empujón» en la barra de acordes del Círculo de quintas** (`theory/empujonCirculo.js`):
+
+- Con la A5.3, cada toque en un compás pasa de V7 a desde arriba (un 7), desde abajo (un °7) y nada. Sin ella, pone y quita como antes. La flecha de la casilla baja, sube o va recta.
+- El bajo del que llega a medio tono suena junto al del acorde que sigue (`bajoJunto`), sin brincar de octava. En los números, subV7/ii y vii°7/ii.
+- Un G7 que va a C ya no se queda fuera: puede cambiar por D♭7 o B°7.
+- Sigue siendo una capa: convive con Séptimas, Voces, Toque, Melodía, Escenas, Final y «Llevar a…», y si cambia el acorde que sigue, llega por el mismo camino. La Rueda de acordes no cambió.
+- **Pruebas**: `docs/pruebas/caminos-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
