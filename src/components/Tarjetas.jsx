@@ -24,8 +24,7 @@ import Jarron from './Jarron.jsx'
 import { MiniBingo } from './TarjetaBingo.jsx'
 import { anioDeHoy, tarjetaDe, useTarjetas } from '../progress/bingo.js'
 import { lineasDe, textoBingos, ver } from '../theory/bingo.js'
-import { jarraDe, rachaDe, useBeats, useJarron } from '../progress/jarron.js'
-import { POR_JARRON } from '../theory/pelotitas.js'
+import { enJarras, jarraDe, rachaDe, textoCuenta, useBeats, useJarron } from '../progress/jarron.js'
 import CirculoNodos, { tonalidad } from './CirculoNodos.jsx'
 import { datosCasilla } from './CirculoQuintas.jsx'
 import { COLOR_CIRCULO } from '../pages/Circulo.jsx'
@@ -410,27 +409,29 @@ export function TarjetaHoy({ href = null }) {
   )
 }
 
-/** «Tu jarrón» en Inicio: el jarrón de ahora y cuántos beats llevas; el + abre directo la hoja para anotar uno. */
+/** «Tu jarrón» en Inicio: el jarrón de ahora y cuántos beats y loops llevas; el + abre directo la hoja para anotar uno. */
 export function TarjetaJarron() {
   const { beats, jarras } = useJarron()
-  const n = beats.length
-  const j = Math.max(0, Math.floor((n - 1) / POR_JARRON))
+  const todas = enJarras(beats)
+  const j = todas.length - 1
+  const loops = beats.some((b) => b.l)
   const { dias } = rachaDe(beats)
   return (
     <div className="flex items-center gap-2 rounded-[1.75rem] bg-white pr-4" data-tarjeta-jarron>
       <Pulsable href={rutas.jarron()} tipo="tarjeta" className="flex min-w-0 flex-1 items-center gap-4 py-3 pl-4">
         <span className="flex w-14 shrink-0 justify-center">
-          <Jarron key={j} beats={beats.slice(j * POR_JARRON)} jarra={jarraDe(jarras, j)} className="w-12" />
+          <Jarron key={j} beats={todas[j]} jarra={jarraDe(jarras, j)} className="w-12" />
         </span>
         <span className="flex flex-col">
           <span className="font-titulo text-xl font-bold text-zinc-900">Tu jarrón</span>
           <span className="text-base text-zinc-500">
-            {n === 1 ? '1 beat' : `${n} beats`}
-            {dias > 0 && <span className="font-semibold text-produccion-tinta"> · racha {dias}</span>}
+            {textoCuenta(beats)}
+            {/* Con loops ya no cabe en una línea: la racha baja entera. */}
+            {dias > 0 && <span className={`font-semibold text-produccion-tinta ${loops ? 'block' : ''}`}>{loops ? 'Racha' : ' · racha'} {dias}</span>}
           </span>
         </span>
       </Pulsable>
-      <Pulsable href={rutas.jarron(true)} aria-label="Terminé un beat" data-nuevo-beat className="grid size-12 shrink-0 place-items-center rounded-full bg-produccion-relleno text-blanco">
+      <Pulsable href={rutas.jarron(true)} aria-label="Anotar un beat o un loop" data-nuevo-beat className="grid size-12 shrink-0 place-items-center rounded-full bg-produccion-relleno text-blanco">
         <Mas className="size-6" />
       </Pulsable>
     </div>

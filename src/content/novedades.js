@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-loops-jarron',
+    fecha: '2 ene 2027',
+    titulo: 'Tu jarrón: también tus loops',
+    cosas: [
+      {
+        texto: 'Con **Un loop** cae una pelotita más chica: vale **¼ de punto** y también mantiene viva tu racha.',
+        donde: { etiqueta: 'Abrir Tu jarrón', href: '#/jarron' },
+      },
+    ],
+  },
+  {
     id: '2027-01-02-terceras-circulo',
     fecha: '2 ene 2027',
     titulo: 'Círculo de quintas: a una tercera',
