@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-cadena-circulo',
+    fecha: '2 ene 2027',
+    titulo: 'Círculo de quintas: Cadena',
+    cosas: [
+      {
+        texto: 'Toca un acorde de tu progresión y elige **Cadena 1, 2 o 3**: los compases de antes se llenan con el camino que llega a él. Se abre con la A5.2.',
+        donde: { etiqueta: 'Abrir el Círculo', href: '#/circulo' },
+      },
+    ],
+  },
+  {
     id: '2027-01-02-cadenas',
     fecha: '2 ene 2027',
     titulo: 'A5.2: cadenas de ii–V',
