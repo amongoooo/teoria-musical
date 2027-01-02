@@ -1982,3 +1982,16 @@ Pedidos de Jorge: una racha diaria, cambiar los granitos de arena por pelotitas 
 - **Jarras** (`HojaJarras`): 1 beat = 1 punto; no se gastan. Formas: Frasco 10, Pecera 25, Matraz 50, Ánfora 100. Vidrios: Mar 5, Rosa 15, Ámbar 35, Noche 75. Se viste la jarra que ves; la siguiente sale como la de antes. Puntito de oro cuando hay algo por estrenar.
 - **Sonido** (`audio/pelotitas.js`): un clic de canica calculado en cada choque fuerte.
 - **Pruebas**: `docs/pruebas/jarron.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## A5.4 «Mediantes cromáticas» (2027-01-02)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/QJiLZTVDX6J4Vg1jxkbcf2. En dos entregas: la lección y luego el Círculo de quintas.
+
+- **La idea**: saltar a un acorde del mismo tipo, a 3 o 4 semitonos, con una nota en común (`theory/mediantes.js`). La definición es la de Open Music Theory. «Cerca», «lejos» y «a otro mundo» son apodos nuestros de sus tres grados. Compartir una nota no basta: F y G también comparten una con C y son de casa.
+- **Una se queda (P17)** (`components/UnaSeQueda.jsx`, paso `seQueda`): un acorde que se desliza entero junto al de donde sale. Al explorar llega hasta la quinta; en las rondas, hasta 6 semitonos, para que solo haya una respuesta. Ahí solo se ve la fundamental hasta comprobar.
+- **El viaje (R32)** (`components/ElViaje.jsx`, paso `viaje`): una ruta de saltos en un reloj de acordes. Valen todas las rutas que llegan (2, 2 y 8). «Tu viaje» son cuatro acordes, mayores o menores, desde cualquier casa, y queda en `teoria-musical:armonia:v1` → `viaje`.
+- **¿Salta o empuja?**: el mismo acorde es un V7 si va a su casa y color si regresa. Solo se pregunta eso: E♭ y A♭ en Do también pueden ser préstamo (A4.3).
+- **Funciones en Oído, nivel 12 «¿Qué tan lejos saltó?»**: la casa, un acorde a una tercera y la casa. Cerca (se quedan dos notas), lejos (una) o a otro mundo (ninguna). La respuesta lo enseña en el mini piano.
+- **Canciones** (solo sus acordes, con enlace a Hooktheory): «(Sittin' On) The Dock of the Bay», «Peggy Sue», «Lithium» y la Marcha Imperial.
+- **Quedó fuera**: los nombres P, L y R, el Tonnetz, «Giant Steps» y quedarse en la tonalidad nueva (A5.6).
+- **Pruebas**: `docs/pruebas/mediantes.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

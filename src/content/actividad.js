@@ -92,6 +92,8 @@ export const INTERACCIONES = {
   R30: ['practicar', 'La bajada'],
   P16: ['practicar', 'La pareja'],
   R31: ['practicar', 'El bajo camina'],
+  P17: ['practicar', 'Una se queda'],
+  R32: ['practicar', 'El viaje'],
   T2: ['practicar', 'Tap tempo'],
   T3: ['practicar', 'Explorar tempos'],
   T4: ['practicar', 'Comparar versiones'],
@@ -294,6 +296,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'P16'
     case 'bajoCamina':
       return 'R31'
+    case 'seQueda':
+      return 'P17'
+    case 'viaje':
+      return 'R32'
     case 'quieta':
       return 'R14'
     case 'pulso':
@@ -488,6 +494,8 @@ const FALLAN = {
   domino: ['armar'],
   pareja: ['doble'],
   bajoCamina: ['arreglar'],
+  seQueda: ['quieta'],
+  viaje: ['llegar'],
   llegada: ['igualar'],
   ultimaCasa: ['prender', 'voz'],
   mundo: ['repartir'],

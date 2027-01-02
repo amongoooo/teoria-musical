@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-mediantes',
+    fecha: '2 ene 2027',
+    titulo: 'A5.4: salta lejos sin soltar una nota',
+    cosas: [
+      {
+        texto: 'Desliza un acorde hasta que **una nota se quede quieta**, encadena saltos en un reloj y guarda **tu viaje** de cuatro acordes.',
+        donde: { etiqueta: 'Abrir la A5.4', href: '#/leccion/9.4' },
+      },
+      {
+        texto: 'En Entrenar › Oído, **Funciones** tiene el nivel 12: «¿Qué tan lejos saltó?». Se abre con la A5.4.',
+        donde: { etiqueta: 'Abrir Funciones', href: '#/oido/funciones' },
+      },
+    ],
+  },
+  {
     id: '2027-01-02-pelotitas',
     fecha: '2 ene 2027',
     titulo: 'Tu jarrón: pelotitas, racha y jarras',
