@@ -182,6 +182,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `escena` | `components/exercises/EscenaEjercicio.jsx` | La escena (R27): los compases se estiran hasta que uno empieza en el segundo exacto en que se abre una puerta |
 | `empujon` | `components/exercises/EmpujonEjercicio.jsx` | El empujón (R28): la segunda mitad de un compás se vuelve el V7 del que sigue. Explorar, de oído o los tuyos |
 | `unaNota` | `components/exercises/UnaNotaEjercicio.jsx` | Una nota basta (P15): mover una sola nota de un acorde de séptima para que empuje al que sigue |
+| `pareja` | `components/exercises/ParejaEjercicio.jsx` | La pareja (P16): un acorde que gira en un reloj de 12 notas; hallar al 7 que comparte la 3.ª y la 7.ª |
+| `bajoCamina` | `components/exercises/BajoCaminaEjercicio.jsx` | El bajo camina (R31): acordes de paso para que el bajo vaya de medio en medio tono |
 | `suLugar` | `components/exercises/SuLugarEjercicio.jsx` | Su lugar (P14): el círculo con las siete notas de una mayor prendidas; se toca la casa de un modo |
 | `hilos` | `components/exercises/HilosEjercicio.jsx` | Los hilos (R16): cuatro acordes girando, unidos voz por voz; cada uno sube o baja entero; arreglar o el tuyo |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
@@ -1438,3 +1440,16 @@ Sonidos: `suenaEmpujon(acordes, { etiqueta?, mel?, bateria? })`, `conEmpujones(l
 ```
 
 Sonidos: `suenaCadena(['Dm7 G7', 'Cmaj7'], { etiqueta?, bateria?, guias? })` (`guias` = solo la 3.ª y la 7.ª) y `suenaCancion([['F', 4], ['Em7', 2]…], { bpm })`.
+
+## La pareja y El bajo camina (A5.3)
+
+```js
+{ tipo: 'pareja', objetivo: { tipo: 'explorar', desde: 9, es: [7, 1], va: 'C', tituloBien, mensaje } }                    // P16. Hallar los dos 7 que llevan las notas de oro. Notas 0–11, Do = 0. No puntúa
+{ tipo: 'pareja', objetivo: { tipo: 'cuadro', desde: 0, tituloBien, mensaje } }                                            // lo mismo con el °7: los tres distintos y uno repetido. No puntúa
+{ tipo: 'pareja', objetivo: { tipo: 'doble', rondas: [{ dado: 0, menor?, desde: 2, bien, explicacion }] } }                // PUNTÚA. La respuesta sale sola (`doble`); `menor`: a dónde va es menor; que `desde` no sea la respuesta
+{ tipo: 'bajoCamina', objetivo: { tipo: 'arreglar', rondas: [{ idea, fijos: [[0, ''], [2, 'm'], [4, 'm']], con: [[0, '7'], [2, '7']], sol: [[1, '°7'], [3, '°7']], bien, explicacion }] } }   // R31. PUNTÚA. Semitonos desde Do. Vale todo lo que cumple `fallaHueco`
+{ tipo: 'bajoCamina', objetivo: { tipo: 'libre', mensaje } }                                                               // el tuyo: `leerPaso` de progress/armonia.js
+```
+
+- Sonidos de `theory/dePaso.js`: `suenaCamino(['C C♯°7', 'Dm'], { etiqueta })` (un texto por compás; el bajo, siempre cerca del anterior) y `suenaAcordes('D♭7', 'C')` (sin batería).
+- En `elegir`, `mezcla: caminoChico(['Dm7 D♭7', 'C'], [1])` dibuja el camino del bajo en la respuesta, con esos acordes en oro.

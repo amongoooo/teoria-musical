@@ -1,4 +1,5 @@
 // Prueba rápida: preguntas del Módulo 9 (Armonía 5). Ver index.js de esta carpeta.
+import { suenaCamino } from '../../theory/dePaso.js'
 import { suenaCadena } from '../../theory/cadenas.js'
 import { suenaEmpujon } from '../../theory/dominantes.js'
 
@@ -43,6 +44,27 @@ export default {
       opciones: ['Bajan poco a poco', 'Suben poco a poco', 'Saltan una quinta', 'Nunca se mueven'],
       correcta: 0,
       explicacion: 'Cada voz se queda o baja un tono o menos: por eso suena tan **suave**.',
+    },
+  ],
+  '9.3': [
+    {
+      pregunta: '¿Cuál es el **doble** de G7 (su sustituto tritonal)?',
+      opciones: ['D♭7', 'D7', 'C7', 'A♭7'],
+      correcta: 0,
+      explicacion: 'Está a tres tonos y lleva las mismas **Si y Fa**.',
+    },
+    {
+      pregunta: '¿Cómo llegó al último acorde?',
+      sonidos: [suenaCamino(['C', 'C♯°7', 'Dm'])],
+      opciones: ['Con un °7, desde abajo', 'Con un 7, desde arriba', 'Con su V7'],
+      correcta: 0,
+      explicacion: 'C – **C♯°7** – Dm: el bajo sube Do, Do♯, Re.',
+    },
+    {
+      pregunta: '¿Cuántos acordes **°7** de verdad distintos hay?',
+      opciones: ['3', '4', '7', '12'],
+      correcta: 0,
+      explicacion: 'Cada uno tiene **cuatro nombres**: 12 entre 4 son 3.',
     },
   ],
 }

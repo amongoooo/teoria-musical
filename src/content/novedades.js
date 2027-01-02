@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-de-paso',
+    fecha: '2 ene 2027',
+    titulo: 'A5.3: un bajo que camina',
+    cosas: [
+      {
+        texto: 'Gira un acorde hasta encontrar a su **doble**, pon **disminuidos de paso** y arma un bajo que llegue de medio en medio tono.',
+        donde: { etiqueta: 'Abrir la A5.3', href: '#/leccion/9.3' },
+      },
+      {
+        texto: 'En Entrenar › Oído, **Funciones** tiene el nivel 11: «¿Por dónde llegó?». Se abre con la A5.3.',
+        donde: { etiqueta: 'Abrir Funciones', href: '#/oido/funciones' },
+      },
+    ],
+  },
+  {
     id: '2027-01-02-cadena-circulo',
     fecha: '2 ene 2027',
     titulo: 'Círculo de quintas: Cadena',

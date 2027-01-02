@@ -8,7 +8,7 @@ import { enTiempo, toqueEnBarra } from './toques.js'
 
 export const BPM_CADENA = 92
 export const BPM_BAJADA = 84
-const SEMIS = { m7: [3, 7, 10], 7: [4, 7, 10], maj7: [4, 7, 11], 'm7♭5': [3, 6, 10], m: [3, 7], '': [4, 7] }
+const SEMIS = { m7: [3, 7, 10], 7: [4, 7, 10], maj7: [4, 7, 11], 'm7♭5': [3, 6, 10], m: [3, 7], '': [4, 7], '°7': [3, 6, 9], '°': [3, 6], 'm(maj7)': [3, 7, 11] }
 
 /** 'E♭7' → { raiz: 'Eb', croma: 3, tipo: '7', semis: [4, 7, 10] } */
 export function lee(a) {
@@ -82,14 +82,14 @@ export function voz(a, guias = false) {
   return { bajo: notaDesdeMidi(desde(croma, 40)), notas: [...new Set(arriba)].sort((x, y) => x - y).map(notaDesdeMidi) }
 }
 const GOLPES = [['kick', 0, 0.6], ['hat', 4, 0.35], ['kick', 8, 0.6], ['hat', 12, 0.35]].map(([nota, p, velocity]) => ({ nota, p, d: 1, ms: 0, velocity }))
-/** Un compás en semicorcheas. `pieza`: una ficha, una casa o null (silencio; sigue la batería). `voces`: [[midi, midi]] por medio compás, las de «La bajada». */
-function compas({ compases, guias, voces, bateria = true }, c) {
+/** Un compás en semicorcheas. `pieza`: una ficha, una casa o null (silencio; sigue la batería). `voces`: [[midi, midi]] por medio compás, las de «La bajada». `bajos`: el de cada acorde, por compás, cuando su altura importa (A5.3). */
+function compas({ compases, guias, voces, bajos, bateria = true }, c) {
   const pieza = compases[c]
   const l = pieza ? acordes(pieza) : []
   const suenan = l.flatMap((a, k) => {
     const v = voces ? { ...voz(a), notas: voces[2 * c + k].map(notaDesdeMidi) } : voz(a, guias)
     const t = { p: 8 * k, d: l.length > 1 ? 7.5 : 15, ms: 0 }
-    return [{ ...t, nota: v.notas, velocity: voces || guias ? 0.62 : 0.5 }, { ...t, nota: v.bajo, velocity: 0.6 }]
+    return [{ ...t, nota: v.notas, velocity: voces || guias ? 0.62 : 0.5 }, { ...t, nota: bajos ? notaDesdeMidi(bajos[c][k]) : v.bajo, velocity: bajos ? 0.75 : 0.6 }]
   })
   return [...suenan, ...(bateria ? GOLPES : [])]
 }
