@@ -2,11 +2,14 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { prepararChoques, sonarChoque } from '../audio/pelotitas.js'
 import { guardarSitios, sitiosDe } from '../progress/jarron.js'
-import { ALTO, COLOR_MES, POR_JARRON, crearMundo, formaDe, mesDe, vidrioDe } from '../theory/pelotitas.js'
+import { ALTO, COLOR_MES, POR_JARRON, crearMundo, enElBorde, formaDe, mesDe, mudar, vidrioDe } from '../theory/pelotitas.js'
 import { RESORTE } from '../ui/movimiento.js'
 
 // El dibujo mide 104 × 146: x = 0 de la jarra va en 52 y su y = 0, en 12.
 const [AN, AL, CX, CY] = [104, 146, 52, 12]
+/** Hasta dónde se deja llevar la jarra al sacudirla, en px: cada vez cuesta más. */
+const TOPE = 36
+const goma = (d) => TOPE * Math.tanh(d / TOPE)
 
 /** El contorno de vidrio, apenas por fuera de las pelotitas. */
 function contorno(forma) {
@@ -63,19 +66,22 @@ function pintar(lienzo, bolas, beats, elegido) {
  *  - beats: los de ESTA jarra (hasta 50) · jarra: { forma, vidrio }
  *  - elegido: id del beat que se ve, o null; los demás se apagan
  *  - cae: id del beat que entra cayendo al montarse (uno que llega después siempre cae)
- *  - onTocar(id | null): con esto las pelotitas están vivas; tocar una la elige, arrastrar revuelve
+ *  - onTocar(id | null): con esto las pelotitas están vivas; tocar una la elige, arrastrar revuelve y, agarrando el
+ *    vidrio, se sacude toda la jarra
+ *  - prueba: vista previa; se acomoda sola al cambiar de forma, pero no se toca ni guarda nada
  */
-export default function Jarron({ beats, jarra, elegido = null, cae = null, onTocar, className = 'w-full', etiqueta }) {
+export default function Jarron({ beats, jarra, elegido = null, cae = null, onTocar, prueba = false, className = 'w-full', etiqueta }) {
   const forma = formaDe(jarra.forma)
   const vidrio = vidrioDe(jarra.vidrio)
   const ref = useRef(null)
   const quieto = useReducedMotion()
-  const vivo = Boolean(onTocar)
+  const vivo = Boolean(onTocar) || prueba
+  const caja = useRef(null)
+  // Lo que se movió la jarra de su lugar, en px: { x, y, vx, vy, hasta: [x, y] | null }.
+  const sacude = useRef({ x: 0, y: 0, vx: 0, vy: 0, hasta: null })
   const mundo = useRef(null)
   const datos = useRef({})
   const toque = useRef(null)
-  // Al cambiar de forma ya no cae nada: todas aparecen acomodadas.
-  const primera = useRef(forma.id)
   const [cayendo, setCayendo] = useState(false)
 
   useLayoutEffect(() => {
@@ -83,7 +89,26 @@ export default function Jarron({ beats, jarra, elegido = null, cae = null, onToc
   })
 
   const redibujar = () => ref.current && pintar(ref.current, mundo.current?.bolas ?? [], datos.current.beats, datos.current.elegido)
-  const guarda = () => mundo.current && vivo && guardarSitios(mundo.current.forma.id, Object.fromEntries(mundo.current.sitios()))
+  const guarda = () => mundo.current && vivo && !prueba && guardarSitios(mundo.current.forma.id, Object.fromEntries(mundo.current.sitios()))
+  /** Un cuadro de la jarra: sigue al dedo o regresa con su resorte. Devuelve si aún se mueve. */
+  const llevar = () => {
+    const s = sacude.current
+    const [ax, ay] = [s.x, s.y]
+    if (s.hasta) {
+      s.x += (s.hasta[0] - s.x) * 0.55
+      s.y += (s.hasta[1] - s.y) * 0.55
+    } else {
+      s.vx = (s.vx - s.x * 0.09) * 0.8
+      s.vy = (s.vy - s.y * 0.09) * 0.8
+      s.x += s.vx
+      s.y += s.vy
+      if (Math.hypot(s.x, s.y) < 0.3 && Math.hypot(s.vx, s.vy) < 0.3) s.x = s.y = s.vx = s.vy = 0
+    }
+    if (s.hasta) [s.vx, s.vy] = [s.x - ax, s.y - ay]
+    const e = AN / (ref.current.clientWidth || AN)
+    mundo.current.mover((s.x - ax) * e, (s.y - ay) * e)
+    return Boolean(s.hasta || s.x || s.y)
+  }
   const despertar = () => {
     if (datos.current.raf) return
     let antes = 0
@@ -93,7 +118,12 @@ export default function Jarron({ beats, jarra, elegido = null, cae = null, onToc
       debe = Math.min(3, debe + (antes ? (h - antes) / 16.67 : 1))
       antes = h
       let sigue = true
-      for (; debe >= 0.99 && sigue; debe--) sigue = mundo.current.paso(sonarChoque)
+      for (; debe >= 0.99 && sigue; debe--) {
+        const lejos = llevar()
+        sigue = mundo.current.paso(prueba ? null : sonarChoque) || lejos
+      }
+      const { x, y } = sacude.current
+      if (caja.current) caja.current.style.transform = x || y ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${quieto ? 0 : (x * 0.09).toFixed(2)}deg)` : ''
       redibujar()
       if (sigue) datos.current.raf = requestAnimationFrame(cuadro)
       else {
@@ -108,10 +138,19 @@ export default function Jarron({ beats, jarra, elegido = null, cae = null, onToc
   // Un mundo por forma; lo que no cae ya está en su lugar.
   useLayoutEffect(() => {
     const m = crearMundo(forma.id)
-    const entra = vivo && !quieto && forma.id === primera.current ? cae : null
-    const s = sitiosDe(beats, forma.id, entra)
-    beats.forEach((b) => s[b.id] && m.poner(b.id, s[b.id]))
+    const antes = mundo.current
     mundo.current = m
+    if (antes && antes.forma.id !== forma.id) {
+      // Cambió la forma: las mismas pelotitas pasan a la otra y se acomodan a la vista.
+      mudar(antes.sitios(), antes.forma, forma).forEach(([id, s]) => m.poner(id, s))
+      if (vivo && quieto) {
+        for (let i = 0; i < 200 && m.paso(); i++);
+        guarda()
+      } else if (vivo) despertar()
+    } else {
+      const s = sitiosDe(beats, forma.id, vivo && !quieto ? cae : null)
+      beats.forEach((b) => s[b.id] && m.poner(b.id, s[b.id]))
+    }
     redibujar()
     return () => {
       clearTimeout(datos.current.espera)
@@ -159,30 +198,34 @@ export default function Jarron({ beats, jarra, elegido = null, cae = null, onToc
     const c = ref.current.getBoundingClientRect()
     return [((e.clientX - c.left) / c.width) * AN - CX, ((e.clientY - c.top) / c.height) * AL - CY]
   }
-  const gestos = vivo && {
+  const gestos = onTocar && {
     onPointerDown: (e) => {
       if (toque.current) return
       e.currentTarget.setPointerCapture(e.pointerId)
       prepararChoques()
-      toque.current = { dedo: e.pointerId, x: e.clientX, y: e.clientY, id: mundo.current.cerca(...punto(e)), movio: false }
+      const p = punto(e)
+      toque.current = { dedo: e.pointerId, x: e.clientX, y: e.clientY, id: mundo.current.cerca(...p), jarra: enElBorde(forma, ...p), movio: false }
     },
     onPointerMove: (e) => {
       const t = toque.current
       if (t?.dedo !== e.pointerId) return
       if (!t.movio && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 7) return
       t.movio = true
-      mundo.current.jalar(...punto(e), t.id)
+      if (t.jarra) sacude.current.hasta = [goma(e.clientX - t.x), goma(e.clientY - t.y)]
+      else mundo.current.jalar(...punto(e), t.id)
       despertar()
     },
     onPointerUp: (e) => {
       const t = toque.current
       if (t?.dedo !== e.pointerId) return
       toque.current = null
+      sacude.current.hasta = null
       mundo.current.soltar()
       if (!t.movio) onTocar(t.id)
     },
     onPointerCancel: () => {
       toque.current = null
+      sacude.current.hasta = null
       mundo.current.soltar()
     },
   }
@@ -194,7 +237,7 @@ export default function Jarron({ beats, jarra, elegido = null, cae = null, onToc
   const raya = vidrio.id === 'claro' ? 'var(--color-tierra)' : vidrio.color
   return (
     <div
-      className={`relative shrink-0 ${vivo ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''} ${className}`}
+      className={`relative shrink-0 ${onTocar ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''} ${className}`}
       style={{ aspectRatio: `${AN} / ${AL}` }}
       data-jarron={beats.length}
       data-forma={forma.id}
@@ -203,23 +246,27 @@ export default function Jarron({ beats, jarra, elegido = null, cae = null, onToc
       data-cayendo={cayendo || undefined}
       {...gestos}
     >
-      <svg viewBox={`0 0 ${AN} ${AL}`} className="absolute inset-0 size-full" aria-hidden>
-        <path d={`${linea}Z`} style={{ fill: vidrio.id === 'claro' ? 'var(--color-white)' : `color-mix(in srgb, ${vidrio.color} 16%, var(--color-white))` }} />
-      </svg>
-      <canvas ref={ref} role={etiqueta ? 'img' : undefined} aria-label={etiqueta} aria-hidden={etiqueta ? undefined : true} className="absolute inset-0 size-full" />
-      <svg viewBox={`0 0 ${AN} ${AL}`} className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d={`${linea}M${CX - boca - 4} ${borde}H${CX + boca + 4}`} strokeWidth={2.6} style={{ stroke: vidrio.color }} />
-        {tapado && (
-          <motion.path
-            d={`M${CX - boca + 3} ${borde - 11}H${CX + boca - 3}L${CX + boca - 6} ${borde + 5}H${CX - boca + 6}Z`}
-            strokeWidth={1.2}
-            style={{ fill: raya, stroke: raya }}
-            initial={vivo && !quieto ? { y: -34, opacity: 0 } : false}
-            animate={{ y: 0, opacity: 1 }}
-            transition={RESORTE.suave}
-          />
-        )}
-      </svg>
+      {/* El vidrio se agarra también un poco por fuera. */}
+      {onTocar && <span className="absolute -inset-x-4 -bottom-3 top-0" />}
+      <div ref={caja} className="absolute inset-0" data-caja>
+        <svg viewBox={`0 0 ${AN} ${AL}`} className="absolute inset-0 size-full" aria-hidden>
+          <path d={`${linea}Z`} style={{ fill: vidrio.id === 'claro' ? 'var(--color-white)' : `color-mix(in srgb, ${vidrio.color} 16%, var(--color-white))` }} />
+        </svg>
+        <canvas ref={ref} role={etiqueta ? 'img' : undefined} aria-label={etiqueta} aria-hidden={etiqueta ? undefined : true} className="absolute inset-0 size-full" />
+        <svg viewBox={`0 0 ${AN} ${AL}`} className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d={`${linea}M${CX - boca - 4} ${borde}H${CX + boca + 4}`} strokeWidth={2.6} style={{ stroke: vidrio.color }} />
+          {tapado && (
+            <motion.path
+              d={`M${CX - boca + 3} ${borde - 11}H${CX + boca - 3}L${CX + boca - 6} ${borde + 5}H${CX - boca + 6}Z`}
+              strokeWidth={1.2}
+              style={{ fill: raya, stroke: raya }}
+              initial={vivo && !quieto ? { y: -34, opacity: 0 } : false}
+              animate={{ y: 0, opacity: 1 }}
+              transition={RESORTE.suave}
+            />
+          )}
+        </svg>
+      </div>
     </div>
   )
 }
