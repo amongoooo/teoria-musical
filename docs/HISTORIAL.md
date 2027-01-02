@@ -1928,3 +1928,13 @@ Aprobada con lo recomendado: https://claude.ai/artifact/LZ1CAebku1JzbeNLgJXubq. 
 - **Canciones** (solo sus acordes, con enlace): «Yesterday», «Bluesette», «Afternoon in Paris» y «Satin Doll».
 - **Quedó fuera**: «Giant Steps», improvisar, dominantes alterados; el sustituto tritonal es de la A5.3 y quedarse en otra tonalidad, de la A5.6.
 - **Pruebas**: `docs/pruebas/cadenas.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.
+
+**Segunda entrega, «Cadena» en la barra de acordes del Círculo de quintas** (`theory/cadenaCirculo.js`):
+
+- Se abre con la A5.2. En la hoja de un acorde, «Cadena hacia Am»: No · 1 · 2 · 3 fichas, cada una con el acorde donde empieza. Los compases de antes se llenan, un acorde por compás, y suena desde el principio de la cadena. Solo se pueden elegir las que caben; no da la vuelta al bucle.
+- Hacia un acorde menor, el ii de la última ficha es m7♭5. Hacia un silencio, un disminuido o un aumentado no se ofrece.
+- Es una capa: al quitarla regresa lo escrito, y si cambia el acorde de llegada, cambia la cadena. El compás que se cambia a mano dentro de ella se queda como lo pusiste, también al quitarla. Si una cadena tapa la llegada de otra, esa otra espera.
+- Desde cualquier compás de la cadena se maneja la misma. Van con borde violeta y sus V7 de fuera, como V7/ii.
+- La melodía que choca se mueve medio tono sola en esos compases.
+- Convive con Séptimas, Empujón, Voces, Toque, Tocar encima, Escenas, Contestar y «Llevar a…». Con «Final», la que llega al último compás va al acorde que de verdad suena ahí. La Rueda de acordes no cambió.
+- **Pruebas**: `docs/pruebas/cadena-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.

@@ -52,9 +52,10 @@ const partes = (norm) => {
  *  - Suelta (Piano libre): `abierta` y sin `onIr` (sin flechas ni «Compás N»).
  *  - `espera` y `onEspera(undefined | 'sus4' | 'sus2')` (con la A3.3): el compás empieza suspendido y a la mitad llega. Solo si el acorde tiene tercera.
  *  - `sigue` (con la A5.1): el acorde del compás siguiente; si este, de fuera, es su V7, lo dice.
+ *  - `cadena` = { hacia, acorde, cuantas, caben, desde } y `onCadena(compás, n)` (con la A5.2): cuántas fichas de ii–V llevan a él; en un compás de la cadena, la misma.
  *  - `conPrestados` (con la A4.3): en una tonalidad mayor, también los de la menor de su misma casa, en oro.
  */
-export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, espera, onEspera, conPrestados, sigue, onCambiar, onIr, onCerrar }) {
+export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, acorde, t, color, espera, onEspera, cadena, onCadena, conPrestados, sigue, onCambiar, onIr, onCerrar }) {
   const abierta = abiertaProp ?? indice != null
   const tonalidad = t // también un modo (theory/vaivenCirculo.js)
   const [texto, setTexto] = useState(acorde)
@@ -211,6 +212,32 @@ export default function HojaAcorde({ abierta: abiertaProp, indice = null, n, aco
                       {es(suya.nota)} → {es(suya.llega)}
                     </span>
                   )}
+                </Pulsable>
+              )
+            })}
+          </div>
+        </Grupo>
+      )}
+
+      {cadena && (
+        <Grupo titulo={<>Cadena hacia <span className="normal-case">{mostrarCifrado(cadena.acorde)}</span></>}>
+          <div className="grid grid-cols-4 gap-1.5" data-cadenas={cadena.hacia + 1}>
+            {[0, 1, 2, 3].map((k) => {
+              const activo = cadena.cuantas === k
+              const cabe = k <= cadena.caben
+              return (
+                <Pulsable
+                  key={k}
+                  onClick={() => onCadena(cadena.hacia, k)}
+                  disabled={!cabe}
+                  aria-pressed={activo}
+                  aria-label={k ? `${k} ${k > 1 ? 'fichas' : 'ficha'}${cabe ? `, desde ${mostrarCifrado(cadena.desde(k))}` : ', no cabe'}` : 'Sin cadena'}
+                  data-cadena-opcion={k}
+                  className={`flex min-h-14 flex-col items-center justify-center rounded-2xl px-1 ${activo ? 'text-blanco' : 'bg-zinc-100 text-zinc-800'} ${cabe ? '' : 'opacity-40'}`}
+                  style={activo ? { background: oscuro(color) } : undefined}
+                >
+                  <span className="font-dato text-base font-medium leading-tight">{k || 'No'}</span>
+                  {k > 0 && cabe && <span className={`font-dato text-[13px] font-medium leading-tight tracking-tighter ${activo ? '' : 'text-zinc-600'}`}>{mostrarCifrado(cadena.desde(k))} →</span>}
                 </Pulsable>
               )
             })}
