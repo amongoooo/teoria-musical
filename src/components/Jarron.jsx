@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { prepararChoques, sonarChoque } from '../audio/pelotitas.js'
-import { guardarSitios, sitiosDe } from '../progress/jarron.js'
+import { cuentaDe, guardarSitios, sitiosDe } from '../progress/jarron.js'
 import { ALTO, COLOR_MES, POR_JARRON, crearMundo, enElBorde, formaDe, mesDe, mudar, vidrioDe } from '../theory/pelotitas.js'
 import { RESORTE } from '../ui/movimiento.js'
 
@@ -61,9 +61,9 @@ function pintar(lienzo, bolas, beats, elegido) {
 }
 
 /**
- * Una jarra con sus pelotitas: una por beat, del color de su mes (theory/pelotitas.js). Grande en #/jarron, donde se
+ * Una jarra con sus pelotitas: una por beat y una chica por loop, del color de su mes (theory/pelotitas.js). Grande en #/jarron, donde se
  * revuelven con el dedo; quieta y chica en la repisa, en Inicio y al escoger jarra.
- *  - beats: los de ESTA jarra (hasta 50) · jarra: { forma, vidrio }
+ *  - beats: los de ESTA jarra, también los loops (`l`) · jarra: { forma, vidrio }
  *  - elegido: id del beat que se ve, o null; los demás se apagan
  *  - cae: id del beat que entra cayendo al montarse (uno que llega después siempre cae)
  *  - onTocar(id | null): con esto las pelotitas están vivas; tocar una la elige, arrastrar revuelve y, agarrando el
@@ -142,14 +142,15 @@ export default function Jarron({ beats, jarra, elegido = null, cae = null, onToc
     mundo.current = m
     if (antes && antes.forma.id !== forma.id) {
       // Cambió la forma: las mismas pelotitas pasan a la otra y se acomodan a la vista.
-      mudar(antes.sitios(), antes.forma, forma).forEach(([id, s]) => m.poner(id, s))
+      const chicas = new Set(antes.bolas.filter((b) => b.chica).map((b) => b.id))
+      mudar(antes.sitios(), antes.forma, forma).forEach(([id, s]) => m.poner(id, s, chicas.has(id)))
       if (vivo && quieto) {
         for (let i = 0; i < 200 && m.paso(); i++);
         guarda()
       } else if (vivo) despertar()
     } else {
       const s = sitiosDe(beats, forma.id, vivo && !quieto ? cae : null)
-      beats.forEach((b) => s[b.id] && m.poner(b.id, s[b.id]))
+      beats.forEach((b) => s[b.id] && m.poner(b.id, s[b.id], Boolean(b.l)))
     }
     redibujar()
     return () => {
@@ -162,21 +163,23 @@ export default function Jarron({ beats, jarra, elegido = null, cae = null, onToc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [forma.id])
 
-  // Beats que llegan, caen; los que se van, dejan su hueco.
+  // Los que llegan, caen; los que se van, dejan su hueco; un beat que pasa a loop (o al revés) cambia de tamaño.
   useLayoutEffect(() => {
     const m = mundo.current
-    const estan = new Set(m.bolas.map((b) => b.id))
+    const estan = new Map(m.bolas.map((b) => [b.id, b.chica]))
     const ids = new Set(beats.map((b) => b.id))
+    const otras = beats.filter((b) => estan.has(b.id) && estan.get(b.id) !== Boolean(b.l))
     const llegan = beats.filter((b) => !estan.has(b.id))
-    const sobran = [...estan].filter((id) => !ids.has(id))
-    if (llegan.length || sobran.length) {
+    const sobran = [...estan.keys()].filter((id) => !ids.has(id))
+    if (llegan.length || sobran.length || otras.length) {
       sobran.forEach(m.quitar)
+      otras.forEach((b) => m.medir(b.id, Boolean(b.l)))
       if (!vivo || quieto) {
         const s = sitiosDe(beats, forma.id)
-        llegan.forEach((b) => m.poner(b.id, s[b.id]))
+        llegan.forEach((b) => m.poner(b.id, s[b.id], Boolean(b.l)))
       } else {
         m.olvidar()
-        llegan.forEach((b) => m.poner(b.id))
+        llegan.forEach((b) => m.poner(b.id, null, Boolean(b.l)))
         if (llegan.length) setCayendo(true)
       }
       clearTimeout(datos.current.espera)
@@ -230,7 +233,7 @@ export default function Jarron({ beats, jarra, elegido = null, cae = null, onToc
     },
   }
 
-  const tapado = beats.length === POR_JARRON && !cayendo
+  const tapado = cuentaDe(beats).puntos >= POR_JARRON && !cayendo
   const [boca, arriba] = forma.lado[0]
   const borde = CY + arriba
   const linea = contorno(forma)

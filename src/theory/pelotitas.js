@@ -1,9 +1,12 @@
-// LAS PELOTITAS de Tu jarrón (#/jarron): una por beat, del color de su mes, 50 por jarra; las JARRAS (formas y vidrios que
+// LAS PELOTITAS de Tu jarrón (#/jarron): una por beat, del color de su mes, 50 por jarra (un loop es una chica: la mitad
+// de ancha, ocupa y vale la cuarta parte); las JARRAS (formas y vidrios que
 // se abren con puntos: 1 beat = 1 punto) y la física con la que caen y se revuelven con el dedo. Sin dependencias.
 // Coordenadas: x = 0 es el centro de la jarra; y = 0 es lo más alto y ALTO, el fondo.
 export const ALTO = 130
 /** Beats por jarra (aprobado: con uno por semana, casi un año). */
 export const POR_JARRON = 50
+/** Lo que vale y ocupa un loop (pedido del usuario, 2027-01-02: «más pequeños y valdrán menos»): cuatro hacen un beat. */
+export const VALE_LOOP = 0.25
 
 /**
  * Un color por MES, de enero a diciembre (los vecinos se distinguen). Es la única paleta de la app que no dice área ni
@@ -78,10 +81,12 @@ const azar = (n) => {
   const x = Math.sin(n * 127.1 + 11.7) * 43758.5453
   return x - Math.floor(x)
 }
+/** Qué tan lejos se busca a las vecinas: lo que se pueden acercar en medio paso. */
+const CERCA = 2
 /** No todas son iguales: así no se acomodan como panal. */
-const radioDe = (forma, id) => forma.radio * (0.93 + 0.14 * ((id * 0.618034) % 1))
+const radioDe = (forma, id, chica) => forma.radio * (chica ? 0.5 : 1) * (0.93 + 0.14 * ((id * 0.618034) % 1))
 
-/** Dónde una pelotita está tan lejos del vidrio que ni hay que medir (por forma; casi todas, casi siempre). */
+/** Qué tan lejos del vidrio está cada punto de adentro (en cuartos; por forma): a la que está lejos ni hay que medirla. */
 const LEJOS = new Map()
 function lejosDe(forma, lado) {
   if (!LEJOS.has(forma.id)) {
@@ -96,7 +101,7 @@ function lejosDe(forma, lado) {
           d = Math.min(d, Math.hypot(x - ax - ex * k, y - ay - ey * k))
         }
         const m = lado.findIndex((p) => p[1] >= y)
-        t[y * 64 + x] = x < lado[m][0] && d > 9.5 ? 1 : 0
+        t[y * 64 + x] = x < lado[m][0] ? Math.min(255, d * 4) : 0
       }
     }
     LEJOS.set(forma.id, t)
@@ -106,7 +111,8 @@ function lejosDe(forma, lado) {
 
 /**
  * Un mundo de pelotitas dentro de una forma.
- *  - poner(id, sitio?): con sitio, ya está ahí; sin él, espera su turno y cae por la boca
+ *  - poner(id, sitio?, chica?): con sitio, ya está ahí; sin él, espera su turno y cae por la boca; chica = un loop
+ *  - medir(id, chica): la cambia de tamaño donde está
  *  - jalar(x, y, id): el dedo; con id lleva esa pelotita, sin él empuja a las que toque · soltar()
  *  - mover(vx, vy): la jarra entera va a esa velocidad (por cuadro); a las pelotitas les llega el jalón
  *  - paso(alChocar?): un cuadro de 1/60 s; devuelve si algo se sigue moviendo
@@ -126,13 +132,13 @@ export function crearMundo(idForma) {
   let va = [0, 0]
   let jalon = null
 
-  const nueva = (id, x, y, dentro) => ({ id, x, y, ox: x, oy: y, vx: 0, vy: 0, r: radioDe(forma, id), dentro })
+  const nueva = (id, x, y, dentro, chica = false) => ({ id, x, y, ox: x, oy: y, vx: 0, vy: 0, r: radioDe(forma, id, chica), chica, dentro })
 
   /** Mete la pelotita si toca el vidrio: el tramo más cercano y su normal hacia adentro. */
   function pared(b) {
     const s = b.x < 0 ? -1 : 1
     const x = b.x * s
-    if (x < 63 && b.y > 0 && b.y < ALTO && b.y > boca + b.r && lejos[Math.round(b.y) * 64 + Math.round(x)]) return
+    if (x < 63 && b.y > 0 && b.y < ALTO && b.y > boca + b.r && lejos[Math.round(b.y) * 64 + Math.round(x)] > (b.r + 2) * 4) return
     let mejor = Infinity
     let nx = 0
     let ny = 0
@@ -191,29 +197,39 @@ export function crearMundo(idForma) {
       b.y += b.vy
       if (!b.dentro && b.y > boca + b.r) b.dentro = true
     }
+    // Las parejas que se podrían tocar se buscan una vez, de arriba abajo: con 200 loops, medirlas todas pesaría.
+    const fila = [...todas].sort((a, b) => a.y - b.y)
+    const pares = []
+    for (let i = 0; i < fila.length; i++) {
+      const a = fila[i]
+      for (let j = i + 1; j < fila.length; j++) {
+        const b = fila[j]
+        if (b.y - a.y > a.r + forma.radio * 1.07 + CERCA) break
+        const r = a.r + b.r + CERCA
+        const dx = b.x - a.x
+        if (b.y - a.y < r && dx < r && dx > -r) pares.push([a, b])
+      }
+    }
     const toques = []
     for (let k = 0; k < 6; k++) {
-      for (let i = 0; i < todas.length; i++) {
-        const a = todas[i]
-        for (let j = i + 1; j < todas.length; j++) {
-          const b = todas[j]
-          const dx = b.x - a.x
-          const dy = b.y - a.y
-          const r = a.r + b.r
-          if (dx > r || dx < -r || dy > r || dy < -r) continue
-          const d = Math.hypot(dx, dy) || 0.01
-          if (d >= r) continue
-          const [u, w] = [dx / d, dy / d]
-          if (!k) toques.push([a, b, u, w])
-          // La que lleva el dedo pesa más: abre camino, pero nunca aplasta.
-          const pa = a === llevada ? 0.25 : 1
-          const pb = b === llevada ? 0.25 : 1
-          const m = (r - d) / (pa + pb)
-          a.x -= u * m * pa
-          a.y -= w * m * pa
-          b.x += u * m * pb
-          b.y += w * m * pb
-        }
+      for (const [a, b] of pares) {
+        const dx = b.x - a.x
+        const dy = b.y - a.y
+        const r = a.r + b.r
+        if (dx > r || dx < -r || dy > r || dy < -r) continue
+        const d = Math.hypot(dx, dy) || 0.01
+        if (d >= r) continue
+        const [u, w] = [dx / d, dy / d]
+        if (!k) toques.push([a, b, u, w])
+        // La que lleva el dedo pesa más: abre camino, pero nunca aplasta.
+        // Entre una chica y una grande, cede más la chica.
+        const pa = (a === llevada ? 0.25 : 1) * (a.chica ? 2 : 1)
+        const pb = (b === llevada ? 0.25 : 1) * (b.chica ? 2 : 1)
+        const m = (r - d) / (pa + pb)
+        a.x -= u * m * pa
+        a.y -= w * m * pa
+        b.x += u * m * pb
+        b.y += w * m * pb
       }
       todas.forEach(pared)
     }
@@ -251,14 +267,19 @@ export function crearMundo(idForma) {
     get cayendo() {
       return cola.length > 0
     },
-    poner(id, sitio) {
-      if (sitio) bolas.push(nueva(id, sitio[0], sitio[1], true))
-      else cola.push(id)
+    poner(id, sitio, chica = false) {
+      if (sitio) bolas.push(nueva(id, sitio[0], sitio[1], true, chica))
+      else cola.push({ id, chica })
+      quietas = calma = 0
+    },
+    medir(id, chica) {
+      const b = bolas.find((x) => x.id === id)
+      Object.assign(b, { chica, r: radioDe(forma, id, chica) })
       quietas = calma = 0
     },
     quitar(id) {
       bolas = bolas.filter((b) => b.id !== id)
-      cola = cola.filter((x) => x !== id)
+      cola = cola.filter((x) => x.id !== id)
       if (dedo?.bola?.id === id) dedo = null
       quietas = calma = 0
     },
@@ -297,10 +318,14 @@ export function crearMundo(idForma) {
     paso(alChocar, medios = 3) {
       choca = alChocar
       if (cola.length) {
-        const r = radioDe(forma, cola[0])
-        const x = (azar(cola[0]) * 2 - 1) * (ancho - r) * 0.7
+        const { id, chica } = cola[0]
+        const r = radioDe(forma, id, chica)
+        const x = (azar(id) * 2 - 1) * (ancho - r) * 0.7
         const y = boca - r - 1
-        if (bolas.every((b) => Math.hypot(b.x - x, b.y - y) > b.r + r)) bolas.push(nueva(cola.shift(), x, y, false))
+        if (bolas.every((b) => Math.hypot(b.x - x, b.y - y) > b.r + r)) {
+          cola.shift()
+          bolas.push(nueva(id, x, y, false, chica))
+        }
       }
       let mas = 0
       for (let i = 0; i < medios; i++) mas = Math.max(mas, medio())
@@ -313,13 +338,13 @@ export function crearMundo(idForma) {
   }
 }
 
-/** Dónde queda cada pelotita, sin animar: las que ya tienen sitio, ahí; las demás caen sobre ellas. Siempre igual. */
-export function acomodar(ids, sitios, idForma) {
+/** Dónde queda cada pelotita, sin animar: las que ya tienen sitio, ahí; las demás caen sobre ellas. Siempre igual. `chicas`: Set de ids. */
+export function acomodar(ids, sitios, idForma, chicas = new Set()) {
   const faltan = ids.filter((id) => !sitios[id])
   if (!faltan.length) return Object.fromEntries(ids.map((id) => [id, sitios[id]]))
   const m = crearMundo(idForma)
-  ids.forEach((id) => sitios[id] && m.poner(id, sitios[id]))
-  faltan.forEach((id) => m.poner(id))
-  for (let i = 0; i < 900 && m.paso(null, 2); i++);
+  ids.forEach((id) => sitios[id] && m.poner(id, sitios[id], chicas.has(id)))
+  faltan.forEach((id) => m.poner(id, null, chicas.has(id)))
+  for (let i = 0; i < 900 + faltan.length * 10 && m.paso(null, 2); i++);
   return Object.fromEntries(m.sitios())
 }

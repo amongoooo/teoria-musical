@@ -2013,3 +2013,14 @@ Segunda entrega de la A5.4. Se abre con la lección.
 - Salen de su tríada: después de Cmaj7 son las mismas que después de C; después de un menor, las cuatro son menores. Tras un silencio, un disminuido, un aumentado o un sus, la fila no sale.
 - Dos plantillas más en mayor: I–♭VI–I–III y I–III–♭VI–I. La Rueda de acordes y el Piano libre no cambiaron.
 - **Pruebas**: `docs/pruebas/terceras-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## Tu jarrón: loops (2027-01-02)
+
+Pedido de Jorge: además de beats, echar loops, más pequeños y que valgan menos, para ver un progreso más general. No cuenta como lección.
+
+- **Un loop** (`l: 1` en la misma lista): la mitad de ancho, así que ocupa y vale la cuarta parte (`VALE_LOOP`). Una jarra se llena con 50 beats, 200 loops o lo que sume 50 (`enJarras`). Los puntos salen con ¼, ½ y ¾.
+- **Racha**: un día con un loop también cuenta (decisión nuestra, por lo de «más general»; fácil de cambiar en `rachaDe`). **Bingo**: «24 beats» sigue contando solo beats (`useBeats`).
+- **Anotar**: botón «Un loop» junto a «Terminé un beat»; en la hoja se cambia entre Beat y Loop, también al corregir. En la lista en texto, un loop lleva «(loop)» después de la fecha; las listas de antes siguen sirviendo.
+- **Física**: las parejas se buscan una vez por medio paso y el vidrio solo se mide cerca: con 200 loops se mueve sin trabarse en la computadora de pruebas.
+- El widget de Android no cambió (lleva su propia cuenta).
+- **Pruebas**: `docs/pruebas/jarron.mjs`, `docs/pruebas/bingo.mjs`. No se probó en un teléfono de verdad.

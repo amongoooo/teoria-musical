@@ -1,12 +1,13 @@
 // Prueba «Tu jarrón» (#/jarron) y su tarjeta de Inicio:
 //  - node: las pelotitas (50 caben en cada forma, no se enciman, se revuelven sin salirse), la racha, los puntos y la lista
 //    (copiar y pegar de ida y vuelta, fechas de las dos formas, sin repetir, líneas malas).
+//    Con loops: 200 chicas o mitad y mitad también caben; cuatro valen un beat.
 //  - Playwright a 375 px (claro y oscuro), con reducir movimiento y a 1280 px: el + de Inicio, soltar, tocar y revolver,
 //    flechas, corregir, quitar y deshacer, pegar la lista, llenar el jarrón, la repisa y recargar.
 // Uso: npm run dev -- --port 5199   y   node docs/pruebas/jarron.mjs [carpeta-de-capturas]   (SOLO=datos,claro,oscuro,quieto,ancho)
 import { createRequire } from 'node:module'
-import { ALTO, FORMAS, POR_JARRON, PREMIOS, acomodar, crearMundo, mudar } from '../../src/theory/pelotitas.js'
-import { conBeat, conJarra, conLista, hoy, leerLista, limpiarBeats, porEstrenar, rachaDe, textoLista } from '../../src/progress/jarron.js'
+import { ALTO, FORMAS, POR_JARRON, PREMIOS, VALE_LOOP, acomodar, crearMundo, mudar } from '../../src/theory/pelotitas.js'
+import { conBeat, conCambio, conJarra, conLista, cuentaDe, enJarras, hoy, leerLista, limpiarBeats, porEstrenar, rachaDe, textoCuenta, textoLista, textoPuntos } from '../../src/progress/jarron.js'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
 const BASE = process.env.BASE || 'http://localhost:5199/teoria-musical/'
@@ -59,6 +60,37 @@ if (va('datos')) {
     }
     comprobar('node', `${f.id}: sacudida, ninguna se sale`, bien())
   }
+
+  // Loops: chicas (200 = una jarra) y revueltas con beats; también sacudidas.
+  for (const f of FORMAS) {
+    for (const [nombre, n, es] of [['200 loops', POR_JARRON / VALE_LOOP, () => true], ['25 beats y 100 loops', 125, (i) => i % 5 > 0]]) {
+      const ids = Array.from({ length: n }, (_, i) => i + 1)
+      const chicas = new Set(ids.filter((_, i) => es(i)))
+      const h = performance.now()
+      const s = acomodar(ids, {}, f.id, chicas)
+      const ms = performance.now() - h
+      const m = crearMundo(f.id)
+      ids.forEach((id) => s[id] && m.poner(id, s[id], chicas.has(id)))
+      const bien = () => m.bolas.length === n && m.bolas.every((q) => q.y > f.lado[0][1] && q.y < ALTO && Math.abs(q.x) < 50)
+      comprobar('node', `${f.id}: caben ${nombre} (${Math.round(ms)} ms)`, bien(), `${m.bolas.length}`)
+      const t = performance.now()
+      for (let c = 0; c < 200; c++) {
+        m.mover(Math.sin(c) * 12, Math.cos(c * 1.7) * 9)
+        m.jalar(Math.sin(c / 5) * 90, 70 + Math.cos(c / 7) * 110, 1)
+        m.paso()
+      }
+      comprobar('node', `${f.id}: ${nombre}, sacudidas (${((performance.now() - t) / 200).toFixed(1)} ms por cuadro)`, bien())
+    }
+  }
+
+  const L = (n, l) => Array.from({ length: n }, (_, k) => ({ id: k + 1, n: '', f: '2026-01-01', ...(l && { l: 1 }) }))
+  comprobar('node', 'un loop vale ¼', cuentaDe([...L(2), ...L(3, 1)]).puntos === 2.75 && [0, 0.25, 1, 2.75, 12.5].map(textoPuntos).join() === '0 puntos,¼ de punto,1 punto,2¾ puntos,12½ puntos')
+  comprobar('node', 'cómo se dice', textoCuenta([]) === '0 beats' && textoCuenta(L(1, 1)) === '1 loop' && textoCuenta([...L(2), ...L(1, 1)]) === '2 beats y 1 loop')
+  comprobar('node', 'jarras: 50 beats o 200 loops', [L(0), L(50), L(51), L(200, 1), L(201, 1), [...L(49), ...L(4, 1), ...L(1)]].map((x) => enJarras(x).length).join() === '1,1,2,1,2,2')
+  const con = conBeat(conBeat([], { n: 'loop uno.flp', f: '2026-03-02' }), { n: 'dos.flp', f: '2026-03-02', l: true })
+  const vuelta = conLista([], leerLista(textoLista(con), '2026-12-30').beats).beats
+  comprobar('node', 'la lista recuerda cuál es loop', JSON.stringify(vuelta) === JSON.stringify(con) && !con[0].l && con[1].l === 1 && JSON.stringify(limpiarBeats(con)) === JSON.stringify(con), textoLista(con))
+  comprobar('node', 'de loop a beat', !('l' in conCambio(con, 2, { n: 'dos.flp', f: '2026-03-02', l: false })[1]))
 
   const dias = (...l) => l.map((f, id) => ({ id, n: '', f }))
   const r = (l, d) => JSON.stringify(Object.values(rachaDe(l, d)))
@@ -215,7 +247,7 @@ async function parte(navegador, donde, { tema = 'claro', ancho = 375, alto = 740
   await page.click('[data-opcion=noche]')
   await page.waitForTimeout(3500)
   es('vista previa de lo cerrado', (await previa.getAttribute('data-forma')) === 'anfora' && (await previa.getAttribute('data-vidrio')) === 'noche' && (await grande.getAttribute('data-forma')) === 'jarron' && (await grande.getAttribute('data-vidrio')) === 'claro')
-  es('dice cuánto falta', (await page.locator('[data-falta=anfora]').innerText()).includes('te faltan 50 beats'))
+  es('dice cuánto falta', (await page.locator('[data-falta=anfora]').innerText()).includes('te faltan 50.'))
   es('la vista previa no guarda', Object.values(await sitios()).every((x) => x[2] === 'jarron'))
   await foto('previa')
   for (const f of ['frasco', 'matraz', 'pecera']) {
@@ -242,6 +274,48 @@ async function parte(navegador, donde, { tema = 'claro', ancho = 375, alto = 740
   await page.locator('[data-beat]').first().click()
   await sinHoja()
   es('de la lista al jarrón', (await ficha()).includes('el 51.flp') && (await grande.getAttribute('data-jarron')) === '1', await ficha())
+
+  // Un loop: chica, vale ¼ y también cuenta para la racha; se puede volver beat.
+  await page.click('[data-hice-loop]')
+  es('la hoja ya dice loop', (await page.locator('[data-tipo=loop]').getAttribute('aria-pressed')) === 'true')
+  await page.fill('[data-nombre-beat]', 'guitarra.flp')
+  await page.waitForTimeout(400)
+  await foto('hoja-loop')
+  await page.click('[data-soltar]')
+  await sinHoja()
+  await posado()
+  await page.waitForTimeout(400)
+  es('el loop cae en la jarra', (await grande.getAttribute('data-jarron')) === '2' && (await ficha()).includes('loop · '), await ficha())
+  await page.click('[data-editar]')
+  await page.click('[data-tipo=beat]')
+  await page.click('[data-soltar]')
+  await sinHoja()
+  es('de loop a beat', !(await ficha()).includes('loop'), await ficha())
+  await page.click('[data-editar]')
+  await page.click('[data-tipo=loop]')
+  await page.click('[data-soltar]')
+  await sinHoja()
+  await page.click('[data-ver-lista]')
+  await page.click('[data-pegar-lista]')
+  await page.fill('[data-texto-lista]', Array.from({ length: 12 }, (_, k) => `${hoy()} (loop) loop ${k}.flp`).join('\n'))
+  await page.click('[data-echar-lista]')
+  await sinHoja()
+  es('pegar loops', (await ficha()).includes('12 loops nuevos'), await ficha())
+  await posado()
+  await page.reload()
+  await page.waitForTimeout(900)
+  es('beats y loops aparte', /51\s*beats\s*13\s*loops/.test(await ficha()), await ficha())
+  es('con loops tampoco hay scroll', await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth))
+  await foto('loops')
+  await page.click('[data-abrir-jarras]')
+  await page.waitForTimeout(600)
+  es('54¼ puntos', (await page.locator('[data-puntos="54.25"]').innerText()) === '54¼ puntos')
+  await foto('jarras-loops')
+  await page.keyboard.press('Escape')
+  await sinHoja()
+  await page.goto(`${BASE}#/bingo`)
+  await page.waitForTimeout(600)
+  es('el Bingo cuenta solo beats', (await page.evaluate(() => document.body.innerText)).includes('3/24'))
 
   await page.goto(BASE)
   await page.reload()
