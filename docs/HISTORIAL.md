@@ -1890,3 +1890,17 @@ Idea de Jorge para compararse consigo mismo y no con otros productores. Aprobada
 - **Inicio**: tarjeta debajo de «Hoy» con un **+** que abre directo la hoja (`#/jarron/nuevo`).
 - **Para después**: oír un beat viejo junto a uno nuevo, o la página «Antes y ahora», solo si Jorge lo pide.
 - **Pruebas**: `docs/pruebas/jarron.mjs`. El sonido de la arena no se probó de oído, ni la página en un teléfono de verdad.
+
+## A5.1 «Dominantes secundarias» (2027-01-02)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/8WD3FF5QcgSkknicHEvmKg. En dos entregas: la lección y luego el Círculo de quintas. Es la primera de Armonía 5 (módulo 9).
+
+- **La idea**: cualquier acorde puede ser casa un momento, y su V7 te lleva a él (`theory/dominantes.js`). «Empujón» es apodo nuestro; la lección también da su nombre y V7/ii. Siempre con séptima; medio compás es regla nuestra.
+- **El empujón (R28)** (`components/ElEmpujon.jsx`, paso `empujon`): cada compás se parte en dos y una flecha de oro dice qué nota sube. El último empuja al primero. Hacia C va en gris: G7 ya era de casa. Al explorar, una voz canta la nota que sube.
+- **Una nota basta (P15)** (`exercises/UnaNotaEjercicio.jsx`, paso `unaNota`): Am7 → A7, Dm7 → D7, Em7 → E7 y Cmaj7 → C7, que es la que baja. Cada ronda tiene una sola respuesta.
+- **También sube**: R23 con `sube: true`. Su etiqueta ahora dice «La nota que choca».
+- **Promesa rota**: E7 que se va a F, y el B de «Creep», que pide Em y cae en C.
+- **Tus empujones** van en `teoria-musical:armonia:v1` → `empujon`.
+- **Funciones en Oído, nivel 9 «¿A quién empujó?»**: la casa, una frase de cuatro acordes y a lo más un empujón. Con «Ninguno» se oye la misma frase sin él.
+- **Canciones** (acordes leídos en Hooktheory, con enlace): «Hallelujah», «Hey Jude», «Don’t Look Back in Anger» y «Creep».
+- **Pruebas**: `docs/pruebas/empujon.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

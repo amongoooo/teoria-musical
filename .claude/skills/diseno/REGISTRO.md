@@ -2,6 +2,7 @@
 
 De la más reciente a la más antigua. Las reglas vigentes están en `SKILL.md`; aquí queda el porqué y cuándo.
 
+- 2027-01-02: (A5.1, propuesta https://claude.ai/artifact/8WD3FF5QcgSkknicHEvmKg) **Un compás partido en dos**: la mitad nueva va rellena del color del área y, vacía, punteada. **La flecha de oro** sale de ella hacia el que sigue y dice qué nota sube; en gris, si ya era de casa. La del último compás sale por la orilla: el loop da la vuelta.
 - 2027-01-01: (Tu jarrón, propuesta https://claude.ai/artifact/8Br1iytp7TN5vHzx2YHjgX) **Un color por mes** (`COLOR_MES` de `theory/arena.js`): la única paleta que dice cuándo, no área ni estado; solo en la arena y en la pastilla junto a la fecha. Lo elegido se queda con su color y lo demás se apaga. Nada que reclame: sin racha, meta ni aviso.
 - 2026-12-30: (A4.3, propuesta https://claude.ai/artifact/2qqeWv31pPcjKxsDHwAUAh) **Lo prestado va en oro**: la nota que baja, el borde de su acorde y su compás en la respuesta de Oído. **Las dos casas**: dos pisos; el acorde que suena en el loop va con borde liso y el que no, punteado. Mientras suena el original, todo punteado. Lo que suena, celeste. Se toca y no se arrastra, para no estorbar al bajar la página.
 - 2026-12-30: (Vaivenes en el Círculo, A4.2) **Una plantilla que cambia el modo se ve como un botón que se queda puesto** (violeta suave; relleno = elegido) y dice sus números y su nombre. Con un modo puesto, en el teclado el oro es solo su nota del color y las teclas que no son suyas van en gris, sin candado: sí suenan.

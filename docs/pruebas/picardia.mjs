@@ -116,7 +116,7 @@ async function datos() {
   // El nivel 8 de Funciones
   const { getModoOido } = await import('../../src/theory/oido.js')
   const m = getModoOido('funciones')
-  comprobar(r, 'Funciones: nivel 8, lo abre la A4.4', m.niveles === 8 && m.requiereNivel[8] === '8.4' && m.opciones(8).length === 4 && m.opciones(7).length === 4 && m.opciones(6).length === 3 && m.puntosNivel(8).etiquetas.length === 4 && m.preguntaNivel(8) === '¿Cómo terminó?' && m.preguntaNivel(7).includes('prestado') && m.preguntaNivel(6) === undefined)
+  comprobar(r, 'Funciones: nivel 8, lo abre la A4.4', m.niveles >= 8 && m.requiereNivel[8] === '8.4' && m.opciones(8).length === 4 && m.opciones(7).length === 4 && m.opciones(6).length === 3 && m.puntosNivel(8).etiquetas.length === 4 && m.preguntaNivel(8) === '¿Cómo terminó?' && m.preguntaNivel(7).includes('prestado') && m.preguntaNivel(6) === undefined)
   for (let dif = 1; dif <= 5; dif++) {
     const malos = []
     const salen = new Set()

@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-dominantes',
+    fecha: '2 ene 2027',
+    titulo: 'A5.1: dominantes secundarias',
+    cosas: [
+      {
+        texto: 'Empieza **Armonía 5**. Un acorde prestado por medio compás te **empuja** al que sigue: ponlo, búscalo de oído y haz el tuyo.',
+        donde: { etiqueta: 'Abrir la A5.1', href: '#/leccion/9.1' },
+      },
+      {
+        texto: 'En Entrenar › Oído, **Funciones** tiene el nivel 9: «¿A quién empujó?». Se abre con la A5.1.',
+        donde: { etiqueta: 'Abrir Funciones', href: '#/oido/funciones' },
+      },
+    ],
+  },
+  {
     id: '2027-01-01-jarron',
     fecha: '1 ene 2027',
     titulo: 'Tu jarrón',

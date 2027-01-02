@@ -83,8 +83,8 @@ export const bajar = (n) => Note.transpose(n, '-1A')
 /** La melodía como se oye, con lo que se bajó. */
 export const melodiaCon = (mel, abajo) => mel.map((n, i) => [8 * i, 7, abajo[i] ? bajar(n) : n])
 /** Qué falla: null, o { que: 'falta' | 'sobra' | 'ambas', en: [notas en oro] }. */
-export function fallaMelodia(ronda, abajo) {
-  const si = chocan(ronda)
+export const fallaMelodia = (ronda, abajo) => comparaMelodia(chocan(ronda), abajo)
+export function comparaMelodia(si, abajo) {
   const en = si.flatMap((v, i) => (v !== abajo[i] ? [i] : []))
   if (!en.length) return null
   return { que: en.every((i) => si[i]) ? 'falta' : en.some((i) => si[i]) ? 'ambas' : 'sobra', en }

@@ -1,6 +1,7 @@
-// Tu loop con séptimas de la A3.1 (R13 «Vístelo a tu gusto») su color de la A3.2 (R14) sus esperas de la A3.3 (R15) y sus voces de la A3.4 (R16), sus otros acordes (R17) y su mano (R18) de la A3.5, tu casa (R19) de la A4.1 y tu idea en tres modos de la A4.2, tu préstamo (R22) de la A4.3 y tu final (R24) de la A4.4 y tu mapa (R26) de la A4.5, cada uno aparte. SOLO en este dispositivo (localStorage).
+// Tu loop con séptimas de la A3.1 (R13 «Vístelo a tu gusto») su color de la A3.2 (R14) sus esperas de la A3.3 (R15) y sus voces de la A3.4 (R16), sus otros acordes (R17) y su mano (R18) de la A3.5, tu casa (R19) de la A4.1 y tu idea en tres modos de la A4.2, tu préstamo (R22) de la A4.3 y tu final (R24) de la A4.4, tu mapa (R26) de la A4.5 y tu empujón (R28) de la A5.1, cada uno aparte. SOLO en este dispositivo (localStorage).
 import { limpiarMapa } from '../theory/cine.js'
 import { limpiarIdea } from '../theory/colorModos.js'
+import { limpiarEmpujon } from '../theory/dominantes.js'
 import { limpiarColor } from '../theory/extensiones.js'
 import { limpiarFinal } from '../theory/llegada.js'
 import { limpiarCasa } from '../theory/modos.js'
@@ -64,6 +65,10 @@ export const guardarFinal = ({ loop, va, deMenor, luz }) => guardar({ final: { l
 /** { modos: [id] × 3, nombres: [texto] × 3 } o null si no hay (theory/cine.js). */
 export const leerMapa = () => limpiarMapa(leer().mapa)
 export const guardarMapa = ({ modos, nombres }) => guardar({ mapa: { modos, nombres } })
+
+/** { loop: 'do' | 'pop' | 'noche', con: [compases con empujón] } o null si no hay (theory/dominantes.js). */
+export const leerEmpujon = () => limpiarEmpujon(leer().empujon)
+export const guardarEmpujon = ({ loop, con }) => guardar({ empujon: { loop, con } })
 
 function guardar(x) {
   try {

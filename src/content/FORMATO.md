@@ -180,6 +180,8 @@ pendiente; si una lección no tiene banco, no entra en la prueba. Reglas: al niv
 | `ultimaCasa` | `components/exercises/UltimaCasaEjercicio.jsx` | La última casa (R25): una canción menor que llega tres veces a casa; se prende o se apaga la tercera de cada una, o se cambia la última nota de la voz |
 | `mundo` | `components/exercises/MundoEjercicio.jsx` | El mapa (R26): tres zonas con su modo y un personaje que camina; el modo cambia en el siguiente compás. Explorar (también con el enemigo), repartir los modos o el tuyo |
 | `escena` | `components/exercises/EscenaEjercicio.jsx` | La escena (R27): los compases se estiran hasta que uno empieza en el segundo exacto en que se abre una puerta |
+| `empujon` | `components/exercises/EmpujonEjercicio.jsx` | El empujón (R28): la segunda mitad de un compás se vuelve el V7 del que sigue. Explorar, de oído o los tuyos |
+| `unaNota` | `components/exercises/UnaNotaEjercicio.jsx` | Una nota basta (P15): mover una sola nota de un acorde de séptima para que empuje al que sigue |
 | `suLugar` | `components/exercises/SuLugarEjercicio.jsx` | Su lugar (P14): el círculo con las siete notas de una mayor prendidas; se toca la casa de un modo |
 | `hilos` | `components/exercises/HilosEjercicio.jsx` | Los hilos (R16): cuatro acordes girando, unidos voz por voz; cada uno sube o baja entero; arreglar o el tuyo |
 | `rack` | `components/exercises/RackEjercicio.jsx` | Channel rack de FL Studio (S1): oír cada capa, copiar un patrón (con guía o de oído) o hacer uno libre |
@@ -1410,3 +1412,17 @@ Sonidos: `suenaLlegada({ va: [8, 10], tonica?, deMenor?, luz?, loop? }, etiqueta
 ```
 
 Sonidos: `suenaMundo([[modo, compases, { capa?, golpe? }]], { etiqueta?, bpm?, tema?, corte? })`; `corte` = la semicorchea en que la segunda parte interrumpe. En `fichas`, `enlace: { etiqueta, href }` pone un botón a la original.
+
+## Dominantes secundarias (A5.1)
+
+`theory/dominantes.js`. Siempre en Do. `EMPUJA` dice el V7 de cada acorde; un compás partido se escribe `['Am', 'A7']`.
+
+```js
+{ tipo: 'empujon', objetivo: { tipo: 'explorar', loop: ['C', 'Am', 'Dm', 'G'], tituloBien, mensaje } }                       // R28: acaba al probar los cuatro
+{ tipo: 'empujon', objetivo: { tipo: 'oido', rondas: [{ idea, loop, es: [1], bien, explicacion }] } }                       // PUNTÚA. `es` = los compases que empujan (desde 0); el último empuja al primero
+{ tipo: 'empujon', objetivo: { tipo: 'libre', tituloBien, mensaje } }                                                     // los tuyos: `leerEmpujon` de progress/armonia.js
+{ tipo: 'unaNota', objetivo: { tipo: 'mover', rondas: [{ acorde: 'Am7', a: 'Dm', pista, bien, explicacion }] } }           // P15. PUNTÚA. `acorde` de `CASI`; la respuesta sale sola (`laNota`)
+{ tipo: 'tambienBaja', objetivo: { tipo: 'arreglar', sube: true, rondas: [{ idea, acordes: ['C', ['Am', 'A7'], 'Dm', 'G'], mel: [nota × 8], bien, explicacion }] } }   // R23 hacia arriba; no usar C7 (su nota nueva baja)
+```
+
+Sonidos: `suenaEmpujon(acordes, { etiqueta?, mel?, bateria? })`, `conEmpujones(loop, [1])` y `deAcordeA('A7', 'Dm')`.

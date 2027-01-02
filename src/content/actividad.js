@@ -81,11 +81,13 @@ export const INTERACCIONES = {
   R20: ['practicar', 'El color'],
   R21: ['practicar', 'El vaivén'],
   R22: ['practicar', 'Las dos casas'],
-  R23: ['practicar', 'También baja'],
+  R23: ['practicar', 'La nota que choca'],
   R24: ['practicar', 'La subida'],
   R25: ['practicar', 'La última casa'],
   R26: ['practicar', 'El mapa'],
   R27: ['practicar', 'La escena'],
+  R28: ['practicar', 'El empujón'],
+  P15: ['practicar', 'Una nota basta'],
   T2: ['practicar', 'Tap tempo'],
   T3: ['practicar', 'Explorar tempos'],
   T4: ['practicar', 'Comparar versiones'],
@@ -276,6 +278,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'R27'
     case 'suLugar':
       return 'P14'
+    case 'empujon':
+      return 'R28'
+    case 'unaNota':
+      return 'P15'
     case 'quieta':
       return 'R14'
     case 'pulso':
@@ -466,6 +472,7 @@ const FALLAN = {
   dosCasas: ['oido'],
   vaiven: ['elegir'],
   tambienBaja: ['arreglar'],
+  empujon: ['oido'],
   llegada: ['igualar'],
   ultimaCasa: ['prender', 'voz'],
   mundo: ['repartir'],
@@ -517,7 +524,7 @@ const FALLAN = {
   clima: ['oido'],
   seis: ['llegar'],
 }
-const SIEMPRE_FALLAN = new Set(['escena', 'elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia', 'hueco', 'notas', 'encuentra', 'cinta'])
+const SIEMPRE_FALLAN = new Set(['escena', 'unaNota', 'elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia', 'hueco', 'notas', 'encuentra', 'cinta'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA
