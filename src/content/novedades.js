@@ -5,6 +5,17 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-sacudir',
+    fecha: '2 ene 2027',
+    titulo: 'Tu jarrón: sacúdelo y mira las jarras antes',
+    cosas: [
+      {
+        texto: 'Agarra el **vidrio** y sacude toda la jarra. Y al escoger una, la ves **en grande con tus pelotitas**, también las que siguen cerradas.',
+        donde: { etiqueta: 'Abrir Tu jarrón', href: '#/jarron' },
+      },
+    ],
+  },
+  {
     id: '2027-01-02-pelotitas',
     fecha: '2 ene 2027',
     titulo: 'Tu jarrón: pelotitas, racha y jarras',

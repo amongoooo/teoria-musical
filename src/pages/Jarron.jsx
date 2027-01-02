@@ -24,7 +24,7 @@ const enJarrones = (beats) => Array.from({ length: Math.max(1, Math.ceil(beats.l
 
 /**
  * TU JARRÓN (#/jarron; propuesta aprobada: https://claude.ai/artifact/8Br1iytp7TN5vHzx2YHjgX): cada beat que terminas en
- * FL es una pelotita del color de su mes, que se revuelve con el dedo. Arriba, tu racha (días seguidos con un beat) y «Tus
+ * FL es una pelotita del color de su mes, que se revuelve con el dedo; agarrando el vidrio se sacude todo. Arriba, tu racha (días seguidos con un beat) y «Tus
  * jarras»: cada beat es un punto y los puntos abren formas y vidrios. Sin meta y sin XP. Con `nuevo` (#/jarron/nuevo, el +
  * de Inicio) abre directo la hoja para anotarlo.
  */
@@ -225,6 +225,7 @@ export default function PaginaJarron({ nuevo = false }) {
           cerrar()
         }}
         puntos={beats.length}
+        beats={jarron}
         jarra={jarraDe(jarras, j)}
         onCambiar={(x) => guardarJarra(j, x)}
       />
