@@ -90,7 +90,7 @@ export const rutas = {
   circulo: () => '#/circulo',
   /** Rueda de acordes: el disco que se gira (siempre abierta). */
   rueda: () => '#/rueda',
-  /** Tu jarrón: un puñito de arena por beat; con `nuevo`, abre la hoja para anotarlo. */
+  /** Tu jarrón: una pelotita por beat; con `nuevo`, abre la hoja para anotarlo. */
   jarron: (nuevo) => (nuevo ? '#/jarron/nuevo' : '#/jarron'),
   /** Bingo del año: 24 propósitos de beats (pages/Bingo.jsx). */
   bingo: () => '#/bingo',

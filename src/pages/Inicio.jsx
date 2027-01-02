@@ -13,7 +13,7 @@ import { itemLista, lista } from '../ui/movimiento.js'
  * logo y nombre en una línea, «Sigue aquí» (el siguiente paso de TU camino —el último módulo, ruta o Curso completo en el
  * que hiciste algo; al terminarlo, el que sigue: components/caminoActual.js—, un solo botón grande), «Hoy» (racha y
  * minutos de las prácticas; lleva a Practicar) y ese camino con su avance. Rutas y módulos viven en Aprender, las prácticas en
- * Practicar, «Tu jarrón» (un puñito de arena por beat terminado: pages/Jarron.jsx) y el bingo del año (pages/Bingo.jsx) van debajo de «Hoy» y las herramientas en Herramientas (la barra de pestañas de abajo: components/BarraPestanas.jsx).
+ * Practicar, «Tu jarrón» (una pelotita por beat terminado: pages/Jarron.jsx) y el bingo del año (pages/Bingo.jsx) van debajo de «Hoy» y las herramientas en Herramientas (la barra de pestañas de abajo: components/BarraPestanas.jsx).
  */
 export default function Inicio() {
   const camino = useCaminoActual()

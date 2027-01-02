@@ -1,13 +1,13 @@
 import { motion } from 'motion/react'
 import { useCallback, useMemo, useState } from 'react'
-import { sonarArena } from '../audio/arena.js'
-import { HojaBeat, HojaLista, Mes } from '../components/HojasJarron.jsx'
+import { prepararChoques } from '../audio/pelotitas.js'
+import { HojaBeat, HojaJarras, HojaLista, Mes } from '../components/HojasJarron.jsx'
 import Jarron from '../components/Jarron.jsx'
 import SelectorAnio from '../components/SelectorAnio.jsx'
-import { conBeat, conCambio, conLista, guardarBeats, hoy, useBeats } from '../progress/jarron.js'
+import { conBeat, conCambio, conLista, guardarBeats, guardarJarra, hoy, jarraDe, porEstrenar, rachaDe, useJarron, verJarras } from '../progress/jarron.js'
 import { rutas } from '../router.js'
-import { POR_JARRON } from '../theory/arena.js'
-import { Atras, Lapiz } from '../ui/Iconos.jsx'
+import { POR_JARRON } from '../theory/pelotitas.js'
+import { Atras, Jarra, Lapiz } from '../ui/Iconos.jsx'
 import { itemLista, lista } from '../ui/movimiento.js'
 import Pulsable from '../ui/Pulsable.jsx'
 import { VIDRIO } from '../ui/vidrio.js'
@@ -24,15 +24,17 @@ const enJarrones = (beats) => Array.from({ length: Math.max(1, Math.ceil(beats.l
 
 /**
  * TU JARRÓN (#/jarron; propuesta aprobada: https://claude.ai/artifact/8Br1iytp7TN5vHzx2YHjgX): cada beat que terminas en
- * FL es un puñito de arena del color de su mes. Sin racha, sin meta y sin XP: solo crece. Con `nuevo` (#/jarron/nuevo, el
- * + de Inicio) abre directo la hoja para anotarlo.
+ * FL es una pelotita del color de su mes, que se revuelve con el dedo. Arriba, tu racha (días seguidos con un beat) y «Tus
+ * jarras»: cada beat es un punto y los puntos abren formas y vidrios. Sin meta y sin XP. Con `nuevo` (#/jarron/nuevo, el +
+ * de Inicio) abre directo la hoja para anotarlo.
  */
 export default function PaginaJarron({ nuevo = false }) {
-  const beats = useBeats()
+  const { beats, jarras, visto } = useJarron()
+  const racha = rachaDe(beats)
   const jarrones = useMemo(() => enJarrones(beats), [beats])
   const [viendo, setViendo] = useState(Infinity)
   const [elegido, setElegido] = useState(null)
-  // Cada puñito que cae lleva una clave nueva; cualquier otra cosa que toques la quita.
+  // El beat que estrena jarra entra cayendo; en la misma jarra, los que llegan siempre caen.
   const [cae, setCae] = useState(null)
   const [hoja, setHoja] = useState(nuevo ? 'nuevo' : null)
   const [pegando, setPegando] = useState(false)
@@ -66,15 +68,14 @@ export default function PaginaJarron({ nuevo = false }) {
     }
     const otros = conBeat(beats, dato)
     const id = Math.max(...otros.map((b) => b.id))
+    prepararChoques()
     guardarBeats(otros)
     ver(id, otros)
-    // Con fecha vieja entra en su capa, sin caer: lo de arriba se acomoda.
-    if (otros.at(-1).id !== id) return
     setCae(id)
-    sonarArena()
   }
   const cambiar = (otros, texto) => {
     cerrar()
+    prepararChoques()
     guardarBeats(otros)
     ver(null)
     setDeshacer({ texto, antes: beats })
@@ -98,14 +99,28 @@ export default function PaginaJarron({ nuevo = false }) {
         </Pulsable>
       </motion.header>
 
-      <motion.div variants={itemLista} className={`mx-auto ${jarrones.length > 1 ? 'w-[min(58vw,14rem,36dvh)]' : 'w-[min(72vw,17rem,48dvh)]'}`}>
-        <Jarron
-          beats={jarron}
-          elegido={beat && cae === null ? i - j * POR_JARRON + 1 : 0}
-          cae={cae}
-          onTocar={(n) => ver(n && jarron[n - 1].id !== elegido ? jarron[n - 1].id : null)}
-          etiqueta={`Jarrón con ${jarron.length} de ${POR_JARRON} puñitos de arena`}
-        />
+      <motion.div variants={itemLista} className="relative">
+        <Racha {...racha} />
+        <Pulsable
+          onClick={() => setHoja('jarras')}
+          aria-label="Tus jarras"
+          data-abrir-jarras
+          className={`absolute top-0 right-0 z-10 grid size-12 place-items-center rounded-full text-zinc-700 ${VIDRIO}`}
+        >
+          <Jarra className="size-6" />
+          {porEstrenar(beats.length, visto).length > 0 && <span className="absolute top-0.5 right-0.5 size-3 rounded-full bg-fijate" data-por-estrenar />}
+        </Pulsable>
+        <div className={`mx-auto ${jarrones.length > 1 ? 'w-[min(58vw,14rem,36dvh)]' : 'w-[min(72vw,17rem,48dvh)]'}`}>
+          <Jarron
+            key={j}
+            beats={jarron}
+            jarra={jarraDe(jarras, j)}
+            elegido={beat && cae === null ? beat.id : null}
+            cae={cae}
+            onTocar={(id) => ver(id === elegido ? null : id)}
+            etiqueta={`Jarra con ${jarron.length} de ${POR_JARRON} pelotitas`}
+          />
+        </div>
       </motion.div>
 
       <motion.div variants={itemLista} className="flex h-22 items-center rounded-3xl bg-white px-1.5" aria-live="polite" data-ficha>
@@ -175,10 +190,10 @@ export default function PaginaJarron({ nuevo = false }) {
                   setViendo(k)
                 }}
                 aria-pressed={k === j}
-                aria-label={`Jarrón ${k + 1}, ${x.length} de ${POR_JARRON}`}
+                aria-label={`Jarra ${k + 1}, ${x.length} de ${POR_JARRON}`}
                 className={`transition-opacity ${k === j ? '' : 'opacity-50'}`}
               >
-                <Jarron beats={x} className="w-13" />
+                <Jarron beats={x} jarra={jarraDe(jarras, k)} className="w-13" />
               </Pulsable>
             ))}
           </div>
@@ -203,6 +218,16 @@ export default function PaginaJarron({ nuevo = false }) {
         onGuardar={guardar}
         onQuitar={() => cambiar(beats.filter((b) => b.id !== beat.id), 'Quitado')}
       />
+      <HojaJarras
+        abierta={hoja === 'jarras'}
+        onCerrar={() => {
+          verJarras()
+          cerrar()
+        }}
+        puntos={beats.length}
+        jarra={jarraDe(jarras, j)}
+        onCambiar={(x) => guardarJarra(j, x)}
+      />
       <HojaLista
         abierta={hoja === 'lista'}
         onCerrar={cerrar}
@@ -223,6 +248,17 @@ export default function PaginaJarron({ nuevo = false }) {
         }}
       />
     </motion.main>
+  )
+}
+
+/** Días seguidos con al menos un beat: en coral si hoy ya hay uno; en gris, la de ayer te espera hasta medianoche. */
+function Racha({ dias, mejor, hoy: ya }) {
+  return (
+    <div className="absolute top-0 left-0 flex flex-col" data-racha={dias}>
+      <span className={`font-juego text-4xl leading-none font-semibold tabular-nums ${ya ? 'text-produccion-tinta' : 'text-zinc-400'}`}>{dias}</span>
+      <span className="w-min text-sm leading-tight font-medium text-zinc-500">{dias === 1 ? 'día seguido' : 'días seguidos'}</span>
+      {mejor > dias && <span className="pt-1 font-dato text-xs text-zinc-500">mejor {mejor}</span>}
+    </div>
   )
 }
 

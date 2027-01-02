@@ -15,6 +15,7 @@
 //  - Prueba rápida «¿Ya lo sabes?»: Saltar (doble flecha: saltar lo que ya dominas)
 //  - Arranque del entrenador de oído: Info (burbuja «más información», oro) · Circulo8 (modo Normal) · Rayo (Rápido)
 //    · Cronometro (Contrarreloj)
+//  - Tu jarrón: Jarra (escoger forma y vidrio)
 // Los módulos NO llevan ícono: se reconocen por su color y su número.
 
 function Icono({ className = 'size-6', grosor = 2, children, titulo }) {
@@ -42,6 +43,16 @@ export function Oreja(props) {
     <Icono {...props}>
       <path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 3.2-3 4.2-3 7.3a3 3 0 0 1-5.8 1" />
       <path d="M9.8 10a2.2 2.2 0 0 1 4.4 0c0 1.3-1.1 1.8-1.7 2.6" />
+    </Icono>
+  )
+}
+
+/** Tus jarras (#/jarron): escoger la forma y el vidrio. */
+export function Jarra(props) {
+  return (
+    <Icono {...props}>
+      <path d="M7.5 3h9M9 3v3.2C6.4 7.6 5 10 5 13c0 3.4 1.6 6 3.5 8h7c1.9-2 3.5-4.6 3.5-8 0-3-1.4-5.4-4-6.8V3" />
+      <path d="M5.3 11.5h13.4" />
     </Icono>
   )
 }
