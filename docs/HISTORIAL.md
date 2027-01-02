@@ -1971,3 +1971,14 @@ Idea de Jorge para Año Nuevo: una tarjeta de bingo que se cumple durante el añ
 - **Tu melodía** (`theory/bingo.js`): una nota por casilla, un compás por fila; una fila completa suma su acorde. Al cumplir suena su nota y, si hizo línea, las cinco.
 - **Por año** (`progress/bingo.js`, `teoria-musical:bingo:v1`, solo en el dispositivo): en enero empieza otra y las de antes se quedan. Respaldo: «Copiar mi tarjeta» y «Pegar una tarjeta» (con «Deshacer»).
 - **Pruebas**: `docs/pruebas/bingo.mjs`. La melodía no se probó de oído, ni la página en un teléfono de verdad.
+
+## Tu jarrón: pelotitas, racha y jarras con puntos (2027-01-02)
+
+Pedidos de Jorge: una racha diaria, cambiar los granitos de arena por pelotitas que se muevan y se revuelvan con el dedo, y jarras nuevas con puntos (dijo que sí a que los puntos salgan solo de terminar beats). Reemplaza la arena de la versión del 2027-01-01. No cuenta como lección.
+
+- **Pelotitas** (`theory/pelotitas.js`, `components/Jarron.jsx`): una por beat, 50 por jarra, física propia sin dependencias (posiciones corregidas, 3 medios pasos por cuadro). Arrastrar una la lleva y abre camino; arrastrar en el hueco empuja. Tocar elige. Los beats que llegan caen, también los de una lista pegada.
+- **Dónde quedan** se guarda aparte (`teoria-musical:jarron-sitios:v1`, con la forma en la que valen). Lo que no tiene sitio se acomoda con la misma física, siempre igual.
+- **Racha** (`rachaDe` de `progress/jarron.js`): días seguidos con al menos un beat de esa fecha; la de ayer sigue viva hasta medianoche; sin días de perdón; «mejor N» si fue más larga. Cuenta la fecha del beat, no cuándo se anotó. Sale también en la tarjeta de Inicio.
+- **Jarras** (`HojaJarras`): 1 beat = 1 punto; no se gastan. Formas: Frasco 10, Pecera 25, Matraz 50, Ánfora 100. Vidrios: Mar 5, Rosa 15, Ámbar 35, Noche 75. Se viste la jarra que ves; la siguiente sale como la de antes. Puntito de oro cuando hay algo por estrenar.
+- **Sonido** (`audio/pelotitas.js`): un clic de canica calculado en cada choque fuerte.
+- **Pruebas**: `docs/pruebas/jarron.mjs`. No se probó de oído ni en un teléfono de verdad.

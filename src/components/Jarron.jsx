@@ -1,119 +1,220 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ALTO, ANCHO, COLOR_MES, POR_JARRON, caminosDe, mallaDe, medioAncho, mesDe, punitoEn, tonoDe } from '../theory/arena.js'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { prepararChoques, sonarChoque } from '../audio/pelotitas.js'
+import { guardarSitios, sitiosDe } from '../progress/jarron.js'
+import { ALTO, COLOR_MES, POR_JARRON, crearMundo, formaDe, mesDe, vidrioDe } from '../theory/pelotitas.js'
 import { RESORTE } from '../ui/movimiento.js'
 
-const RGB = COLOR_MES.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)))
+// El dibujo mide 104 × 146: x = 0 de la jarra va en 52 y su y = 0, en 12.
+const [AN, AL, CX, CY] = [104, 146, 52, 12]
 
-/** El contorno de vidrio, un poco por fuera de la arena (viewBox 104 × 146: la malla empieza en 2, 12). */
-const lado = (s) => Array.from({ length: ALTO / 2 }, (_, i) => `${(52 + s * (medioAncho(i * 2) + 1.2)).toFixed(1)} ${(i * 2 * 1.026 + 12).toFixed(1)}`)
-const CONTORNO = `M${lado(-1).join('L')}L${lado(1).reverse().join('L')}`
+/** El contorno de vidrio, apenas por fuera de las pelotitas. */
+function contorno(forma) {
+  const d = forma.lado.map(([x, y]) => [x + 1.2, y + (y / ALTO) ** 8 * 1.2])
+  const t = (s) => d.map(([x, y]) => `${(CX + s * x).toFixed(1)} ${(CY + y).toFixed(1)}`)
+  return `M${t(-1).join('L')}L${t(1).reverse().join('L')}`
+}
 
-function pintar(lienzo, beats, malla, elegido = 0, vuelan = []) {
-  const c = lienzo.getContext('2d')
-  const im = c.createImageData(ANCHO, ALTO)
-  const punto = (i, n) => {
-    const [r, g, b] = RGB[mesDe(beats[n - 1].f)]
-    const t = tonoDe(i, n)
-    im.data.set([r * t, g * t, b * t, elegido && elegido !== n ? 70 : 255], i * 4)
+/** Una pelotita de cada color, ya sombreada, para copiarla 50 veces por cuadro. */
+const TINTES = new Map()
+function tinte(mes) {
+  if (!TINTES.has(mes)) {
+    const l = document.createElement('canvas')
+    l.width = l.height = 96
+    const g = l.getContext('2d')
+    g.beginPath()
+    g.arc(48, 48, 47, 0, 7)
+    g.fillStyle = COLOR_MES[mes]
+    g.fill()
+    g.clip()
+    const s = g.createRadialGradient(36, 32, 6, 48, 48, 50)
+    s.addColorStop(0, 'rgb(255 255 255 / 0.5)')
+    s.addColorStop(0.35, 'rgb(255 255 255 / 0.08)')
+    s.addColorStop(0.75, 'rgb(0 0 0 / 0)')
+    s.addColorStop(1, 'rgb(0 0 0 / 0.22)')
+    g.fillStyle = s
+    g.fillRect(0, 0, 96, 96)
+    TINTES.set(mes, l)
   }
-  malla.forEach((n, i) => n && punto(i, n))
-  vuelan.forEach(([x, y, n]) => punto(y * ANCHO + x, n))
-  c.putImageData(im, 0, 0)
+  return TINTES.get(mes)
+}
+
+function pintar(lienzo, bolas, beats, elegido) {
+  const ancho = Math.round(lienzo.clientWidth * Math.min(3, window.devicePixelRatio || 1))
+  if (!ancho) return
+  const e = ancho / AN
+  if (lienzo.width !== ancho) {
+    lienzo.width = ancho
+    lienzo.height = Math.round(AL * e)
+  }
+  const g = lienzo.getContext('2d')
+  g.clearRect(0, 0, lienzo.width, lienzo.height)
+  const mes = new Map(beats.map((b) => [b.id, mesDe(b.f)]))
+  for (const b of bolas) {
+    if (!mes.has(b.id)) continue
+    g.globalAlpha = elegido === null || elegido === b.id ? 1 : 0.25
+    g.drawImage(tinte(mes.get(b.id)), (CX + b.x - b.r) * e, (CY + b.y - b.r) * e, 2 * b.r * e, 2 * b.r * e)
+  }
 }
 
 /**
- * Un jarrón con su arena: un puñito por beat, del color de su mes (theory/arena.js). Se usa grande en #/jarron y chico
- * en la repisa y en Inicio.
- *  - beats: los de ESTE jarrón (hasta 50), del más viejo al más nuevo
- *  - elegido: número del puñito que se ve (1…50) o 0; los demás se apagan
- *  - cae: clave nueva cada vez que el último puñito entra cayendo (null = ya está puesto)
- *  - onTocar(n): el puñito tocado, o 0
+ * Una jarra con sus pelotitas: una por beat, del color de su mes (theory/pelotitas.js). Grande en #/jarron, donde se
+ * revuelven con el dedo; quieta y chica en la repisa, en Inicio y al escoger jarra.
+ *  - beats: los de ESTA jarra (hasta 50) · jarra: { forma, vidrio }
+ *  - elegido: id del beat que se ve, o null; los demás se apagan
+ *  - cae: id del beat que entra cayendo al montarse (uno que llega después siempre cae)
+ *  - onTocar(id | null): con esto las pelotitas están vivas; tocar una la elige, arrastrar revuelve
  */
-export default function Jarron({ beats, elegido = 0, cae = null, onTocar, className = 'w-full', etiqueta }) {
+export default function Jarron({ beats, jarra, elegido = null, cae = null, onTocar, className = 'w-full', etiqueta }) {
+  const forma = formaDe(jarra.forma)
+  const vidrio = vidrioDe(jarra.vidrio)
   const ref = useRef(null)
   const quieto = useReducedMotion()
-  const malla = useMemo(() => mallaDe(beats.length), [beats.length])
-  const anima = cae !== null && !quieto && beats.length > 0
-  const [caido, setCaido] = useState(null)
+  const vivo = Boolean(onTocar)
+  const mundo = useRef(null)
+  const datos = useRef({})
+  const toque = useRef(null)
+  // Al cambiar de forma ya no cae nada: todas aparecen acomodadas.
+  const primera = useRef(forma.id)
+  const [cayendo, setCayendo] = useState(false)
 
   useLayoutEffect(() => {
-    const lienzo = ref.current
-    if (!anima) {
-      pintar(lienzo, beats, malla, elegido)
-      return
-    }
-    const n = beats.length
-    const caminos = caminosDe(n)
-    const m = mallaDe(n - 1)
-    const listo = new Uint8Array(caminos.length)
-    const t0 = performance.now()
-    pintar(lienzo, beats, m)
-    let raf = 0
-    const paso = (h) => {
-      const c = Math.max(0, h - t0) / 16.7
-      const vuelan = []
-      let faltan = 0
-      caminos.forEach((k, q) => {
-        if (listo[q]) return
-        const t = c - (q / caminos.length) * 48
-        if (t < 0) return faltan++
-        const p = Math.min(k.length - 1, Math.floor(t * 1.6 + t * t * 0.06))
-        const [x, y] = k[p]
-        if (p < k.length - 1) {
-          faltan++
-          vuelan.push([x, y, n])
-        } else {
-          m[y * ANCHO + x] = n
-          listo[q] = 1
-        }
-      })
-      pintar(lienzo, beats, m, 0, vuelan)
-      if (faltan) raf = requestAnimationFrame(paso)
-      else setCaido(cae)
-    }
-    raf = requestAnimationFrame(paso)
-    return () => cancelAnimationFrame(raf)
-  }, [beats, malla, elegido, anima, cae])
+    Object.assign(datos.current, { beats, elegido })
+  })
 
-  const tapado = beats.length === POR_JARRON && (!anima || caido === cae)
+  const redibujar = () => ref.current && pintar(ref.current, mundo.current?.bolas ?? [], datos.current.beats, datos.current.elegido)
+  const guarda = () => mundo.current && vivo && guardarSitios(mundo.current.forma.id, Object.fromEntries(mundo.current.sitios()))
+  const despertar = () => {
+    if (datos.current.raf) return
+    let antes = 0
+    let debe = 0
+    const cuadro = (h) => {
+      // Siempre 60 pasos por segundo, aunque la pantalla vaya a 120 o se atrase.
+      debe = Math.min(3, debe + (antes ? (h - antes) / 16.67 : 1))
+      antes = h
+      let sigue = true
+      for (; debe >= 0.99 && sigue; debe--) sigue = mundo.current.paso(sonarChoque)
+      redibujar()
+      if (sigue) datos.current.raf = requestAnimationFrame(cuadro)
+      else {
+        datos.current.raf = 0
+        setCayendo(false)
+        guarda()
+      }
+    }
+    datos.current.raf = requestAnimationFrame(cuadro)
+  }
+
+  // Un mundo por forma; lo que no cae ya está en su lugar.
+  useLayoutEffect(() => {
+    const m = crearMundo(forma.id)
+    const entra = vivo && !quieto && forma.id === primera.current ? cae : null
+    const s = sitiosDe(beats, forma.id, entra)
+    beats.forEach((b) => s[b.id] && m.poner(b.id, s[b.id]))
+    mundo.current = m
+    redibujar()
+    return () => {
+      clearTimeout(datos.current.espera)
+      if (!datos.current.raf) return
+      cancelAnimationFrame(datos.current.raf)
+      datos.current.raf = 0
+      guarda()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [forma.id])
+
+  // Beats que llegan, caen; los que se van, dejan su hueco.
+  useLayoutEffect(() => {
+    const m = mundo.current
+    const estan = new Set(m.bolas.map((b) => b.id))
+    const ids = new Set(beats.map((b) => b.id))
+    const llegan = beats.filter((b) => !estan.has(b.id))
+    const sobran = [...estan].filter((id) => !ids.has(id))
+    if (llegan.length || sobran.length) {
+      sobran.forEach(m.quitar)
+      if (!vivo || quieto) {
+        const s = sitiosDe(beats, forma.id)
+        llegan.forEach((b) => m.poner(b.id, s[b.id]))
+      } else {
+        m.olvidar()
+        llegan.forEach((b) => m.poner(b.id))
+        if (llegan.length) setCayendo(true)
+      }
+      clearTimeout(datos.current.espera)
+      // Lo que llega espera a que se cierre la hoja: se ve caer.
+      if (vivo) datos.current.espera = setTimeout(despertar, llegan.length ? 380 : 0)
+    }
+    redibujar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beats, elegido, forma.id])
+
+  useEffect(() => {
+    const o = new ResizeObserver(redibujar)
+    o.observe(ref.current)
+    return () => o.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const punto = (e) => {
+    const c = ref.current.getBoundingClientRect()
+    return [((e.clientX - c.left) / c.width) * AN - CX, ((e.clientY - c.top) / c.height) * AL - CY]
+  }
+  const gestos = vivo && {
+    onPointerDown: (e) => {
+      if (toque.current) return
+      e.currentTarget.setPointerCapture(e.pointerId)
+      prepararChoques()
+      toque.current = { dedo: e.pointerId, x: e.clientX, y: e.clientY, id: mundo.current.cerca(...punto(e)), movio: false }
+    },
+    onPointerMove: (e) => {
+      const t = toque.current
+      if (t?.dedo !== e.pointerId) return
+      if (!t.movio && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 7) return
+      t.movio = true
+      mundo.current.jalar(...punto(e), t.id)
+      despertar()
+    },
+    onPointerUp: (e) => {
+      const t = toque.current
+      if (t?.dedo !== e.pointerId) return
+      toque.current = null
+      mundo.current.soltar()
+      if (!t.movio) onTocar(t.id)
+    },
+    onPointerCancel: () => {
+      toque.current = null
+      mundo.current.soltar()
+    },
+  }
+
+  const tapado = beats.length === POR_JARRON && !cayendo
+  const [boca, arriba] = forma.lado[0]
+  const borde = CY + arriba
+  const linea = contorno(forma)
+  const raya = vidrio.id === 'claro' ? 'var(--color-tierra)' : vidrio.color
   return (
     <div
-      className={`relative shrink-0 ${className}`}
-      style={{ aspectRatio: '104 / 146' }}
+      className={`relative shrink-0 ${vivo ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''} ${className}`}
+      style={{ aspectRatio: `${AN} / ${AL}` }}
       data-jarron={beats.length}
+      data-forma={forma.id}
+      data-vidrio={vidrio.id}
       data-tapado={tapado || undefined}
-      data-cayendo={(anima && caido !== cae) || undefined}
-      onClick={
-        onTocar &&
-        ((e) => {
-          const c = ref.current.getBoundingClientRect()
-          onTocar(punitoEn(malla, Math.floor(((e.clientX - c.left) / c.width) * ANCHO), Math.floor(((e.clientY - c.top) / c.height) * ALTO)))
-        })
-      }
+      data-cayendo={cayendo || undefined}
+      {...gestos}
     >
-      <svg viewBox="0 0 104 146" className="absolute inset-0 size-full" aria-hidden>
-        <path d={`${CONTORNO}Z`} style={{ fill: 'var(--color-white)' }} />
+      <svg viewBox={`0 0 ${AN} ${AL}`} className="absolute inset-0 size-full" aria-hidden>
+        <path d={`${linea}Z`} style={{ fill: vidrio.id === 'claro' ? 'var(--color-white)' : `color-mix(in srgb, ${vidrio.color} 16%, var(--color-white))` }} />
       </svg>
-      <canvas
-        ref={ref}
-        width={ANCHO}
-        height={ALTO}
-        role={etiqueta ? 'img' : undefined}
-        aria-label={etiqueta}
-        aria-hidden={etiqueta ? undefined : true}
-        className="absolute"
-        style={{ left: `${200 / 104}%`, top: `${1200 / 146}%`, width: `${10000 / 104}%`, height: `${13000 / 146}%`, imageRendering: 'pixelated' }}
-      />
-      <svg viewBox="0 0 104 146" className="absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M12 62Q8 78 13 98" strokeWidth={3} opacity={0.5} style={{ stroke: 'var(--color-blanco)' }} />
-        <path d={`${CONTORNO}M22 12H82`} strokeWidth={2.6} style={{ stroke: 'var(--color-zinc-400)' }} />
+      <canvas ref={ref} role={etiqueta ? 'img' : undefined} aria-label={etiqueta} aria-hidden={etiqueta ? undefined : true} className="absolute inset-0 size-full" />
+      <svg viewBox={`0 0 ${AN} ${AL}`} className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={`${linea}M${CX - boca - 4} ${borde}H${CX + boca + 4}`} strokeWidth={2.6} style={{ stroke: vidrio.color }} />
         {tapado && (
           <motion.path
-            d="M29 1H75L72 17H32Z"
+            d={`M${CX - boca + 3} ${borde - 11}H${CX + boca - 3}L${CX + boca - 6} ${borde + 5}H${CX - boca + 6}Z`}
             strokeWidth={1.2}
-            style={{ fill: 'var(--color-tierra)', stroke: 'var(--color-tierra)' }}
-            initial={anima ? { y: -34, opacity: 0 } : false}
+            style={{ fill: raya, stroke: raya }}
+            initial={vivo && !quieto ? { y: -34, opacity: 0 } : false}
             animate={{ y: 0, opacity: 1 }}
             transition={RESORTE.suave}
           />

@@ -5,6 +5,20 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-pelotitas',
+    fecha: '2 ene 2027',
+    titulo: 'Tu jarrón: pelotitas, racha y jarras',
+    cosas: [
+      {
+        texto: 'Cada beat es una **pelotita**: revuélvelas con el dedo y toca una para ver cuál es. Arriba, tu **racha** de días seguidos con un beat.',
+        donde: { etiqueta: 'Abrir Tu jarrón', href: '#/jarron' },
+      },
+      {
+        texto: 'Cada beat es también **un punto**, y los puntos abren **formas y vidrios** para tus jarras.',
+      },
+    ],
+  },
+  {
     id: '2027-01-02-bingo',
     fecha: '2 ene 2027',
     titulo: 'Bingo 2027: tus propósitos de beats',
