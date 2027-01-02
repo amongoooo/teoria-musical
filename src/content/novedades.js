@@ -16,6 +16,8 @@ export const NOVEDADES = [
       {
         texto: 'En Entrenar › Oído, **Funciones** tiene el nivel 12: «¿Qué tan lejos saltó?». Se abre con la A5.4.',
         donde: { etiqueta: 'Abrir Funciones', href: '#/oido/funciones' },
+      },
+    ],
   },
   {
     id: '2027-01-02-sacudir',
