@@ -5,6 +5,21 @@
 
 export const NOVEDADES = [
   {
+    id: '2027-01-02-bingo',
+    fecha: '2 ene 2027',
+    titulo: 'Bingo 2027: tus propósitos de beats',
+    cosas: [
+      {
+        texto: 'Una tarjeta con **24 propósitos de beats** para todo el año. Cinco en línea es bingo, y cada casilla **destapa una nota** de una melodía. Lo que no sea tuyo, cámbialo con el lápiz.',
+        donde: { etiqueta: 'Abrir el bingo', href: '#/bingo' },
+      },
+      {
+        texto: 'Vive junto a **Tu jarrón**, que cuenta solo la casilla de los 24 beats.',
+        donde: { etiqueta: 'Abrir Tu jarrón', href: '#/jarron' },
+      },
+    ],
+  },
+  {
     id: '2027-01-02-empujon-caminos',
     fecha: '2 ene 2027',
     titulo: 'Círculo de quintas: más Empujón',

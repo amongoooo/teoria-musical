@@ -1959,3 +1959,15 @@ Aprobada con lo recomendado: https://claude.ai/artifact/Fa8zPZf6M8gcqw6HGukCGU. 
 - Un G7 que va a C ya no se queda fuera: puede cambiar por D♭7 o B°7.
 - Sigue siendo una capa: convive con Séptimas, Voces, Toque, Melodía, Escenas, Final y «Llevar a…», y si cambia el acorde que sigue, llega por el mismo camino. La Rueda de acordes no cambió.
 - **Pruebas**: `docs/pruebas/caminos-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## «Bingo 2027»: propósitos de beats (2027-01-02)
+
+Idea de Jorge para Año Nuevo: una tarjeta de bingo que se cumple durante el año. Propuesta: https://claude.ai/artifact/VCxBqx2W8MFyckZ18ZGDVd. De las tres tarjetas eligió «Terminar beats» («prefiero lo de solo beats y no todo»), así que las otras dos no están en la app y las ideas para cambiar casillas también son solo de beats. No cuenta como lección.
+
+- **La página** (`#/bingo`, `pages/Bingo.jsx`, `components/TarjetaBingo.jsx`): 5 × 5 con el centro gratis. Tocar una casilla la enseña abajo: «Lo cumplí» (o «Uno más · 1 de 3», con −1) y «Desmarcar». Cinco en línea es bingo: aro de oro y una raya que se traza y se borra. Sin fecha límite, sin avisos, sin XP.
+- **Pestaña «Bingo | Jarrón»** (`components/SelectorAnio.jsx`) arriba de las dos páginas, y tarjeta en Inicio debajo de Tu jarrón. En la barra de abajo no cabe una sexta pestaña a 375 px.
+- **«24 beats» se cuenta sola** con los beats de ese año en Tu jarrón; las demás las marca él.
+- **Cambiar una casilla** sin cumplir, todo el año (`components/HojasBingo.jsx`): texto propio y cuántas veces, o una de las otras ideas.
+- **Tu melodía** (`theory/bingo.js`): una nota por casilla, un compás por fila; una fila completa suma su acorde. Al cumplir suena su nota y, si hizo línea, las cinco.
+- **Por año** (`progress/bingo.js`, `teoria-musical:bingo:v1`, solo en el dispositivo): en enero empieza otra y las de antes se quedan. Respaldo: «Copiar mi tarjeta» y «Pegar una tarjeta» (con «Deshacer»).
+- **Pruebas**: `docs/pruebas/bingo.mjs`. La melodía no se probó de oído, ni la página en un teléfono de verdad.

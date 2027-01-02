@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { sonarArena } from '../audio/arena.js'
 import { HojaBeat, HojaLista, Mes } from '../components/HojasJarron.jsx'
 import Jarron from '../components/Jarron.jsx'
+import SelectorAnio from '../components/SelectorAnio.jsx'
 import { conBeat, conCambio, conLista, guardarBeats, hoy, useBeats } from '../progress/jarron.js'
 import { rutas } from '../router.js'
 import { POR_JARRON } from '../theory/arena.js'
@@ -81,9 +82,10 @@ export default function PaginaJarron({ nuevo = false }) {
 
   return (
     <motion.main variants={lista} initial="oculta" animate="visible" className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pt-4 pb-10 sm:pt-8" data-pagina-jarron>
-      <motion.header variants={itemLista} className="flex items-center gap-3">
+      <motion.header variants={itemLista} className="flex items-center gap-2">
         <BotonInicio />
-        <h1 className="flex-1 font-titulo text-3xl font-bold tracking-tight">Tu jarrón</h1>
+        <h1 className="sr-only">Tu jarrón</h1>
+        <SelectorAnio actual="jarron" />
         <Pulsable
           onClick={() => {
             setPegando(false)

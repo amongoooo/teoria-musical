@@ -21,6 +21,9 @@ import { ultimaRueda } from '../progress/rueda.js'
 import { tonalidadRueda } from '../theory/rueda.js'
 import { MiniRueda } from './RuedaAcordes.jsx'
 import Jarron from './Jarron.jsx'
+import { MiniBingo } from './TarjetaBingo.jsx'
+import { anioDeHoy, tarjetaDe, useTarjetas } from '../progress/bingo.js'
+import { lineasDe, textoBingos, ver } from '../theory/bingo.js'
 import { useBeats } from '../progress/jarron.js'
 import { POR_JARRON } from '../theory/arena.js'
 import CirculoNodos, { tonalidad } from './CirculoNodos.jsx'
@@ -426,6 +429,26 @@ export function TarjetaJarron() {
         <Mas className="size-6" />
       </Pulsable>
     </div>
+  )
+}
+
+/** El bingo del año en Inicio: la tarjeta en chiquito y cuántos propósitos van. */
+export function TarjetaDelBingo() {
+  const beats = useBeats()
+  const tarjetas = useTarjetas()
+  const anio = anioDeHoy()
+  const vistas = ver(tarjetaDe(tarjetas, anio), anio, beats)
+  const lineas = lineasDe(vistas).length
+  return (
+    <Pulsable href={rutas.bingo()} tipo="tarjeta" className="flex items-center gap-4 rounded-[1.75rem] bg-white px-4 py-3.5" data-tarjeta-bingo>
+      <MiniBingo vistas={vistas} />
+      <span className="flex flex-col">
+        <span className="font-titulo text-xl font-bold text-zinc-900">Bingo {anio}</span>
+        <span className="text-base text-zinc-500">
+          {vistas.filter((x) => x.f).length - 1} de 24{lineas > 0 && ` · ${textoBingos(lineas)}`}
+        </span>
+      </span>
+    </Pulsable>
   )
 }
 
