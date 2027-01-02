@@ -1938,3 +1938,16 @@ Aprobada con lo recomendado: https://claude.ai/artifact/LZ1CAebku1JzbeNLgJXubq. 
 - La melodía que choca se mueve medio tono sola en esos compases.
 - Convive con Séptimas, Empujón, Voces, Toque, Tocar encima, Escenas, Contestar y «Llevar a…». Con «Final», la que llega al último compás va al acorde que de verdad suena ahí. La Rueda de acordes no cambió.
 - **Pruebas**: `docs/pruebas/cadena-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## A5.3 «Sustitución tritonal y disminuidos de paso» (2027-01-02)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/Fa8zPZf6M8gcqw6HGukCGU. En dos entregas: la lección y luego el Círculo de quintas.
+
+- **La idea**: llegar a un acorde con el bajo a medio tono (`theory/dePaso.js`). Desde arriba, un 7 (el doble del V7, a tres tonos); desde abajo, un °7. Es la regla del juego, no de toda la música: bajando a un acorde menor se aceptan los dos. «Pareja» y «doble» son apodos nuestros; la lección también dice sustitución tritonal, subV7, ♭II7 y disminuido de paso.
+- **La pareja (P16)** (`components/LaPareja.jsx`, paso `pareja`): un reloj de 12 notas con un acorde que gira. Mientras buscas al doble, tu figura no se dibuja hasta comprobar: verla ya sería la respuesta.
+- **El bajo camina (R31)** (`components/ElBajo.jsx`, paso `bajoCamina`): se arrastra, se toca otra altura o se usan las flechas del teclado; no lleva los botones de subir y bajar de la maqueta. «Tu bajo» va sobre uno de los loops de la A3.1, con tus séptimas si las guardaste, y queda en `teoria-musical:armonia:v1` → `bajo`.
+- **El bajo cerca**: `suenaCadena` y `fraseCadena` (`theory/cadenas.js`) aceptan `bajos`, para que suene en la misma octava en la que se dibuja.
+- **Funciones en Oído, nivel 11 «¿Por dónde llegó?»**: I – ii – y a casa desde arriba, desde abajo o con su V7. Las inversiones, solo en el ii: el bajo es la pista. La respuesta lo dibuja (`BajoChico`).
+- **Canciones** (solo sus acordes, con enlace): «The Girl from Ipanema», «Toxic», «Till There Was You» y «If I Fell».
+- **Quedó fuera**: qué escala va con cada acorde, los disminuidos que vuelven al mismo acorde, y el °7 para cambiar de tonalidad (A5.6).
+- **Pruebas**: `docs/pruebas/de-paso.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

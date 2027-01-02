@@ -119,6 +119,7 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R28** | El empujón | Cuatro compases partidos en dos: tocar uno pone en su segunda mitad el V7 del que sigue, con una flecha y la nota que sube. Explorar, hallarlos de oído comparando con la original (puntúa) o los tuyos, que se guardan (A5.1) | `empujon` |
 | **R29** | El dominó | Fichas con un ii–V cada una y una fila que termina en una casa: una pega si la siguiente empieza donde quería ir su V7. Se tocan o se arrastran; suena desde que pones la primera. Armar (puntúa) o la tuya, que se guarda (A5.2) | `domino` |
 | **R30** | La bajada | La 3.ª y la 7.ª de una cadena como dos líneas que bajan: se dibuja una, o las dos, pasando el dedo (puntúa) (A5.2) | `bajada` |
+| **R31** | El bajo camina | Acordes en columnas, a la altura de su bajo: entre cada dos, uno de paso que se sube, se baja y cambia entre °7 y 7. La línea se engruesa cuando el bajo va a medio tono. Arreglar (puntúa) o el tuyo, sobre uno de tus loops, que se guarda (A5.3) | `bajoCamina` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.
@@ -239,6 +240,7 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **P13** | Mueve lo justo | Un acorde quieto y sus cuatro notas al lado, que se arrastran una por una hasta formar el siguiente con las menos posibles (puntúa). | A3.4 |
 | **P14** | Su lugar | El círculo de quintas con las siete notas de una mayor prendidas: se toca cuál es la casa de un modo, y suena (puntúa). | A4.1 |
 | **P15** | Una nota basta | Un acorde de séptima y el que sigue: se mueve una sola de sus cuatro notas, medio tono, hasta que lo empuje; el nombre cambia con ella (puntúa). | A5.1 |
+| **P16** | La pareja | Un reloj con las 12 notas y un acorde que gira: hallar el otro 7 que lleva las mismas dos notas (puntúa), o girar un °7 hasta ver que solo hay tres. | A5.3 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 
