@@ -1914,3 +1914,17 @@ Aprobada con lo recomendado: https://claude.ai/artifact/8WD3FF5QcgSkknicHEvmKg. 
 - Convive con Séptimas, Voces, Toque, Tocar encima, Final, Escenas, Contestar y «Llevar a…». Gana a «Espera» en su compás. Los hilos de «Voces» dibujan solo el acorde del compás, no su empujón.
 - En la hoja, un dominante de fuera que lleva al que sigue dice de quién es: «El V7 de Dm». La Rueda de acordes no cambió.
 - **Pruebas**: `docs/pruebas/empujon-circulo.mjs`. No se probó de oído ni en un teléfono de verdad.
+
+## A5.2 «Cadenas de ii–V» (2027-01-02)
+
+Aprobada con lo recomendado: https://claude.ai/artifact/LZ1CAebku1JzbeNLgJXubq. En dos entregas: la lección y luego el Círculo de quintas.
+
+- **La idea**: un ii–V es una ficha; pega con la que empieza donde quería ir su V7 (`theory/cadenas.js`). «Ficha» y «dominó» son apodos nuestros; la lección también da el nombre, cadena de ii–V. Medio compás por acorde.
+- **El dominó (R29)** (`components/ElDomino.jsx`, paso `domino`): tocar pone la ficha en el primer hueco, arrastrar la lleva a uno. Cada ronda tiene una sola respuesta. El aviso en oro dice a dónde quería ir el V7. «Tu cadena» deja seguir con un brinco y se guarda en `teoria-musical:armonia:v1` → `cadena`.
+- **La bajada (R30)** (`components/LaBajada.jsx`, paso `bajada`): las dos voces guía de la cadena. La que no se dibuja ya suena.
+- **Menor**: con una casa menor, el ii lleva ♭5 (se enseña también que con m7 se usa).
+- **De Cmaj7 a Cm7** va con «La torre» (P11): «Mueve lo justo» solo acepta teclas blancas.
+- **Funciones en Oído, nivel 10 «¿Llegó o siguió?»**: después de Dm7 – G7, la casa, la casa vuelta menor o el vi. Las preguntas de Oído ya pueden llevar mini piano.
+- **Canciones** (solo sus acordes, con enlace): «Yesterday», «Bluesette», «Afternoon in Paris» y «Satin Doll».
+- **Quedó fuera**: «Giant Steps», improvisar, dominantes alterados; el sustituto tritonal es de la A5.3 y quedarse en otra tonalidad, de la A5.6.
+- **Pruebas**: `docs/pruebas/cadenas.mjs`. No se probó de oído, ni en un teléfono de verdad, ni los pasos en FL Studio.

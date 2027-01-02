@@ -1426,3 +1426,15 @@ Sonidos: `suenaMundo([[modo, compases, { capa?, golpe? }]], { etiqueta?, bpm?, t
 ```
 
 Sonidos: `suenaEmpujon(acordes, { etiqueta?, mel?, bateria? })`, `conEmpujones(loop, [1])` y `deAcordeA('A7', 'Dm')`.
+
+## Cadenas de ii–V (A5.2)
+
+`theory/cadenas.js`. Una ficha se escribe `'Em7 A7'` (medio compás cada acorde); una casa, `'Cmaj7'` o `'Am'`. Con ♯ y ♭ de verdad.
+
+```js
+{ tipo: 'domino', objetivo: { tipo: 'armar', rondas: [{ idea, fila: [null, null, 'Cmaj7'], mano: [ficha…], sol: [ficha…], bien, explicacion }] } }   // R29. PUNTÚA. Los `null` son lugares; `mano` en desorden y con fichas que sobran. Acepta toda fila que pegue (`fallaFila`): que `sol` sea la única
+{ tipo: 'domino', objetivo: { tipo: 'libre', mensaje } }                                                                                              // la tuya: `leerCadena` de progress/armonia.js. Un brinco también deja seguir
+{ tipo: 'bajada', objetivo: { rondas: [{ idea, compases: ['Em7 A7', 'Dm7 G7', 'Cmaj7'], sol: [[arriba × 5], [abajo × 5]], mueve: [1], bien, explicacion }] } }   // R30. PUNTÚA. midi por acorde; la primera nota viene dada; `mueve` = las voces que se dibujan (0 arriba, 1 abajo)
+```
+
+Sonidos: `suenaCadena(['Dm7 G7', 'Cmaj7'], { etiqueta?, bateria?, guias? })` (`guias` = solo la 3.ª y la 7.ª) y `suenaCancion([['F', 4], ['Em7', 2]…], { bpm })`.

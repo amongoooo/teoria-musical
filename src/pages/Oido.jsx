@@ -400,11 +400,13 @@ function Entrenador({ modo }) {
     const onda = pregunta.onda ?? undefined
     // Mezcla: lo que se movió en el escenario. Forma: la silueta de lo que sonó.
     const mezcla = pregunta.mezcla ?? undefined
+    // Funciones, nivel 10: el mini piano con lo que cambió de la casa.
+    const piano = pregunta.piano ?? undefined
     accion = {
       label: 'Continuar',
       onClick: fin ? terminar : nueva,
       feedback: bien
-        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos, color, respira, modula, onda, mezcla }
+        ? { tipo: 'bien', titulo: '¡Correcto!', texto, boton, compresor, espacio, ecos, color, respira, modula, onda, mezcla, piano }
         : {
             tipo: 'mal',
             titulo:
@@ -421,6 +423,7 @@ function Entrenador({ modo }) {
             modula,
             onda,
             mezcla,
+            piano,
           },
     }
   }

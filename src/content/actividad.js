@@ -88,6 +88,8 @@ export const INTERACCIONES = {
   R27: ['practicar', 'La escena'],
   R28: ['practicar', 'El empujón'],
   P15: ['practicar', 'Una nota basta'],
+  R29: ['practicar', 'El dominó'],
+  R30: ['practicar', 'La bajada'],
   T2: ['practicar', 'Tap tempo'],
   T3: ['practicar', 'Explorar tempos'],
   T4: ['practicar', 'Comparar versiones'],
@@ -282,6 +284,10 @@ export function codigoPaso(paso, indice = -1) {
       return 'R28'
     case 'unaNota':
       return 'P15'
+    case 'domino':
+      return 'R29'
+    case 'bajada':
+      return 'R30'
     case 'quieta':
       return 'R14'
     case 'pulso':
@@ -473,6 +479,7 @@ const FALLAN = {
   vaiven: ['elegir'],
   tambienBaja: ['arreglar'],
   empujon: ['oido'],
+  domino: ['armar'],
   llegada: ['igualar'],
   ultimaCasa: ['prender', 'voz'],
   mundo: ['repartir'],
@@ -524,7 +531,7 @@ const FALLAN = {
   clima: ['oido'],
   seis: ['llegar'],
 }
-const SIEMPRE_FALLAN = new Set(['escena', 'unaNota', 'elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia', 'hueco', 'notas', 'encuentra', 'cinta'])
+const SIEMPRE_FALLAN = new Set(['escena', 'unaNota', 'bajada', 'elegir', 'emparejar', 'clasificar', 'analizar', 'circulo', 'marcar', 'flow', 'ecos', 'subida', 'transicion', 'wobble', 'habla', 'notaDe', 'fader', 'solo', 'masters', 'copia', 'hueco', 'notas', 'encuentra', 'cinta'])
 
 /**
  * ¿Se puede fallar este paso? (= llama a `fallo` al salir en rojo). Solo esos llevan el botón de la BANDERA
