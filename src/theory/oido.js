@@ -12,6 +12,7 @@ import { Note } from 'tonal'
 import { FUNCIONES, FUNCION_GRADO, ORDEN_FUNCIONES, ROMANOS, acordeDeGrado, cifrado } from './acordes.js'
 import { frecuencia, hz, midi, nombre, notaDesdeMidi } from './notas.js'
 import { FINALES, FRASES_FINAL, ORO_FINAL } from './llegada.js'
+import { A_QUIEN, RESPUESTAS_EMPUJON, dominanteDe, fraseDeEmpujon } from './dominantes.js'
 import { MARCOS, PRESTADOS, RESPUESTAS_PRESTAMO, prestadoEn, sinPrestar } from './prestamo.js'
 // «Toca el acorde» vive en su archivo y usa elegirPesado y ajusteAbsoluto de aquí: impórtalo siempre a través de
 // este archivo (MODOS_OIDO), no antes.
@@ -464,6 +465,7 @@ const NIVELES_FUNCIONES = [
   { nombre: 'Con séptima o novena', grados: ROMANOS, vestido: true, nuevos: ['V7', 'IVmaj7', 'ii7', 'vi7'] },
   { nombre: '¿Cuál es el prestado?', grados: ROMANOS, prestado: true, nuevos: RESPUESTAS_PRESTAMO },
   { nombre: '¿Cómo terminó?', grados: ROMANOS, final: true, nuevos: Object.keys(FINALES) },
+  { nombre: '¿A quién empujó?', grados: ROMANOS, empujon: true, nuevos: RESPUESTAS_EMPUJON },
 ]
 /** Cada grado con su séptima (nivel 6, A3.5), y los que además pueden llevar novena: en iii y vii° roza (A3.2). */
 const VESTIDO = { I: 'Imaj7', ii: 'ii7', iii: 'iii7', IV: 'IVmaj7', V: 'V7', vi: 'vi7', 'vii°': 'viiø7' }
@@ -499,7 +501,7 @@ function vocesCerca(notas, cerca) {
  * fundamental la lleva solo el bajo.
  */
 function vozFuncion(tonica, romano, { inversion = 0, subir = 0, vestido = false, nueve = false, menor = false } = {}) {
-  const a = PRESTADOS[romano] && !menor ? prestadoEn(tonica, romano) : acordeDeGrado(tonica, vestido ? VESTIDO[romano] : romano, { menor: menor && /^i/.test(romano) })
+  const a = /^V7\//.test(romano) ? dominanteDe(tonica, A_QUIEN[romano]) : PRESTADOS[romano] && !menor ? prestadoEn(tonica, romano) : acordeDeGrado(tonica, vestido ? VESTIDO[romano] : romano, { menor: menor && /^i/.test(romano) })
   const arriba = vocesCerca(vestido && !inversion ? [...a.notas.slice(1), ...(nueve ? [Note.transpose(a.raiz, '9M')] : [])] : a.notas, 65 + subir)
   const bajoPc = Note.chroma(a.notas[inversion])
   // El bajo: la primera nota con ese nombre por debajo de las voces, entre Mi2 y Sol3.
@@ -565,6 +567,32 @@ function preguntaFinal(tonica, { subir, inversion, anterior, contexto }) {
   }
 }
 
+/**
+ * Nivel 9 (A5.1; theory/dominantes.js): la casa y una frase de cuatro acordes; uno puede ser el V7 del que sigue: ¿a quién empujó?
+ * Al comparar, otra frase con esa respuesta; con «ninguno», la misma sin su empujón.
+ */
+function preguntaEmpujon(tonica, { subir, inversion, anterior, contexto }) {
+  const item = elegirPesado(RESPUESTAS_EMPUJON, { anterior: anterior?.elemento, items: contexto.items, nuevos: contexto.nuevos })
+  const cual = entre(0, 1)
+  const de = item === 'nadie' ? azar(Object.keys(A_QUIEN)) : item // con «ninguno», la frase de otro, sin empujar
+  const giros = [0, 1, 2, 3].map(inversion)
+  const grados = (id) => fraseDeEmpujon(id === 'nadie' ? de : id, cual, id !== 'nadie')
+  const sonidoDe = (id) => ({ notas: [vozFuncion(tonica, 'I', { subir }), ...grados(id).map((g, i) => vozFuncion(tonica, g, { inversion: giros[i], subir }))], intervalo: 1, duracion: 0.95 })
+  const suyos = grados(item)
+  const k = item === 'nadie' ? null : suyos.indexOf(item)
+  const acordes = suyos.map((g) => (A_QUIEN[g] ? dominanteDe(tonica, A_QUIEN[g]).cifrado : acordeDeGrado(tonica, g).cifrado))
+  const casa = nombre(tonica, { octava: false })
+  return {
+    item,
+    elemento: item,
+    sonido: sonidoDe(item),
+    notas: sonidoDe(item).notas[(k ?? 3) + 1].slice(1),
+    sonidoDe,
+    mezcla: { loop: { acordes, prestado: k, empuja: k !== null } },
+    explicacion: k === null ? `Nadie empujó: los cuatro son de ${casa} mayor.` : `**${acordes[k]}** empujó a **${acordes[k + 1]}**, el ${A_QUIEN[item]} de ${casa}. Se escribe **${item}**.`,
+  }
+}
+
 const FRASES_ANTES = [['I', 'vi', 'IV'], ['I', 'IV', 'ii'], ['vi', 'IV', 'I'], ['I', 'V', 'vi'], ['I', 'ii', 'V'], ['IV', 'I', 'vi'], ['I', 'iii', 'IV']]
 
 export const modoFunciones = {
@@ -575,21 +603,22 @@ export const modoFunciones = {
   info:
     'Cada acorde tiene un **trabajo**: la **tónica** es la casa, la **subdominante** sale de ella y la **dominante** ' +
     'pide volver. Primero suena el **I** (la casa) y luego otro acorde. Empiezas con T o D y en cada nivel entran más ' +
-    'acordes; en el 5 suena una frase y se pregunta por el último acorde, en el 6 los acordes llevan **séptima o novena**, en el 7 buscas el **prestado** de la menor y en el 8 dices **cómo terminó** la frase. Subes al acertar **8 de las últimas 10**, ' +
+    'acordes; en el 5 suena una frase y se pregunta por el último acorde, en el 6 los acordes llevan **séptima o novena**, en el 7 buscas el **prestado** de la menor, en el 8 dices **cómo terminó** la frase y en el 9, **a quién empujó** un V7 prestado. Subes al acertar **8 de las últimas 10**, ' +
     'con los acordes nuevos bien **2 veces**. ' +
     'La dificultad abre más tonalidades.',
   pregunta: '¿Qué función tiene?',
-  preguntaNivel: (nivel) => ({ 7: '¿Cuál es el prestado?', 8: '¿Cómo terminó?' })[nivel],
+  preguntaNivel: (nivel) => ({ 7: '¿Cuál es el prestado?', 8: '¿Cómo terminó?', 9: '¿A quién empujó?' })[nivel],
   requiere: '5.1',
-  requiereNivel: { 6: '7.5', 7: '8.3', 8: '8.4' },
+  requiereNivel: { 6: '7.5', 7: '8.3', 8: '8.4', 9: '9.1' },
   dificultad: true,
   claveDificultad: 'dificultad',
   nombreDificultad: 'Tonalidad',
   puntosDificultad: (d) => ({ encendidos: DIFICULTADES_FUNCIONES.map((_, i) => i < d), etiquetas: DIFICULTADES_FUNCIONES }),
-  // Puntitos del Nivel: los 7 grados (el I abajo) con los que pueden sonar; en el 7 y el 8, sus cuatro respuestas.
+  // Puntitos del Nivel: los 7 grados (el I abajo) con los que pueden sonar; del 7 al 9, sus respuestas.
   puntosNivel: (nivel) => {
     if (nivel === 7) return { encendidos: RESPUESTAS_PRESTAMO.map(() => true), etiquetas: RESPUESTAS_PRESTAMO }
     if (nivel === 8) return { encendidos: Object.keys(FINALES).map(() => true), etiquetas: Object.values(FINALES).map((f) => f.nombre) }
+    if (nivel === 9) return { encendidos: RESPUESTAS_EMPUJON.map(() => true), etiquetas: RESPUESTAS_EMPUJON.map((id) => A_QUIEN[id] ?? 'Ninguno') }
     const n = NIVELES_FUNCIONES[Math.max(1, Math.min(NIVELES_FUNCIONES.length, nivel)) - 1]
     return { encendidos: ROMANOS.map((rn) => n.grados.includes(rn)), etiquetas: ROMANOS.map((rn) => `${rn} · ${FUNCIONES[FUNCION_GRADO[rn]].nombre}`) }
   },
@@ -597,15 +626,16 @@ export const modoFunciones = {
   nuevosEnNivel: (nivel) => [NIVELES_FUNCIONES[nivel - 1]?.nombre].filter(Boolean),
   // Lo que se cubre son los GRADOS (la respuesta es la función): la pregunta lleva `elemento` = el grado.
   elementosNuevos: (nivel) => NIVELES_FUNCIONES[nivel - 1]?.nuevos ?? [],
-  nombreItem: (id) => FUNCIONES[id]?.nombre ?? FINALES[id]?.nombre ?? (id === 'ninguno' ? 'ninguno de los tres' : id),
-  // Nivel 1: solo T y D; desde el 2, las tres; en el 7, qué acorde es el prestado; en el 8, cómo terminó.
-  opciones: (nivel) => (nivel === 8 ? Object.entries(FINALES).map(([id, f]) => ({ id, label: f.nombre, detalle: f.detalle })) : nivel === 7 ? RESPUESTAS_PRESTAMO.map((id) => ({ id, label: PRESTADOS[id] ? id : 'Ninguno', detalle: PRESTADOS[id]?.detalle ?? 'Todos de casa' })) : (nivel <= 1 ? ['T', 'D'] : ORDEN_FUNCIONES).map((id) => ({ id, label: `${FUNCIONES[id].nombre} · ${id}` }))),
+  nombreItem: (id) => FUNCIONES[id]?.nombre ?? FINALES[id]?.nombre ?? (id === 'ninguno' ? 'ninguno de los tres' : id === 'nadie' ? 'ninguno' : A_QUIEN[id] ?? id),
+  // Nivel 1: solo T y D; desde el 2, las tres; en el 7, qué acorde es el prestado; en el 8, cómo terminó; en el 9, a quién empujó.
+  opciones: (nivel) => (nivel === 9 ? RESPUESTAS_EMPUJON.map((id) => ({ id, label: A_QUIEN[id] ?? 'Ninguno' })) : nivel === 8 ? Object.entries(FINALES).map(([id, f]) => ({ id, label: f.nombre, detalle: f.detalle })) : nivel === 7 ? RESPUESTAS_PRESTAMO.map((id) => ({ id, label: PRESTADOS[id] ? id : 'Ninguno', detalle: PRESTADOS[id]?.detalle ?? 'Todos de casa' })) : (nivel <= 1 ? ['T', 'D'] : ORDEN_FUNCIONES).map((id) => ({ id, label: `${FUNCIONES[id].nombre} · ${id}` }))),
   generar(nivel, ajustes = {}, anterior, contexto = {}) {
     const n = NIVELES_FUNCIONES[Math.max(1, Math.min(NIVELES_FUNCIONES.length, nivel)) - 1]
     const dif = ajusteAbsoluto(ajustes, 'dificultad')
     const tonica = tonicaCentrada(azar(TONICAS[Math.min(3, dif)]))
     const subir = dif >= 5 ? azar([-7, 0, 7]) : 0
     const inversion = () => (dif >= 4 ? entre(0, 2) : 0)
+    if (n.empujon) return preguntaEmpujon(tonica, { subir, inversion, anterior, contexto })
     if (n.final) return preguntaFinal(tonica, { subir, inversion, anterior, contexto })
     if (n.prestado) return preguntaPrestado(tonica, { subir, inversion, anterior, contexto })
     // En los niveles 1–4 sale un grado distinto de la casa la mayoría de las veces (el I solo de vez en cuando).

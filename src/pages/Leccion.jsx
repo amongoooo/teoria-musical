@@ -116,6 +116,8 @@ import CasaEjercicio from '../components/exercises/CasaEjercicio.jsx'
 import ColorEjercicio from '../components/exercises/ColorEjercicio.jsx'
 import VaivenEjercicio from '../components/exercises/VaivenEjercicio.jsx'
 import CasasEjercicio from '../components/exercises/CasasEjercicio.jsx'
+import EmpujonEjercicio from '../components/exercises/EmpujonEjercicio.jsx'
+import UnaNotaEjercicio from '../components/exercises/UnaNotaEjercicio.jsx'
 import TambienBajaEjercicio from '../components/exercises/TambienBajaEjercicio.jsx'
 import LlegadaEjercicio from '../components/exercises/LlegadaEjercicio.jsx'
 import UltimaCasaEjercicio from '../components/exercises/UltimaCasaEjercicio.jsx'
@@ -265,6 +267,8 @@ export const PASOS = {
   vaiven: VaivenEjercicio,
   dosCasas: CasasEjercicio,
   tambienBaja: TambienBajaEjercicio,
+  empujon: EmpujonEjercicio,
+  unaNota: UnaNotaEjercicio,
   llegada: LlegadaEjercicio,
   ultimaCasa: UltimaCasaEjercicio,
   mundo: MundoEjercicio,

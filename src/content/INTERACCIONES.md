@@ -111,11 +111,12 @@ A 375 px se ve **una octava** y el teclado va a la de `desde`: en P5/P7 elige `d
 | **R20** | El color | Las siete notas de una escala como escalera, con la casa quieta; se sube o se baja una, medio tono, mientras la melodía sigue. Hallar los cuatro modos, o igualar uno de oído (puntúa) (A4.2) | `colorModo` |
 | **R21** | El vaivén | La casa y otro acorde que van y vienen, con el bajo quieto: se elige el segundo para que se oiga el modo. Vale cualquiera que lleve la nota del color (puntúa) (A4.2) | `vaiven` |
 | **R22** | Las dos casas | Un loop de Do mayor arriba y el de Do menor abajo: tocar un compás lo cambia de casa, uno a la vez. Explorar, hallar de oído el prestado (puntúa) o el tuyo (A4.3) | `dosCasas` |
-| **R23** | También baja | La melodía sobre un loop con un acorde prestado: se tocan las notas que chocan y bajan medio tono (puntúa) (A4.3) | `tambienBaja` |
+| **R23** | También baja | La melodía sobre un loop con un acorde prestado: se tocan las notas que chocan y bajan medio tono (puntúa) (A4.3). Con `sube`, el acorde es un empujón de medio compás y suben (A5.1) | `tambienBaja` |
 | **R24** | La subida | De una casa a la de arriba pasando por dos acordes que se tocan o se arrastran; la altura es el bajo y se lee cuánto sube cada paso. Hallar la subida pareja, igualar una de oído o armarla en otra tonalidad (puntúan), o tu final, que se guarda (A4.4) | `llegada` |
 | **R25** | La última casa | Una canción menor de tres frases: tocar una casa sube o baja su tercera. Hallar de oído cuál se prendió, dejar una sola, o cambiar la última nota de la voz para que no roce (puntúan) (A4.4) | `ultimaCasa` |
 | **R26** | El mapa | Tres zonas con su modo y un personaje que camina: la música cambia en el siguiente compás sin mover la casa. Explorar (o llamar al enemigo, que entra como capa), repartir los modos para que cumplan algo que se cuenta (puntúa), o tu mapa, que se guarda (A4.5) | `mundo` |
 | **R27** | La escena | Alguien camina hacia una puerta que se abre en un segundo exacto; se estiran los compases y se elige en cuál cambia el modo hasta que caiga justo (puntúa) (A4.5) | `escena` |
+| **R28** | El empujón | Cuatro compases partidos en dos: tocar uno pone en su segunda mitad el V7 del que sigue, con una flecha y la nota que sube. Explorar, hallarlos de oído comparando con la original (puntúa) o los tuyos, que se guardan (A5.1) | `empujon` |
 
 Variantes del roll: notas de piano o **filas de batería** (`filas: ['hat','snare','kick']`),
 `compas: 3`, nombres de FL (`etiquetas: 'fl'`, `alternar`), `nombres` propios por fila.
@@ -235,6 +236,7 @@ El quiz O3 también lee versos: `letra` en una ronda de `elegir` («¿Qué esque
 | **P12** | Los pisos | Un acorde de séptima con tres pisos encima (9, 11 y 13) que se prenden y se apagan. Explorar, uno a la vez, o armar el que suena (puntúa). | A3.2 |
 | **P13** | Mueve lo justo | Un acorde quieto y sus cuatro notas al lado, que se arrastran una por una hasta formar el siguiente con las menos posibles (puntúa). | A3.4 |
 | **P14** | Su lugar | El círculo de quintas con las siete notas de una mayor prendidas: se toca cuál es la casa de un modo, y suena (puntúa). | A4.1 |
+| **P15** | Una nota basta | Un acorde de séptima y el que sigue: se mueve una sola de sus cuatro notas, medio tono, hasta que lo empuje; el nombre cambia con ella (puntúa). | A5.1 |
 
 ## Prueba rápida «¿Ya lo sabes?» (hecha)
 
